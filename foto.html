@@ -16,7 +16,7 @@ button:focus-visible{outline:3px solid var(--org);outline-offset:2px}
 .wrap{max-width:760px;margin:0 auto;padding:12px 12px 40px}
 </style>
 <style>body>.wrap>*:not(#stage){display:none!important}#stage{position:fixed!important;inset:0;height:100vh!important;border-radius:0!important}#hint,#load{display:none!important}.wrap{padding:0!important;max-width:none!important}</style></head>
-<body>
+<body><div id="dbg" style="position:fixed;top:0;left:0;z-index:99;color:#0f0;font:14px monospace;background:#000a;max-width:90vw;white-space:pre-wrap"></div><script>addEventListener("error",e=>{document.getElementById("dbg").textContent+="ERR "+e.message+" @"+e.lineno+"\n"});setTimeout(()=>{const c=document.createElement("canvas");document.getElementById("dbg").textContent+="webgl:"+!!(c.getContext("webgl"))+" three:"+!!window.THREE+"\n"},1500)</script>
 <style>
 h1{font:700 30px/1.05 "Chakra Petch",sans-serif;margin:0 0 4px}
 #st{font-size:13px;color:var(--mut);margin:0 0 8px}
