@@ -1,0 +1,46 @@
+name: Eurásia APK
+
+on:
+  push:
+    paths:
+      - 'android-eurasia/**'
+      - '.github/workflows/eurasia-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build APK
+        working-directory: android-eurasia
+        run: gradle assembleRelease --no-daemon
+
+      - name: Rename APK
+        run: cp android-eurasia/app/build/outputs/apk/release/app-release.apk Eurasia-3D.apk
+
+      - name: Publish APK as a release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: eurasia-app
+          name: Eurásia 3D (app Android)
+          body: |
+            App Android do mapa da Eurásia em 3D.
+            O app abre o mapa direto do site, então ele sempre fica atualizado sozinho.
+          files: Eurasia-3D.apk
+          make_latest: true
