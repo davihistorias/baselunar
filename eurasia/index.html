@@ -1623,7 +1623,19 @@ function renderRank() {
     + sec('😊 Melhores condições de vida', R.qv, s => fmt(s.qv) + '/100') + sec('🗳️ Governo mais aprovado', R.aprov, s => fmt(s.aprov) + '%')
     + sec('🪖 Poder militar', R.mil, s => fmt(s.mil * Math.sqrt(s.pib) / 10)) + `<div class="card note">Acordos comerciais ativos: ${ECON_C.flatMap((a, i) => ECON_C.slice(i + 1).filter(b => dealOn(a, b)).map(b => NATIONS[kOf(a)].name.replace('República de ', '') + ' 🤝 ' + NATIONS[kOf(b)].name.replace('República de ', ''))).join(', ') || 'nenhum'}</div>`;
 }
+// redraws keep whatever the player is typing or choosing (values, cursor, scroll)
 function renderEcon() {
+  const main = document.getElementById('ecMain'), keep = {}, ae = document.activeElement;
+  if (main) main.querySelectorAll('input[id],textarea[id],select[id]').forEach(el => { keep[el.id] = el.type === 'checkbox' ? el.checked : el.value; });
+  const foc = ae && main && main.contains(ae) && ae.id ? { id: ae.id, s: ae.selectionStart, e: ae.selectionEnd } : null;
+  const sc = main ? main.scrollTop : 0, tab = ecTab + '|' + ecC + '|' + govSec;
+  renderEconRaw();
+  if (!main || tab !== renderEcon.last) { renderEcon.last = tab; return; }
+  for (const [id, v] of Object.entries(keep)) { const el = document.getElementById(id); if (!el || !main.contains(el)) continue; if (el.type === 'checkbox') el.checked = v; else if (el.value !== v) { el.value = v; if (el.tagName === 'SELECT' && el.value !== v) continue; el.dispatchEvent(new Event('input', { bubbles: true })); } }
+  main.scrollTop = sc;
+  if (foc) { const el = document.getElementById(foc.id); if (el && main.contains(el)) { el.focus({ preventScroll: true }); try { if (foc.s != null) el.setSelectionRange(foc.s, foc.e); } catch (e) {} } }
+}
+function renderEconRaw() {
   if (!ecC) ecC = myCountry() || 'solarius';
   renderCs();
   const main = document.getElementById('ecMain');
@@ -2995,7 +3007,7 @@ function renderInv(c) {
   const list = allCases().filter(cs => concerns(cs, c)).sort((a, b) => (active(b) - active(a)) || b.m - a.m);
   const act = list.filter(active), old = list.filter(cs => !active(cs)).slice(0, 8);
   const st = STATES.filter(x => x[3] === k);
-  const tgt = ECON_C.map(x => `<option value="${x}">${esc(cName(x))}</option>`).join('') + '<option value="cont">🌍 Continente inteiro (todos juntos)</option>';
+  const tgt = ECON_C.map(x => `<option value="${x}" ${x === c ? 'selected' : ''}>${esc(cName(x))}</option>`).join('') + '<option value="cont">🌍 Continente inteiro (todos juntos)</option>';
   return `<div class="card"><h3>🕵️ Polícia e investigação de ${esc(cShort(c))}</h3>
    <div class="kv"><div><small>Segurança</small><b>${fmt(s.segS)}/100</b></div><div><small>Casos abertos</small><b>${act.length}</b></div>
    <div><small>Risco de crimes</small><b class="${mul > 1.1 ? 'dn' : mul < 0.8 ? 'up' : ''}">${mul > 1.1 ? 'Alto' : mul < 0.8 ? 'Baixo' : 'Médio'} (×${fmt(mul, 2)})</b></div><div><small>Investigação</small><b>${fmt(s.educS)}/100</b></div></div>
@@ -3357,6 +3369,7 @@ window.geoClick = async (b, c) => {
   if (d.rend) { if (armWar !== 'r' + d.rend) { armWar = 'r' + d.rend; renderEcon(); return true; } b.disabled = true; await peace(d.rend, true); return true; }
   return false;
 };
+panel.addEventListener('input', e => { if (e.target.id === 'cx_alvo') { const st = document.getElementById('cx_st'), v = st.value; st.innerHTML = stOpts(e.target.value); st.value = v; } });
 panel.addEventListener('change', e => {
   if (e.target.id === 'cx_alvo') document.getElementById('cx_st').innerHTML = stOpts(e.target.value);
   if (e.target.id === 'wTgt') { armWar = ''; renderEcon(); }
@@ -3484,7 +3497,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797825540';
+const BUILD = '1797826209';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
