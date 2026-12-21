@@ -5153,7 +5153,10 @@ $e('edDoneB').onclick = () => {
   <button id="edWipe">🗑️ Apagar tudo o que editei</button><button id="edBack">Voltar a editar</button></div>`;
   done.style.display = 'flex';
   const data = () => JSON.stringify(Object.assign({ v: 1, by: myCode || '', t: Date.now() }, store));
-  $e('edFile').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data()], { type: 'application/json' })); a.download = 'edicao-eurasia.json'; document.body.appendChild(a); a.click(); a.remove(); toast('📥 Arquivo baixado: edicao-eurasia.json. Agora mande para o Claude.'); };
+  $e('edFile').onclick = async () => {
+    // inside the Claude app the page saves through its downloads capability; elsewhere a normal download
+    if (window.claude && window.claude.use) { try { const dl = await window.claude.use('downloads'); if (dl) { await dl.save({ filename: 'edicao-eurasia.json', data: data() }); toast('📥 Arquivo salvo: edicao-eurasia.json. Agora mande para o Claude.'); return; } } catch (e) { toast('O download foi cancelado.'); return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data()], { type: 'application/json' })); a.download = 'edicao-eurasia.json'; document.body.appendChild(a); a.click(); a.remove(); toast('📥 Arquivo baixado: edicao-eurasia.json. Agora mande para o Claude.'); };
   $e('edCopy').onclick = () => { navigator.clipboard.writeText(data()).then(() => toast('📋 Código copiado. Cole na conversa com o Claude.'), () => toast('Não deu para copiar.')); };
   $e('edWipe').onclick = () => { if (!confirm('Apagar todas as suas edições do terreno, rios e estradas?')) return; localStorage.removeItem('eu_edit'); location.reload(); };
   $e('edBack').onclick = () => { done.style.display = 'none'; };
@@ -5248,7 +5251,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797876315';
+const BUILD = '1797876440';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
