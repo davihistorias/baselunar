@@ -5157,7 +5157,23 @@ $e('edDoneB').onclick = () => {
     // inside the Claude app the page saves through its downloads capability; elsewhere a normal download
     if (window.claude && window.claude.use) { try { const dl = await window.claude.use('downloads'); if (dl) { await dl.save({ filename: 'edicao-eurasia.json', data: data() }); toast('📥 Arquivo salvo: edicao-eurasia.json. Agora mande para o Claude.'); return; } } catch (e) { toast('O download foi cancelado.'); return; } }
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data()], { type: 'application/json' })); a.download = 'edicao-eurasia.json'; document.body.appendChild(a); a.click(); a.remove(); toast('📥 Arquivo baixado: edicao-eurasia.json. Agora mande para o Claude.'); };
-  $e('edCopy').onclick = () => { navigator.clipboard.writeText(data()).then(() => toast('📋 Código copiado. Cole na conversa com o Claude.'), () => toast('Não deu para copiar.')); };
+  // the chat cuts long messages, so the code is compressed and, if still long, split in parts of 12 000 letters
+  $e('edCopy').onclick = async () => {
+    let code;
+    try {
+      const cs = new CompressionStream('deflate-raw'), w = cs.writable.getWriter(); w.write(new TextEncoder().encode(data())); w.close();
+      const buf = new Uint8Array(await new Response(cs.readable).arrayBuffer()); let bin = ''; for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 8192));
+      code = btoa(bin);
+    } catch (e) { code = null; }
+    const parts = [], N = 12000, body = code || data();
+    for (let i = 0; i < body.length; i += N) parts.push(body.slice(i, i + N));
+    const tag = (i) => `EURASIA-EDICAO ${code ? 'z' : 'j'} ${i + 1}/${parts.length} ${store.id}\n`;
+    if (parts.length === 1) { navigator.clipboard.writeText(tag(0) + parts[0]).then(() => toast('📋 Código copiado. Cole na conversa com o Claude.'), () => toast('Não deu para copiar.')); return; }
+    const box = done.querySelector('.box');
+    box.innerHTML = `<h3>📋 Código em ${parts.length} partes</h3><div>O código é grande, então ficou em partes. Copie a parte 1, cole na conversa e envie; depois faça o mesmo com as outras, uma mensagem para cada.</div>` + parts.map((_, i) => `<button data-p="${i}">📋 Copiar parte ${i + 1} de ${parts.length}</button>`).join('') + '<button id="edBack2">Voltar</button>';
+    box.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const i = +b.dataset.p; navigator.clipboard.writeText(tag(i) + parts[i]).then(() => { b.textContent = '✅ Parte ' + (i + 1) + ' copiada'; toast('Parte ' + (i + 1) + ' copiada. Cole na conversa e envie.'); }, () => toast('Não deu para copiar.')); });
+    $e('edBack2').onclick = () => { done.style.display = 'none'; };
+  };
   $e('edWipe').onclick = () => { if (!confirm('Apagar todas as suas edições do terreno, rios e estradas?')) return; localStorage.removeItem('eu_edit'); location.reload(); };
   $e('edBack').onclick = () => { done.style.display = 'none'; };
 };
@@ -5251,7 +5267,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797876440';
+const BUILD = '1797877487';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
