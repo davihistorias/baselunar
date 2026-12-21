@@ -41,7 +41,7 @@
       if (!p || !p.id) return; seen[p.id] = 1;
       var q = NET.peers[p.id];
       if (!q) q = NET.peers[p.id] = makePeer(p.id, p);
-      q.tx = p.x; q.tz = p.z; q.ty = p.y; q.tr = p.r; q.m = p.m ? 1 : 0; q.s = !!p.s;
+      q.tx = p.x; q.tz = p.z; q.ty = p.y; q.tr = p.r; q.m = p.m ? 1 : 0; q.s = !!p.s; q.g = p.g || ''; q.gs = p.gs || 0;
     });
     Object.keys(NET.peers).forEach(function (id) {
       if (seen[id]) return;
@@ -63,12 +63,13 @@
       else if (q.m || sp > 0.05) { q.ph += dt * 9; var s = Math.sin(q.ph) * 0.55; q.a.legL.rotation.x = s; q.a.legR.rotation.x = -s; q.a.armL.rotation.x = -s * 0.8; q.a.armR.rotation.x = s * 0.8; }
       else { q.a.legL.rotation.x = q.a.legR.rotation.x = q.a.armL.rotation.x = q.a.armR.rotation.x = 0; }
     });
+    peersGest();
     if (!inMap || NET.leaving) return;
     sendT += dt; if (sendT < 0.2) return; sendT = 0;
-    var P = C.pose(), key = [P.x.toFixed(1), P.z.toFixed(1), P.r.toFixed(2), P.s ? 1 : 0].join(',');
+    var P = C.pose(), G = NET.gest, key = [P.x.toFixed(1), P.z.toFixed(1), P.r.toFixed(2), P.s ? 1 : 0, G ? G.id + G.gs : ''].join(',');
     if (key === lastSent) { if (!NET._idleT || performance.now() - NET._idleT > 8000) NET._idleT = performance.now(); else return; }
     lastSent = key;
-    post({ t: 'pose', x: +P.x.toFixed(2), z: +P.z.toFixed(2), y: +P.y.toFixed(2), r: +P.r.toFixed(3), m: P.m ? 1 : 0, s: P.s ? 1 : 0 });
+    post({ t: 'pose', x: +P.x.toFixed(2), z: +P.z.toFixed(2), y: +P.y.toFixed(2), r: +P.r.toFixed(3), m: P.m ? 1 : 0, s: P.s ? 1 : 0, g: G ? G.id : '', gs: G ? G.gs : 0 });
   };
   /* saiu andando pela beira da cidade: o mapa assume daqui */
   NET.exit = function (dx, dz) {
@@ -114,6 +115,113 @@
     edgeT += dt; if (el) el.style.display = 'block';
     if (edgeT > 0.9) { edgeT = -99; NET.exit(dx, dz); }
   };
+
+  /* =================== GESTOS: 5 gestos e 5 danças, vistos pelos amigos =================== */
+  var GL = [
+    ['dedo', '🖕', 'Dedo do meio', 3], ['acenar', '👋', 'Acenar', 3], ['negar', '☝️', 'Negar', 3], ['positivo', '👍', 'Positivo', 3], ['apontar', '👉', 'Apontar', 3],
+    ['balanco', '💃', 'Dança: Balanço', 6], ['pulinho', '🙌', 'Dança: Pulinho', 6], ['robo', '🤖', 'Dança: Robô', 6], ['giro', '🌀', 'Dança: Giro', 6], ['passinho', '🕺', 'Dança: Passinho', 6]
+  ];
+  var GD = {}; GL.forEach(function (g) { GD[g[0]] = g; });
+  NET.gest = null;   /* {id, gs (hora em que começou, para os amigos), t (segundos desde o começo)} */
+  function face() { var C = window.CITY; return C && C.face ? C.face : (C && C.yawOffset ? 1 : -1); }
+  function handY(arm) { if (arm._hy != null) return arm._hy; var m = arm.children[0]; m.geometry.computeBoundingBox(); arm._hy = m.geometry.boundingBox.min.y; return arm._hy; }
+  var fingerGeo, fingerMat;
+  function finger(arm, kind) {
+    if (!fingerGeo) { fingerGeo = new THREE.CylinderGeometry(0.042, 0.048, 0.24, 7); fingerGeo.translate(0, 0.12, 0); fingerMat = new THREE.MeshStandardMaterial({ color: 0xd9a37a, roughness: 0.8 }); }
+    if (!arm._f) { arm._f = new THREE.Mesh(fingerGeo, fingerMat); arm.add(arm._f); }
+    var f = arm._f, hy = handY(arm); f.visible = !!kind;
+    if (!kind) return;
+    f.position.set(0, hy + 0.06, 0);
+    if (kind === 'up') { f.rotation.set(0, 0, 0); f.position.y = hy + 0.02; f.rotation.x = Math.PI; }        /* continua o braço */
+    else { f.rotation.set(Math.PI / 2 * face(), 0, 0); f.position.y = hy + 0.08; }                          /* polegar para cima */
+  }
+  /* rig: {g, legL, legR, armL, armR}; t em segundos; volta true enquanto o gesto dura */
+  function pose(rig, id, t) {
+    var G = GD[id]; if (!G) return false;
+    var F = face(), R = F > 0 ? rig.armL : rig.armR, L = F > 0 ? rig.armR : rig.armL, sR = R.position.x > 0 ? 1 : -1, sL = -sR;
+    var arms = [rig.armL, rig.armR], legs = [rig.legL, rig.legR], k = Math.min(1, t * 5) * Math.min(1, Math.max(0, (G[3] - t) * 4));
+    arms.forEach(function (a) { a.rotation.set(0, 0, 0); finger(a, null); }); legs.forEach(function (l) { l.rotation.set(0, 0, 0); });
+    var w = function (v) { return v * k; }, sn = Math.sin, PI = Math.PI;
+    switch (id) {
+      case 'dedo': R.rotation.x = w(-F * 2.15); R.rotation.z = w(sR * 0.15) + sn(t * 9) * 0.04 * k; finger(R, 'up'); break;
+      case 'acenar': R.rotation.z = w(sR * (2.55 + 0.35 * sn(t * 11))); break;
+      case 'negar': R.rotation.x = w(-F * 1.9); R.rotation.z = w(sR * 0.25 * sn(t * 12)); finger(R, 'up'); rig.g.rotation.y += w(0.18 * sn(t * 9)); break;
+      case 'positivo': R.rotation.x = w(-F * 1.45); finger(R, 'thumb'); rig.g.position.y += w(0.03 * Math.abs(sn(t * 5))); break;
+      case 'apontar': R.rotation.x = w(-F * 1.55); R.rotation.z = w(sR * 0.08); finger(R, 'up'); break;
+      case 'balanco': { var b = sn(t * 6); rig.g.position.x += w(0.09 * b * Math.cos(rig.g.rotation.y)); rig.g.rotation.z = w(0.12 * b); R.rotation.z = w(sR * (1.2 + 0.5 * b)); L.rotation.z = w(sL * (1.2 - 0.5 * b)); legs[0].rotation.z = w(0.15 * b); legs[1].rotation.z = w(0.15 * b); break; }
+      case 'pulinho': { var j = Math.abs(sn(t * 6)); rig.g.position.y += w(0.45 * j); R.rotation.z = w(sR * (2.6 + 0.3 * j)); L.rotation.z = w(sL * (2.6 + 0.3 * j)); legs[0].rotation.x = legs[1].rotation.x = w(-F * 0.35 * (1 - j)); break; }
+      case 'robo': { var st = Math.floor(t * 3) % 4, a1 = [1.57, 0, 1.57, 0.8][st], a2 = [0, 1.57, 0.8, 1.57][st]; R.rotation.x = w(-F * a1); L.rotation.x = w(-F * a2); rig.g.rotation.y += w([0.3, -0.3, 0, 0][st]); legs[st % 2].rotation.x = w(-F * 0.4); rig.g.position.y += w(st % 2 ? 0.04 : 0); break; }
+      case 'giro': rig.g.rotation.y += w(t * 7); R.rotation.z = w(sR * 1.5); L.rotation.z = w(sL * 1.5); rig.g.position.y += w(0.06 * Math.abs(sn(t * 7))); break;
+      case 'passinho': { var p = sn(t * 8), q = Math.cos(t * 8); legs[0].rotation.x = w(-F * Math.max(0, p) * 0.9); legs[1].rotation.x = w(-F * Math.max(0, -p) * 0.9); legs[0].rotation.z = w(-0.25 * Math.max(0, p)); legs[1].rotation.z = w(0.25 * Math.max(0, -p));
+        R.rotation.x = w(-F * (1.1 + 0.6 * q)); L.rotation.x = w(-F * (1.1 - 0.6 * q)); rig.g.position.y += w(0.08 * Math.abs(p)); rig.g.rotation.z = w(0.06 * q); break; }
+    }
+    return t < G[3];
+  }
+  NET.gestPose = pose;
+  function clearRig(rig) { [rig.armL, rig.armR, rig.legL, rig.legR].forEach(function (a) { a.rotation.z = 0; if (a._f) a._f.visible = false; }); rig.g.rotation.z = 0; }
+  /* amigos: chamado no fim do tick, depois de posicionar cada um */
+  function peersGest() {
+    var now = performance.now();
+    Object.keys(NET.peers).forEach(function (id) {
+      var q = NET.peers[id], key = q.g ? q.g + ':' + q.gs : '';
+      if (key !== q.gk) { q.gk = key; q.gt0 = now; }
+      if (key && pose(q.a, q.g, (now - q.gt0) / 1000)) q.gon = true;
+      else if (q.gon) { q.gon = false; clearRig(q.a); }
+    });
+  }
+  /* eu: um boneco meu aparece e a câmera vira de frente para ver o gesto */
+  var meRig = null, myCol = 0xffd166;
+  NET.applyMe = function () {
+    var C = window.CITY; if (!C || !NET.gest) return;
+    var G = NET.gest, t = (performance.now() - G.t0) / 1000, P = C.pose();
+    if (!C.meRig && !meRig) { meRig = C.avatar(myCol); C.scene.add(meRig.g); }
+    var rig = C.meRig ? C.meRig() : meRig;
+    if ((P.m && t > 0.4) || P.s || t > GD[G.id][3]) { NET.stopGest(); return; }
+    rig.g.visible = true;
+    if (!C.meRig) { rig.g.position.set(P.x, P.y, P.z); rig.g.rotation.set(0, P.r + C.yawOffset, 0); [rig.legL, rig.legR, rig.armL, rig.armR].forEach(function (a) { a.rotation.x = 0; }); }
+    var ry = rig.g.rotation.y, bx = rig.g.position.x, by = rig.g.position.y, bz = rig.g.position.z;
+    pose(rig, G.id, t);
+    var cam = C.camera; if (!cam) return;
+    var F = face(), fx = Math.sin(ry) * F, fz = Math.cos(ry) * F, sc = rig.g.scale.y || 1, d = 3.4 * sc, k = Math.min(1, t * 3);
+    var cx = bx + fx * d + fz * 0.9 * sc, cz = bz + fz * d - fx * 0.9 * sc, cy = by + 1.6 * sc;
+    if (!NET._camFrom) NET._camFrom = cam.position.clone();
+    if (C.camFloor) cy = Math.max(cy, C.camFloor(cx, cz)); cam.position.set(NET._camFrom.x + (cx - NET._camFrom.x) * k, NET._camFrom.y + (cy - NET._camFrom.y) * k, NET._camFrom.z + (cz - NET._camFrom.z) * k);
+    cam.lookAt(bx, by + 1.15 * sc, bz);
+  };
+  NET.stopGest = function () {
+    var C = window.CITY, rig = C && (C.meRig ? C.meRig() : meRig);
+    if (rig) { clearRig(rig); [rig.armL, rig.armR, rig.legL, rig.legR].forEach(function (a) { a.rotation.x = 0; }); if (!C.meRig) rig.g.visible = false; }
+    if (C && C.gestEnd) C.gestEnd();
+    NET.gest = null; NET._camFrom = null; lastSent = '';
+  };
+  NET.startGest = function (id) {
+    var C = window.CITY; if (!C || !GD[id]) return;
+    if (NET.gest) NET.stopGest();
+    if (NET.me && NET.me.color) myCol = parseInt(String(NET.me.color).replace('#', ''), 16) || myCol;
+    if (meRig && !C.meRig) { C.scene.remove(meRig.g); meRig = null; }
+    NET.gest = { id: id, gs: Date.now(), t0: performance.now() };
+    if (C.gestStart) C.gestStart();
+    lastSent = '';
+  };
+  function gestUI() {
+    var st = document.createElement('style');
+    st.textContent = '#gestB{position:fixed;z-index:60;right:12px;top:calc(50% + 34px);width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(10,24,44,.78);color:#fff;font-size:26px;line-height:1;display:none;touch-action:manipulation}' +
+      '#gestB.on{display:block}#gestM{position:fixed;z-index:62;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);transform:translateX(-50%);width:min(460px,calc(100% - 20px));background:rgba(8,20,36,.95);border:1px solid rgba(255,209,102,.55);border-radius:16px;padding:12px;color:#fff;font:600 14px system-ui,sans-serif;display:none}' +
+      '#gestM.on{display:block}#gestM h4{margin:0 0 8px;color:#ffd166;font-size:16px}#gestM .g{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}#gestM .g button{min-height:62px;border:0;border-radius:12px;background:#1c3a55;color:#fff;font:600 11px system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px}' +
+      '#gestM .g button b{font-size:24px;font-weight:400}#gestM .x{width:100%;margin-top:8px;min-height:40px;border:0;border-radius:10px;background:#2a3f55;color:#fff;font-weight:700}';
+    document.head.appendChild(st);
+    var b = document.createElement('button'); b.id = 'gestB'; b.textContent = '🙌'; b.title = 'Gestos'; document.body.appendChild(b);
+    setTimeout(function () { var C = window.CITY; if (C && C.gestTop) b.style.top = C.gestTop; }, 0);
+    var m = document.createElement('div'); m.id = 'gestM';
+    m.innerHTML = '<h4>Gestos e danças</h4><div class="g">' + GL.map(function (g) { return '<button data-g="' + g[0] + '"><b>' + g[1] + '</b>' + g[2].replace('Dança: ', '') + '</button>'; }).join('') + '</div><button class="x">Fechar</button>';
+    document.body.appendChild(m);
+    ['pointerdown', 'touchstart', 'mousedown'].forEach(function (ev) { b.addEventListener(ev, function (e) { e.stopPropagation(); }); m.addEventListener(ev, function (e) { e.stopPropagation(); }); });
+    b.addEventListener('click', function (e) { e.stopPropagation(); m.classList.toggle('on'); });
+    m.addEventListener('click', function (e) { e.stopPropagation(); var x = e.target.closest('button'); if (!x) return; m.classList.remove('on'); if (x.dataset.g) NET.startGest(x.dataset.g); });
+    /* o botão aparece quando a cidade está jogando (canvas visível e sem menu por cima) */
+    setInterval(function () { b.classList.toggle('on', !!window.CITY && (!window.CITY.playing || window.CITY.playing())); }, 500);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', gestUI); else gestUI();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ui); else ui();
   NET.ready = function () { post({ t: 'ready' }); };
 })();

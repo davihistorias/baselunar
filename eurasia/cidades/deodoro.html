@@ -4630,6 +4630,7 @@ function frame(){
       updateStaminaHUD();
       autoQuality(dt);
     }
+    if (window.CITYNET && started) CITYNET.applyMe();
     renderer.render(scene, camera);
   } catch(e){
     if (errBox.style.display !== 'block'){
@@ -4871,7 +4872,7 @@ function extrasTick(dt, t){
 
 /* ---------- ponte com o mapa da Eurásia ---------- */
 window.CITY={
-  scene:scene, yawOffset:Math.PI, tagY:2.75, tagScale:0.55,
+  scene:scene, yawOffset:Math.PI, tagY:2.75, tagScale:0.55, camera:camera, face:1, playing:function(){ return !!started; },
   pose:function(){ return {x:player.x, y:player.y, z:player.z, r:player.yaw, m:player.speedSmooth>0.6, s:!!player.sitting}; },
   avatar:function(col){ var p=personMesh(col, 0xe8b98d, 0x34495e, 'none', 1); return p; },
   gates:[

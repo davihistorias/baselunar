@@ -3078,7 +3078,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
   // ---------- ponte com o mapa da Eurásia ----------
   window.CITY = {
-    scene, yawOffset: PI, tagY: 2.15, tagScale: 0.45,
+    scene, yawOffset: PI, tagY: 2.15, tagScale: 0.45, camera, face: 1, playing: () => { try { return started; } catch (e) { return false; } },
     pose: () => ({ x: P.pos.x, y: P.y, z: P.pos.z, r: C.yaw, m: Math.hypot(joy.x, joy.y) > 0.1 || keys.w || keys.s || keys.a || keys.d, s: !!P.sit }),
     avatar: col => makePerson(col, 0x34495e, 0xe0ac69, 0x2b1d14),
     gates: [
@@ -3120,7 +3120,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       updateAction();
       updateHUD(dt);
       extrasTick(dt, clock.elapsedTime);
-      if (window.CITYNET) CITYNET.tick(dt);
+      if (window.CITYNET) { CITYNET.tick(dt); CITYNET.applyMe(); }
       renderer.render(scene, camera);
     }
     loop();

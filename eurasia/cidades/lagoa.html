@@ -43,7 +43,7 @@ button{font:700 1rem system-ui,sans-serif;border:0;border-radius:6px;cursor:poin
 <button id="go">Começar a explorar</button>
 <div id="opt">
 <label>Gráficos <select id="preset"><option value="low">Baixos</option><option value="high">Altos</option><option value="custom">Personalizado</option></select></label>
-<label>Resolução <select id="res"><option value="0.6">Baixa</option><option value="1">Média</option><option value="1.5">Alta</option></select></label>
+<label>Resolução <select id="res"><option value="1">Baixa</option><option value="1.6">Média</option><option value="2.2">Alta</option></select></label>
 <label><input type="checkbox" id="sh"> Sombras</label>
 <label><input type="checkbox" id="wv"> Ondas</label>
 <label><input type="checkbox" id="wd"> Vento</label>
@@ -68,7 +68,7 @@ const touch=matchMedia('(pointer:coarse)').matches;
 if(!touch)document.body.classList.add('desk');
 $('help').textContent=touch?'Arraste no lado esquerdo para andar e no lado direito para olhar. O botão Correr liga e desliga a corrida.':'WASD ou setas para andar, mouse para olhar, Shift para correr, Espaço para pular, M para o mapa, V para trocar a visão, Esc para pausar.';
 let R3;
-try{if(!window.THREE)throw 0;R3=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power',precision:'mediump'})}
+try{if(!window.THREE)throw 0;R3=new THREE.WebGLRenderer({antialias:true,powerPreference:'low-power',precision:'mediump'})}
 catch(e){$('help').textContent='Não foi possível abrir o 3D. Verifique a internet e se o navegador tem WebGL, depois recarregue a página.';$('go').disabled=true;return}
 const T=THREE;
 R3.toneMapping=THREE.ACESFilmicToneMapping;R3.toneMappingExposure=1.14;R3.domElement.id='gl';document.body.prepend(R3.domElement);
@@ -79,7 +79,7 @@ const cam=new T.PerspectiveCamera(70,1,.3,450);
 cam.rotation.order='YXZ';
 scene.add(new T.HemisphereLight(0xd8f0ff,0x6a7a50,.95));{const f=new T.DirectionalLight(0xbfe0f5,.35);f.position.set(60,40,-80);scene.add(f);scene.add(new T.AmbientLight(0xffffff,.4))}
 const sun=new T.DirectionalLight(0xfff0d4,2.2);sun.position.set(-60,90,40);scene.add(sun);
-let res=touch?.6:1;
+let res=1.6;
 function size(){R3.setPixelRatio(Math.min(devicePixelRatio,res));R3.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
 
@@ -334,7 +334,7 @@ R3.shadowMap.autoUpdate=false;
 sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-140,right:140,top:140,bottom:-140,far:300});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.001;sun.shadow.normalBias=1;
 scene.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial&&!o.userData.human){o.castShadow=!o.material.emissive.r;o.receiveShadow=true}});
 const boxes=['sh','wv','wd','vs','snd'];
-const presets={low:{res:'0.6',sh:false,wv:false,wd:false,vs:true,snd:true},high:{res:'1.5',sh:true,wv:true,wd:true,vs:true,snd:true}};
+const presets={low:{res:'1.6',sh:false,wv:false,wd:false,vs:true,snd:true},high:{res:'2.2',sh:true,wv:true,wd:true,vs:true,snd:true}};
 function fill(o){$('res').value=o.res;boxes.forEach(k=>$(k).checked=o[k])}
 function apply(){
  res=+$('res').value;
@@ -345,9 +345,9 @@ function apply(){
  people.forEach(q=>q.h.g.visible=$('vs').checked);
  size();
  const o={preset:$('preset').value,res:$('res').value};boxes.forEach(k=>o[k]=$(k).checked);
- try{localStorage.setItem('lagoa',JSON.stringify(o))}catch(e){}
+ try{localStorage.setItem('lagoa2',JSON.stringify(o))}catch(e){}
 }
-let saved;try{saved=JSON.parse(localStorage.getItem('lagoa'))}catch(e){}
+let saved;try{saved=JSON.parse(localStorage.getItem('lagoa2'))}catch(e){}
 fill(saved||presets.low);$('preset').value=saved?saved.preset:'low';apply();
 $('opt').onchange=e=>{if(e.target.id==='preset'){if(presets[e.target.value])fill(presets[e.target.value])}else $('preset').value='custom';apply();draw()};
 
@@ -410,6 +410,7 @@ function draw(){
  cam.position.set(px,y,pz);cam.rotation.set(pitch,yaw,0);
  if(third){const cp=Math.cos(pitch),dx=Math.sin(yaw)*cp,dy=-Math.sin(pitch),dz=Math.cos(yaw)*cp;
   for(let d=.5;d<=5.5;d+=.5){const x=px+dx*d,z=pz+dz*d,h=y+.4+dy*d;if(h<Math.max(ground(x,z),0)+.4)break;cam.position.set(x,h,z)}}
+ if(window.CITYNET)CITYNET.applyMe();
  R3.render(scene,cam);
 }
 function frame(t){
@@ -611,7 +612,10 @@ showInv();
 
 // ---------- ponte com o mapa da Eurásia ----------
 window.CITY = {
-  scene, yawOffset: 0, tagY: 2.25, tagScale: 0.45,
+  scene, yawOffset: 0, tagY: 2.25, tagScale: 0.45, camera: cam, face: -1, playing: () => playing,
+  gestTop: 'calc(220px + env(safe-area-inset-top,0px))',
+  camFloor: (x, z) => feet(x, z) + 0.8,
+  meRig: () => ({ g: me.g, legL: me.legs[0], legR: me.legs[1], armL: me.arms[0], armR: me.arms[1] }),
   pose: () => ({ x: px, y: feet(px, pz) + jy, z: pz, r: heading, m: !!(mx || my || keys.KeyW || keys.KeyS || keys.KeyA || keys.KeyD), s: false }),
   avatar: col => { const h = human(col, 0x34495e, 0xc68c66, 0x2b1b12, false); return { g: h.g, legL: h.legs[0], legR: h.legs[1], armL: h.arms[0], armR: h.arms[1] }; },
   gates: [[0, -1], [1, 0], [0, 1], [-1, 0]].map(([dx, dz]) => ({ dx, dz, x: dx * 108, z: dz * 108, yaw: Math.atan2(dx, dz) })),

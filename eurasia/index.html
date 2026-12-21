@@ -4699,13 +4699,13 @@ function leaveCity(msg) {
 }
 addEventListener('message', e => {
   const m = e.data; if (!m || !m.eurasiaCity || !curCity || e.source !== cityWin) return;
-  if (m.t === 'pose') presence(curCity.id, { x: m.x, z: m.z, y: m.y, r: m.r, m: m.m, s: m.s });
+  if (m.t === 'pose') presence(curCity.id, { x: m.x, z: m.z, y: m.y, r: m.r, m: m.m, s: m.s, g: m.g || '', gs: m.gs || 0 });
   else if (m.t === 'exit') leaveCity(m);
 });
 function pushPeers() {
   if (curCity && cityWin) {
     const P = cityPeers(curCity.id);
-    cityWin.postMessage({ eurasiaMap: true, t: 'peers', list: Object.entries(P).map(([id, v]) => ({ id, n: v.n, c: v.c, x: v.x, z: v.z, y: v.y, r: v.r, m: v.m, s: v.s })) }, '*');
+    cityWin.postMessage({ eurasiaMap: true, t: 'peers', list: Object.entries(P).map(([id, v]) => ({ id, n: v.n, c: v.c, x: v.x, z: v.z, y: v.y, r: v.r, m: v.m, s: v.s, g: v.g, gs: v.gs })) }, '*');
   }
   if (walk.on) syncMapPeers();
 }
@@ -5332,7 +5332,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797881798';
+const BUILD = '1797882616';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
