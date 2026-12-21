@@ -1,0 +1,3100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Praia de Hórus — Solarius</title>
+<meta name="claude:search" content="Jogo 3D em primeira pessoa para explorar uma cidade de praia brasileira de tamanho médio: orla com prédios de sacadas, lojas no térreo, calçadão de pedras em ondas, palmeiras, quiosques, guarda-sóis, carros e pessoas andando. Dá para entrar em lojas de decoração, casas e prédios com terraço, sentar em bancos e cadeiras de praia, e ver uma bandeira gigante na praça. Tem um segredo escondido entre as pedras do morro.">
+<style>
+:root{color-scheme:light;--ui:rgba(8,26,60,.66);--acc:#ffc800}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#0a2a6e;z-index:50;text-align:center;padding:20px}
+#load h1{font-size:40px;line-height:1.05;margin:0 0 8px;color:var(--acc)}
+#hud{position:fixed;left:10px;top:10px;z-index:2;background:var(--ui);padding:7px 12px;border-radius:12px;max-width:calc(100% - 80px);pointer-events:none;font-weight:700}
+#mb{position:fixed;right:10px;top:10px;width:48px;height:48px;border-radius:12px;border:0;background:var(--ui);font-size:22px}
+#menu{position:fixed;right:10px;top:66px;width:min(330px,calc(100% - 20px));max-height:calc(100% - 80px);overflow:auto;background:rgba(8,24,60,.95);border-radius:14px;padding:14px;display:none;touch-action:pan-y}
+#menu.on{display:block}
+#menu h2{margin:0 0 8px;font-size:20px;color:var(--acc)}
+#tp{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+#tp button,#menu .w{min-height:44px;border:0;border-radius:10px;background:#1d4fb8;padding:6px 8px;text-align:left}
+#menu label{display:flex;gap:8px;align-items:center;min-height:40px}
+#menu input{width:22px;height:22px}
+#menu p{font-size:13px;opacity:.85;margin:8px 0}
+#cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(0,0,0,.35);pointer-events:none}
+#joy{position:fixed;left:22px;bottom:26px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.45)}
+#knob{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.75);pointer-events:none}
+#btns{position:fixed;right:18px;bottom:26px;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+#btns div{display:flex;gap:10px}
+#btns button{width:62px;height:62px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:var(--ui);font-size:13px;font-weight:700}
+#btns button.on{background:#e8a800;color:#1a1300}
+#act{width:auto!important;min-width:150px;padding:0 18px;border-radius:31px!important;background:#ffc800!important;color:#1a1300;font-size:16px!important;display:none}
+#act.on{display:block}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--ui);padding:8px 14px;border-radius:20px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+#toast.on{opacity:1}
+</style>
+<div id="load"><div><h1>Praia de Hórus</h1><div>Construindo a cidade…</div></div></div>
+<div id="hud">📍 Calçadão</div>
+<button id="mb" aria-label="Menu">☰</button>
+<div id="menu">
+  <h2>Ir para…</h2>
+  <div id="tp"></div>
+  <label><input type="checkbox" id="shad" checked> Sombras</label>
+  <p>Joystick à esquerda para andar. Arraste a tela para olhar em volta. Olhe para um banco, cadeira de praia, sofá ou cama e toque no botão amarelo para sentar. No saguão dos prédios, o círculo azul é o elevador do terraço.</p>
+  <p>Teclado: WASD/setas, Shift corre, Espaço pula, E interage. No computador, clique na tela para travar o mouse.</p>
+  <p>Junte conchas na areia e gaste nos quiosques, no café, na sorveteria e nas lojas. Converse com quem passa e faça carinho nos gatos.</p>
+  <p>Dizem que existe um cantinho escondido em algum lugar da orla…</p>
+  <button class="w" id="mc">Fechar</button>
+</div>
+<div id="cross"></div>
+<div id="joy"><div id="knob"></div></div>
+<div id="btns">
+  <button id="act">Sentar</button>
+  <div><button id="br">Correr</button><button id="bj">Pular</button></div>
+</div>
+<div id="toast"></div>
+
+<script src="three.js"></script>
+<script src="ponte.js"></script>
+<script>
+{
+  const FLAG_SRC = 'data:image/jpeg;base64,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';
+  const PI = Math.PI,
+    $ = id => document.getElementById(id);
+  let _s = 777123;
+
+  function rand() {
+    _s |= 0;
+    _s = _s + 0x6D2B79F5 | 0;
+    let t = Math.imul(_s ^ _s >>> 15, 1 | _s);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  }
+  const R = (a, b) => a + (b - a) * rand(),
+    pick = a => a[Math.floor(rand() * a.length)];
+  const smooth = (a, b, x) => {
+    const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+
+  // ===== renderer
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    logarithmicDepthBuffer: true
+  });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  document.body.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.08, 6000);
+  camera.rotation.order = 'YXZ';
+  const ANI = renderer.capabilities.getMaxAnisotropy();
+
+  function cvs(w, h, fn, rep = true) {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    fn(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c);
+    if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = ANI;
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+  scene.background = cvs(2, 512, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, '#1f6fd6');
+    gr.addColorStop(.5, '#5fb0f2');
+    gr.addColorStop(.8, '#a9dcff');
+    gr.addColorStop(1, '#e2f4ff');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, w, h);
+  }, false);
+  scene.fog = new THREE.Fog(0xcfe9fb, 300, 2600);
+  scene.add(new THREE.HemisphereLight(0xdff1ff, 0xb8a983, 1.55));
+  const sun = new THREE.DirectionalLight(0xfff0d6, 2.6);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, {
+    left: -60,
+    right: 60,
+    top: 60,
+    bottom: -60,
+    near: 1,
+    far: 700
+  });
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.03;
+  scene.add(sun, sun.target);
+  const SUN_OFF = new THREE.Vector3(160, 260, 140);
+
+  // ===== helpers
+  const _mc = {};
+
+  function mat(c) {
+    return _mc[c] || (_mc[c] = new THREE.MeshLambertMaterial({
+      color: c
+    }));
+  }
+  const M = c => typeof c === 'object' ? c : mat(c);
+  const _gc = {};
+  const bgeo = (w, h, d) => _gc['b' + w + '|' + h + '|' + d] || (_gc['b' + w + '|' + h + '|' + d] = new THREE.BoxGeometry(w, h, d));
+  const cyl = (a, b, h, s = 12) => _gc['c' + a + '|' + b + '|' + h + '|' + s] || (_gc['c' + a + '|' + b + '|' + h + '|' + s] = new THREE.CylinderGeometry(a, b, h, s));
+  const sph = (r, ws = 12, hs = 8) => _gc['s' + r + '|' + ws + '|' + hs] || (_gc['s' + r + '|' + ws + '|' + hs] = new THREE.SphereGeometry(r, ws, hs));
+  const cone = (r, h, s = 12) => _gc['k' + r + '|' + h + '|' + s] || (_gc['k' + r + '|' + h + '|' + s] = new THREE.ConeGeometry(r, h, s));
+  const ico = (r, d = 1) => _gc['i' + r + '|' + d] || (_gc['i' + r + '|' + d] = new THREE.IcosahedronGeometry(r, d));
+  const vcMat = new THREE.MeshLambertMaterial({
+    vertexColors: true
+  });
+  const vcInt = new THREE.MeshLambertMaterial({
+    vertexColors: true,
+    emissive: 0x303030
+  });
+  const _m4 = new THREE.Matrix4(),
+    _nm = new THREE.Matrix3(),
+    _v = new THREE.Vector3(),
+    _col = new THREE.Color(),
+    _e = new THREE.Euler(),
+    _q = new THREE.Quaternion(),
+    _p3 = new THREE.Vector3(),
+    _s3 = new THREE.Vector3(),
+    _up = new THREE.Vector3(0, 1, 0);
+  const _ni = new Map();
+
+  function nonIdx(g) {
+    let n = _ni.get(g);
+    if (!n) {
+      n = g.index ? g.toNonIndexed() : g;
+      _ni.set(g, n);
+    }
+    return n;
+  }
+
+  class Batch {
+    constructor(jit = 0) {
+      this.p = [];
+      this.n = [];
+      this.c = [];
+      this.jit = jit;
+    }
+    add(geo, m4, color) {
+      const g = nonIdx(geo),
+        P = g.attributes.position,
+        N = g.attributes.normal,
+        CA = color === null ? g.attributes.color : null;
+      _nm.getNormalMatrix(m4);
+      if (!CA) _col.set(color);
+      const r0 = _col.r,
+        g0 = _col.g,
+        b0 = _col.b;
+      for (let i = 0; i < P.count; i++) {
+        if (CA) _col.setRGB(CA.getX(i), CA.getY(i), CA.getZ(i));
+        _v.fromBufferAttribute(P, i).applyMatrix4(m4);
+        this.p.push(_v.x, _v.y, _v.z);
+        _v.fromBufferAttribute(N, i).applyMatrix3(_nm).normalize();
+        this.n.push(_v.x, _v.y, _v.z);
+        if (this.jit && !CA) {
+          const k = 1 + (rand() - 0.5) * this.jit;
+          this.c.push(r0 * k, g0 * k, b0 * k);
+        } else this.c.push(_col.r, _col.g, _col.b);
+      }
+    }
+    box(w, h, d, c, x, y, z, ry = 0) {
+      _m4.makeRotationY(ry);
+      _m4.setPosition(x, y + h / 2, z);
+      this.add(bgeo(w, h, d), _m4, c);
+    }
+    put(geo, c, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
+      _e.set(rx, ry, rz, 'YXZ');
+      _q.setFromEuler(_e);
+      _s3.set(sx, sy, sz);
+      _p3.set(x, y, z);
+      _m4.compose(_p3, _q, _s3);
+      this.add(geo, _m4, c);
+    }
+    seg(a, b, r0, r1, c, s = 8) {
+      const d = _v.subVectors(b, a),
+        L = d.length();
+      _q.setFromUnitVectors(_up, d.clone().normalize());
+      _p3.addVectors(a, b).multiplyScalar(0.5);
+      _s3.set(1, 1, 1);
+      _m4.compose(_p3, _q, _s3);
+      this.add(cyl(r1, r0, L, s), _m4, c);
+    }
+    geometry() {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+      g.computeBoundingSphere();
+      return g;
+    }
+    build(material = vcMat, shadow = true, recv = true) {
+      if (!this.p.length) return null;
+      const m = new THREE.Mesh(this.geometry(), material);
+      m.castShadow = shadow;
+      m.receiveShadow = recv;
+      scene.add(m);
+      return m;
+    }
+  }
+
+  // ===== colisão
+  const CELL = 32,
+    grid = new Map(),
+    ck = (cx, cz) => cx * 65536 + cz;
+
+  function addCol(minX, minZ, maxX, maxZ, minY = 0, maxY = 300) {
+    const b = {
+      minX,
+      minZ,
+      maxX,
+      maxZ,
+      minY,
+      maxY
+    };
+    for (let cx = Math.floor(minX / CELL); cx <= Math.floor(maxX / CELL); cx++)
+      for (let cz = Math.floor(minZ / CELL); cz <= Math.floor(maxZ / CELL); cz++) {
+        const k = ck(cx, cz);
+        let a = grid.get(k);
+        if (!a) grid.set(k, a = []);
+        a.push(b);
+      }
+    return b;
+  }
+
+  function queryCols(x, z, out) {
+    out.length = 0;
+    const cx = Math.floor(x / CELL),
+      cz = Math.floor(z / CELL);
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++) {
+        const a = grid.get(ck(cx + i, cz + j));
+        if (a)
+          for (const b of a) out.push(b);
+      }
+  }
+
+  function box(w, h, d, c, x, y, z, col = false, cast = true) {
+    const m = new THREE.Mesh(bgeo(w, h, d), M(c));
+    m.position.set(x, y + h / 2, z);
+    m.castShadow = cast;
+    m.receiveShadow = true;
+    scene.add(m);
+    if (col) addCol(x - w / 2, z - d / 2, x + w / 2, z + d / 2, y, y + h);
+    return m;
+  }
+
+  function plane(w, d, c, x, y, z) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), M(c));
+    m.rotation.x = -PI / 2;
+    m.position.set(x, y, z);
+    m.receiveShadow = true;
+    scene.add(m);
+    return m;
+  }
+
+  function texPlane(tex, w, d, rx, rz, x, y, z) {
+    const t = tex.clone();
+    t.needsUpdate = true;
+    t.repeat.set(rx, rz);
+    return plane(w, d, new THREE.MeshLambertMaterial({
+      map: t
+    }), x, y, z);
+  }
+
+  function wallBox(B, w, h, d, c, x, y, z, col = true) {
+    B.box(w, h, d, c, x, y, z);
+    if (col) addCol(x - w / 2, z - d / 2, x + w / 2, z + d / 2, y, y + h);
+  }
+  const zones = [],
+    seats = [],
+    pads = [],
+    interiors = [];
+
+  class F {
+    constructor(B, x, z, ry = 0, y = 0) {
+      Object.assign(this, {
+        B,
+        x,
+        z,
+        ry,
+        y
+      });
+      this.cs = Math.cos(ry);
+      this.sn = Math.sin(ry);
+    }
+    w(lx, lz) {
+      return [this.x + lx * this.cs + lz * this.sn, this.z - lx * this.sn + lz * this.cs];
+    }
+    box(w, h, d, c, lx, ly, lz) {
+      const [X, Z] = this.w(lx, lz);
+      this.B.box(w, h, d, c, X, this.y + ly, Z, this.ry);
+    }
+    put(geo, c, lx, ly, lz, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
+      const [X, Z] = this.w(lx, lz);
+      this.B.put(geo, c, X, this.y + ly, Z, rx, this.ry + ry, rz, sx, sy, sz);
+    }
+    col(w, d, h, lx = 0, lz = 0) {
+      const [X, Z] = this.w(lx, lz);
+      const ac = Math.abs(this.cs),
+        as = Math.abs(this.sn);
+      addCol(X - (ac * w + as * d) / 2, Z - (as * w + ac * d) / 2, X + (ac * w + as * d) / 2, Z + (as * w + ac * d) / 2, this.y, this.y + h);
+    }
+    seat(lx, lz, sy, label) {
+      const [X, Z] = this.w(lx, lz);
+      seats.push({
+        x: X,
+        z: Z,
+        y: this.y + sy,
+        ry: this.ry,
+        label: label || 'Sentar',
+        occ: false
+      });
+    }
+  }
+  const shade = c => {
+    _col.set(c).multiplyScalar(0.8);
+    return _col.getHex();
+  };
+
+  function sofa(B, x, z, ry, c, y = 0) {
+    const f = new F(B, x, z, ry, y);
+    f.box(2.2, 0.42, 0.9, c, 0, 0, 0);
+    f.box(2.2, 0.55, 0.22, c, 0, 0.42, -0.34);
+    f.box(0.22, 0.25, 0.9, c, -1, 0.42, 0);
+    f.box(0.22, 0.25, 0.9, c, 1, 0.42, 0);
+    const s = shade(c);
+    f.box(0.88, 0.1, 0.62, s, -0.47, 0.42, 0.08);
+    f.box(0.88, 0.1, 0.62, s, 0.47, 0.42, 0.08);
+    f.col(2.2, 0.9, 0.95);
+    f.seat(-0.5, 0.05, 0.52, 'Sentar no sofá');
+    f.seat(0.5, 0.05, 0.52, 'Sentar no sofá');
+  }
+
+  function chair(B, x, z, ry, c, y = 0) {
+    const f = new F(B, x, z, ry, y);
+    f.box(0.48, 0.06, 0.46, c, 0, 0.42, 0);
+    for (const a of [-0.2, 0.2])
+      for (const b of [-0.19, 0.19]) f.box(0.04, 0.42, 0.04, 0x555555, a, 0, b);
+    f.box(0.48, 0.5, 0.05, c, 0, 0.48, -0.21);
+    f.col(0.5, 0.5, 0.95);
+    f.seat(0, 0.02, 0.47, 'Sentar na cadeira');
+  }
+
+  function table(B, x, z, w, d, c, y = 0) {
+    B.box(w, 0.05, d, c, x, y + 0.72, z);
+    B.box(0.08, 0.72, 0.08, 0x555555, x, y, z);
+    B.box(Math.min(w, 0.6), 0.03, Math.min(d, 0.6), 0x555555, x, y, z);
+    addCol(x - w / 2, z - d / 2, x + w / 2, z + d / 2, y, y + 0.78);
+  }
+
+  function plant(B, x, z, y = 0, s = 1) {
+    B.put(cyl(0.22 * s, 0.16 * s, 0.45 * s, 10), 0xb5651d, x, y + 0.225 * s, z);
+    for (let i = 0; i < 4; i++) B.put(ico(0.3 * s, 1), pick([0x2f8f3a, 0x3a9a44, 0x2a7a33]), x + R(-0.15, 0.15) * s, y + (0.75 + R(0, 0.35)) * s, z + R(-0.15, 0.15) * s);
+    addCol(x - 0.25, z - 0.25, x + 0.25, z + 0.25, y, y + 1.2);
+  }
+
+  function floorLamp(B, x, z) {
+    B.put(cyl(0.2, 0.22, 0.05, 10), 0x333333, x, 0.03, z);
+    B.put(cyl(0.02, 0.02, 1.6, 6), 0x333333, x, 0.8, z);
+    B.put(cyl(0.18, 0.3, 0.32, 12), 0xfff2c8, x, 1.7, z);
+    addCol(x - 0.2, z - 0.2, x + 0.2, z + 0.2, 0, 1.9);
+  }
+
+  function lounger(f, lx, lz, c, geoOnly = false) {
+    f.box(0.66, 0.08, 1.25, c, lx, 0.3, lz + 0.3);
+    f.put(bgeo(0.66, 0.07, 0.8), c, lx, 0.57, lz - 0.62, 0.65);
+    for (const a of [-0.29, 0.29])
+      for (const b of [-0.5, 0.8]) f.box(0.04, 0.3, 0.04, 0xdddddd, lx + a, 0, lz + b);
+    if (geoOnly) return;
+    f.col(0.7, 1.9, 0.55, lx, lz);
+    f.seat(lx, lz - 0.25, 0.42, 'Deitar na espreguiçadeira');
+  }
+  const DECO = [0xe76f51, 0x2a9d8f, 0xe9c46a, 0x264653, 0xf4a261, 0x8ecae6, 0xffffff, 0xd62828, 0x6a4c93, 0x90be6d, 0xb08968, 0x219ebc];
+
+  function decoItem(f, lx, ly, lz) {
+    const c = pick(DECO),
+      k = Math.floor(rand() * 5);
+    if (k === 0) {
+      const h = R(0.25, 0.5);
+      f.put(cyl(R(0.08, 0.12), R(0.12, 0.18), h, 14), c, lx, ly + h / 2, lz);
+    } else if (k === 1) f.put(sph(R(0.1, 0.17), 14, 10), c, lx, ly + 0.15, lz);
+    else if (k === 2) f.put(cone(0.13, 0.4, 12), c, lx, ly + 0.2, lz);
+    else if (k === 3) {
+      f.box(0.35, 0.28, 0.05, 0x222222, lx, ly, lz - 0.12);
+      f.box(0.29, 0.22, 0.02, c, lx, ly + 0.03, lz - 0.09);
+    } else {
+      f.put(cyl(0.04, 0.07, 0.3, 8), 0x333333, lx, ly + 0.15, lz);
+      f.put(cyl(0.1, 0.18, 0.18, 14), c, lx, ly + 0.38, lz);
+    }
+  }
+
+  function shelf(B, x, z, ry, c) {
+    const f = new F(B, x, z, ry);
+    f.box(3.2, 2.2, 0.05, c, 0, 0, -0.22);
+    for (const h of [0.05, 0.8, 1.55]) f.box(3.2, 0.05, 0.5, c, 0, h, 0);
+    f.box(0.05, 2.2, 0.5, c, -1.6, 0, 0);
+    f.box(0.05, 2.2, 0.5, c, 1.6, 0, 0);
+    for (const h of [0.85, 1.6])
+      for (const a of [-1.1, 0, 1.1]) decoItem(f, a + R(-0.15, 0.15), h, 0.02);
+    f.col(3.2, 0.5, 2.2);
+  }
+
+  // ===== texturas
+  function fitText(g, text, maxW, size, font) {
+    let s = size;
+    do {
+      g.font = `bold ${s}px ${font}`;
+      s -= 2;
+    } while (g.measureText(text).width > maxW && s > 10);
+  }
+
+  function signTex(text, bg, fg, icon) {
+    return cvs(1024, 140, (g, w, h) => {
+      g.fillStyle = bg;
+      g.fillRect(0, 0, w, h);
+      let x0 = w / 2;
+      if (icon === 'cross') {
+        g.fillStyle = fg;
+        g.fillRect(70, 40, 60, 60);
+        g.fillRect(40, 55, 120, 30);
+        g.fillRect(85, 25, 30, 90);
+        x0 = w / 2 + 60;
+      }
+      g.fillStyle = fg;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      fitText(g, text, w - (icon ? 240 : 80), 84, 'Trebuchet MS, Arial, sans-serif');
+      g.fillText(text, x0, h / 2 + 4);
+    }, false);
+  }
+
+  function signMesh(tex, w, h, x, y, z, ry = 0) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({
+      map: tex
+    }));
+    m.position.set(x, y, z);
+    m.rotation.y = ry;
+    scene.add(m);
+    return m;
+  }
+  // fachadas (1 vão = 4 m × 1 andar = 3 m)
+  function facadeTex(style) {
+    return cvs(256, 192, (g, w, h) => {
+      g.fillStyle = '#ffffff';
+      g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 300; i++) {
+        g.fillStyle = `rgba(0,0,0,${R(0.01,0.04)})`;
+        g.fillRect(R(0, w), R(0, h), 3, 3);
+      }
+      const win = (x, y, ww, hh) => {
+        const gr = g.createLinearGradient(0, y, 0, y + hh);
+        gr.addColorStop(0, '#9cc6e2');
+        gr.addColorStop(.5, '#3e6f93');
+        gr.addColorStop(1, '#203d55');
+        g.fillStyle = '#4a4f55';
+        g.fillRect(x - 4, y - 4, ww + 8, hh + 8);
+        g.fillStyle = gr;
+        g.fillRect(x, y, ww, hh);
+        g.fillStyle = 'rgba(255,255,255,.18)';
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x + ww * 0.45, y);
+        g.lineTo(x, y + hh * 0.7);
+        g.fill();
+        g.fillStyle = '#4a4f55';
+        g.fillRect(x + ww / 2 - 2, y, 4, hh);
+      };
+      if (style === 0) {
+        win(26, 30, 204, 130);
+        g.fillStyle = '#d9d6d0';
+        g.fillRect(0, 174, w, 18);
+      } else if (style === 1) {
+        win(30, 36, 80, 118);
+        win(146, 36, 80, 118);
+        g.fillStyle = '#cfccc6';
+        g.fillRect(0, 176, w, 16);
+        g.fillRect(122, 0, 12, h);
+      } else {
+        g.fillStyle = '#2f5878';
+        g.fillRect(0, 0, w, h);
+        const gr = g.createLinearGradient(0, 0, w, h);
+        gr.addColorStop(0, 'rgba(190,225,250,.55)');
+        gr.addColorStop(1, 'rgba(20,40,60,.2)');
+        g.fillStyle = gr;
+        g.fillRect(0, 0, w, h);
+        g.fillStyle = '#b9c2c9';
+        g.fillRect(0, 182, w, 10);
+        g.fillRect(0, 0, 6, h);
+      }
+    });
+  }
+  const FAC = [0, 1, 2].map(facadeTex);
+  const facMats = {};
+
+  function facMat(style, color) {
+    const k = style + '|' + color;
+    return facMats[k] || (facMats[k] = new THREE.MeshLambertMaterial({
+      map: FAC[style],
+      color: style === 2 ? 0xffffff : color
+    }));
+  }
+  const storeTex = cvs(512, 288, (g, w, h) => {
+    g.fillStyle = '#e8e4dc';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#2b2f33';
+    g.fillRect(0, 60, w, h - 60);
+    const glass = (x, ww) => {
+      const gr = g.createLinearGradient(0, 70, 0, h);
+      gr.addColorStop(0, '#8fb8cf');
+      gr.addColorStop(1, '#26323b');
+      g.fillStyle = gr;
+      g.fillRect(x, 70, ww, h - 74);
+      for (let i = 0; i < 7; i++) {
+        g.fillStyle = pick(['#f4a261', '#e76f51', '#ffffff', '#2a9d8f', '#e9c46a', '#b5179e']);
+        g.globalAlpha = .7;
+        g.fillRect(x + 10 + i * (ww - 20) / 7, h - 70 - R(10, 60), (ww - 40) / 7, R(20, 70));
+      }
+      g.globalAlpha = 1;
+      g.fillStyle = 'rgba(255,255,255,.2)';
+      g.fillRect(x, 70, ww * 0.3, h - 74);
+    };
+    glass(12, 200);
+    glass(300, 200);
+    g.fillStyle = '#1a1d20';
+    g.fillRect(222, 78, 68, h - 78);
+    g.fillStyle = '#8a9aa5';
+    g.fillRect(228, 84, 56, h - 84);
+  });
+
+  function boxUV(w, h, d, bay, floor) {
+    const g = new THREE.BoxGeometry(w, h, d);
+    g.translate(0, h / 2, 0);
+    const uv = g.attributes.uv;
+    for (let f = 0; f < 6; f++)
+      for (let i = 0; i < 4; i++) {
+        const k = f * 4 + i;
+        const fw = f < 2 ? d : w;
+        if (f === 2 || f === 3) uv.setXY(k, 0.01, 0.01);
+        else uv.setXY(k, uv.getX(k) * fw / bay, uv.getY(k) * h / floor);
+      }
+    return g;
+  }
+  const roofMat = mat(0x9a9a9a);
+  const art = [0, 1, 2, 3].map(i => cvs(256, 160, (g, w, h) => {
+    const pal = [
+      ['#f4a261', '#e76f51', '#2a9d8f', '#264653'],
+      ['#8ecae6', '#219ebc', '#ffb703', '#fb8500'],
+      ['#ffd6e0', '#c1121f', '#003049', '#fdf0d5'],
+      ['#90be6d', '#f9c74f', '#577590', '#f94144']
+    ][i];
+    g.fillStyle = pal[0];
+    g.fillRect(0, 0, w, h);
+    for (let k = 0; k < 7; k++) {
+      g.fillStyle = pal[1 + k % 3];
+      g.globalAlpha = 0.85;
+      if (k % 2) {
+        g.beginPath();
+        g.arc(R(20, w - 20), R(20, h - 20), R(15, 50), 0, 7);
+        g.fill();
+      } else g.fillRect(R(0, w - 60), R(0, h - 40), R(30, 110), R(20, 70));
+    }
+    g.globalAlpha = 1;
+    g.strokeStyle = '#3a2a17';
+    g.lineWidth = 12;
+    g.strokeRect(0, 0, w, h);
+  }, false));
+  const noiseTex = (base, cols, n, sz = 2) => cvs(256, 256, (g, w, h) => {
+    g.fillStyle = base;
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < n; i++) {
+      g.fillStyle = pick(cols);
+      g.globalAlpha = R(0.3, 0.9);
+      g.fillRect(R(0, w), R(0, h), sz, sz);
+    }
+    g.globalAlpha = 1;
+  });
+
+  // ===== chão: areia, calçadão, ruas
+  const XH = 1000;
+  plane(4000, 1400, 0xb3ad9f, 0, -0.03, -680);
+  const sandTex = noiseTex('#ecd5a1', ['#e0c58c', '#f6e6bd', '#d9bd85', '#fff3d6'], 9000, 2);
+  texPlane(sandTex, 2400, 60, 240, 6, 0, 0.01, 30);
+  plane(2400, 10, 0xd3b67c, 0, 0.015, 56);
+  const pave = cvs(512, 512, (g, w, h) => {
+    g.fillStyle = '#efe9dc';
+    g.fillRect(0, 0, w, h);
+    const band = (x, y) => ((y / h * 4 + Math.sin(x / w * PI * 2) * 0.45) % 2 + 2) % 2 < 1;
+    for (let y = 0; y < h; y += 7)
+      for (let x = 0; x < w; x += 7) {
+        const dark = band(x, y);
+        g.fillStyle = dark ? pick(['#3c3c3c', '#474747', '#333333']) : pick(['#ddd6c6', '#d2cab8', '#e6e0d2']);
+        g.fillRect(x + R(0, 1.5), y + R(0, 1.5), 6, 6);
+      }
+  });
+  texPlane(pave, 2400, 12, 200, 1, 0, 0.03, -6);
+  const roadTex = cvs(256, 256, (g, w, h) => {
+    g.fillStyle = '#3b3e42';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 4000; i++) {
+      g.fillStyle = pick(['#34373b', '#43464a', '#2f3236']);
+      g.fillRect(R(0, w), R(0, h), 2, 2);
+    }
+    g.fillStyle = '#eee';
+    for (const y of [64, 192]) g.fillRect(0, y - 2, 128, 4);
+    g.fillRect(0, 4, w, 4);
+    g.fillRect(0, 248, w, 4);
+    g.fillStyle = '#f2c200';
+    g.fillRect(0, 123, w, 3);
+    g.fillRect(0, 130, w, 3);
+  });
+  texPlane(roadTex, 2400, 20, 150, 1, 0, 0.02, -22);
+  const aveTex = cvs(256, 128, (g, w, h) => {
+    g.fillStyle = '#3b3e42';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2000; i++) {
+      g.fillStyle = pick(['#34373b', '#43464a']);
+      g.fillRect(R(0, w), R(0, h), 2, 2);
+    }
+    g.fillStyle = '#f2c200';
+    g.fillRect(0, 62, 128, 4);
+    g.fillStyle = '#eee';
+    g.fillRect(0, 3, w, 3);
+    g.fillRect(0, 122, w, 3);
+  });
+  texPlane(aveTex, 2400, 12, 150, 1, 0, 0.02, -110);
+  const walkTex = cvs(128, 128, (g, w, h) => {
+    g.fillStyle = '#d7d3cb';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 800; i++) {
+      g.fillStyle = pick(['#cdc9c0', '#e0ddd6']);
+      g.fillRect(R(0, w), R(0, h), 2, 2);
+    }
+    g.strokeStyle = '#bcb7ad';
+    g.lineWidth = 2;
+    for (let i = 0; i <= w; i += 64) {
+      g.beginPath();
+      g.moveTo(i, 0);
+      g.lineTo(i, h);
+      g.stroke();
+      g.beginPath();
+      g.moveTo(0, i);
+      g.lineTo(w, i);
+      g.stroke();
+    }
+  });
+  texPlane(walkTex, 2400, 8, 600, 2, 0, 0.04, -36);
+  box(2400, 0.12, 0.25, 0xbdb8ae, 0, 0, -32.1, false, false);
+  box(2400, 0.12, 0.25, 0xbdb8ae, 0, 0, -11.9, false, false);
+  const asph = mat(0x3b3e42);
+  for (let k = -7; k <= 6; k++) {
+    const x = 75 + 150 * k;
+    plane(12, 64, asph, x, 0.025, -72);
+    for (let z = -31; z <= -13; z += 1.3) plane(4, 0.6, 0xf2f2f2, x, 0.03, z);
+  }
+  const stone = cvs(128, 128, (g, w, h) => {
+    g.fillStyle = '#e6dccb';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#d2c4aa';
+    for (let y = 0; y < h; y += 32)
+      for (let x = 0; x < w; x += 32)
+        if ((x + y) / 32 % 2) g.fillRect(x, y, 32, 32);
+    g.strokeStyle = 'rgba(0,0,0,.08)';
+    for (let i = 0; i <= w; i += 32) {
+      g.strokeRect(i, 0, 0.5, h);
+      g.strokeRect(0, i, w, 0.5);
+    }
+  });
+  texPlane(stone, 138, 64, 34, 16, 0, 0.035, -72);
+  texPlane(stone, 138, 88, 34, 22, 0, 0.035, -160);
+  for (const x of [-225, -75, 75, 225]) plane(12, 98, asph, x, 0.025, -165);
+  for (const s of [-1, 1]) plane(151, 12, asph, s * 150.5, 0.025, -144);
+  const grassTex = noiseTex('#6fa35a', ['#5f9150', '#7db366', '#4f8344'], 6000, 3);
+  for (const s of [-1, 1]) texPlane(grassTex, 120, 30, 12, 3, s * 140, 0.02, -166);
+  for (let z = -115; z <= -105; z += 1.3) plane(4, 0.6, 0xf2f2f2, 0, 0.03, z);
+
+  // ===== mureta da praia (com passagens)
+  {
+    const B = new Batch(0.06);
+    for (let x = -XH; x < XH; x += 80) {
+      const a = x + 3,
+        b = x + 80 - 1.5;
+      B.box(b - a, 0.65, 0.45, 0xd8d2c4, (a + b) / 2, 0, 0.22);
+      addCol(a, 0, b, 0.45, 0, 0.65);
+      B.box(b - a, 0.06, 0.55, 0xeeeae0, (a + b) / 2, 0.65, 0.22);
+      for (let s = 0; s < 3; s++) B.box(3, 0.2 * (3 - s), 0.5, 0xd8d2c4, x + 1.5 + 0.75, 0, 0.6 + s * 0.5);
+    }
+    B.build();
+  }
+
+  // ===== mar
+  const seaNorm = cvs(256, 256, (g, w, h) => {
+    const img = g.createImageData(w, h),
+      W = [];
+    for (let i = 0; i < 10; i++) W.push([Math.floor(R(1, 6)) * (rand() < .5 ? -1 : 1), Math.floor(R(1, 6)) * (rand() < .5 ? -1 : 1), R(0.2, 1), R(0, 6.28)]);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        let dx = 0,
+          dy = 0;
+        for (const [a, b, amp, ph] of W) {
+          const t = (a * x / w + b * y / h) * PI * 2 + ph,
+            c = Math.cos(t) * amp;
+          dx += c * a;
+          dy += c * b;
+        }
+        const n = new THREE.Vector3(-dx * 0.04, -dy * 0.04, 1).normalize();
+        const i = (y * w + x) * 4;
+        img.data[i] = (n.x * .5 + .5) * 255;
+        img.data[i + 1] = (n.y * .5 + .5) * 255;
+        img.data[i + 2] = (n.z * .5 + .5) * 255;
+        img.data[i + 3] = 255;
+      }
+    g.putImageData(img, 0, 0);
+  });
+  const seaN1 = seaNorm.clone();
+  seaN1.needsUpdate = true;
+  seaN1.repeat.set(300, 150);
+  const seaMat = new THREE.MeshPhongMaterial({
+    color: 0x1b78a8,
+    specular: 0xffffff,
+    shininess: 160,
+    normalMap: seaN1,
+    normalScale: new THREE.Vector2(0.55, 0.55)
+  });
+  plane(6000, 3000, seaMat, 0, 0.05, 1560);
+  const seaN2 = seaNorm.clone();
+  seaN2.needsUpdate = true;
+  seaN2.repeat.set(60, 8);
+  const shoreMat = new THREE.MeshPhongMaterial({
+    color: 0x2a8fb8,
+    specular: 0xffffff,
+    shininess: 160,
+    normalMap: seaN2,
+    normalScale: new THREE.Vector2(0.5, 0.5),
+    transparent: true,
+    opacity: 0.92
+  });
+  const wavesGeo = new THREE.PlaneGeometry(1200, 150, 120, 15);
+  wavesGeo.rotateX(-PI / 2);
+  const waves = new THREE.Mesh(wavesGeo, shoreMat);
+  waves.position.set(0, 0, 127);
+  waves.receiveShadow = true;
+  scene.add(waves);
+  const waveBase = Float32Array.from(wavesGeo.attributes.position.array);
+  const foamTex = cvs(256, 32, (g, w, h) => {
+    for (let i = 0; i < 500; i++) {
+      g.fillStyle = `rgba(255,255,255,${R(.3,.9)})`;
+      g.beginPath();
+      g.arc(R(0, w), R(4, h - 4), R(1, 4), 0, 7);
+      g.fill();
+    }
+  });
+  foamTex.repeat.set(120, 1);
+  const foam = new THREE.Mesh(new THREE.PlaneGeometry(1200, 3), new THREE.MeshBasicMaterial({
+    map: foamTex,
+    transparent: true,
+    opacity: 0.8,
+    depthWrite: false
+  }));
+  foam.rotation.x = -PI / 2;
+  scene.add(foam);
+
+  // ===== morros nas pontas (com túneis)
+  function hillStart(z, side) {
+    let st = 1000;
+    if (side > 0) st += 56 * smooth(0, 10, z) * (1 - smooth(56, 64, z));
+    return st;
+  }
+
+  function hillH(x, z) {
+    const side = x > 0 ? 1 : -1,
+      d = Math.abs(x) - hillStart(z, side);
+    if (d < 0) return -3;
+    let h = (side > 0 ? 230 : 170) * Math.pow(Math.min(1, d / 420), 0.8);
+    h *= 1 - 0.85 * smooth(40, 320, z);
+    h += (Math.sin(x * 0.031) * Math.cos(z * 0.027) + Math.sin(x * 0.013 + z * 0.02)) * 6 * Math.min(1, d / 40);
+    if (z > 200) h -= (z - 200) * 0.4;
+    return Math.max(h, -3);
+  } {
+    for (const side of [-1, 1]) {
+      const g = new THREE.PlaneGeometry(1000, 900, 100, 90);
+      g.rotateX(-PI / 2);
+      g.translate(side * 1500, 0, -50);
+      const P = g.attributes.position,
+        cols = [];
+      for (let i = 0; i < P.count; i++) {
+        const x = P.getX(i),
+          z = P.getZ(i),
+          h = hillH(x, z);
+        P.setY(i, h);
+        const d = Math.abs(x) - hillStart(z, side);
+        const rock = (z > 40 && d < 40) || h < 1.5;
+        _col.set(rock ? 0x7d7a72 : pick([0x3f7a3a, 0x4a8a40, 0x356b33, 0x5a9449]));
+        if (rock) _col.multiplyScalar(R(0.85, 1.1));
+        cols.push(_col.r, _col.g, _col.b);
+      }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+      g.computeVertexNormals();
+      const m = new THREE.Mesh(g, vcMat);
+      m.receiveShadow = true;
+      scene.add(m);
+    }
+    // casinhas no morro
+    const B = new Batch(0.05);
+    for (let i = 0; i < 160; i++) {
+      const x = R(1080, 1500),
+        z = R(-300, 60),
+        h = hillH(x, z);
+      if (h < 12 || h > 170) continue;
+      const w = R(4, 8),
+        d = R(4, 7),
+        hh = R(3, 6);
+      B.box(w, hh, d, pick([0xf4f0e8, 0xf2d6b3, 0xdfe8f2, 0xf0c9c9, 0xfff0c2]), x, h - 1, z, R(0, 1));
+      B.put(cone(Math.max(w, d) * 0.75, 1.6, 4), pick([0xa0522d, 0x8c2f39, 0x9a9a9a]), x, h - 1 + hh + 0.8, z, 0, PI / 4);
+    }
+    for (let i = 0; i < 60; i++) {
+      const x = -R(1080, 1400),
+        z = R(-300, 20),
+        h = hillH(x, z);
+      if (h < 12 || h > 140) continue;
+      B.box(R(5, 8), R(3, 5), R(5, 7), pick([0xf4f0e8, 0xf2d6b3, 0xdfe8f2]), x, h - 1, z);
+    }
+    // copas de árvores no morro
+    for (let i = 0; i < 500; i++) {
+      const side = rand() < .6 ? 1 : -1,
+        x = side * R(1040, 1550),
+        z = R(-350, 120),
+        h = hillH(x, z);
+      if (h < 2) continue;
+      B.put(ico(R(3, 6), 0), pick([0x2f6b2c, 0x3a7d34, 0x2a5e28]), x, h + R(1, 3), z, 0, R(0, 6), 0, 1, R(0.7, 1.1), 1);
+    }
+    B.build(vcMat, false);
+    // túneis
+    for (const s of [-1, 1])
+      for (const [z0, z1] of [
+          [-34, -10],
+          [-118, -102]
+        ]) {
+        const zc = (z0 + z1) / 2,
+          wz = z1 - z0;
+        box(2, 11, wz + 6, 0xb9b3a7, s * 1001.2, 0, zc, false);
+        const dk = new THREE.Mesh(new THREE.PlaneGeometry(wz - 4, 6.5), new THREE.MeshBasicMaterial({
+          color: 0x07090c
+        }));
+        dk.position.set(s * 1000.15, 3.25, zc);
+        dk.rotation.y = -s * PI / 2;
+        scene.add(dk);
+        box(0.4, 0.6, wz - 3, 0xf2c200, s * 1000.1, 6.5, zc, false, false);
+      }
+    signMesh(signTex('Túnel Morro do Leste', '#0b5d2a', '#ffffff'), 8, 1, 999.9, 7.6, -22, -PI / 2);
+  }
+  // rochas do fim da praia (e o cantinho escondido)
+  const rockB = new Batch(0.12);
+
+  function rock(x, z, r, h, col = true) {
+    rockB.put(new THREE.DodecahedronGeometry(1, 0), pick([0x7b776e, 0x6f6b63, 0x86827a]), x, h * 0.35, z, R(0, 1), R(0, 6), R(0, 1), r, h, r * R(0.8, 1.2));
+    if (col) addCol(x - r * 0.85, z - r * 0.85, x + r * 0.85, z + r * 0.85, 0, h * 1.2);
+  }
+  for (let z = -1; z <= 27.6; z += 2.3) rock(1001 + R(-0.5, 0.5), z, R(1.6, 2.1), R(3.2, 4.5));
+  for (let z = 34.2; z <= 60; z += 2.3) rock(1001 + R(-0.5, 0.5), z, R(1.6, 2.1), R(3.2, 4.5));
+  rock(1011, 26.5, 2.2, 3.6);
+  rock(1013, 22.8, 1.6, 3);
+  for (let x = 1003; x <= 1056; x += 2.4) rock(x, 59 + R(-0.5, 0.8), R(1.7, 2.3), R(3.4, 4.6));
+  for (let i = 0; i < 40; i++) {
+    const s = rand() < .5 ? 1 : -1;
+    rock(s * R(990, 1060), R(62, 110), R(1.5, 4), R(1.5, 4), false);
+  }
+  for (let z = -1; z <= 60; z += 2.5) rock(-1001, z, R(1.6, 2.2), R(3, 4.5));
+  rockB.build();
+
+  // ===== palmeiras realistas (instanciadas)
+  const frondTex = cvs(128, 512, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    g.strokeStyle = '#5b6b2a';
+    g.lineWidth = 5;
+    g.beginPath();
+    g.moveTo(w / 2, h);
+    g.lineTo(w / 2, 4);
+    g.stroke();
+    for (let y = h - 20; y > 10; y -= 7) {
+      const t = y / h,
+        len = (w / 2 - 6) * Math.sin(Math.min(1, (1 - t) * 1.4 + 0.15) * PI * 0.95);
+      g.strokeStyle = pick(['#2e6b26', '#3c7d2c', '#4b8c33', '#2a5f22']);
+      g.lineWidth = 4;
+      for (const s of [-1, 1]) {
+        g.beginPath();
+        g.moveTo(w / 2, y);
+        g.quadraticCurveTo(w / 2 + s * len * 0.5, y - 4, w / 2 + s * len, y - 14);
+        g.stroke();
+      }
+    }
+  }, false);
+  const frondMat = new THREE.MeshLambertMaterial({
+    map: frondTex,
+    alphaTest: 0.5,
+    side: THREE.DoubleSide
+  });
+  const frondDepth = new THREE.MeshDepthMaterial({
+    depthPacking: THREE.RGBADepthPacking,
+    map: frondTex,
+    alphaTest: 0.5
+  });
+
+  function frondsGeo(top) {
+    const P = [],
+      U = [],
+      I = [];
+    let base = 0;
+    const n = 11;
+    for (let k = 0; k < n; k++) {
+      const ang = k / n * PI * 2 + R(-0.2, 0.2),
+        lift = R(0.2, 0.75),
+        droop = R(1.6, 2.6),
+        L = R(3.6, 4.6);
+      const segs = 8;
+      for (let j = 0; j <= segs; j++) {
+        const t = j / segs,
+          out = t * L,
+          y = lift * t * L - droop * t * t;
+        for (const s of [-1, 1]) {
+          const halfW = 0.7;
+          const lx = s * halfW,
+            ly = Math.abs(lx) * 0.25;
+          const px = Math.sin(ang) * out + Math.cos(ang) * lx,
+            pz = Math.cos(ang) * out - Math.sin(ang) * lx;
+          P.push(top.x + px, top.y + y + ly, top.z + pz);
+          U.push(s < 0 ? 0 : 1, t);
+        }
+      }
+      for (let j = 0; j < segs; j++) {
+        const a = base + j * 2;
+        I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      }
+      base += (segs + 1) * 2;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    g.setIndex(I);
+    g.computeVertexNormals();
+    return g;
+  }
+  const PALMV = [0, 1, 2].map(v => {
+    const B = new Batch();
+    const H = R(7, 10),
+      lean = R(0.6, 1.8);
+    let prev = new THREE.Vector3(0, 0, 0);
+    for (let i = 1; i <= 8; i++) {
+      const t = i / 8;
+      const p = new THREE.Vector3(lean * t * t, H * t, 0);
+      B.seg(prev, p, 0.26 - 0.08 * t + 0.08, 0.26 - 0.08 * t, i % 2 ? 0x8a7254 : 0x7a6248, 8);
+      prev = p;
+    }
+    for (let i = 0; i < 5; i++) B.put(sph(0.16, 8, 6), 0x5a6a2a, prev.x + R(-0.25, 0.25), prev.y - 0.25, prev.z + R(-0.25, 0.25));
+    return {
+      trunk: B.geometry(),
+      fronds: frondsGeo(prev),
+      n: []
+    };
+  });
+  const palmAt = (x, z, s = 1) => {
+    const v = pick(PALMV);
+    v.n.push({
+      x,
+      z,
+      ry: R(0, 6.28),
+      s: s * R(0.85, 1.15)
+    });
+    addCol(x - 0.3, z - 0.3, x + 0.3, z + 0.3, 0, 9);
+  };
+
+  function inst(geo, material, list, shadow = true, depthMat) {
+    if (list.length && list[0].c !== undefined) {
+      const by = {};
+      for (const o of list)(by[o.c] = by[o.c] || []).push(o);
+      let last;
+      for (const c in by) {
+        const m = material.clone();
+        m.color.set(+c);
+        last = inst(geo, m, by[c].map(o => ({
+          ...o,
+          c: undefined
+        })), shadow, depthMat);
+      }
+      return last;
+    }
+    const im = new THREE.InstancedMesh(geo, material, list.length);
+    list.forEach((o, i) => {
+      _e.set(o.rx || 0, o.ry || 0, 0, 'YXZ');
+      _q.setFromEuler(_e);
+      _p3.set(o.x, o.y || 0, o.z);
+      _s3.setScalar(o.s || 1);
+      _m4.compose(_p3, _q, _s3);
+      im.setMatrixAt(i, _m4);
+    });
+    im.frustumCulled = false;
+    im.castShadow = shadow;
+    im.receiveShadow = true;
+    if (depthMat) im.customDepthMaterial = depthMat;
+    scene.add(im);
+    return im;
+  }
+  // árvores frondosas (castanheiras) e arbustos
+  function leafyGeo() {
+    const B = new Batch(0.25);
+    B.seg(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.2, 2.6, 0), 0.22, 0.17, 0x6b5338, 7);
+    B.seg(new THREE.Vector3(0.2, 2.6, 0), new THREE.Vector3(1.4, 3.6, 0.4), 0.15, 0.1, 0x6b5338, 6);
+    B.seg(new THREE.Vector3(0.2, 2.6, 0), new THREE.Vector3(-1.1, 3.8, -0.5), 0.15, 0.1, 0x6b5338, 6);
+    for (let i = 0; i < 9; i++) B.put(ico(R(1.2, 1.9), 1), pick([0x2f6f2a, 0x3a8034, 0x47913c]), R(-2.2, 2.2), R(3.8, 5.4), R(-2, 2), 0, R(0, 6), 0, 1, R(0.55, 0.75), 1);
+    return B.geometry();
+  }
+  const LEAFY = leafyGeo(),
+    leafyList = [];
+  const treeAt = (x, z, s = 1) => {
+    leafyList.push({
+      x,
+      z,
+      ry: R(0, 6.28),
+      s: s * R(0.85, 1.1)
+    });
+    addCol(x - 0.3, z - 0.3, x + 0.3, z + 0.3, 0, 4);
+  };
+
+  function shrubGeo() {
+    const B = new Batch(0.3);
+    for (let i = 0; i < 7; i++) B.put(ico(R(0.35, 0.55), 1), pick([0x3f8a36, 0x2f7a2c, 0x58a048, 0x6caf4f]), R(-1.1, 1.1), R(0.35, 0.6), R(-0.35, 0.35));
+    return B.geometry();
+  }
+  const SHRUB = shrubGeo(),
+    shrubList = [];
+
+  // ===== calçadão: palmeiras, canteiros, postes com bandeirolas, bancos, quiosques
+  const STREET = new Batch(0.05);
+  for (let x = -XH + 15; x < XH; x += 30) {
+    palmAt(x, -10.6);
+    STREET.box(3.2, 0.45, 1.4, 0xd0cabc, x, 0, -10.6);
+    addCol(x - 1.6, -11.3, x + 1.6, -9.9, 0, 0.5);
+    shrubList.push({
+      x,
+      z: -10.6,
+      y: 0.3,
+      ry: R(0, 6)
+    });
+  }
+  const bannerY = cvs(64, 256, (g, w, h) => {
+    g.fillStyle = '#1d3fbf';
+    g.fillRect(0, 0, w / 2, h);
+    g.fillStyle = '#ffc800';
+    g.fillRect(w / 2, 0, w / 2, h);
+  }, false);
+  {
+    const lampB = new Batch();
+    lampB.put(cyl(0.07, 0.11, 8, 10), 0xdfe3e8, 0, 4, 0);
+    lampB.put(cyl(0.11, 0.13, 2.2, 10), 0x1d3fbf, 0, 1.1, 0);
+    for (const s of [-1, 1]) {
+      lampB.box(0.08, 0.08, 1.4, 0xdfe3e8, 0, 7.8, s * 0.65);
+      lampB.box(0.35, 0.12, 0.6, 0xf6f3e8, 0, 7.65, s * 1.35);
+    }
+    const lamps = [];
+    for (let x = -XH; x < XH; x += 30) {
+      lamps.push({
+        x,
+        z: -11.2,
+        ry: 0
+      });
+      addCol(x - 0.14, -11.34, x + 0.14, -11.06, 0, 8);
+    }
+    inst(lampB.geometry(), vcMat, lamps);
+    const bg = new THREE.PlaneGeometry(0.7, 2.3);
+    bg.translate(0.4, 5.6, 0);
+    inst(bg, new THREE.MeshLambertMaterial({
+      map: bannerY,
+      side: THREE.DoubleSide
+    }), lamps, false);
+  }
+  const BENCH = (() => {
+    const B = new Batch();
+    for (let i = 0; i < 4; i++) B.box(1.8, 0.05, 0.1, 0x8b5e34, 0, 0.42, -0.15 + i * 0.11);
+    for (let i = 0; i < 3; i++) B.put(bgeo(1.8, 0.1, 0.04), 0x8b5e34, 0, 0.62 + i * 0.13, -0.24, 0.18);
+    for (const a of [-0.8, 0.8]) {
+      B.box(0.06, 0.42, 0.42, 0x2f3236, a, 0, 0);
+      B.box(0.06, 0.5, 0.06, 0x2f3236, a, 0.45, -0.25);
+    }
+    return B.geometry();
+  })();
+  {
+    const list = [];
+    for (let x = -XH + 30; x < XH - 10; x += 40) {
+      list.push({
+        x,
+        z: -1.4
+      });
+      addCol(x - 0.9, -1.7, x + 0.9, -1.1, 0, 0.95);
+      for (const a of [-0.45, 0.45]) seats.push({
+        x: x + a,
+        z: -1.38,
+        y: 0.47,
+        ry: 0,
+        label: 'Sentar no banco',
+        occ: false
+      });
+    }
+    inst(BENCH, vcMat, list);
+  }
+  for (let x = -900; x <= 900; x += 200) {
+    const z = -4.5,
+      f = new F(STREET, x, z);
+    f.box(3, 0.05, 3, 0x9aa3ad, 0, 0, 0);
+    f.box(2.6, 1.1, 2.6, 0xf2f2f2, 0, 0, 0);
+    f.box(2.8, 0.05, 2.8, 0xbcc5cc, 0, 1.1, 0);
+    for (const a of [-1.35, 1.35])
+      for (const b of [-1.35, 1.35]) f.box(0.08, 1.6, 0.08, 0xdfe3e8, a, 1.15, b);
+    STREET.put(cone(2.6, 0.8, 4), 0x1d5fb8, x, 3.15, z, 0, PI / 4);
+    STREET.box(2.4, 0.5, 0.04, 0x1d5fb8, x, 2.2, z + 1.37);
+    STREET.box(2.2, 0.9, 0.05, 0x8fb3c7, x, 1.2, z + 1.31);
+    addCol(x - 1.5, z - 1.5, x + 1.5, z + 1.5, 0, 3.4);
+    for (const s of [-1, 1]) {
+      const tx = x + s * 4.2;
+      table(STREET, tx, z, 0.8, 0.8, 0xffffff);
+      STREET.put(cyl(0.03, 0.03, 2.2, 6), 0xeeeeee, tx, 1.1, z);
+      STREET.put(cone(1.2, 0.45, 10), 0x1d5fb8, tx, 2.3, z);
+      chair(STREET, tx, z - 0.8, 0, 0xffffff);
+      chair(STREET, tx, z + 0.8, PI, 0xffffff);
+    }
+  }
+  STREET.build();
+  signMesh(signTex('Quiosque Hórus', '#1d5fb8', '#ffffff'), 2.4, 0.4, 100.5, 2.45, -3.12);
+
+  // ===== praia: guarda-sóis e espreguiçadeiras
+  const loungerSeats = [];
+  {
+    const poles = [],
+      tops = [],
+      lg = [];
+    const LB = new Batch();
+    lounger(new F(LB, 0, 0), 0, 0, 0xffffff, true);
+    for (let x = -960; x <= 960; x += 13)
+      for (const z of [22, 34]) {
+        if (rand() < 0.25) continue;
+        const cx = x + R(-3, 3),
+          cz = z + R(-2, 2);
+        poles.push({
+          x: cx,
+          z: cz,
+          rx: R(-0.06, 0.06)
+        });
+        tops.push({
+          x: cx,
+          z: cz,
+          c: rand() < 0.7 ? 0x1d5fb8 : pick([0xffc800, 0xffffff, 0xe63946, 0x2ec4b6])
+        });
+        addCol(cx - 0.1, cz - 0.1, cx + 0.1, cz + 0.1, 0, 2.4);
+        for (const a of [-0.95, 0.95]) {
+          if (rand() < 0.25) continue;
+          const lx = cx + a;
+          lg.push({
+            x: lx,
+            z: cz,
+            c: pick([0xffffff, 0x1d5fb8, 0xf2f2f2])
+          });
+          addCol(lx - 0.35, cz - 0.95, lx + 0.35, cz + 0.95, 0, 0.55);
+          const s = {
+            x: lx,
+            z: cz - 0.25,
+            y: 0.42,
+            ry: 0,
+            label: 'Deitar na espreguiçadeira',
+            occ: false
+          };
+          seats.push(s);
+          loungerSeats.push(s);
+        }
+      }
+    const pg = new THREE.CylinderGeometry(0.035, 0.035, 2.4, 6);
+    pg.translate(0, 1.2, 0);
+    inst(pg, mat(0xf0f0f0), poles);
+    const cg = new THREE.ConeGeometry(1.7, 0.55, 16);
+    cg.translate(0, 2.45, 0);
+    inst(cg, mat(0xffffff), tops);
+    inst(LB.geometry(), vcMat, lg);
+    const tw = [];
+    for (let i = 0; i < 120; i++) tw.push({
+      x: R(-950, 950),
+      z: R(14, 48),
+      ry: R(0, 3),
+      c: pick([0xff6b6b, 0xffd166, 0x06d6a0, 0x118ab2, 0xef476f, 0xffffff])
+    });
+    const tg = new THREE.BoxGeometry(0.9, 0.02, 1.8);
+    tg.translate(0, 0.03, 0);
+    inst(tg, mat(0xffffff), tw, false);
+  }
+  // salva-vidas
+  {
+    const B = new Batch();
+    for (const x of [-500, 250, 700]) {
+      const z = 14;
+      for (const a of [-0.8, 0.8])
+        for (const b of [-0.8, 0.8]) B.box(0.12, 2.4, 0.12, 0xffffff, x + a, 0, z + b);
+      B.box(2, 0.1, 2, 0xffffff, x, 2.4, z);
+      B.box(1.9, 1.6, 1.9, 0xe63946, x, 2.5, z);
+      B.put(cone(1.7, 0.7, 4), 0xffffff, x, 4.45, z, 0, PI / 4);
+      addCol(x - 1, z - 1, x + 1, z + 1, 0, 4.5);
+    }
+    B.build();
+  }
+
+  // ===== prédios da cidade
+  const PAL = [0xf4f0e8, 0xeee4d3, 0xe2e6ea, 0xf3e1cf, 0xe8e8e8, 0xf6ecd8, 0xd9dee4, 0xf0e2d8];
+  const SHOPS = [
+    ['Moda & Estilo', '#141414', '#ffffff'],
+    ['Farmácia', '#c8102e', '#ffffff', 'cross'],
+    ['Supermercado', '#1b1b1b', '#ffffff'],
+    ['Padaria Pão Quente', '#7a4a1e', '#fff3d6'],
+    ['Ótica Visão', '#0b3d91', '#ffffff'],
+    ['Restaurante Maré', '#0f5257', '#ffffff'],
+    ['Pizzaria Napoli', '#1f6f2f', '#ffffff'],
+    ['Açaí da Praia', '#4b1f6f', '#ffffff'],
+    ['Surf Shop', '#0077b6', '#ffffff'],
+    ['Lanchonete', '#d35400', '#ffffff'],
+    ['Livraria Página', '#2d3436', '#f1c40f'],
+    ['Pet Shop Au Au', '#16a085', '#ffffff'],
+    ['Banco', '#1a237e', '#ffffff'],
+    ['Imobiliária Orla', '#37474f', '#ffffff'],
+    ['Academia Fit', '#111111', '#ff6b00'],
+    ['Sorveteria', '#e84393', '#ffffff']
+  ];
+  let shopI = 0;
+  const balB = new Batch(0.03),
+    railB = new Batch(),
+    topB = new Batch(0.08);
+  const glassRail = new THREE.MeshPhongMaterial({
+    color: 0xa9d8ee,
+    transparent: true,
+    opacity: 0.35,
+    shininess: 100,
+    depthWrite: false
+  });
+  const storeMat = new THREE.MeshLambertMaterial({
+    map: storeTex
+  });
+
+  function building(x0, x1, zf, depth, floors, opt) {
+    const w = x1 - x0,
+      cx = (x0 + x1) / 2,
+      cz = zf - depth / 2,
+      style = opt.style ?? pick([0, 1, 1, 0, 1, 2]),
+      color = opt.color ?? pick(PAL);
+    const gH = opt.store ? 4.5 : 0,
+      H = gH + floors * 3;
+    const g = boxUV(w, H - gH, depth, 4, 3);
+    const fm = facMat(style, color);
+    const m = new THREE.Mesh(g, [fm, fm, roofMat, roofMat, fm, fm]);
+    m.position.set(cx, gH, cz);
+    m.castShadow = m.receiveShadow = true;
+    scene.add(m);
+    if (opt.store) {
+      const sg = boxUV(w, gH, depth, 8, 4.5);
+      const side = mat(0xd8d2c6);
+      const sm = new THREE.Mesh(sg, [side, side, roofMat, roofMat, storeMat, side]);
+      sm.position.set(cx, 0, cz);
+      sm.receiveShadow = true;
+      scene.add(sm);
+      const S = SHOPS[shopI++ % SHOPS.length];
+      signMesh(signTex(S[0], S[1], S[2], S[3]), Math.min(w - 2, 10), 0.95, cx, 3.95, zf + 0.06);
+      balB.box(w, 0.25, 1.6, 0xe6e1d6, cx, 4.4, zf + 0.8);
+    }
+    if (opt.balc && style !== 2)
+      for (let i = 1; i < floors; i++) {
+        const y = gH + i * 3 - 0.12;
+        balB.box(w - 1, 0.16, 1.3, 0xf0ede6, cx, y, zf + 0.65);
+        railB.box(w - 1, 1, 0.04, 0, cx, y + 0.16, zf + 1.28);
+        balB.box(w - 1, 0.05, 0.07, 0xc8ccd0, cx, y + 1.14, zf + 1.28);
+      }
+    topB.box(w - 2, 0.9, depth - 2, 0xcfcac0, cx, H, cz);
+    if (rand() < 0.7) topB.box(R(3, 5), R(2.5, 4), R(3, 5), 0xbdb7ac, cx + R(-w / 4, w / 4), H + 0.9, cz + R(-depth / 4, depth / 4));
+    addCol(x0, zf - depth, x1, zf, 0, H);
+    return H;
+  }
+
+  function row(zf, dmin, dmax, fmin, fmax, reserved, opt, xmin = -985, xmax = 985) {
+    for (let k = -8; k <= 7; k++) {
+      const s = 75 + 150 * k,
+        bs = s + 7,
+        be = s + 143;
+      let cur = bs + R(0.5, 3);
+      for (;;) {
+        const w = Math.round(R(16, 26));
+        if (cur + w > be - 0.5) break;
+        const a = cur,
+          b = cur + w;
+        if (a >= xmin && b <= xmax && !reserved.some(r => b > r[0] && a < r[1])) building(a, b, zf, Math.round(R(dmin, dmax)), Math.floor(R(fmin, fmax)), opt);
+        cur = b + R(3, 7);
+      }
+    }
+  }
+  row(-44, 14, 20, 9, 20, [
+    [-71, 71],
+    [134, 166],
+    [-166, -134],
+    [282, 350]
+  ], {
+    store: true,
+    balc: true
+  });
+  row(-82, 14, 18, 5, 13, [
+    [-71, 71]
+  ], {
+    balc: true
+  });
+  row(-120, 12, 16, 3, 8, [
+    [-222, 222]
+  ], {});
+  row(-172, 12, 16, 3, 7, [
+    [-222, 222]
+  ], {});
+  row(-212, 14, 20, 4, 12, [], {});
+  // prédios tortos (como os de Santos)
+  for (const [x, w, fl, lean, c] of [
+      [297, 20, 15, 0.045, 0xf2e6cf],
+      [332, 16, 13, -0.035, 0xe2e6ea]
+    ]) {
+    const H = fl * 3 + 4.5;
+    const g = boxUV(w, H, 16, 4, 3);
+    const fm = facMat(1, c);
+    const m = new THREE.Mesh(g, [fm, fm, roofMat, roofMat, fm, fm]);
+    m.position.set(x, 0, -52);
+    m.rotation.z = lean;
+    m.castShadow = m.receiveShadow = true;
+    scene.add(m);
+    addCol(x - w / 2, -60, x + w / 2, -44, 0, H);
+  }
+  topB.build();
+  // árvores nas calçadas
+  for (let x = -970; x < 970; x += 26) {
+    if (Math.abs(x) < 75) continue;
+    treeAt(x + R(-2, 2), -34.5);
+  }
+  for (const s of [-1, 1])
+    for (let z = -46; z >= -98; z -= 13) {
+      palmAt(s * 25, z);
+    }
+  for (const [tx, tz] of [
+      [-60, -124],
+      [60, -124],
+      [-60, -196],
+      [60, -196],
+      [-35, -199],
+      [35, -199],
+      [-62, -162],
+      [62, -162]
+    ]) treeAt(tx, tz, 1.2);
+  for (const s of [-1, 1])
+    for (let x = 85; x <= 200; x += 23) treeAt(s * x, -176);
+  inst(LEAFY, vcMat, leafyList);
+  inst(SHRUB, vcMat, shrubList);
+  PALMV.forEach(v => {
+    if (!v.n.length) return;
+    inst(v.trunk, vcMat, v.n);
+    inst(v.fronds, frondMat, v.n, true, frondDepth);
+  });
+
+  // ===== boulevard, chafariz e Praça da Bandeira
+  const fountainJet = new THREE.Mesh(cyl(0.12, 0.3, 2.6, 10), new THREE.MeshPhongMaterial({
+    color: 0xcfefff,
+    transparent: true,
+    opacity: 0.55
+  }));
+  const sb0 = shrubList.length;
+  {
+    const B = new Batch(0.04);
+    const fz = -72;
+    B.put(cyl(5, 5.2, 0.8, 32), 0xd9d2c3, 0, 0.4, fz);
+    B.put(cyl(4.6, 4.6, 0.1, 32), 0x4aa3d0, 0, 0.78, fz);
+    B.put(cyl(0.5, 0.7, 2, 14), 0xd9d2c3, 0, 1.8, fz);
+    B.put(cyl(1.4, 0.6, 0.4, 18), 0xd9d2c3, 0, 2.9, fz);
+    addCol(-4.9, fz - 4.9, 4.9, fz + 4.9, 0, 1);
+    fountainJet.position.set(0, 4.2, fz);
+    scene.add(fountainJet);
+    const ring = (cx, cz, r, n, a0, label) => {
+      for (let i = 0; i < n; i++) {
+        const a = a0 + i / n * PI * 2,
+          bx = cx + Math.sin(a) * r,
+          bz = cz + Math.cos(a) * r,
+          ry = a + PI;
+        _e.set(0, ry, 0, 'YXZ');
+        _q.setFromEuler(_e);
+        _m4.compose(_p3.set(bx, 0, bz), _q, _s3.set(1, 1, 1));
+        B.add(BENCH, _m4, null);
+        addCol(bx - 0.6, bz - 0.6, bx + 0.6, bz + 0.6, 0, 0.95);
+        const f = new F(B, bx, bz, ry);
+        f.seat(-0.45, 0.02, 0.47, label);
+        f.seat(0.45, 0.02, 0.47, label);
+      }
+    };
+    ring(0, fz, 8.5, 4, PI / 4, 'Sentar perto do chafariz');
+    for (const s of [-1, 1])
+      for (let z = -49; z >= -99; z -= 10) {
+        B.box(6, 0.5, 4, 0xd0cabc, s * 45, 0, z);
+        shrubList.push({
+          x: s * 45,
+          z,
+          y: 0.4
+        });
+        addCol(s * 45 - 3, z - 2, s * 45 + 3, z + 2, 0, 0.6);
+      }
+    const pz = -162;
+    B.put(cyl(8, 8.5, 0.25, 40), 0xcfc6b5, 0, 0.12, pz);
+    B.put(cyl(3.2, 3.6, 1.4, 28), 0xa9a39a, 0, 0.95, pz);
+    B.put(sph(0.6, 14, 10), 0xffc800, 0, 61, pz);
+    addCol(-3.4, pz - 3.4, 3.4, pz + 3.4, 0, 3);
+    ring(0, pz, 16, 8, PI / 8, 'Sentar na Praça da Bandeira');
+    B.box(9, 1.6, 0.8, 0xa9a39a, 0, 0, -127);
+    addCol(-4.5, -127.4, 4.5, -126.6, 0, 1.6);
+    B.build();
+    signMesh(signTex('PRAÇA DA BANDEIRA', '#0a2a8c', '#ffc800'), 8.4, 1.05, 0, 0.8, -126.58);
+  }
+  inst(SHRUB, vcMat, shrubList.slice(sb0));
+  const pole = new THREE.Mesh(cyl(0.3, 0.5, 60, 16), new THREE.MeshPhongMaterial({
+    color: 0xdddddd,
+    shininess: 80
+  }));
+  pole.position.set(0, 30, -162);
+  pole.castShadow = true;
+  scene.add(pole);
+  const flagGeo = new THREE.PlaneGeometry(24, 12, 40, 20);
+  flagGeo.translate(12.3, 0, 0);
+  const flagBase = Float32Array.from(flagGeo.attributes.position.array);
+  const flagTex = new THREE.TextureLoader().load(FLAG_SRC);
+  flagTex.colorSpace = THREE.SRGBColorSpace;
+  flagTex.anisotropy = ANI;
+  const flag = new THREE.Mesh(flagGeo, new THREE.MeshLambertMaterial({
+    map: flagTex,
+    side: THREE.DoubleSide
+  }));
+  flag.position.set(0, 53.5, -162);
+  flag.castShadow = true;
+  scene.add(flag);
+
+  // ===== pessoas
+  const SKIN = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0xffdbac, 0x6b4226],
+    SHIRT = [0xe63946, 0xf1faee, 0x457b9d, 0x2a9d8f, 0xe9c46a, 0xf4a261, 0x6a4c93, 0x1d3557, 0xff70a6, 0x70d6ff, 0x8ac926, 0xffffff],
+    PANTS = [0x1d3557, 0x333333, 0x6c584c, 0xe0e0e0, 0x264653, 0x8d99ae, 0x4a6fa5],
+    HAIR = [0x2b1d14, 0x111111, 0x6b4423, 0xd9a441, 0x777777];
+  const PG = {
+    leg: bgeo(0.17, 0.78, 0.19),
+    shoe: bgeo(0.17, 0.08, 0.28),
+    torso: bgeo(0.46, 0.62, 0.26),
+    arm: bgeo(0.12, 0.6, 0.13),
+    neck: cyl(0.06, 0.07, 0.1, 8),
+    head: sph(0.13, 14, 10),
+    hair: sph(0.135, 14, 8, )
+  };
+
+  function makePerson(shirt, pants, skin, hair) {
+    const g = new THREE.Group();
+    const mk = (geo, c, x, y, z, par = g, sx = 1, sy = 1, sz = 1) => {
+      const m = new THREE.Mesh(geo, mat(c));
+      m.position.set(x, y, z);
+      m.scale.set(sx, sy, sz);
+      m.castShadow = true;
+      par.add(m);
+      return m;
+    };
+    const limb = (x, y) => {
+      const p = new THREE.Group();
+      p.position.set(x, y, 0);
+      g.add(p);
+      return p;
+    };
+    const legL = limb(-0.11, 0.86),
+      legR = limb(0.11, 0.86);
+    for (const l of [legL, legR]) {
+      mk(PG.leg, pants, 0, -0.39, 0, l);
+      mk(PG.shoe, 0x222222, 0, -0.82, 0.04, l);
+    }
+    mk(PG.torso, shirt, 0, 1.17, 0);
+    const armL = limb(-0.31, 1.44),
+      armR = limb(0.31, 1.44);
+    mk(PG.arm, skin, 0, -0.29, 0, armL);
+    mk(PG.arm, skin, 0, -0.29, 0, armR);
+    mk(PG.neck, skin, 0, 1.52, 0);
+    mk(PG.head, skin, 0, 1.68, 0, g, 1, 1.15, 1.05);
+    mk(PG.hair, hair, 0, 1.73, -0.02, g, 1.02, 0.9, 1.05);
+    return {
+      g,
+      legL,
+      legR,
+      armL,
+      armR
+    };
+  }
+
+  function anim(p, ph, amp) {
+    const s = Math.sin(ph) * amp;
+    p.legL.rotation.x = s;
+    p.legR.rotation.x = -s;
+    p.armL.rotation.x = -s * 0.8;
+    p.armR.rotation.x = s * 0.8;
+  }
+
+  function sitPose(p) {
+    p.legL.rotation.x = p.legR.rotation.x = -PI / 2;
+    p.armL.rotation.x = p.armR.rotation.x = -0.45;
+  }
+  const rndPerson = beach => {
+    const sk = pick(SKIN);
+    return makePerson(beach && rand() < .5 ? sk : pick(SHIRT), pick(PANTS), sk, pick(HAIR));
+  };
+
+  function staticPerson(x, z, ry, y = 0) {
+    const p = rndPerson();
+    p.g.position.set(x, y, z);
+    p.g.rotation.y = ry;
+    scene.add(p.g);
+    addCol(x - 0.3, z - 0.3, x + 0.3, z + 0.3, y, y + 1.9);
+    return p;
+  }
+
+  // ===== lojas de decoração, café e sorveteria
+  const glassMat = new THREE.MeshPhongMaterial({
+    color: 0xaee0ff,
+    transparent: true,
+    opacity: 0.25,
+    shininess: 100,
+    depthWrite: false
+  });
+
+  function buildShop(cx, name, kind, wallC, signBg) {
+    const z1 = -119,
+      z0 = -133,
+      x0 = cx - 8,
+      x1 = cx + 8,
+      h = 4.5,
+      cz = -126;
+    const W = new Batch(0.03),
+      I = new Batch(0.04);
+    wallBox(W, 16, h, 0.3, wallC, cx, 0, z0 + 0.15);
+    wallBox(W, 0.3, h, 14, wallC, x0 + 0.15, 0, cz);
+    wallBox(W, 0.3, h, 14, wallC, x1 - 0.15, 0, cz);
+    const dw = 2.4,
+      lw = 8 - dw / 2;
+    box(lw, h, 0.1, glassMat, x0 + lw / 2, 0, z1 - 0.1, true, false);
+    box(lw, h, 0.1, glassMat, x1 - lw / 2, 0, z1 - 0.1, true, false);
+    for (const px of [x0 + 0.1, cx - dw / 2 - 0.1, cx + dw / 2 + 0.1, x1 - 0.1]) wallBox(W, 0.2, h, 0.3, 0x2b2b2b, px, 0, z1 - 0.15);
+    W.box(dw, h - 2.7, 0.25, 0x2b2b2b, cx, 2.7, z1 - 0.15);
+    W.box(16.4, 0.35, 14.4, 0xd9d4c7, cx, h, cz);
+    W.box(16.4, 1.1, 0.3, signBg, cx, h, z1 + 0.05);
+    W.box(16.4, 0.1, 1.6, signBg, cx, 3, z1 + 0.8);
+    signMesh(signTex(name, signBg, '#ffffff'), 12, 0.9, cx, h + 0.55, z1 + 0.22);
+    I.box(15.4, 0.04, 13.4, kind === 'deco' ? 0xcdb594 : 0xe6e1d8, cx, 0, cz);
+    if (kind === 'deco') {
+      for (const sx of [-5.4, -1.8, 1.8, 5.4]) shelf(I, cx + sx, z0 + 0.45, 0, pick([0x7a5230, 0xffffff, 0x3a3a3a]));
+      for (const sz of [-129, -124.6]) {
+        shelf(I, x0 + 0.45, sz, PI / 2, 0x7a5230);
+        shelf(I, x1 - 0.45, sz, -PI / 2, 0x7a5230);
+      }
+      for (const tx of [-3.4, 3.4]) {
+        table(I, cx + tx, -125.5, 1.8, 0.9, 0xf5f5f5);
+        const f = new F(I, cx + tx, -125.5);
+        for (const a of [-0.55, 0, 0.55]) decoItem(f, a, 0.77, 0.1);
+      }
+      I.box(3.2, 0.02, 2.2, pick([0xc1121f, 0x2a9d8f, 0x6a4c93]), cx, 0.05, -129.4);
+      sofa(I, cx, -129.6, 0, pick([0x264653, 0xe9c46a, 0xf4a261, 0x8ecae6]));
+      floorLamp(I, cx - 1.7, -130.2);
+      floorLamp(I, cx + 1.7, -130.2);
+      plant(I, x0 + 0.8, z1 - 0.9);
+      plant(I, x0 + 0.8, z0 + 1.4, 0, 0.8);
+      I.box(2.6, 1, 0.7, 0x5c3d2e, cx + 5.5, 0, -121.5);
+      addCol(cx + 4.2, -121.85, cx + 6.8, -121.15, 0, 1);
+      staticPerson(cx + 5.5, -122.4, 0);
+      for (const [wx, ry] of [
+          [x0 + 0.17, PI / 2],
+          [x1 - 0.17, -PI / 2]
+        ]) signMesh(art[Math.floor(rand() * 4)], 1.8, 1.1, wx, 3.3, -126.8, ry);
+    } else {
+      const ice = kind === 'ice';
+      I.box(10, 1.05, 0.8, ice ? 0xff8fab : 0x6b4423, cx, 0, -131.6);
+      addCol(cx - 5, -132, cx + 5, -131.2, 0, 1.05);
+      if (ice)
+        for (let i = 0; i < 10; i++) I.put(cyl(0.22, 0.22, 0.12, 14), pick([0xfff1a8, 0xff6b9a, 0x7b4b2a, 0x9be15d, 0xffffff, 0xb07cff]), cx - 4.1 + i * 0.9, 1.1, -131.6);
+      else {
+        I.box(0.6, 0.6, 0.5, 0x333333, cx - 3.5, 1.05, -131.6);
+        for (let i = 0; i < 6; i++) I.put(sph(0.16, 10, 8), pick([0xd4a373, 0xf2cc8f, 0x8b5a2b]), cx - 1 + i * 0.6, 1.17, -131.5, 0, 0, 0, 1, 0.6, 1);
+      }
+      staticPerson(cx, -132.5, 0);
+      for (const [tx, tz] of [
+          [-4.5, -123.5],
+          [-4.5, -128],
+          [4.5, -128],
+          [4.5, -123.5]
+        ]) {
+        table(I, cx + tx, tz, 0.9, 0.9, ice ? 0xffffff : 0x8b5a2b);
+        chair(I, cx + tx - 0.85, tz, PI / 2, ice ? 0xff8fab : 0x264653);
+        chair(I, cx + tx + 0.85, tz, -PI / 2, ice ? 0x8ecae6 : 0x264653);
+      }
+      plant(I, x0 + 0.8, z1 - 0.9);
+      plant(I, x1 - 0.8, z1 - 0.9);
+      signMesh(art[Math.floor(rand() * 4)], 2, 1.2, x0 + 0.17, 2.8, -126, PI / 2);
+    }
+    W.build();
+    interiors.push({
+      obj: I.build(vcInt),
+      x: cx,
+      z: cz
+    });
+    zones.push({
+      minX: x0,
+      maxX: x1,
+      minZ: z0,
+      maxZ: z1,
+      name
+    });
+  }
+  buildShop(98, 'Casa & Estilo Decorações', 'deco', 0xf3e3d3, '#b5651d');
+  buildShop(122, 'Decora Mar', 'deco', 0xd6eef5, '#1d6fa5');
+  buildShop(146, 'Tok Tropical Decor', 'deco', 0xe8f5d0, '#2f7d32');
+  buildShop(-122, 'Lar Bonito Decorações', 'deco', 0xf7d9e3, '#b5179e');
+  buildShop(-98, 'Café da Orla', 'cafe', 0xf5e1c8, '#6b4423');
+  buildShop(-146, 'Sorveteria Gelato', 'ice', 0xfff2b3, '#e63977');
+
+  // ===== casas
+  function buildHouse(cx, num, wallC, roofC) {
+    const z1 = -154,
+      z0 = -164,
+      x0 = cx - 5,
+      x1 = cx + 5,
+      h = 3,
+      cz = -159;
+    const W = new Batch(0.03),
+      I = new Batch(0.04);
+    wallBox(W, 10, h, 0.25, wallC, cx, 0, z0 + 0.125);
+    wallBox(W, 0.25, h, 10, wallC, x0 + 0.125, 0, cz);
+    wallBox(W, 0.25, h, 10, wallC, x1 - 0.125, 0, cz);
+    wallBox(W, 4.2, h, 0.25, wallC, x0 + 2.1, 0, z1 - 0.125);
+    wallBox(W, 4.2, h, 0.25, wallC, x1 - 2.1, 0, z1 - 0.125);
+    W.box(1.6, 0.6, 0.25, wallC, cx, 2.4, z1 - 0.125);
+    W.box(9.6, 0.1, 9.6, 0xf4f1ea, cx, h - 0.1, cz);
+    for (const s of [-1, 1]) W.box(0.14, 2.45, 0.34, 0x6b4423, cx + s * 0.87, 0, z1 - 0.12);
+    W.box(1.88, 0.14, 0.34, 0x6b4423, cx, 2.4, z1 - 0.12);
+    for (const wx of [cx - 3, cx + 3]) {
+      W.box(1.5, 1.1, 0.06, 0x9fd0f0, wx, 1.1, z1 + 0.02);
+      W.box(1.7, 0.1, 0.14, 0xffffff, wx, 1, z1 + 0.05);
+      W.box(1.5, 1.1, 0.06, 0x9fd0f0, wx, 1.1, z1 - 0.27);
+    }
+    for (const wz of [z0 + 2.5, z0 + 7.5]) {
+      W.box(0.06, 1.1, 1.5, 0x9fd0f0, x0 - 0.02, 1.1, wz);
+      W.box(0.06, 1.1, 1.5, 0x9fd0f0, x1 + 0.02, 1.1, wz);
+    }
+    W.box(1.4, 0.04, 4, 0xbdb6a8, cx, 0.02, -152);
+    wallBox(W, 3.6, h, 0.15, wallC, x0 + 2.05, 0, -160);
+    for (const s of [-1, 1]) W.box(3.4, 0.9, 0.12, 0xffffff, cx + s * 3.2, 0, -150.2);
+    I.box(9.5, 0.04, 9.5, 0xc49a6c, cx, 0, cz);
+    I.box(2.6, 0.02, 2.4, pick([0xe9c46a, 0xf4a261, 0xffffff]), cx - 3, 0.05, cz + 1.5);
+    sofa(I, cx - 4.2, cz + 1.5, PI / 2, pick([0x264653, 0x6a4c93, 0xc1121f, 0x2a9d8f, 0x8d99ae]));
+    I.box(0.6, 0.4, 1.1, 0x7a5230, cx - 2.9, 0, cz + 1.5);
+    addCol(cx - 3.2, cz + 0.95, cx - 2.6, cz + 2.05, 0, 0.4);
+    const tf = new F(I, cx - 1.4, cz + 1.5, -PI / 2);
+    tf.box(1.4, 0.5, 0.4, 0x3a3a3a, 0, 0, 0);
+    tf.box(1.3, 0.75, 0.05, 0x111111, 0, 0.55, -0.05);
+    tf.col(1.4, 0.4, 1.3);
+    const bf = new F(I, cx - 3.2, cz - 3.85, 0);
+    bf.box(1.8, 0.45, 2.2, 0x7a5230, 0, 0, 0);
+    bf.box(1.7, 0.2, 2, 0xffffff, 0, 0.45, 0);
+    bf.box(1.72, 0.06, 1.3, pick([0x457b9d, 0xe76f51, 0x90be6d]), 0, 0.62, 0.35);
+    bf.box(1.1, 0.15, 0.4, 0xffffff, 0, 0.65, -0.75);
+    bf.box(1.8, 1, 0.1, 0x5c3d2e, 0, 0, -1.05);
+    bf.col(1.8, 2.2, 0.7);
+    bf.seat(0, 0.3, 0.66, 'Sentar na cama');
+    I.box(0.5, 0.5, 0.45, 0x7a5230, cx - 1.9, 0, cz - 4.6);
+    table(I, cx + 2.8, cz + 2.2, 1.4, 0.9, 0x8b5a2b);
+    chair(I, cx + 2.8, cz + 3.1, PI, 0xdddddd);
+    chair(I, cx + 2.8, cz + 1.3, 0, 0xdddddd);
+    I.box(3.2, 0.9, 0.6, 0xeeeeee, cx + 3.1, 0, cz - 4.55);
+    addCol(cx + 1.5, cz - 4.85, cx + 4.7, cz - 4.25, 0, 0.9);
+    I.box(0.7, 1.8, 0.7, 0xdfe7ef, cx + 4.35, 0, cz - 3.6);
+    addCol(cx + 4, cz - 3.95, cx + 4.7, cz - 3.25, 0, 1.8);
+    plant(I, cx + 4.2, cz + 4.2);
+    floorLamp(I, cx - 4.4, cz + 4.3);
+    const roof = new THREE.Mesh(cone(7.9, 2.6, 4), mat(roofC));
+    roof.rotation.y = PI / 4;
+    roof.position.set(cx, h + 1.3, cz);
+    roof.castShadow = true;
+    scene.add(roof);
+    W.build();
+    interiors.push({
+      obj: I.build(vcInt),
+      x: cx,
+      z: cz
+    });
+    zones.push({
+      minX: x0,
+      maxX: x1,
+      minZ: z0,
+      maxZ: z1,
+      name: `Casa ${num} — Rua das Gaivotas`
+    });
+  }
+  [
+    [-185, 0xf6d6ad],
+    [-155, 0xcde7f0],
+    [-125, 0xf7e1e8],
+    [-95, 0xe2f0cb],
+    [95, 0xfff1c1],
+    [125, 0xd7e3fc],
+    [155, 0xf8d5c2],
+    [185, 0xe8e8e8]
+  ].forEach(([x, c], i) => buildHouse(x, i + 1, c, pick([0xb23a48, 0x8c2f39, 0x4a4e69, 0xa0522d])));
+
+  // ===== prédios com saguão e terraço
+  const towers = [];
+
+  function buildTower(cx, name, floors, color, signBg) {
+    const x0 = cx - 12,
+      x1 = cx + 12,
+      z1 = -44,
+      z0 = -64,
+      h = 5,
+      cz = -54,
+      H = h + floors * 3;
+    const W = new Batch(0.03),
+      I = new Batch(0.04),
+      RB = new Batch(0.04);
+    wallBox(W, 24, h, 0.3, color, cx, 0, z0 + 0.15);
+    wallBox(W, 0.3, h, 20, color, x0 + 0.15, 0, cz);
+    wallBox(W, 0.3, h, 20, color, x1 - 0.15, 0, cz);
+    const dw = 3,
+      lw = 12 - dw / 2;
+    box(lw, h, 0.1, glassMat, x0 + lw / 2, 0, z1 - 0.1, true, false);
+    box(lw, h, 0.1, glassMat, x1 - lw / 2, 0, z1 - 0.1, true, false);
+    box(dw, h - 2.8, 0.1, glassMat, cx, 2.8, z1 - 0.1, false, false);
+    for (const px of [x0 + 0.15, cx - dw / 2 - 0.1, cx + dw / 2 + 0.1, x1 - 0.15]) wallBox(W, 0.25, h, 0.3, 0x2b2b2b, px, 0, z1 - 0.15);
+    const g = boxUV(24, H - h, 20, 4, 3);
+    const fm = facMat(1, color);
+    const up = new THREE.Mesh(g, [fm, fm, roofMat, roofMat, fm, fm]);
+    up.position.set(cx, h, cz);
+    up.castShadow = up.receiveShadow = true;
+    scene.add(up);
+    addCol(x0, z0, x1, z1, h, H);
+    for (let i = 1; i < floors; i++) {
+      const y = h + i * 3 - 0.12;
+      balB.box(23, 0.16, 1.3, 0xf0ede6, cx, y, z1 + 0.65);
+      railB.box(23, 1, 0.04, 0, cx, y + 0.16, z1 + 1.28);
+    }
+    signMesh(signTex(name, signBg, '#ffffff'), 12, 1.1, cx, 5.7, z1 + 1.35);
+    I.box(23.4, 0.04, 19.4, 0xeeeae2, cx, 0, cz);
+    I.box(4, 1.1, 1, 0x3a3a3a, cx + 6, 0, -50.5);
+    addCol(cx + 4, -51, cx + 8, -50, 0, 1.1);
+    staticPerson(cx + 6, -51.5, 0);
+    sofa(I, cx - 9, -51, PI / 2, 0x264653);
+    sofa(I, cx - 9, -56, PI / 2, 0x264653);
+    I.box(1, 0.4, 2, 0x7a5230, cx - 7.4, 0, -53.5);
+    addCol(cx - 7.9, -54.5, cx - 6.9, -52.5, 0, 0.4);
+    plant(I, x0 + 1, z1 - 1, 0, 1.3);
+    plant(I, x1 - 1, z1 - 1, 0, 1.3);
+    plant(I, x1 - 1, z0 + 1, 0, 1.3);
+    I.box(3.4, 3.3, 0.18, 0xb8c0c8, cx, 0, z0 + 0.39);
+    I.box(0.04, 3.1, 0.2, 0x6c757d, cx, 0, z0 + 0.4);
+    signMesh(signTex('ELEVADOR ▲ TERRAÇO', '#1b1b1b', '#3fd6ff'), 3.4, 0.42, cx, 3.6, z0 + 0.5);
+    const padMat = new THREE.MeshBasicMaterial({
+      color: 0x29d3ff,
+      transparent: true,
+      opacity: 0.7
+    });
+    const p1 = new THREE.Mesh(new THREE.CircleGeometry(1, 24), padMat);
+    p1.rotation.x = -PI / 2;
+    p1.position.set(cx, 0.07, z0 + 1.8);
+    scene.add(p1);
+    RB.box(23.4, 0.06, 19.4, 0xc9a97a, cx, H, cz);
+    wallBox(RB, 24, 1.1, 0.3, color, cx, H, z0 + 0.15);
+    wallBox(RB, 24, 1.1, 0.3, color, cx, H, z1 - 0.15);
+    wallBox(RB, 0.3, 1.1, 20, color, x0 + 0.15, H, cz);
+    wallBox(RB, 0.3, 1.1, 20, color, x1 - 0.15, H, cz);
+    wallBox(RB, 8.4, 0.35, 0.2, 0xffffff, cx, H, -48.9);
+    wallBox(RB, 8.4, 0.35, 0.2, 0xffffff, cx, H, -53.1);
+    wallBox(RB, 0.2, 0.35, 4.4, 0xffffff, cx - 4.1, H, -51);
+    wallBox(RB, 0.2, 0.35, 4.4, 0xffffff, cx + 4.1, H, -51);
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), new THREE.MeshPhongMaterial({
+      color: 0x3cc6f0,
+      shininess: 120
+    }));
+    pool.rotation.x = -PI / 2;
+    pool.position.set(cx, H + 0.28, -51);
+    scene.add(pool);
+    const rf = new F(RB, 0, 0, 0, H);
+    for (const lx of [cx - 9, cx - 6.6, cx + 6.6, cx + 9]) lounger(rf, lx, -51, pick([0xffffff, 0x1d5fb8]));
+    for (const s of [-1, 1]) {
+      RB.put(cyl(0.04, 0.04, 2.4, 6), 0xeeeeee, cx + s * 7.8, H + 1.2, -52.2);
+      RB.put(cone(1.7, 0.6, 14), 0x1d5fb8, cx + s * 7.8, H + 2.5, -52.2);
+      plant(RB, cx + s * 10.5, z0 + 1.2, H);
+    }
+    wallBox(RB, 4, 3, 3, 0x9aa3ad, cx, H, z0 + 1.8);
+    RB.box(1.8, 2.3, 0.06, 0x445566, cx, H, z0 + 3.32);
+    const p2 = new THREE.Mesh(new THREE.CircleGeometry(1, 24), padMat);
+    p2.rotation.x = -PI / 2;
+    p2.position.set(cx, H + 0.1, z0 + 4.4);
+    scene.add(p2);
+    W.build();
+    interiors.push({
+      obj: I.build(vcInt),
+      x: cx,
+      z: cz
+    });
+    RB.build();
+    const T = {
+      name,
+      cx,
+      x0,
+      x1,
+      z0,
+      z1,
+      H
+    };
+    towers.push(T);
+    pads.push({
+      x: cx,
+      z: z0 + 1.8,
+      y: 0,
+      label: 'Subir ao terraço ▲',
+      go: () => {
+        P.roof = T;
+        P.pos.set(cx, 0, z1 - 3);
+        P.y = H;
+        C.yaw = PI;
+        toast('Terraço do ' + name);
+      }
+    });
+    pads.push({
+      x: cx,
+      z: z0 + 4.4,
+      y: H,
+      label: 'Descer ao saguão ▼',
+      go: () => {
+        P.roof = null;
+        P.pos.set(cx, 0, z0 + 4.2);
+        P.y = 0;
+        C.yaw = PI;
+        toast('Saguão do ' + name);
+      }
+    });
+    zones.push({
+      minX: x0,
+      maxX: x1,
+      minZ: z0,
+      maxZ: z1,
+      name: 'Saguão do ' + name
+    });
+  }
+  buildTower(150, 'Edifício Atlântico', 16, 0xf2efe6, '#0a2a8c');
+  buildTower(-150, 'Residencial Gonzaga', 13, 0xf3dccb, '#7a1f2b');
+  balB.build();
+  railB.build(glassRail, false, false);
+
+  // ===== o segredo: Orelha, pequeno, entre as pedras do morro
+  const SECRET = {
+    x: 1040,
+    z: 16
+  };
+  {
+    const B = new Batch(0.05),
+      x = SECRET.x,
+      z = SECRET.z;
+    // areia do cantinho, plantas e pedras
+    for (let i = 0; i < 14; i++) B.put(ico(R(0.3, 0.6), 1), pick([0x3f8a36, 0x2f7a2c, 0x58a048]), x + R(-4, 6), R(0.15, 0.4), z + R(-6, 8), 0, R(0, 6), 0, 1, 0.7, 1);
+    for (let i = 0; i < 10; i++) {
+      const a = R(0, 6.28),
+        r = R(0.9, 1.4);
+      B.put(sph(0.05, 6, 5), pick([0xff4d6d, 0xffd60a, 0xffffff, 0xf72585]), x + Math.sin(a) * r, 0.06, z + Math.cos(a) * r);
+    }
+    B.put(new THREE.DodecahedronGeometry(0.45, 1), 0x8a857b, x, 0.18, z, 0, 0.3, 0, 1, 0.55, 0.85);
+    B.build();
+    // cachorro de bronze, sentado, ~55 cm
+    const D = new Batch(0.07),
+      BR = 0x7a5530,
+      DK = 0x2a1d10,
+      PT = 0x5d7f63;
+    const f = new F(D, x, z, -PI / 2, 0.42),
+      S = 0.36;
+    const p = (geo, c, lx, ly, lz, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => f.put(geo, c, lx * S, ly * S, lz * S, rx, ry, rz, sx * S, sy * S, sz * S);
+    for (const s of [-1, 1]) {
+      p(sph(0.42, 20, 14), BR, s * 0.3, 0.38, -0.22, 0, 0, 0, 0.9, 0.85, 1.2);
+      p(sph(0.17, 14, 10), BR, s * 0.32, 0.06, 0.15, 0, 0, 0, 0.9, 0.5, 1.5);
+      p(cyl(0.085, 0.1, 0.95, 12), BR, s * 0.19, 0.5, 0.46, 0.06);
+      p(sph(0.12, 12, 8), BR, s * 0.19, 0.04, 0.58, 0, 0, 0, 1, 0.55, 1.4);
+      p(sph(0.24, 18, 12), s > 0 ? BR : PT, s * 0.27, 1.55, 0.36, 0.15, 0, s * 0.38, 0.4, 1.35, 0.85);
+      p(sph(0.05, 10, 8), DK, s * 0.11, 1.84, 0.69);
+    }
+    p(sph(0.45, 22, 16), BR, 0, 0.82, 0.04, -0.45, 0, 0, 0.8, 1.35, 0.85);
+    p(sph(0.35, 20, 14), BR, 0, 1.06, 0.3);
+    p(cyl(0.19, 0.25, 0.5, 16), BR, 0, 1.45, 0.33, 0.3);
+    p(cyl(0.22, 0.22, 0.07, 18), 0x3b2a18, 0, 1.35, 0.32, 0.3);
+    p(sph(0.3, 22, 16), BR, 0, 1.79, 0.42, 0, 0, 0, 1, 0.95, 1.05);
+    p(cyl(0.11, 0.16, 0.38, 14), BR, 0, 1.69, 0.72, PI / 2 - 0.15);
+    p(sph(0.07, 10, 8), DK, 0, 1.74, 0.92);
+    p(cyl(0.06, 0.03, 0.7, 8), BR, 0.15, 0.1, -0.78, -PI / 2 + 0.2, 0.5);
+    const dog = D.build(new THREE.MeshPhongMaterial({
+      vertexColors: true,
+      shininess: 90,
+      specular: 0x8a6a3a
+    }));
+    // base de pedra e plaquinha
+    const SB = new Batch(0.08);
+    SB.put(new THREE.DodecahedronGeometry(0.5, 1), 0x8f8a80, x, 0.2, z, 0.2, 0.5, 0, 0.9, 0.5, 0.75);
+    SB.box(0.62, 0.38, 0.5, 0x8f8a80, x, 0, z);
+    SB.build();
+    addCol(x - 0.4, z - 0.4, x + 0.4, z + 0.4, 0, 1.1);
+    const pt = cvs(512, 180, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h);
+      gr.addColorStop(0, '#8a6a3a');
+      gr.addColorStop(1, '#5c4422');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#c9a45c';
+      g.lineWidth = 8;
+      g.strokeRect(8, 8, w - 16, h - 16);
+      g.fillStyle = '#f3dc9b';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = 'bold 56px Georgia, serif';
+      g.fillText('rip', w / 2, 62);
+      fitText(g, 'cachorro orelha', w - 60, 56, 'Georgia, serif');
+      g.fillText('cachorro orelha', w / 2, 128);
+    }, false);
+    signMesh(pt, 0.36, 0.13, x - 0.316, 0.2, z, -PI / 2);
+    // potinho de água
+    const bowl = new Batch();
+    bowl.put(cyl(0.11, 0.08, 0.06, 16), 0xb0b8c0, x - 0.6, 0.03, z + 0.45);
+    bowl.put(cyl(0.09, 0.09, 0.01, 16), 0x7fc8e8, x - 0.6, 0.055, z + 0.45);
+    bowl.build();
+  }
+
+  // ===== pedestres
+  const npcs = [];
+  for (const L of [{
+      z: -8.7,
+      a: -980,
+      b: 980,
+      n: 22
+    }, {
+      z: -7.1,
+      a: -980,
+      b: 980,
+      n: 20
+    }, {
+      z: -36.5,
+      a: -960,
+      b: 960,
+      n: 18
+    }, {
+      z: -117.4,
+      a: -205,
+      b: 205,
+      n: 7
+    }, {
+      z: -144,
+      a: 80,
+      b: 210,
+      n: 3
+    }, {
+      z: -144,
+      a: -210,
+      b: -80,
+      n: 3
+    }, {
+      z: 10,
+      a: -950,
+      b: 950,
+      n: 12,
+      beach: 1
+    }, {
+      z: 52,
+      a: -950,
+      b: 950,
+      n: 12,
+      beach: 1
+    }, {
+      z: -91.5,
+      a: -60,
+      b: 60,
+      n: 3
+    }]) {
+    for (let i = 0; i < L.n; i++) {
+      const p = rndPerson(L.beach);
+      scene.add(p.g);
+      npcs.push({
+        p,
+        x: R(L.a, L.b),
+        z: L.z + R(-0.35, 0.35),
+        a: L.a,
+        b: L.b,
+        dir: rand() < 0.5 ? 1 : -1,
+        spd: R(1, 1.5),
+        ph: R(0, 6)
+      });
+    }
+  } {
+    const near = loungerSeats.slice();
+    for (let i = 0; i < 30 && near.length; i++) {
+      const s = near.splice(Math.floor(rand() * near.length), 1)[0];
+      s.occ = true;
+      const p = rndPerson(true);
+      sitPose(p);
+      p.g.position.set(s.x, s.y - 0.75, s.z);
+      scene.add(p.g);
+    }
+  }
+
+  // ===== carros
+  const CG = {
+    body: new THREE.BoxGeometry(4.3, 0.7, 1.85),
+    cab: new THREE.BoxGeometry(2.4, 0.6, 1.66),
+    hood: new THREE.BoxGeometry(1.1, 0.2, 1.8),
+    wheel: new THREE.CylinderGeometry(0.34, 0.34, 0.25, 16).rotateX(PI / 2),
+    lamp: new THREE.BoxGeometry(0.05, 0.14, 0.4),
+    tail: new THREE.BoxGeometry(0.05, 0.14, 0.4)
+  };
+  const carMats = {};
+  const carMat = c => carMats[c] || (carMats[c] = new THREE.MeshPhongMaterial({
+    color: c,
+    shininess: 90,
+    specular: 0x666666
+  }));
+  const winMatC = new THREE.MeshPhongMaterial({
+    color: 0x1b2836,
+    shininess: 120,
+    specular: 0xaaaaaa
+  });
+
+  function makeCar(c) {
+    const g = new THREE.Group();
+    const add = (geo, m, x, y, z = 0) => {
+      const o = new THREE.Mesh(geo, m);
+      o.position.set(x, y, z);
+      o.castShadow = true;
+      g.add(o);
+      return o;
+    };
+    add(CG.body, carMat(c), 0, 0.68);
+    add(CG.cab, winMatC, -0.3, 1.33);
+    add(CG.hood, carMat(c), -0.3, 1.67);
+    for (const a of [-1.4, 1.35])
+      for (const b of [-0.85, 0.85]) add(CG.wheel, mat(0x151515), a, 0.34, b);
+    for (const b of [-0.6, 0.6]) {
+      add(CG.lamp, mat(0xfffbe6), 2.16, 0.8, b);
+      add(CG.tail, mat(0xd00000), -2.16, 0.8, b);
+    }
+    scene.add(g);
+    return g;
+  }
+  const lanes = [{
+    z: -14.5,
+    d: 1,
+    a: -1015,
+    b: 1015,
+    n: 12,
+    v: 13
+  }, {
+    z: -19.5,
+    d: 1,
+    a: -1015,
+    b: 1015,
+    n: 10,
+    v: 10
+  }, {
+    z: -24.5,
+    d: -1,
+    a: -1015,
+    b: 1015,
+    n: 10,
+    v: 10
+  }, {
+    z: -29.5,
+    d: -1,
+    a: -1015,
+    b: 1015,
+    n: 12,
+    v: 13
+  }, {
+    z: -107,
+    d: 1,
+    a: -1015,
+    b: 1015,
+    n: 7,
+    v: 9
+  }, {
+    z: -113,
+    d: -1,
+    a: -1015,
+    b: 1015,
+    n: 7,
+    v: 9
+  }];
+  const CARC = [0xe63946, 0xf1faee, 0x1d3557, 0x9aa0a6, 0x2a2a2a, 0x8d99ae, 0x111111, 0xc0c0c0, 0x6a1f1f, 0xf2f2f2, 0x2b4c7e];
+  const cars = [];
+  for (const L of lanes) {
+    L.len = L.b - L.a;
+    L.cars = [];
+    for (let i = 0; i < L.n; i++) {
+      const c = {
+        L,
+        s: (i + R(0.1, 0.5)) / L.n * L.len,
+        v: L.v,
+        g: makeCar(pick(CARC)),
+        box: {
+          minX: 0,
+          maxX: 0,
+          minZ: 0,
+          maxZ: 0,
+          minY: 0,
+          maxY: 1.7
+        }
+      };
+      c.g.rotation.y = L.d > 0 ? 0 : PI;
+      L.cars.push(c);
+      cars.push(c);
+    }
+  }
+  // nuvens
+  {
+    const C = new Batch();
+    for (let i = 0; i < 34; i++) {
+      const x = R(-3000, 3000),
+        z = R(-2000, 2600),
+        y = R(280, 420);
+      for (let k = 0; k < 5; k++) C.put(sph(1, 10, 8), 0xffffff, x + R(-50, 50), y + R(-6, 10), z + R(-25, 25), 0, 0, 0, R(30, 60), R(12, 20), R(25, 40));
+    }
+    C.build(new THREE.MeshBasicMaterial({
+      vertexColors: true,
+      fog: false
+    }), false, false);
+  }
+
+  // ===== jogador (primeira pessoa)
+  const EYE = 1.62;
+  const P = {
+    pos: new THREE.Vector3(-350, 0, -8),
+    y: 0,
+    vy: 0,
+    run: false,
+    roof: null,
+    sit: null,
+    ph: 0,
+    found: false
+  };
+  const C = {
+    yaw: -PI / 2,
+    pitch: 0.02
+  };
+
+  // ===== controles
+  const keys = {};
+  let joy = {
+      id: null,
+      x: 0,
+      y: 0
+    },
+    look = null;
+  const joyEl = $('joy'),
+    knob = $('knob');
+
+  function joyMove(e) {
+    const r = joyEl.getBoundingClientRect();
+    let dx = e.clientX - (r.left + r.width / 2),
+      dy = e.clientY - (r.top + r.height / 2);
+    const d = Math.hypot(dx, dy),
+      m = 50;
+    if (d > m) {
+      dx *= m / d;
+      dy *= m / d;
+    }
+    knob.style.transform = `translate(${dx}px,${dy}px)`;
+    joy.x = dx / m;
+    joy.y = -dy / m;
+  }
+  joyEl.addEventListener('pointerdown', e => {
+    joy.id = e.pointerId;
+    joyEl.setPointerCapture(e.pointerId);
+    joyMove(e);
+    e.preventDefault();
+  });
+  joyEl.addEventListener('pointermove', e => {
+    if (e.pointerId === joy.id) joyMove(e);
+  });
+  const joyEnd = e => {
+    if (e.pointerId === joy.id) {
+      joy = {
+        id: null,
+        x: 0,
+        y: 0
+      };
+      knob.style.transform = '';
+    }
+  };
+  joyEl.addEventListener('pointerup', joyEnd);
+  joyEl.addEventListener('pointercancel', joyEnd);
+  const cv = renderer.domElement;
+  const turn = (dx, dy) => {
+    C.yaw -= dx * 0.0055;
+    C.pitch = Math.max(-1.45, Math.min(1.45, C.pitch - dy * 0.0045));
+  };
+  cv.addEventListener('pointerdown', e => {
+    $('menu').classList.remove('on');
+    if (e.pointerType === 'mouse' && document.pointerLockElement !== cv) {
+      try {
+        const r = cv.requestPointerLock();
+        if (r && r.catch) r.catch(() => {});
+      } catch (_) {}
+    }
+    look = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY
+    };
+    cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener('pointermove', e => {
+    if (document.pointerLockElement === cv) {
+      turn(e.movementX, e.movementY);
+      return;
+    }
+    if (!look || e.pointerId !== look.id) return;
+    turn(e.clientX - look.x, e.clientY - look.y);
+    look.x = e.clientX;
+    look.y = e.clientY;
+  });
+  const lookEnd = e => {
+    if (look && e.pointerId === look.id) look = null;
+  };
+  cv.addEventListener('pointerup', lookEnd);
+  cv.addEventListener('pointercancel', lookEnd);
+  addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    keys[k] = true;
+    if (k === ' ') {
+      jump();
+      e.preventDefault();
+    }
+    if (k === 'e') doAction();
+  });
+  addEventListener('keyup', e => {
+    keys[e.key.toLowerCase()] = false;
+  });
+  const tap = (id, fn) => $(id).addEventListener('pointerdown', e => {
+    e.stopPropagation();
+    e.preventDefault();
+    fn();
+  });
+  tap('bj', jump);
+  tap('act', () => doAction());
+  tap('br', () => {
+    P.run = !P.run;
+    $('br').classList.toggle('on', P.run);
+  });
+  $('shad').addEventListener('change', e => {
+    renderer.shadowMap.enabled = e.target.checked;
+    scene.traverse(o => {
+      if (o.material)[].concat(o.material).forEach(m => m.needsUpdate = true);
+    });
+  });
+  $('mb').addEventListener('click', () => $('menu').classList.toggle('on'));
+  $('mc').addEventListener('click', () => $('menu').classList.remove('on'));
+  let tt = 0;
+
+  function toast(s, ms = 2600) {
+    const t = $('toast');
+    t.textContent = s;
+    t.classList.add('on');
+    clearTimeout(tt);
+    tt = setTimeout(() => t.classList.remove('on'), ms);
+  }
+  const TP = [
+    ['Calçadão', -350, -8, -PI / 2],
+    ['Praça da Bandeira', 0, -132, 0],
+    ['Lojas de decoração', 122, -112, 0],
+    ['Casas', 125, -144, 0],
+    ['Edifício Atlântico', 150, -38, 0],
+    ['Terraço do Atlântico', null],
+    ['Prédios tortos', 314, -36, 0],
+    ['Quiosque', 100, -9, PI],
+    ['Areia', 0, 18, PI],
+    ['Ponta leste', 940, -6, -PI / 2]
+  ];
+  $('tp').innerHTML = TP.map((t, i) => `<button data-i="${i}">${t[0]}</button>`).join('');
+  $('tp').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const t = TP[+b.dataset.i];
+    standUp();
+    if (t[1] === null) {
+      P.roof = towers[0];
+      P.pos.set(150, 0, -47);
+      P.y = towers[0].H;
+      C.yaw = PI;
+    } else {
+      P.roof = null;
+      P.pos.set(t[1], 0, t[2]);
+      P.y = 0;
+      C.yaw = t[3];
+    }
+    C.pitch = 0;
+    P.vy = 0;
+    $('menu').classList.remove('on');
+    toast(t[0]);
+  });
+
+  function jump() {
+    if (P.sit) {
+      standUp();
+      return;
+    }
+    if (P.y <= groundAt() + 0.01 && !UIOPEN) { if (STA.ex) return; P.vy = 5.6; spend(8); }
+  }
+  let curAction = null;
+
+  function doAction() {
+    if (P.sit) {
+      standUp();
+      return;
+    }
+    if (curAction) curAction();
+  }
+
+  function sitOn(s) {
+    P.sit = s;
+    s.occ = true;
+    P.pos.set(s.x, 0, s.z);
+    P.vy = 0;
+    C.yaw = s.ry + PI;
+    C.pitch = 0;
+  }
+
+  function standUp() {
+    const s = P.sit;
+    if (!s) return;
+    s.occ = false;
+    P.sit = null;
+    P.pos.x = s.x + Math.sin(s.ry) * 0.9;
+    P.pos.z = s.z + Math.cos(s.ry) * 0.9;
+    P.y = groundAt();
+  }
+
+  // ===== física
+  function groundAt() {
+    if (P.roof) return P.roof.H;
+    if (P.pos.z > 60) return -Math.min(1, (P.pos.z - 60) * 0.06);
+    return 0;
+  }
+  const _near = [];
+
+  function pushOut(b, r) {
+    if (P.y >= b.maxY - 0.05 || P.y + 1.7 <= b.minY) return;
+    const x = P.pos.x,
+      z = P.pos.z;
+    const cx = x < b.minX ? b.minX : x > b.maxX ? b.maxX : x,
+      cz = z < b.minZ ? b.minZ : z > b.maxZ ? b.maxZ : z;
+    const dx = x - cx,
+      dz = z - cz,
+      d2 = dx * dx + dz * dz;
+    if (d2 >= r * r) return;
+    if (d2 > 1e-9) {
+      const d = Math.sqrt(d2),
+        k = (r - d) / d;
+      P.pos.x += dx * k;
+      P.pos.z += dz * k;
+    } else {
+      const l = x - b.minX,
+        ri = b.maxX - x,
+        f = z - b.minZ,
+        bk = b.maxZ - z,
+        m = Math.min(l, ri, f, bk);
+      if (m === l) P.pos.x = b.minX - r;
+      else if (m === ri) P.pos.x = b.maxX + r;
+      else if (m === f) P.pos.z = b.minZ - r;
+      else P.pos.z = b.maxZ + r;
+    }
+  }
+
+  function resolve() {
+    const r = 0.35;
+    queryCols(P.pos.x, P.pos.z, _near);
+    for (let it = 0; it < 2; it++) {
+      for (const b of _near) pushOut(b, r);
+      for (const c of cars) {
+        const cx = c.box.minX + 2.15;
+        if (Math.abs(cx - P.pos.x) < 6 && Math.abs(c.L.z - P.pos.z) < 4) pushOut(c.box, r);
+      }
+    }
+    if (!P.roof && P.y < 1)
+      for (const n of npcs) {
+        const dx = P.pos.x - n.x,
+          dz = P.pos.z - n.z,
+          d2 = dx * dx + dz * dz;
+        if (d2 < 0.42 && d2 > 1e-6) {
+          const d = Math.sqrt(d2),
+            k = (0.65 - d) / d;
+          P.pos.x += dx * k;
+          P.pos.z += dz * k;
+        }
+      }
+    const z = P.pos.z,
+      lim = hillStart(z, 1) - 1.2;
+    if (P.pos.x > lim) P.pos.x = lim;
+    if (P.pos.x < -999) P.pos.x = -999;
+  }
+  let curZone = null;
+
+  function updatePlayer(dt) {
+    if (UIOPEN) { regen(dt, 15); return; }
+    let ix = joy.x + ((keys.d || keys.arrowright) ? 1 : 0) - ((keys.a || keys.arrowleft) ? 1 : 0),
+      iy = joy.y + ((keys.w || keys.arrowup) ? 1 : 0) - ((keys.s || keys.arrowdown) ? 1 : 0);
+    const mag = Math.min(1, Math.hypot(ix, iy));
+    if (mag > 0) {
+      const l = Math.hypot(ix, iy);
+      ix = ix / l * mag;
+      iy = iy / l * mag;
+    }
+    if (P.sit) {
+      if (mag > 0.6) standUp();
+      else return;
+    }
+    const fx = -Math.sin(C.yaw),
+      fz = -Math.cos(C.yaw),
+      mx = fx * iy - fz * ix,
+      mz = fz * iy + fx * ix;
+    const wantRun = (P.run || keys.shift), running = wantRun && !STA.ex && STA.v > 0 && mag > 0.1;
+    if (running) spend(11 * dt * (performance.now() < STA.boostUntil ? 0.55 : 1)); else regen(dt, mag > 0.1 ? 8.5 : 15);
+    const spd = (running ? 8.5 : 4.3) * (performance.now() < STA.boostUntil ? 1.35 : 1),
+      dx = mx * spd * dt,
+      dz = mz * spd * dt;
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.25));
+    for (let i = 0; i < steps; i++) {
+      P.pos.x += dx / steps;
+      P.pos.z += dz / steps;
+      resolve();
+    }
+    P.pos.z = Math.max(-207, Math.min(105, P.pos.z));
+    if (window.CITYNET && !P.roof) {
+      const ex = (P.pos.x <= -998.9 && mx < -0.3) ? -1 : (P.pos.z < -12 && P.pos.x >= hillStart(P.pos.z, 1) - 1.3 && mx > 0.3) ? 1 : 0, ez = (P.pos.z <= -206.9 && mz < -0.3) ? -1 : 0;
+      CITYNET.edge(!!(ex || ez), ex, ez, dt);
+    }
+    if (P.roof) {
+      const T = P.roof;
+      P.pos.x = Math.max(T.x0 + 0.5, Math.min(T.x1 - 0.5, P.pos.x));
+      P.pos.z = Math.max(T.z0 + 0.5, Math.min(T.z1 - 0.5, P.pos.z));
+    }
+    const g = groundAt();
+    P.vy -= 20 * dt;
+    P.y += P.vy * dt;
+    if (P.y <= g) {
+      P.y = g;
+      P.vy = 0;
+    }
+    if (mag > 0.1 && P.y <= g + 0.01) P.ph += dt * spd * 1.9 * mag;
+    let z = null;
+    if (!P.roof)
+      for (const zn of zones)
+        if (P.pos.x > zn.minX && P.pos.x < zn.maxX && P.pos.z > zn.minZ && P.pos.z < zn.maxZ) {
+          z = zn;
+          break;
+        }
+    if (z !== curZone) {
+      if (z) toast('Você entrou: ' + z.name);
+      curZone = z;
+    }
+    if (!P.found && Math.hypot(P.pos.x - SECRET.x, P.pos.z - SECRET.z) < 3.2) {
+      P.found = true;
+      toast('🐾 Você encontrou o cantinho secreto do Orelha', 4500);
+    }
+  }
+
+  function updateAction() {
+    let lab = null,
+      fn = null;
+    if (P.sit) lab = 'Levantar';
+    else {
+      for (const p of pads) {
+        const dx = p.x - P.pos.x,
+          dz = p.z - P.pos.z;
+        if (dx * dx + dz * dz < 1.6 * 1.6 && Math.abs(p.y - P.y) < 1) {
+          lab = p.label;
+          fn = p.go;
+          break;
+        }
+      }
+      if (!fn) {
+        const fx = -Math.sin(C.yaw),
+          fz = -Math.cos(C.yaw);
+        let best = null,
+          bs = 1e9;
+        for (const s of seats) {
+          if (s.occ) continue;
+          const dx = s.x - P.pos.x;
+          if (dx > 2.4 || dx < -2.4) continue;
+          const dz = s.z - P.pos.z;
+          if (dz > 2.4 || dz < -2.4) continue;
+          if (Math.abs(s.y - 0.45 - P.y) > 1) continue;
+          const d = Math.hypot(dx, dz);
+          if (d > 2.3) continue;
+          const dot = d < 0.6 ? 1 : (dx * fx + dz * fz) / d;
+          if (dot < 0.2) continue;
+          const score = d - dot;
+          if (score < bs) {
+            bs = score;
+            best = s;
+          }
+        }
+        if (best) {
+          lab = best.label;
+          fn = () => sitOn(best);
+        }
+      }
+    }
+    if (!P.sit && !pads.some(p => p.label === lab)) { const ex = extraAction(); if (ex) { lab = ex.lab; fn = ex.fn; } }
+    if (UIOPEN) { lab = null; fn = null; }
+    curAction = fn;
+    const b = $('act');
+    if (lab) {
+      if (b.textContent !== lab) b.textContent = lab;
+      b.classList.add('on');
+    } else b.classList.remove('on');
+  }
+
+  function updateNPCs(dt) {
+    for (const n of npcs) {
+      const dx = P.pos.x - n.x,
+        dz = P.pos.z - n.z,
+        far = dx * dx + dz * dz > 260 * 260;
+      const blocked = !P.sit && !P.roof && Math.abs(dz) < 0.7 && dx * n.dir > 0 && dx * n.dir < 1.4 && P.y < 1;
+      if (!blocked) {
+        n.x += n.dir * n.spd * dt;
+        if (n.x > n.b) {
+          n.x = n.b;
+          n.dir = -1;
+        }
+        if (n.x < n.a) {
+          n.x = n.a;
+          n.dir = 1;
+        }
+      }
+      n.p.g.visible = !far;
+      if (far) continue;
+      n.p.g.position.set(n.x, 0, n.z);
+      n.p.g.rotation.y = n.dir > 0 ? PI / 2 : -PI / 2;
+      if (blocked) anim(n.p, 0, 0);
+      else {
+        n.ph += dt * n.spd * 5;
+        anim(n.p, n.ph, 0.5);
+      }
+    }
+  }
+
+  function updateCars(dt) {
+    for (const L of lanes) {
+      const cs = L.cars,
+        n = cs.length;
+      for (let i = 0; i < n; i++) {
+        const c = cs[i],
+          nx = cs[(i + 1) % n];
+        const gap = (nx.s - c.s + L.len) % L.len - 4.6;
+        let tv = gap < 5 ? 0 : gap < 16 ? L.v * (gap - 5) / 11 : L.v;
+        const x = L.d > 0 ? L.a + c.s : L.b - c.s;
+        const ahead = (P.pos.x - x) * L.d;
+        if (!P.roof && ahead > 0 && ahead < 11 && Math.abs(P.pos.z - L.z) < 2.6 && P.y < 2) tv = 0;
+        c.v += (tv - c.v) * Math.min(1, dt * (tv < c.v ? 6 : 1.5));
+        c.s += c.v * dt;
+        if (c.s > L.len) c.s -= L.len;
+        const nxp = L.d > 0 ? L.a + c.s : L.b - c.s;
+        c.g.position.set(nxp, 0, L.z);
+        Object.assign(c.box, {
+          minX: nxp - 2.15,
+          maxX: nxp + 2.15,
+          minZ: L.z - 0.95,
+          maxZ: L.z + 0.95
+        });
+      }
+    }
+  }
+  let T = 0;
+
+  function updateFX(dt) {
+    T += dt;
+    const fp = flagGeo.attributes.position;
+    for (let i = 0; i < fp.count; i++) {
+      const x = flagBase[i * 3],
+        y = flagBase[i * 3 + 1],
+        k = x / 24;
+      fp.array[i * 3 + 2] = Math.sin(x * 0.3 - T * 3) * k * 1.5 + Math.sin(y * 0.35 + T * 2) * 0.2 * k;
+    }
+    fp.needsUpdate = true;
+    flagGeo.computeVertexNormals();
+    const ox = Math.round(P.pos.x / 20) * 20;
+    waves.position.x = ox;
+    const wp = wavesGeo.attributes.position;
+    for (let i = 0; i < wp.count; i++) {
+      const x = waveBase[i * 3] + ox,
+        z = waveBase[i * 3 + 2] + 127;
+      wp.array[i * 3 + 1] = 0.07 + 0.07 * Math.sin(x * 0.06 + T * 1.1) + 0.09 * Math.sin(z * 0.25 - T * 1.6) * Math.max(0, 1 - (z - 52) / 60);
+    }
+    wp.needsUpdate = true;
+    wavesGeo.computeVertexNormals();
+    seaN1.offset.set(T * 0.01, T * 0.006);
+    seaN2.offset.set(T * 0.02, -T * 0.03);
+    foam.position.set(ox, 0.17, 57.5 + Math.sin(T * 0.8) * 1.6);
+    foam.material.opacity = 0.55 + 0.3 * Math.sin(T * 0.8 + 1);
+    foamTex.offset.x = T * 0.01;
+    fountainJet.scale.y = 1 + Math.sin(T * 4) * 0.1;
+  }
+
+  function updateCamera() {
+    const bob = P.sit ? 0 : Math.sin(P.ph) * 0.035;
+    const ey = P.sit ? P.sit.y + 0.72 : P.y + EYE + bob;
+    camera.position.set(P.pos.x, ey, P.pos.z);
+    camera.rotation.set(C.pitch, C.yaw, 0);
+    _v.set(-Math.sin(C.yaw) * 20, 0, -Math.cos(C.yaw) * 20);
+    sun.target.position.set(P.pos.x + _v.x, P.y, P.pos.z + _v.z);
+    sun.position.copy(sun.target.position).add(SUN_OFF);
+  }
+
+  function placeName() {
+    const x = P.pos.x,
+      z = P.pos.z;
+    if (P.roof) return 'Terraço do ' + P.roof.name;
+    if (curZone) return curZone.name;
+    if (x > 1003 && z > 0 && z < 60) return 'Cantinho entre as pedras';
+    if (z > 60) return 'Mar';
+    if (z > 0) return 'Praia';
+    if (z > -12) return 'Calçadão';
+    if (z > -32) return 'Av. da Orla';
+    if (z > -40) return 'Calçada da Orla';
+    if (Math.abs(x) < 69 && z < -116 && z > -204) return 'Praça da Bandeira';
+    if (Math.abs(x) < 69 && z < -40 && z > -104) return 'Boulevard Central';
+    if (z < -104 && z > -116) return 'Av. Central';
+    if (z < -138 && z > -150) return 'Rua das Gaivotas';
+    return 'Centro da Praia de Hórus';
+  }
+  let hudT = 0,
+    visT = 0;
+
+  function updateHUD(dt) {
+    hudT -= dt;
+    if (hudT > 0) return;
+    hudT = 0.25;
+    $('hud').textContent = '📍 ' + placeName();
+    visT -= 0.25;
+    if (visT <= 0) {
+      visT = 0.75;
+      for (const it of interiors)
+        if (it.obj) it.obj.visible = Math.abs(it.x - P.pos.x) < 170 && Math.abs(it.z - P.pos.z) < 170;
+    }
+  }
+
+  // =====================================================================
+  // PRAIA DE HÓRUS · Solarius — coisas trazidas de Deodoro: conchas, lojas
+  // e quiosques, stamina, conversa com as pessoas, gatos, minimapa com
+  // bússola, som do mar + ponte com o mapa da Eurásia
+  // =====================================================================
+  const UI = document.createElement('div');
+  UI.innerHTML = `
+<style>
+#toast{top:112px!important}
+#hud2{position:fixed;left:10px;top:52px;background:var(--ui);padding:6px 11px;border-radius:12px;pointer-events:none;font-weight:700;font-size:13.5px;min-width:150px}
+#hud2 .sh b{color:var(--acc)}#hud2 .st{margin-top:4px;height:7px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}
+#hud2 .st i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#6fe08a,#c8f56f);transition:width .15s}
+#hud2.low .st i{background:linear-gradient(90deg,#ffb347,#ffd36e)}#hud2.tired .st i{background:#ff6b6b}
+#hud2 .inv{font-size:11.5px;opacity:.9;font-weight:600;margin-top:3px;display:none}
+#mmap{position:fixed;right:66px;top:10px;background:var(--ui);padding:4px;border-radius:12px;line-height:0}
+#mmap canvas{width:84px;height:96px;border-radius:8px}
+#sndB{position:fixed;right:10px;top:66px;width:48px;height:48px;border-radius:12px;border:0;background:var(--ui);font-size:20px}
+#deg{position:fixed;right:66px;top:116px;width:92px;text-align:center;background:var(--ui);border-radius:10px;padding:2px 0;font-size:12px;font-weight:700;pointer-events:none}
+#dlg,#shopM{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:min(520px,calc(100% - 24px));max-height:calc(100% - 40px);overflow:auto;background:rgba(8,24,60,.95);border:1px solid rgba(255,200,0,.5);border-radius:16px;padding:14px 16px;display:none;z-index:20;touch-action:pan-y}
+#dlg.on,#shopM.on{display:block}
+#dlg .who,#shopM .who{font-size:18px;font-weight:800;color:var(--acc)}#dlg .who small{font-size:12px;opacity:.8;margin-left:6px;color:#fff;font-weight:600}
+#dlg .line{font-size:15px;line-height:1.5;margin:6px 0 12px}
+#dlg .row{display:flex;gap:8px;flex-wrap:wrap}#dlg button,#shopM .close{min-height:44px;padding:8px 18px;border-radius:999px;border:0;font-weight:800}
+#dlg .m{background:#ffc800;color:#1a1300}#dlg .more{background:#1d4fb8}#dlg .cl,#shopM .close{background:transparent;border:1.5px solid rgba(255,255,255,.6)}
+#shopM .bal{font-size:14px;margin:2px 0 8px}#shopM .bal b{color:var(--acc)}
+.sItem{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.15)}.sItem .i{flex:1}.sItem .n{font-weight:800}.sItem .d{font-size:12.5px;opacity:.85}
+.sItem button{min-height:44px;padding:8px 14px;border-radius:999px;border:0;font-weight:800;background:#ffc800;color:#1a1300;white-space:nowrap}.sItem button:disabled{opacity:.45}
+#shopM .close{width:100%;margin-top:10px}
+#menu .map{display:block;width:100%;background:#ffc800!important;color:#1a1300;font-weight:800;text-align:center!important;margin-bottom:10px}
+</style>
+<div id="hud2"><div class="sh">🐚 <b id="shN">0</b> conchas</div><div class="st"><i id="stF"></i></div><div class="inv" id="invL"></div></div>
+<div id="mmap"><canvas id="mm" width="168" height="192"></canvas></div><div id="deg">N · 0°</div>
+<button id="sndB" aria-label="Som">♪</button>
+<div id="dlg" role="dialog"><div class="who"><span id="dN"></span><small id="dR"></small></div><div class="line" id="dL"></div>
+<div class="row"><button class="m" id="dM" style="display:none"></button><button class="more" id="dMore">Conversar mais</button><button class="cl" id="dC">Fechar</button></div></div>
+<div id="shopM" role="dialog"><div class="who" id="sT">Loja</div><div class="bal">Suas conchas: <b id="sB">0</b></div><div id="sI"></div><button class="close" id="sC">Fechar</button></div>`;
+  document.body.appendChild(UI);
+  for (const id of ['dlg', 'shopM', 'sndB', 'mmap']) for (const ev of ['pointerdown', 'touchstart']) $(id).addEventListener(ev, e => e.stopPropagation());
+  if (window.parent !== window) {
+    const b = document.createElement('button'); b.className = 'w map'; b.textContent = '🗺️ Voltar ao mapa da Eurásia';
+    b.addEventListener('click', () => { if (window.CITYNET) CITYNET.toMap(); });
+    $('menu').insertBefore(b, $('tp'));
+  }
+
+  // ---------- som: mar, sininho, ronronar ----------
+  let actx = null, master = null, soundOn = true;
+  function initAudio() {
+    if (actx) { if (actx.resume) actx.resume(); return; }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      actx = new AC(); master = actx.createGain(); master.gain.value = soundOn ? 0.9 : 0; master.connect(actx.destination);
+      const len = actx.sampleRate * 3, buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0); let last = 0;
+      for (let i = 0; i < len; i++) { last = (last + 0.03 * (Math.random() * 2 - 1)) / 1.03; d[i] = last * 3.2; }
+      const src = actx.createBufferSource(); src.buffer = buf; src.loop = true;
+      const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 560;
+      const wg = actx.createGain(); wg.gain.value = 0.18;
+      const lfo = actx.createOscillator(); lfo.frequency.value = 0.12; const lg = actx.createGain(); lg.gain.value = 0.1;
+      lfo.connect(lg); lg.connect(wg.gain); src.connect(f); f.connect(wg); wg.connect(master); src.start(); lfo.start();
+    } catch (e) { actx = null; }
+  }
+  function chime(win) {
+    if (!actx) return;
+    (win ? [523.25, 659.25, 783.99, 1046.5] : [783.99, 1046.5]).forEach((fq, i) => {
+      const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime + i * 0.13;
+      o.type = 'sine'; o.frequency.value = fq; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.22, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.65);
+      o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + 0.7);
+    });
+  }
+  function purr() {
+    if (!actx) return;
+    const t0 = actx.currentTime, o = actx.createOscillator(), g = actx.createGain(), l = actx.createOscillator(), lg = actx.createGain(), f = actx.createBiquadFilter();
+    o.type = 'sawtooth'; o.frequency.value = 52; f.type = 'lowpass'; f.frequency.value = 220; l.frequency.value = 24; lg.gain.value = 0.05;
+    l.connect(lg); lg.connect(g.gain); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.085, t0 + 0.25); g.gain.setValueAtTime(0.085, t0 + 1.5); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.2);
+    o.connect(f); f.connect(g); g.connect(master); o.start(t0); l.start(t0); o.stop(t0 + 2.3); l.stop(t0 + 2.3);
+  }
+  function step(freq, vol) {
+    if (!actx) return;
+    const len = Math.floor(actx.sampleRate * 0.07), buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const s = actx.createBufferSource(); s.buffer = buf; const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; const g = actx.createGain(); g.gain.value = vol;
+    s.connect(f); f.connect(g); g.connect(master); s.start();
+  }
+  const firstGesture = () => { initAudio(); removeEventListener('pointerdown', firstGesture); removeEventListener('keydown', firstGesture); };
+  addEventListener('pointerdown', firstGesture); addEventListener('keydown', firstGesture);
+  $('sndB').addEventListener('click', () => { soundOn = !soundOn; $('sndB').textContent = soundOn ? '♪' : '∅'; $('sndB').style.opacity = soundOn ? 1 : 0.55; if (master) master.gain.value = soundOn ? 0.9 : 0; if (soundOn) initAudio(); });
+
+  // ---------- stamina ----------
+  const STA = { v: 100, ex: false, boostUntil: 0, wideUntil: 0 };
+  function spend(a) { STA.v = Math.max(0, STA.v - a); if (STA.v <= 0) STA.ex = true; }
+  function regen(dt, r) { STA.v = Math.min(100, STA.v + r * dt); if (STA.ex && STA.v >= 30) STA.ex = false; }
+  function staHUD() {
+    $('stF').style.width = STA.v.toFixed(1) + '%';
+    $('hud2').classList.toggle('tired', STA.ex); $('hud2').classList.toggle('low', !STA.ex && STA.v < 35);
+    $('br').style.opacity = STA.ex ? 0.5 : 1;
+  }
+
+  // ---------- conchas na areia, no calçadão e na praça ----------
+  let shells = 0, shellsFound = 0;
+  const inv = { hat: false, glasses: false, mini: false, quadro: false };
+  const SH = [];
+  for (let x = -930; x <= 930; x += 46) SH.push([x + R(-12, 12), R(6, 50)]);
+  for (let x = -900; x <= 900; x += 120) SH.push([x + R(-20, 20), R(-11, -2)]);
+  SH.push([0, -150], [30, -125], [-30, -125], [0, -95], [150, -60], [-150, -60], [314, -50], [1034, 22], [620, 30], [-620, 30]);
+  const shellGeo = sph(0.22, 10, 7).clone(); shellGeo.scale(1, 0.42, 0.85);
+  const shellMesh = new THREE.InstancedMesh(shellGeo, new THREE.MeshLambertMaterial({ emissive: 0x6a4a3a }), SH.length);
+  const shellData = SH.map((p, i) => ({ x: p[0], z: p[1], got: false, ph: i * 0.7 }));
+  { const c = new THREE.Color(), cols = [0xf6d9c8, 0xf2b8c6, 0xf8ecd2, 0xe8c8e0, 0xfce8d8]; shellData.forEach((p, i) => shellMesh.setColorAt(i, c.set(cols[i % cols.length]))); }
+  scene.add(shellMesh);
+  const _sd = new THREE.Object3D();
+  function shellsTick(t) {
+    const r = (inv.hat || performance.now() < STA.wideUntil) ? 2.6 : 1.6;
+    shellData.forEach((p, i) => {
+      if (!p.got && Math.abs(p.x - P.pos.x) < r && Math.abs(p.z - P.pos.z) < r && Math.hypot(p.x - P.pos.x, p.z - P.pos.z) < r && P.y < 1.5) {
+        p.got = true; shells++; shellsFound++; chime(false); showShells();
+        if (shellsFound % 10 === 0) toast('🐚 ' + shellsFound + ' conchas encontradas! Gaste nos quiosques e nas lojas.', 3200);
+        if (MIS.iara.state === 1 && shellsFound - MIS.iara.start >= 5) { MIS.iara.state = 2; toast('Conchas juntadas! Volte à Dona Iara no quiosque.', 3600); }
+      }
+      if (p.got) { _sd.scale.setScalar(0.0001); _sd.position.set(p.x, -10, p.z); }
+      else { _sd.scale.setScalar(1); _sd.position.set(p.x, (p.z > 0 ? 0.12 : 0.18) + Math.sin(t * 2.2 + p.ph) * 0.05, p.z); _sd.rotation.set(0, t * 1.1 + p.ph, 0); }
+      _sd.updateMatrix(); shellMesh.setMatrixAt(i, _sd.matrix);
+    });
+    shellMesh.instanceMatrix.needsUpdate = true;
+  }
+  function showShells() {
+    $('shN').textContent = shells;
+    const L = []; if (inv.hat) L.push('Chapéu de palha'); if (inv.glasses) L.push('Óculos de sol'); if (inv.mini) L.push('Miniatura do Atlântico'); if (inv.quadro) L.push('Quadro da orla');
+    $('invL').textContent = L.join(' · '); $('invL').style.display = L.length ? 'block' : 'none';
+  }
+
+  // ---------- lojas e quiosques ----------
+  const SHOP_ITEMS = {
+    quiosque: [
+      { name: 'Água de coco', desc: 'Geladinha: enche a stamina na hora.', price: 2, act: () => { STA.v = 100; STA.ex = false; } },
+      { name: 'Milho verde', desc: 'Fôlego extra para correr por 40 segundos.', price: 3, act: () => { STA.boostUntil = performance.now() + 40000; } },
+      { name: 'Chapéu de palha', desc: 'Estilo de praia: pega conchas de mais longe.', price: 8, own: 'hat' },
+      { name: 'Óculos de sol', desc: 'Para o sol de Hórus. Muito estiloso.', price: 6, own: 'glasses' }
+    ],
+    cafe: [
+      { name: 'Café gelado', desc: 'Stamina cheia e corrida mais rápida por 40 s.', price: 3, act: () => { STA.v = 100; STA.ex = false; STA.boostUntil = performance.now() + 40000; } },
+      { name: 'Pão de queijo', desc: 'Quentinho. Recupera metade da stamina.', price: 1, act: () => { STA.v = Math.min(100, STA.v + 50); } }
+    ],
+    ice: [
+      { name: 'Sorvete de manga', desc: 'Corre mais rápido por 60 segundos.', price: 4, act: () => { STA.boostUntil = performance.now() + 60000; } },
+      { name: 'Picolé de açaí', desc: 'Conchas brilham: pega de mais longe por 60 s.', price: 3, act: () => { STA.wideUntil = performance.now() + 60000; } }
+    ],
+    deco: [
+      { name: 'Miniatura do Edifício Atlântico', desc: 'Lembrancinha da Praia de Hórus.', price: 15, own: 'mini' },
+      { name: 'Quadro da orla', desc: 'O calçadão de ondas pintado à mão.', price: 10, own: 'quadro' }
+    ]
+  };
+  const HSHOPS = [[98, 'Casa & Estilo Decorações', 'deco'], [122, 'Decora Mar', 'deco'], [146, 'Tok Tropical Decor', 'deco'], [-122, 'Lar Bonito Decorações', 'deco'], [-98, 'Café da Orla', 'cafe'], [-146, 'Sorveteria Gelato', 'ice']];
+  let UIOPEN = false, curShop = null;
+  function openShop(name, kind) {
+    curShop = { name, kind }; UIOPEN = true; $('sT').textContent = name; renderShop(); $('shopM').classList.add('on');
+    joy = { id: null, x: 0, y: 0 }; knob.style.transform = '';
+  }
+  function renderShop() {
+    $('sB').textContent = shells;
+    $('sI').innerHTML = '';
+    SHOP_ITEMS[curShop.kind].forEach(it => {
+      const row = document.createElement('div'); row.className = 'sItem';
+      const owned = it.own && inv[it.own];
+      row.innerHTML = `<div class="i"><div class="n">${it.name}</div><div class="d">${it.desc}</div></div>`;
+      const b = document.createElement('button'); b.textContent = owned ? 'Já tem' : 'Comprar · ' + it.price + ' 🐚'; b.disabled = owned || shells < it.price;
+      b.addEventListener('pointerdown', e => {
+        e.preventDefault(); if (shells < it.price || owned) return;
+        shells -= it.price; if (it.own) inv[it.own] = true; if (it.act) it.act();
+        chime(false); toast(it.name + ' comprado!'); showShells(); renderShop();
+      });
+      row.appendChild(b); $('sI').appendChild(row);
+    });
+  }
+  $('sC').addEventListener('click', () => { $('shopM').classList.remove('on'); UIOPEN = false; curShop = null; });
+
+  // ---------- conversa com quem passeia + duas missõezinhas ----------
+  const NAMES = ['Bia', 'Caio', 'Dona Marta', 'Seu Raimundo', 'Lara', 'Téo', 'Júlia', 'Nando', 'Rosa', 'Pedro', 'Mel', 'Seu Osvaldo', 'Duda', 'Gabi', 'Rafa', 'Tina'];
+  const LINES = [
+    'Bom dia! A Praia de Hórus é a mais bonita de Solarius, pode perguntar pra qualquer um.',
+    'Já subiu no terraço do Edifício Atlântico? Dá pra ver a orla inteira e a bandeira de Solarius lá na praça.',
+    'Eu venho correr no calçadão todo dia. As ondas do piso deixam a gente tonto no começo!',
+    'Dizem que tem um cantinho escondido entre as pedras do morro, lá na ponta leste…',
+    'Se encontrar conchas na areia, guarda! Os quiosques aceitam como pagamento.',
+    'A água de coco do quiosque é a melhor de Hórus. Recupera o fôlego na hora.',
+    'O Café da Orla tem o melhor pão de queijo do país. Fica do lado da Praça da Bandeira.',
+    'Moro aqui desde criança. Antes nem tinha prédio, era só areia e coqueiro.',
+    'Domingo a avenida da orla enche de gente passeando. Cuidado com os carros nos outros dias!',
+    'Você é de outro país? Seja bem-vindo à capital de Solarius!',
+    'Os gatinhos do calçadão adoram carinho. O Pirata é o mais folgado de todos.',
+    'Quando cansa de andar, deita numa espreguiçadeira. Ninguém vai reclamar.'
+  ];
+  const MIS = { iara: { state: 0, start: 0 }, tiao: { state: 0 } };
+  const SPECIAL = [];
+  function special(x, z, ry, name, role, lines, mission) {
+    const p = staticPerson(x, z, ry); const n = { p, x, z, special: true, def: { name, role, lines, mission }, line: 0 };
+    SPECIAL.push(n); return n;
+  }
+  special(97, -6.5, PI, 'Dona Iara', 'dona do quiosque', ['Oi, meu bem! Quer uma água de coco?', 'Tô juntando conchas pra fazer um colar pra minha neta. Se trouxer 5, te pago bem!', 'A praia hoje tá uma beleza, né?'], 'iara');
+  special(-38, 30, 0, 'Tião', 'salva-vidas', ['Olha o mar, hein! Nada só onde dá pé.', 'Lá de cima do terraço do Edifício Atlântico a gente vê a praia toda. Já foi lá?', 'Daqui da cadeira eu vejo tudo o que acontece na areia.'], 'tiao');
+  NAMES.sort(() => rand() - 0.5);
+  npcs.forEach((n, i) => { n.def = { name: NAMES[i % NAMES.length], role: n.z > 0 ? 'na praia' : 'passeando', lines: [LINES[i % LINES.length], LINES[(i * 5 + 3) % LINES.length], LINES[(i * 7 + 1) % LINES.length]] }; n.line = 0; });
+  let talking = null;
+  function missionBtn(n) {
+    const b = $('dM'); b.style.display = 'none';
+    const m = n.def.mission; if (!m) return;
+    if (m === 'iara') {
+      if (MIS.iara.state === 0) { b.textContent = 'Juntar 5 conchas'; b.style.display = ''; }
+      else if (MIS.iara.state === 2) { b.textContent = 'Entregar as conchas'; b.style.display = ''; }
+    }
+    if (m === 'tiao') {
+      if (MIS.tiao.state === 0) { b.textContent = 'Ir ao terraço'; b.style.display = ''; }
+      else if (MIS.tiao.state === 2) { b.textContent = 'Contar da vista'; b.style.display = ''; }
+    }
+  }
+  function openTalk(n) {
+    talking = n; n.talk = true; UIOPEN = true; joy = { id: null, x: 0, y: 0 }; knob.style.transform = '';
+    $('dN').textContent = n.def.name; $('dR').textContent = n.def.role; $('dL').textContent = n.def.lines[n.line % n.def.lines.length];
+    missionBtn(n); $('dlg').classList.add('on');
+  }
+  function closeTalk() { if (talking) talking.talk = false; talking = null; UIOPEN = false; $('dlg').classList.remove('on'); }
+  $('dMore').addEventListener('click', () => { if (!talking) return; talking.line++; $('dL').textContent = talking.def.lines[talking.line % talking.def.lines.length]; });
+  $('dC').addEventListener('click', closeTalk);
+  $('dM').addEventListener('click', () => {
+    const m = talking && talking.def.mission; if (!m) return;
+    if (m === 'iara') {
+      if (MIS.iara.state === 0) { MIS.iara.state = 1; MIS.iara.start = shellsFound; $('dL').textContent = 'Oba! As conchas ficam na areia, perto da água. Quando tiver 5, volta aqui.'; }
+      else if (MIS.iara.state === 2) { MIS.iara.state = 3; shells += 6; chime(true); showShells(); $('dL').textContent = 'Que lindas! Toma 6 conchas de recompensa e uma água de coco por conta da casa.'; STA.v = 100; toast('Missão cumprida: +6 conchas', 3000); }
+    }
+    if (m === 'tiao') {
+      if (MIS.tiao.state === 0) { MIS.tiao.state = 1; $('dL').textContent = 'Sobe lá no terraço do Edifício Atlântico e depois me conta como tá o mar!'; }
+      else if (MIS.tiao.state === 2) { MIS.tiao.state = 3; shells += 5; chime(true); showShells(); $('dL').textContent = 'Mar calmo, né? Valeu pela ajuda! Toma 5 conchas que eu achei na areia.'; toast('Missão cumprida: +5 conchas', 3000); }
+    }
+    missionBtn(talking);
+  });
+
+  // ---------- gatos do calçadão ----------
+  const cats = [];
+  function makeCat(c1, c2) {
+    const g = new THREE.Group();
+    const b = new THREE.Mesh(sph(0.2, 12, 9), mat(c1)); b.scale.set(1, 0.8, 1.6); b.position.y = 0.22; b.castShadow = true; g.add(b);
+    const h = new THREE.Mesh(sph(0.14, 12, 9), mat(c1)); h.position.set(0, 0.38, 0.3); g.add(h);
+    for (const x of [-0.07, 0.07]) { const e = new THREE.Mesh(cone(0.045, 0.1, 6), mat(c1)); e.position.set(x, 0.5, 0.3); g.add(e); }
+    const belly = new THREE.Mesh(sph(0.12, 10, 7), mat(c2)); belly.position.set(0, 0.16, 0.12); belly.scale.set(1, 0.7, 1.4); g.add(belly);
+    const tail = new THREE.Group(); tail.position.set(0, 0.28, -0.3); const tm = new THREE.Mesh(cyl(0.03, 0.025, 0.36, 6), mat(c1)); tm.position.y = 0.18; tail.add(tm); tail.rotation.x = -0.5; g.add(tail);
+    for (const [x, z] of [[-0.08, 0.18], [0.08, 0.18], [-0.08, -0.18], [0.08, -0.18]]) { const l = new THREE.Mesh(cyl(0.035, 0.03, 0.16, 6), mat(c1)); l.position.set(x, 0.08, z); g.add(l); }
+    return { g, tail };
+  }
+  [['Pirata', 0x2b2b2b, 0xf2f2f2, 60, -2.5], ['Mel', 0xe08a2e, 0xf5d0a0, -210, -6], ['Nuvem', 0xf0f0f0, 0xffffff, 6, -110], ['Café', 0x6b4423, 0xd2a77a, 300, -14]].forEach(([name, c1, c2, x, z], i) => {
+    const c = makeCat(c1, c2); c.g.position.set(x, 0, z); c.g.rotation.y = R(0, 6); scene.add(c.g);
+    cats.push({ name, x, z, hx: x, hz: z, g: c.g, tail: c.tail, ph: i, happy: 0, tx: x, tz: z, wait: R(1, 4) });
+  });
+  function catsTick(dt, t) {
+    for (const c of cats) {
+      c.tail.rotation.z = Math.sin(t * (c.happy > 0 ? 9 : 2) + c.ph) * (c.happy > 0 ? 0.6 : 0.3);
+      c.happy = Math.max(0, c.happy - dt);
+      c.wait -= dt;
+      if (c.wait <= 0) { c.tx = c.hx + R(-5, 5); c.tz = c.hz + R(-1.5, 1.5); c.wait = R(3, 8); }
+      const dx = c.tx - c.x, dz = c.tz - c.z, d = Math.hypot(dx, dz);
+      if (d > 0.1 && c.happy <= 0) { c.x += dx / d * Math.min(d, dt * 0.8); c.z += dz / d * Math.min(d, dt * 0.8); c.g.rotation.y = Math.atan2(dx, dz); }
+      c.g.position.set(c.x, 0, c.z);
+    }
+  }
+  const heart = new THREE.Sprite(new THREE.SpriteMaterial({ map: cvs(64, 64, (g) => { g.font = '48px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('❤️', 32, 34); }, false), transparent: true, depthWrite: false }));
+  heart.scale.set(0.5, 0.5, 1); heart.visible = false; scene.add(heart);
+  let heartT = 0, heartCat = null;
+  function petCat(c) { c.happy = 3; purr(); heartCat = c; heartT = 2.2; heart.visible = true; toast('😺 ' + c.name + ' ronronou de felicidade.', 2400); }
+
+  // ---------- quem está perto: conversar, carinho, comprar ----------
+  function extraAction() {
+    const fx = -Math.sin(C.yaw), fz = -Math.cos(C.yaw);
+    let best = null, bs = 1e9;
+    const consider = (x, z, r, lab, fn, bonus = 0) => {
+      const dx = x - P.pos.x, dz = z - P.pos.z, d = Math.hypot(dx, dz); if (d > r) return;
+      const dot = d < 0.6 ? 1 : (dx * fx + dz * fz) / d; if (dot < 0.1) return;
+      const sc = d - dot + bonus; if (sc < bs) { bs = sc; best = { lab, fn }; }
+    };
+    if (!P.roof && P.y < 1) {
+      for (const n of SPECIAL) consider(n.x, n.z, 2.6, 'Falar com ' + n.def.name, () => openTalk(n), -0.5);
+      for (const n of npcs) if (n.p.g.visible && Math.abs(n.x - P.pos.x) < 2.4 && Math.abs(n.z - P.pos.z) < 2.4) consider(n.x, n.z, 2.2, 'Falar com ' + n.def.name, () => openTalk(n));
+      for (const c of cats) if (Math.abs(c.x - P.pos.x) < 2.2) consider(c.x, c.z, 2, 'Fazer carinho no ' + c.name, () => petCat(c), -0.3);
+      for (let x = -900; x <= 900; x += 200) consider(x, -4.5, 5.4, 'Comprar no quiosque', () => openShop('Quiosque da Praia', 'quiosque'), 0.2);
+      for (const [cx, name, kind] of HSHOPS) if (P.pos.x > cx - 8 && P.pos.x < cx + 8 && P.pos.z > -133 && P.pos.z < -119) consider(cx, -130.5, 9, 'Comprar · ' + name, () => openShop(name, kind), 0.4);
+    }
+    return best;
+  }
+
+  // ---------- minimapa com bússola ----------
+  const MM = document.createElement('canvas'); MM.width = 1000; MM.height = 160;   // cidade inteira, 2 m por pixel
+  {
+    const g = MM.getContext('2d'), X = x => (x + 1000) / 2, Z = z => (z + 210) / 2;
+    g.fillStyle = '#e9e3d0'; g.fillRect(0, 0, 1000, 160);
+    g.fillStyle = '#f3e2b0'; g.fillRect(0, Z(0), 1000, Z(60) - Z(0));
+    g.fillStyle = '#3d9fe0'; g.fillRect(0, Z(60), 1000, 160);
+    g.fillStyle = '#b7b2a6'; g.fillRect(0, Z(-12), 1000, Z(0) - Z(-12));
+    g.fillStyle = '#7d7f86'; g.fillRect(0, Z(-32), 1000, Z(-12) - Z(-32)); g.fillRect(0, Z(-116), 1000, 6); g.fillRect(X(-69), Z(-104), X(69) - X(-69), 6);
+    g.fillStyle = '#8bc46a'; g.fillRect(X(-69), Z(-204), X(69) - X(-69), Z(-116) - Z(-204));
+    g.fillStyle = '#6e7b8c';
+    for (const a of grid.values()) for (const b of a) if (b.maxY - b.minY > 2.5 && b.maxX - b.minX > 3 && b.maxZ - b.minZ > 3) g.fillRect(X(b.minX), Z(b.minZ), Math.max(1, (b.maxX - b.minX) / 2), Math.max(1, (b.maxZ - b.minZ) / 2));
+    g.fillStyle = '#5e8f50'; g.fillRect(X(1003), 0, 1000 - X(1003), Z(60));
+  }
+  const mmx = $('mm').getContext('2d');
+  function drawMap() {
+    const W = 168, H = 192, s = 2.2;   // pixels do minimapa por pixel do mapa
+    mmx.fillStyle = '#3d9fe0'; mmx.fillRect(0, 0, W, H);
+    const cx = (P.pos.x + 1000) / 2, cz = (P.pos.z + 210) / 2;
+    mmx.save(); mmx.imageSmoothingEnabled = false;
+    mmx.drawImage(MM, cx - W / 2 / s, cz - H / 2 / s, W / s, H / s, 0, 0, W, H); mmx.restore();
+    // amigos
+    if (window.CITYNET) for (const id in CITYNET.peers) { const q = CITYNET.peers[id]; const px = W / 2 + (q.x - P.pos.x) / 2 * s, pz = H / 2 + (q.z - P.pos.z) / 2 * s; if (px > 0 && px < W && pz > 0 && pz < H) { mmx.fillStyle = '#ffd166'; mmx.beginPath(); mmx.arc(px, pz, 5, 0, 7); mmx.fill(); } }
+    mmx.save(); mmx.translate(W / 2, H / 2); mmx.rotate(-C.yaw);
+    mmx.fillStyle = '#e63946'; mmx.strokeStyle = '#fff'; mmx.lineWidth = 2; mmx.beginPath(); mmx.moveTo(0, -11); mmx.lineTo(7, 8); mmx.lineTo(0, 4); mmx.lineTo(-7, 8); mmx.closePath(); mmx.fill(); mmx.stroke(); mmx.restore();
+    mmx.fillStyle = '#fff'; mmx.font = 'bold 18px system-ui'; mmx.fillText('N', 6, 20);
+    let deg = Math.round((-C.yaw * 180 / PI) % 360); if (deg < 0) deg += 360;
+    const card = ['N', 'NE', 'L', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(deg / 45) % 8];
+    $('deg').textContent = card + ' · ' + deg + '°';
+  }
+
+  // ---------- a cada quadro ----------
+  let mapT = 0, stepAcc = 0, lastX = P.pos.x, lastZ = P.pos.z;
+  function extrasTick(dt, t) {
+    shellsTick(t); catsTick(dt, t);
+    if (heart.visible && heartCat) { heartT -= dt; heart.position.set(heartCat.x, 0.9 + (2.2 - heartT) * 0.3, heartCat.z); if (heartT <= 0) heart.visible = false; }
+    for (const n of npcs) if (n.talk) { n.p.g.rotation.y = Math.atan2(P.pos.x - n.x, P.pos.z - n.z); anim(n.p, 0, 0); }
+    for (const n of SPECIAL) n.p.g.rotation.y = Math.atan2(P.pos.x - n.x, P.pos.z - n.z) * 0.3 + n.p.g.rotation.y * 0.7;
+    if (MIS.tiao.state === 1 && P.roof) { MIS.tiao.state = 2; toast('Que vista! Volte ao Tião, o salva-vidas, para contar.', 3600); }
+    const moved = Math.hypot(P.pos.x - lastX, P.pos.z - lastZ); lastX = P.pos.x; lastZ = P.pos.z;
+    stepAcc += moved; if (stepAcc > 1.9 && P.y <= groundAt() + 0.01) { stepAcc = 0; step(P.pos.z > 0 ? 380 : 620, 0.025); }
+    mapT += dt; if (mapT > 0.18) { mapT = 0; drawMap(); staHUD(); }
+  }
+  showShells();
+
+  // ---------- ponte com o mapa da Eurásia ----------
+  window.CITY = {
+    scene, yawOffset: PI, tagY: 2.15, tagScale: 0.45,
+    pose: () => ({ x: P.pos.x, y: P.y, z: P.pos.z, r: C.yaw, m: Math.hypot(joy.x, joy.y) > 0.1 || keys.w || keys.s || keys.a || keys.d, s: !!P.sit }),
+    avatar: col => makePerson(col, 0x34495e, 0xe0ac69, 0x2b1d14),
+    gates: [
+      { dx: -1, dz: 0, x: -990, z: -20, yaw: -PI / 2 },
+      { dx: 0, dz: -1, x: 0, z: -200, yaw: PI },
+      { dx: 1, dz: 0, x: 960, z: -20, yaw: PI / 2 },
+      { dx: 0, dz: 1, x: -350, z: -8, yaw: -PI / 2 }
+    ],
+    spawn: (x, z, yaw) => { standUp(); P.roof = null; P.pos.set(x, 0, z); P.y = 0; P.vy = 0; C.yaw = yaw; C.pitch = 0; },
+    hello: me => { if (me && me.name) toast('Bem-vindo à Praia de Hórus, ' + me.name + '!', 4500); }
+  };
+
+  // ===== início
+  const hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) hot.snapshot(() => ({
+    x: P.pos.x,
+    z: P.pos.z,
+    yaw: C.yaw,
+    found: P.found
+  }));
+
+  function start(d) {
+    if (d && typeof d.x === 'number' && typeof d.z === 'number' && Math.abs(d.x) < 1000) {
+      P.pos.set(d.x, 0, d.z);
+      C.yaw = typeof d.yaw === 'number' ? d.yaw : C.yaw;
+      P.found = !!d.found;
+    }
+    const clock = new THREE.Clock();
+
+    function loop() {
+      requestAnimationFrame(loop);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      updatePlayer(dt);
+      updateNPCs(dt);
+      updateCars(dt);
+      updateFX(dt);
+      updateCamera();
+      updateAction();
+      updateHUD(dt);
+      extrasTick(dt, clock.elapsedTime);
+      if (window.CITYNET) CITYNET.tick(dt);
+      renderer.render(scene, camera);
+    }
+    loop();
+    $('load').style.display = 'none';
+    toast('Bem-vindo à Praia de Hórus!');
+    if (window.CITYNET) CITYNET.ready();
+  }
+  let started = false;
+  const go = d => {
+    if (started) return;
+    started = true;
+    start(d);
+  };
+  if (hot && hot.ready) {
+    hot.ready(go);
+    setTimeout(() => go(hot.data), 1500);
+  } else go(hot && hot.data);
+  addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+}</script>
+</body>
+</html>
