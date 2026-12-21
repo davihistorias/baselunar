@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Lagoa do Vulcão — Aurésia, Altamar</title>
+<meta name="claude:search" content="Jogo 3D leve de exploração em primeira pessoa numa lagoa dentro de uma cratera, em Aurésia, República de Altamar. Caminhe por trilhas e mirantes com teclado e mouse ou por toque. Visual simples, feito para celulares fracos.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d4a5c;color:#fff;font:16px/1.5 system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#gl{position:fixed;inset:0;width:100%!important;height:100%!important;display:block}
+#menu{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;gap:10px;padding:24px 24px calc(24px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent 20%,rgba(5,42,52,.92) 75%);overflow:auto}
+#opt{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}#opt select{font:inherit;padding:4px}#opt input{width:18px;height:18px;vertical-align:middle}
+#menu>*{flex-shrink:0}
+#map{left:50%;top:50%;transform:translate(-50%,-50%);width:min(80vw,60vh);height:min(80vw,60vh);background:#052a34ee;border-radius:8px;z-index:3}
+.play #map{display:none}.play #map.open{display:block}
+#mbtn{right:12px;top:calc(64px + env(safe-area-inset-top,0px));background:#052a34aa;color:#fff;padding:10px 14px}
+#jump{right:112px;bottom:calc(28px + env(safe-area-inset-bottom,0px));width:68px;height:68px;border-radius:50%;background:#052a34aa;color:#fff;border:2px solid #fff9}.desk #jump{display:none}
+#view{right:12px;top:calc(116px + env(safe-area-inset-top,0px));background:#052a34aa;color:#fff;padding:10px 14px}
+h1{margin:auto 0 0;font:700 clamp(2.4rem,11vw,5rem)/.98 Georgia,serif;max-width:9em}
+p{margin:0;max-width:34em}
+button{font:700 1rem system-ui,sans-serif;border:0;border-radius:6px;cursor:pointer}
+#go{background:#ffd166;color:#17363c;padding:15px 28px;align-self:flex-start;font-size:1.15rem}
+#q{background:none;color:#fff;border:1px solid #fff8;padding:8px 12px;align-self:flex-start}
+.hud{position:fixed;z-index:2;display:none}
+.play .hud{display:block}
+#pause{right:12px;top:calc(12px + env(safe-area-inset-top,0px));background:#052a34aa;color:#fff;padding:10px 14px}
+#place{left:12px;top:calc(12px + env(safe-area-inset-top,0px));background:#052a34aa;padding:8px 12px;border-radius:6px;max-width:60%}
+#place:empty{display:none}
+#joy{width:110px;height:110px;border-radius:50%;border:2px solid #fff9;left:24px;bottom:calc(28px + env(safe-area-inset-bottom,0px));pointer-events:none}
+#knob{position:absolute;width:48px;height:48px;border-radius:50%;background:#fffb;left:31px;top:31px}
+#run{right:24px;bottom:calc(40px + env(safe-area-inset-bottom,0px));width:76px;height:76px;border-radius:50%;background:#052a34aa;color:#fff;border:2px solid #fff9}
+#run.on{background:#ffd166;color:#17363c}
+.desk #joy,.desk #run{display:none}
+</style>
+</head>
+<body>
+<div id="menu">
+<h1>LAGOA DO VULCÃO</h1>
+<p>Aurésia, República de Altamar. Passeie pela margem, caminhe nos píeres e suba até os dois mirantes.</p>
+<p>Junte pedrinhas de obsidiana na margem e nas trilhas, troque nos quiosques, converse com os visitantes e ajude a guia Marina.</p>
+<p id="help"></p>
+<button id="go">Começar a explorar</button>
+<div id="opt">
+<label>Gráficos <select id="preset"><option value="low">Baixos</option><option value="high">Altos</option><option value="custom">Personalizado</option></select></label>
+<label>Resolução <select id="res"><option value="0.6">Baixa</option><option value="1">Média</option><option value="1.5">Alta</option></select></label>
+<label><input type="checkbox" id="sh"> Sombras</label>
+<label><input type="checkbox" id="wv"> Ondas</label>
+<label><input type="checkbox" id="wd"> Vento</label>
+<label><input type="checkbox" id="vs"> Visitantes</label>
+<label><input type="checkbox" id="snd"> Sons</label>
+</div>
+</div>
+<div class="hud" id="place"></div>
+<button class="hud" id="pause">Pausar</button>
+<div class="hud" id="joy"><div id="knob"></div></div>
+<button class="hud" id="run">Correr</button>
+<button class="hud" id="jump">Pular</button>
+<button class="hud" id="mbtn">Mapa</button>
+<button class="hud" id="view">3ª pessoa</button>
+<canvas class="hud" id="map" width="260" height="260"></canvas>
+<script src="three.js"></script>
+<script src="ponte.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const touch=matchMedia('(pointer:coarse)').matches;
+if(!touch)document.body.classList.add('desk');
+$('help').textContent=touch?'Arraste no lado esquerdo para andar e no lado direito para olhar. O botão Correr liga e desliga a corrida.':'WASD ou setas para andar, mouse para olhar, Shift para correr, Espaço para pular, M para o mapa, V para trocar a visão, Esc para pausar.';
+let R3;
+try{if(!window.THREE)throw 0;R3=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power',precision:'mediump'})}
+catch(e){$('help').textContent='Não foi possível abrir o 3D. Verifique a internet e se o navegador tem WebGL, depois recarregue a página.';$('go').disabled=true;return}
+const T=THREE;
+R3.toneMapping=THREE.ACESFilmicToneMapping;R3.toneMappingExposure=1.14;R3.domElement.id='gl';document.body.prepend(R3.domElement);
+const scene=new T.Scene();
+scene.background=new T.Color(0x9fd0ee);
+scene.fog=new T.Fog(0x9fd0ee,90,330);
+const cam=new T.PerspectiveCamera(70,1,.3,450);
+cam.rotation.order='YXZ';
+scene.add(new T.HemisphereLight(0xd8f0ff,0x6a7a50,.95));{const f=new T.DirectionalLight(0xbfe0f5,.35);f.position.set(60,40,-80);scene.add(f);scene.add(new T.AmbientLight(0xffffff,.4))}
+const sun=new T.DirectionalLight(0xfff0d4,2.2);sun.position.set(-60,90,40);scene.add(sun);
+let res=touch?.6:1;
+function size(){R3.setPixelRatio(Math.min(devicePixelRatio,res));R3.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+
+// números aleatórios fixos: o mapa é sempre o mesmo
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
+const lakeR=a=>48+5*Math.sin(3*a+1)+3*Math.sin(5*a);
+const polar=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r];
+const ring=(a,off)=>polar(a,lakeR(a)+off);
+
+// trilhas: listas de [x,z,altura]
+const trails=[],loop=[];
+for(let i=0;i<=36;i++)loop.push([...ring(i*Math.PI/18,8),1.2]);
+trails.push(loop);
+trails.push([[...ring(0,8),1.2],[80,-14,10],[76,-44,21],[50,-70,30]]);
+trails.push([[...ring(1.92,8),1.2],[-40,78,7],[-68,66,13],[-66,40,18]]);
+const decks=[[50,-70,30],[-66,40,18]];
+function trailAt(x,z){
+ let best=1e9,y=0;
+ for(const t of trails)for(let i=1;i<t.length;i++){
+  const a=t[i-1],b=t[i],dx=b[0]-a[0],dz=b[1]-a[1];
+  const k=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz),0,1);
+  const d=Math.hypot(x-a[0]-dx*k,z-a[1]-dz*k);
+  if(d<best){best=d;y=a[2]+(b[2]-a[2])*k}
+ }
+ return[best,y];
+}
+function rawHeight(x,z){
+ const r=Math.hypot(x,z),a=Math.atan2(z,x),R=lakeR(a);
+ let h;
+ if(r<R)h=.3-7*Math.min(1,(R-r)/20);
+ else{
+  const t=smooth(R+14,R+34,r);
+  const rim=22-13*Math.sin(a)+4*Math.sin(a*7)+3*Math.sin(a*13);
+  h=.3+Math.min(r-R,14)*.08+t*(rim+3*Math.sin(x*.19)*Math.cos(z*.23))-smooth(R+48,R+90,r)*rim*.7;
+ }
+ const[d,ty]=trailAt(x,z);
+ h+=(ty-h)*clamp((8-d)/4,0,1);
+ for(const p of decks){const k=clamp((12-Math.hypot(x-p[0],z-p[1]))/5,0,1);h+=(p[2]-h)*k}
+ return h;
+}
+// grade de alturas: o desenho e a colisão usam os mesmos dados
+const N=100,S=280,C=S/N,H=[];
+for(let j=0;j<=N;j++)for(let i=0;i<=N;i++)H.push(rawHeight(i*C-S/2,j*C-S/2));
+function ground(x,z){
+ const fx=clamp((x+S/2)/C,0,N-.001),fz=clamp((z+S/2)/C,0,N-.001),i=fx|0,j=fz|0,u=fx-i,v=fz-j,k=j*(N+1)+i;
+ const a=H[k],b=H[k+1],c=H[k+N+1],d=H[k+N+2];
+ return u+v<1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v);
+}
+const slope=(x,z)=>Math.hypot(ground(x+1,z)-ground(x-1,z),ground(x,z+1)-ground(x,z-1))/2;
+
+let g=new T.PlaneGeometry(S,S,N,N);g.rotateX(-Math.PI/2);
+for(let i=0;i<H.length;i++)g.attributes.position.setY(i,H[i]);
+g=g.toNonIndexed();g.computeVertexNormals();
+const P=g.attributes.position,col=new Float32Array(P.count*3),c=new T.Color();
+for(let i=0;i<P.count;i+=3){
+ const x=(P.getX(i)+P.getX(i+1)+P.getX(i+2))/3,y=(P.getY(i)+P.getY(i+1)+P.getY(i+2))/3,z=(P.getZ(i)+P.getZ(i+1)+P.getZ(i+2))/3;
+ const s=slope(x,z),d=trailAt(x,z)[0];
+ c.set(y<-2.5?0x2b7d76:y<0?0x8fbf9a:d<2.6?0xd8bd8a:y<.9?0xe4d3a3:s>1.15?(rnd()<.3?0xb8b0a0:0x77756a):rnd()<.5?0x3f7d32:0x4f8f36);
+ c.offsetHSL(0,0,(rnd()-.5)*.04);
+ for(let k=0;k<3;k++)c.toArray(col,(i+k)*3);
+}
+g.setAttribute('color',new T.BufferAttribute(col,3));
+const lambert=o=>new T.MeshStandardMaterial(Object.assign({roughness:.88,metalness:0},o));
+scene.add(new T.Mesh(g,lambert({vertexColors:true})));
+
+let water;
+// água: anéis claros na beira e azul fundo no centro
+{const pos=[],cl=[],n=64,rs=[0,.45,.72,.9,1.02],cs=[0x07618a,0x08769b,0x0f9aa6,0x2cc4b4,0x6fdcc4];
+ const v=(i,k)=>{const a=i/n*Math.PI*2,p=polar(a,lakeR(a)*rs[k]);pos.push(p[0],0,p[1]);c.set(cs[k]);cl.push(c.r,c.g,c.b)};
+ for(let i=0;i<n;i++)for(let k=0;k<4;k++){v(i,k);v(i+1,k+1);v(i,k+1);v(i,k);v(i+1,k);v(i+1,k+1)}
+ const w=new T.BufferGeometry();w.setAttribute('position',new T.Float32BufferAttribute(pos,3));w.setAttribute('color',new T.Float32BufferAttribute(cl,3));
+ water=w;scene.add(new T.Mesh(w,new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.84,side:T.DoubleSide})));
+}
+
+const solids=[];
+const dummy=new T.Object3D();
+function many(geo,color,list){
+ const m=new T.InstancedMesh(geo,lambert({color}),list.length);
+ list.forEach((t,i)=>{dummy.position.set(t[0],t[1],t[2]);dummy.scale.set(t[3],t[4],t[5]);dummy.rotation.set(0,t[6]||0,0);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix)});
+ m.frustumCulled=false;scene.add(m);return m;
+}
+function mesh(geo,color,x,y,z,ry){const m=new T.Mesh(geo,lambert({color}));m.position.set(x,y,z);m.rotation.y=ry||0;scene.add(m);return m}
+
+const wind={t:{value:0},a:{value:0}};
+function sway(m){m.material.onBeforeCompile=s=>{s.uniforms.wt=wind.t;s.uniforms.wa=wind.a;s.vertexShader='uniform float wt;uniform float wa;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.x+=sin(wt*1.7+instanceMatrix[3].x+instanceMatrix[3].z)*.09*wa;')}}
+const centro=ring(1.68,16);
+// cabanas
+const huts=[.8,1.02,2.3,.25].map(a=>[...ring(a,13.5),a]);
+for(const[x,z,a]of huts){
+ const y=ground(x,z);
+ mesh(new T.BoxGeometry(3.6,3,3.6),0xa87b50,x,y+1.2,z,-a);
+ mesh(new T.ConeGeometry(3.6,2,4),0xb5563a,x,y+3.7,z,Math.PI/4-a);
+ solids.push([x,z,2.3]);
+}
+// píeres e barcos
+const piers=[1.25,1.5].map(a=>({a,r0:lakeR(a)-13,r1:lakeR(a)+3}));
+for(const p of piers){
+ const len=p.r1-p.r0,m=polar(p.a,(p.r0+p.r1)/2);
+ mesh(new T.BoxGeometry(len,.3,2.2),0x9a774f,m[0],.45,m[1],-p.a);
+}
+const onPier=(x,z)=>piers.some(p=>{const ca=Math.cos(p.a),sa=Math.sin(p.a),l=x*ca+z*sa,s=z*ca-x*sa;return l>p.r0&&l<p.r1&&Math.abs(s)<1.1});
+{const hull=[],roof=[];
+ for(const[a,off]of[[1.19,-10],[1.33,-7],[1.43,-12],[1.57,-6],[1.05,-9]]){const p=ring(a,off);hull.push([p[0],.35,p[1],4,.7,1.5,-a]);roof.push([p[0],1.7,p[1],2.4,.15,1.6,-a])}
+ const box=new T.BoxGeometry(1,1,1);many(box,0xf4f4ee,hull);many(box,0x22a6b3,roof);
+}
+// mirantes: piso e guarda-corpo com entrada voltada para a trilha
+{const posts=[],rails=[];
+ decks.forEach(([x,z,y],n)=>{
+  mesh(new T.CylinderGeometry(6,6,.3,16),0x9a774f,x,y-.05,z);
+  const t=trails[n+1][2],gate=Math.atan2(t[1]-z,t[0]-x);
+  for(let i=0;i<28;i++){
+   const a=gate+i/28*Math.PI*2,p=[x+Math.cos(a)*5.6,z+Math.sin(a)*5.6];
+   if(Math.cos(a-gate)>.7)continue;
+   posts.push([p[0],y+.7,p[1],.22,1.3,.22]);rails.push([p[0],y+1.35,p[1],.2,.16,1.35,-a]);solids.push([p[0],p[1],.3]);
+  }
+ });
+ const box=new T.BoxGeometry(1,1,1);many(box,0x6e5034,posts);many(box,0xc9a574,rails);
+}
+// vegetação e rochas
+const free=(x,z,m)=>trailAt(x,z)[0]>m&&decks.every(p=>Math.hypot(x-p[0],z-p[1])>9)&&huts.every(h=>Math.hypot(x-h[0],z-h[1])>5)&&Math.hypot(x-centro[0],z-centro[1])>8;
+function scatter(n,min,max,clear,fn){
+ for(let i=0,tries=0;i<n&&tries<n*20;tries++){
+  const a=rnd()*Math.PI*2,p=ring(a,min+rnd()*(max-min)),y=ground(p[0],p[1]);
+  if(y<.4||!free(p[0],p[1],clear))continue;
+  fn(p[0],y,p[1]);i++;
+ }
+}
+{const trunk=[],top=[],top2=[],ptr=[],leaf=[],rock=[];
+ scatter(750,12,65,4.5,(x,y,z)=>{const s=1+rnd()*1.2;trunk.push([x,y+s*.7,z,1,s*1.6,1]);(rnd()<.5?top:top2).push([x,y+s*2,z,s*1.5,s*1.3,s*1.5,rnd()*6]);solids.push([x,z,.5])});
+ scatter(70,3,14,3,(x,y,z)=>{const h=4+rnd()*2;ptr.push([x,y+h/2,z,.6,h,.6]);leaf.push([x,y+h,z,2.6,.9,2.6,rnd()*6]);solids.push([x,z,.4])});
+ scatter(60,0,22,3.5,(x,y,z)=>{const s=.5+rnd()*1.3;rock.push([x,y+s*.3,z,s,s*.8,s,rnd()*6]);solids.push([x,z,s*.8])});
+ const cyl=new T.CylinderGeometry(.18,.28,1,4),ico=new T.IcosahedronGeometry(1,0);
+ many(cyl,0x6b4a2f,trunk);sway(many(ico,0x2f6b2b,top));sway(many(ico,0x5a9a35,top2));
+ const bush=[];scatter(300,8,45,3.5,(x,y,z)=>{const s=.4+rnd()*.6;bush.push([x,y+s*.4,z,s,s*.7,s,rnd()*6])});many(ico,0x4c8a2c,bush);
+ many(cyl,0x8a6a45,ptr);const lf=many(new T.ConeGeometry(1,1,6,1,true),0x6fb23c,leaf);lf.material.side=T.DoubleSide;sway(lf);
+ many(new T.DodecahedronGeometry(1,0),0x8b877c,rock);
+ // ilhota
+ const i=polar(2.1,26);
+ many(ico,0x7d776a,[[i[0],-.3,i[1],4,1.8,3]]);many(ico,0x3f7d32,[[i[0],2.2,i[1],2.2,2,2.2]]);
+}
+// montanhas distantes e nuvens
+{const far=[],cl=[];
+ for(let i=0;i<22;i++){const p=polar(i/22*6.283,175+rnd()*35),h=30+rnd()*35;far.push([p[0],h/2-8,p[1],40+rnd()*20,h,40,rnd()*6])}
+ many(new T.ConeGeometry(1,1,6),0x3d6b5a,far);
+ for(let i=0;i<14;i++){const p=polar(rnd()*6.283,60+rnd()*150);cl.push([p[0],75+rnd()*20,p[1],12+rnd()*10,4,8])}
+ many(new T.IcosahedronGeometry(1,0),0xffffff,cl).material.emissive.set(0x777777);
+}
+
+// centro de visitantes, quiosques e bancos
+{const[x,z]=centro,y=ground(x,z);
+ mesh(new T.BoxGeometry(7,3.4,4.5),0xe8d9b5,x,y+1.5,z);
+ mesh(new T.BoxGeometry(8.4,.4,6),0xb5563a,x,y+3.4,z);
+ mesh(new T.BoxGeometry(1.4,2.2,.1),0x5a3d28,x,y+1.1,z-2.3);
+ mesh(new T.BoxGeometry(2,1.3,.15),0x1f6f8b,x+2.3,y+1.7,z-2.35);
+ for(const o of[-2.3,0,2.3])solids.push([x+o,z,2]);
+ for(const a of[.8,1.02]){const p=ring(a,11),h=ground(p[0],p[1]);mesh(new T.CylinderGeometry(.7,.7,.1,8),0xf4f4ee,p[0],h+.9,p[1]);mesh(new T.CylinderGeometry(.06,.06,2.4,4),0x6e5034,p[0],h+1.2,p[1]);mesh(new T.ConeGeometry(1.5,.6,8),a<1?0xe2574c:0xffd166,p[0],h+2.6,p[1]);solids.push([p[0],p[1],.6])}
+ for(const a of[.55,1.95,2.6,3.9,5.2]){const p=ring(a,4.5),h=ground(p[0],p[1]);mesh(new T.BoxGeometry(.7,.2,2.2),0x8a5a35,p[0],h+.55,p[1],-a);mesh(new T.BoxGeometry(.2,.8,2.2),0x8a5a35,p[0]+Math.cos(a)*.35,h+.9,p[1]+Math.sin(a)*.35,-a);solids.push([p[0],p[1],.8])}
+}
+// pessoas: cada parte do corpo é uma peça só, para pesar pouco
+const skinMat=lambert({vertexColors:true});
+function part(list){
+ const pos=[],nor=[],cor=[];
+ for(const[geo,color,x,y,z]of list){const n=geo.toNonIndexed();n.translate(x,y,z);c.set(color);pos.push(...n.attributes.position.array);nor.push(...n.attributes.normal.array);for(let i=0;i<n.attributes.position.count;i++)cor.push(c.r,c.g,c.b)}
+ const b=new T.BufferGeometry();[['position',pos],['normal',nor],['color',cor]].forEach(([k,v])=>b.setAttribute(k,new T.Float32BufferAttribute(v,3)));
+ const m=new T.Mesh(b,skinMat);m.userData.human=true;return m;
+}
+// pessoas no mesmo estilo de Deodoro e da Praia de Hórus (corpo arredondado, mãos, olhos, sombra)
+const personMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 });
+const _pgc = {};
+function mergedGeo(parts) {
+  const pos = [], nor = [], col = [], m4 = new T.Matrix4(), nm = new T.Matrix3(), v = new T.Vector3(), cc = new T.Color();
+  for (const p of parts) {
+    const geo = p.geo.index ? p.geo.toNonIndexed() : p.geo;
+    m4.compose(new T.Vector3(p.x || 0, p.y || 0, p.z || 0), new T.Quaternion(), new T.Vector3(p.sx ?? 1, p.sy ?? 1, p.sz ?? 1));
+    nm.getNormalMatrix(m4); cc.set(p.color ?? 0xffffff);
+    const pa = geo.attributes.position, na = geo.attributes.normal;
+    for (let i = 0; i < pa.count; i++) {
+      v.fromBufferAttribute(pa, i).applyMatrix4(m4); pos.push(v.x, v.y, v.z);
+      v.fromBufferAttribute(na, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z);
+      col.push(cc.r, cc.g, cc.b);
+    }
+  }
+  const out = new T.BufferGeometry();
+  out.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); out.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  return out;
+}
+const blobGeo = new T.CircleGeometry(0.38, 12), blobMat = new T.MeshBasicMaterial({ color: 0x20303a, transparent: true, opacity: 0.24, depthWrite: false });
+// o boneco olha para -z, como o resto deste jogo
+function human(shirt, pants, skin, hair, long) {
+  const cyl = (a, b, h, n) => new T.CylinderGeometry(a, b, h, n), sph = (r, w, h) => new T.SphereGeometry(r, w, h), bx = (a, b, d) => new T.BoxGeometry(a, b, d);
+  const g = new T.Group(), body = new T.Group(), base = new T.Group(); g.add(body); body.add(base); body.position.y = 1; base.position.y = -1; g.scale.setScalar(0.9);
+  const key = [shirt, pants, skin, hair, long].join('|');
+  const geo = _pgc['b' + key] || (_pgc['b' + key] = mergedGeo([
+    { geo: cyl(0.25, 0.33, 0.62, 10), y: 1.17, sx: 1.12, sz: 0.82, color: shirt },
+    { geo: sph(0.29, 11, 8), y: 1.45, sx: 1.25, sy: 0.6, sz: 0.8, color: shirt },
+    { geo: cyl(0.12, 0.31, 0.16, 10), y: 0.9, sx: 1.1, sz: 0.85, color: pants },
+    { geo: cyl(0.09, 0.11, 0.18, 8), y: 1.56, color: skin },
+    { geo: sph(0.2, 11, 9), y: 1.73, sy: 1.08, color: skin },
+    { geo: sph(0.21, 11, 7), y: 1.81, z: 0.03, sy: 0.72, color: hair },
+    { geo: sph(0.026, 6, 5), x: -0.07, y: 1.76, z: -0.18, color: 0x26221f },
+    { geo: sph(0.026, 6, 5), x: 0.07, y: 1.76, z: -0.18, color: 0x26221f },
+    { geo: sph(0.036, 7, 5), y: 1.7, z: -0.2, sy: 0.8, color: skin }
+  ].concat(long ? [{ geo: bx(0.34, 0.36, 0.1), y: 1.6, z: 0.14, color: hair }] : [])));
+  const torso = new T.Mesh(geo, personMat); torso.castShadow = true; torso.userData.human = true; base.add(torso);
+  const limb = (x, y, len, thick, color, end) => {
+    const k = [len, thick, color, end, skin].join('|');
+    const lg = _pgc[k] || (_pgc[k] = mergedGeo([{ geo: cyl(thick * 0.42, thick * 0.36, len, 8), y: -len / 2, color }].concat(
+      end === 'hand' ? [{ geo: sph(0.07, 8, 6), y: -len - 0.03, sy: 1.15, color: skin }] : [{ geo: bx(0.15, 0.08, 0.28), y: -len + 0.04, z: -0.06, color: 0x3a2a22 }])));
+    const pv = new T.Group(); pv.position.set(x, y, 0);
+    const m = new T.Mesh(lg, personMat); m.castShadow = true; m.userData.human = true; pv.add(m); base.add(pv); return pv;
+  };
+  const blob = new T.Mesh(blobGeo, blobMat); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.03; blob.userData.human = true; g.add(blob);
+  const legs = [limb(-0.12, 0.86, 0.82, 0.21, pants, 'shoe'), limb(0.12, 0.86, 0.82, 0.21, pants, 'shoe')];
+  const arms = [limb(-0.35, 1.44, 0.58, 0.15, shirt, 'hand'), limb(0.35, 1.44, 0.58, 0.15, shirt, 'hand')];
+  scene.add(g); return { g, body, legs, arms, ph: 0, blob };
+}
+
+function animate(h,dph,amp,swim,air){
+ h.ph+=dph;const s=Math.sin(h.ph);
+ h.body.rotation.x=swim?-1.3:0;if(h.blob)h.blob.visible=!swim;
+ h.legs.forEach((l,i)=>l.rotation.x=swim?Math.sin(h.ph*2+i*Math.PI)*.35:air?(i?-.5:.7):(i?-s:s)*amp);
+ h.arms.forEach((a,i)=>a.rotation.x=swim?h.ph+i*Math.PI:air?2.4:(i?s:-s)*amp*.8);
+}
+const me=human(0xe2574c,0x24465a,0xb97a56,0x2b1b12,false);me.g.visible=false;
+const people=[];
+[0x2d6cdf,0xffd166,0x8e44ad,0xffffff,0x22a67a,0xf08a24,0xd6336c,0x35b4c4].forEach((cor,i)=>people.push({h:human(cor,[0x3b3b48,0x6b5138,0x2f5d8a][i%3],[0xc68c66,0x8d5a3b,0xe8b894,0x6e4630][i%4],[0x1c120c,0x5a3820,0x111111,0xc9a15a][(i+1)%4],i%2===0),a:i*.8,v:(i%2?1:-1)*.012,off:7+i%3}));
+function movePeople(dt){for(const q of people){q.a+=q.v*dt;const p=ring(q.a,q.off),n=ring(q.a+q.v,q.off);q.h.g.position.set(p[0],ground(p[0],p[1]),p[1]);q.h.g.rotation.y=Math.atan2(p[0]-n[0],p[1]-n[1]);animate(q.h,dt*3,.45)}}
+movePeople(0);
+function waves(t){const p=water.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,t===null?0:Math.sin(p.getX(i)*.3+t*1.5)*.07+Math.cos(p.getZ(i)*.25+t)*.07);p.needsUpdate=true}
+
+// sons gerados no próprio aparelho
+let ac,surf,master,nextBird=0;
+function audio(){
+ if(ac)return;const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();
+ master=ac.createGain();master.connect(ac.destination);
+ const buf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ const noise=(f,v)=>{const s=ac.createBufferSource(),l=ac.createBiquadFilter(),g=ac.createGain();s.buffer=buf;s.loop=true;l.frequency.value=f;g.gain.value=v;s.connect(l);l.connect(g);g.connect(master);s.start();return g};
+ surf=noise(700,0);noise(250,.05);
+ const o=ac.createOscillator(),g=ac.createGain(),m=ac.createOscillator(),mg=ac.createGain();o.frequency.value=4300;g.gain.value=.004;m.frequency.value=17;mg.gain.value=.004;m.connect(mg);mg.connect(g.gain);o.connect(g);g.connect(master);o.start();m.start();
+}
+function sounds(t){
+ if(!ac)return;
+ const d=Math.abs(Math.hypot(px,pz)-lakeR(Math.atan2(pz,px)));
+ surf.gain.value=clamp(1-d/20,0,1)*(.07+.04*Math.sin(t*1.8));
+ if(t>nextBird){nextBird=t+1.5+Math.random()*4;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime,f=2000+Math.random()*1500;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f*1.4,n+.1);o.frequency.exponentialRampToValueAtTime(f*.9,n+.22);g.gain.setValueAtTime(.001,n);g.gain.linearRampToValueAtTime(.05,n+.03);g.gain.exponentialRampToValueAtTime(.001,n+.25);o.connect(g);g.connect(master);o.start(n);o.stop(n+.26)}
+}
+
+// sombras calculadas só quando a opção muda, para pesar pouco
+R3.shadowMap.autoUpdate=false;
+sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-140,right:140,top:140,bottom:-140,far:300});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.001;sun.shadow.normalBias=1;
+scene.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial&&!o.userData.human){o.castShadow=!o.material.emissive.r;o.receiveShadow=true}});
+const boxes=['sh','wv','wd','vs','snd'];
+const presets={low:{res:'0.6',sh:false,wv:false,wd:false,vs:true,snd:true},high:{res:'1.5',sh:true,wv:true,wd:true,vs:true,snd:true}};
+function fill(o){$('res').value=o.res;boxes.forEach(k=>$(k).checked=o[k])}
+function apply(){
+ res=+$('res').value;
+ if(R3.shadowMap.enabled!==$('sh').checked){R3.shadowMap.enabled=sun.castShadow=$('sh').checked;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}
+ R3.shadowMap.needsUpdate=true;
+ wind.a.value=$('wd').checked?1:0;
+ if(!$('wv').checked)waves(null);
+ people.forEach(q=>q.h.g.visible=$('vs').checked);
+ size();
+ const o={preset:$('preset').value,res:$('res').value};boxes.forEach(k=>o[k]=$(k).checked);
+ try{localStorage.setItem('lagoa',JSON.stringify(o))}catch(e){}
+}
+let saved;try{saved=JSON.parse(localStorage.getItem('lagoa'))}catch(e){}
+fill(saved||presets.low);$('preset').value=saved?saved.preset:'low';apply();
+$('opt').onchange=e=>{if(e.target.id==='preset'){if(presets[e.target.value])fill(presets[e.target.value])}else $('preset').value='custom';apply();draw()};
+
+let third=false,heading=.15;
+// mapa
+function drawMap(){
+ const m=$('map').getContext('2d'),X=v=>130+v;
+ m.clearRect(0,0,260,260);
+ const path=(pts,cor,fill)=>{m.beginPath();pts.forEach((p,i)=>m[i?'lineTo':'moveTo'](X(p[0]),X(p[1])));m.lineWidth=2;m.strokeStyle=m.fillStyle=cor;fill?m.fill():m.stroke()};
+ const lake=[];for(let i=0;i<64;i++)lake.push(polar(i/10.19,lakeR(i/10.19)));
+ path(lake,'#19a7b5',true);trails.forEach(t=>path(t,'#d8bd8a'));
+ m.font='10px sans-serif';
+ [[decks[0],'Mirante da Crista'],[decks[1],'Mirante do Penhasco'],[centro,'Centro de visitantes']].forEach(([p,n])=>{m.fillStyle='#fff';m.fillRect(X(p[0])-2,X(p[1])-2,5,5);m.fillText(n,clamp(X(p[0])-35,4,160),X(p[1])+13)});
+ m.fillStyle='#ff5a4e';m.beginPath();m.arc(X(px),X(pz),4,0,7);m.fill();
+}
+
+// jogador
+const start=ring(1.38,8);
+let px=start[0],pz=start[1],yaw=.15,pitch=-.05,eye=ground(px,pz)+1.7;
+let jy=0,vy=0,playing=false,fast=false,last=0,mx=0,my=0;
+const keys={};
+const feet=(x,z)=>onPier(x,z)?.6:Math.max(ground(x,z),-.9);
+const swimming=()=>!onPier(px,pz)&&ground(px,pz)<-.9;
+for(const[a,off]of[[1.19,-10],[1.33,-7],[1.43,-12],[1.57,-6],[1.05,-9]])solids.push([...ring(a,off),1.3]);
+solids.push([...polar(2.1,26),3.6]);
+function can(x,z){
+ if(Math.hypot(x,z)>125)return false;
+ for(const s of solids){const d=Math.hypot(x-s[0],z-s[1]);if(d<s[2]+.4&&d<Math.hypot(px-s[0],pz-s[1]))return false}
+ if(onPier(x,z))return true;
+ const y=feet(x,z);
+ if(Math.hypot(x,z)<84&&(y-feet(px,pz)>1.2||feet(px,pz)-y>1.6))return false;
+ return slope(x,z)<1||Math.hypot(x,z)>84||trailAt(x,z)[0]<3.2||decks.some(p=>Math.hypot(x-p[0],z-p[1])<6);
+}
+function step(dt){
+ if(window.__uiopen&&__uiopen()){animate(me,0,0);if(window.__lagoaTick)__lagoaTick(dt,performance.now()/1000,0,false);return}
+ let f=-my,s=mx;
+ if(keys.KeyW||keys.ArrowUp)f++;if(keys.KeyS||keys.ArrowDown)f--;
+ if(keys.KeyD||keys.ArrowRight)s++;if(keys.KeyA||keys.ArrowLeft)s--;
+ const len=Math.max(1,Math.hypot(f,s)),run=(fast||keys.ShiftLeft||keys.ShiftRight)&&(!window.__lagoaRun||__lagoaRun()),swim=swimming(),v=(swim?(run?6:3.5):(run?14:7))*(window.__lagoaFast?__lagoaFast():1)*dt/len,ax=px,az=pz;
+ const dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*v,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*v;
+ if(can(px+dx,pz))px+=dx;
+ if(can(px,pz+dz))pz+=dz;
+ if(window.CITYNET){const r=Math.hypot(px,pz),out=(r>104||decks.some(q=>Math.hypot(px-q[0],pz-q[1])<6.5))&&(dx*px+dz*pz)>0.0005*Math.hypot(dx,dz)*r;CITYNET.edge(out,out?px/r:0,out?pz/r:0,dt)}
+ eye+=(feet(px,pz)+1.7-eye)*Math.min(1,dt*12);
+ vy-=18*dt;jy=Math.max(0,jy+vy*dt);if(!jy)vy=0;
+ const moved=Math.hypot(px-ax,pz-az);
+ if(moved>.001){const to=Math.atan2(ax-px,az-pz);heading+=Math.atan2(Math.sin(to-heading),Math.cos(to-heading))*Math.min(1,dt*12)}
+ animate(me,swim?dt*(moved>.001?5:2):moved*1.5,moved>.001?(run?.9:.6):0,swim,jy>0);
+ if(window.__lagoaTick)__lagoaTick(dt,performance.now()/1000,moved,run);
+}
+function placeName(){
+ if(window.__toastUntil>performance.now())return;
+ const i=decks.findIndex(p=>Math.hypot(px-p[0],pz-p[1])<6);
+ const t=swimming()?'Nadando':Math.hypot(px-centro[0],pz-centro[1])<9?'Centro de visitantes. Esta cratera é o que restou de um antigo vulcão, extinto há milhares de anos. Toque em Mapa (tecla M) para ver a região.':i===0?'Mirante da Crista':i===1?'Mirante do Penhasco':onPier(px,pz)?'Píer dos barcos':'';
+ if($('place').textContent!==t)$('place').textContent=t;
+}
+function draw(){
+ const y=eye+jy,sw=swimming();
+ me.g.visible=third;me.g.position.set(px,feet(px,pz)+jy,pz);me.g.rotation.y=heading;me.body.position.y=sw?.9:1;
+ cam.position.set(px,y,pz);cam.rotation.set(pitch,yaw,0);
+ if(third){const cp=Math.cos(pitch),dx=Math.sin(yaw)*cp,dy=-Math.sin(pitch),dz=Math.cos(yaw)*cp;
+  for(let d=.5;d<=5.5;d+=.5){const x=px+dx*d,z=pz+dz*d,h=y+.4+dy*d;if(h<Math.max(ground(x,z),0)+.4)break;cam.position.set(x,h,z)}}
+ R3.render(scene,cam);
+}
+function frame(t){
+ if(!playing)return;
+ requestAnimationFrame(frame);
+ if(t-last<31)return; // limite de ~30 quadros por segundo
+ const dt=Math.min((t-last)/1000,.08);last=t;
+ step(dt);placeName();
+ const s=t/1000;wind.t.value=s;if($('wv').checked)waves(s);if($('vs').checked)movePeople(dt);
+ if($('snd').checked)sounds(s);
+ if($('map').classList.contains('open'))drawMap();
+ if(window.CITYNET)CITYNET.tick(dt);
+ draw();
+}
+
+// controles
+function release(){for(const k in keys)keys[k]=false;mx=my=0;joyId=lookId=null;$('knob').style.transform=''}
+function lock(){if(!touch){try{const r=R3.domElement.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}}
+function play(){if(!playing){playing=true;document.body.classList.add('play');$('menu').style.display='none';last=performance.now();requestAnimationFrame(frame)}$('go').blur();if($('snd').checked)audio();if(ac){ac.resume();master.gain.value=$('snd').checked?1:0}lock()}
+function pause(){if(!playing)return;playing=false;if(ac)ac.suspend();release();document.body.classList.remove('play');$('menu').style.display='';$('go').textContent='Continuar';if(document.pointerLockElement)document.exitPointerLock()}
+$('go').onclick=play;$('pause').onclick=pause;
+const jump=()=>{if(window.__uiopen&&__uiopen())return;if(!jy&&!swimming()){if(window.__sta){if(__sta.ex)return;__sta.v=Math.max(0,__sta.v-8)}vy=6}};
+const toggleView=()=>{third=!third;$('view').textContent=third?'1ª pessoa':'3ª pessoa';draw()};
+addEventListener('keydown',e=>{if(playing&&e.code==='KeyV'&&!e.repeat)toggleView()});
+const toggleMap=()=>{$('map').classList.toggle('open');drawMap()};
+// pointerdown funciona com um segundo dedo, enquanto o outro anda
+const tap=(id,fn)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();fn()});
+tap('jump',jump);tap('view',toggleView);tap('mbtn',toggleMap);$('map').onclick=toggleMap;
+addEventListener('keydown',e=>{if(!playing)return;if(e.code==='Space'){e.preventDefault();jump()}if(e.code==='KeyM'&&!e.repeat)toggleMap()});
+$('run').addEventListener('pointerdown',e=>{e.preventDefault();fast=!fast;$('run').classList.toggle('on',fast)});
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Escape'&&!(window.CITYNET&&CITYNET.inMap))pause();if(playing&&e.code.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keyup',e=>keys[e.code]=false);
+addEventListener('blur',release);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+let wasLocked=false;
+document.addEventListener('pointerlockchange',()=>{const l=!!document.pointerLockElement;if(wasLocked&&!l&&!(window.CITYNET&&CITYNET.inMap))pause();wasLocked=l});
+function look(dx,dy,k){yaw-=dx*k;pitch=clamp(pitch-dy*k,-1.3,1.3)}
+let joyId=null,lookId=null,ox=0,oy=0,lx=0,ly=0;
+const cv=R3.domElement;
+cv.addEventListener('pointerdown',e=>{
+ if(!playing)return;
+ cv.setPointerCapture(e.pointerId);
+ if(e.pointerType!=='mouse'&&e.clientX<innerWidth/2&&joyId===null){joyId=e.pointerId;ox=e.clientX;oy=e.clientY}
+ else{lookId=e.pointerId;lx=e.clientX;ly=e.clientY;if(e.pointerType==='mouse')lock()}
+});
+cv.addEventListener('pointermove',e=>{
+ if(document.pointerLockElement)return;
+ if(e.pointerId===joyId){
+  let x=(e.clientX-ox)/50,y=(e.clientY-oy)/50,l=Math.max(1,Math.hypot(x,y));mx=x/l;my=y/l;
+  $('knob').style.transform=`translate(${mx*34}px,${my*34}px)`;
+ }else if(e.pointerId===lookId){look(e.clientX-lx,e.clientY-ly,touch?.006:.004);lx=e.clientX;ly=e.clientY}
+});
+const up=e=>{if(e.pointerId===joyId){joyId=null;mx=my=0;$('knob').style.transform=''}if(e.pointerId===lookId)lookId=null};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+document.addEventListener('mousemove',e=>{if(playing&&document.pointerLockElement)look(e.movementX,e.movementY,.0025)});
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();pause()});
+cv.addEventListener('webglcontextrestored',draw);
+addEventListener('resize',draw);
+// =====================================================================
+// LAGOA DO VULCÃO · Aurésia · Altamar — o mesmo que Deodoro e a Praia de Hórus têm:
+// menu "Ir para…", pedrinhas de obsidiana para juntar, quiosques com loja, stamina,
+// conversa com os visitantes, amigos andando com o nome em cima e saída para o continente
+// =====================================================================
+{
+const UI = document.createElement('div');
+UI.innerHTML = `<style>
+#hud2{position:fixed;left:12px;top:calc(56px + env(safe-area-inset-top,0px));z-index:2;background:#052a34cc;padding:6px 11px;border-radius:8px;font-weight:700;font-size:14px;min-width:150px;display:none;pointer-events:none}
+.play #hud2{display:block}#hud2 b{color:#ffd166}
+#hud2 .st{margin-top:4px;height:7px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}#hud2 .st i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#6fe08a,#c8f56f)}
+#hud2.tired .st i{background:#ff6b6b}#hud2 .inv{font-size:12px;opacity:.9;font-weight:600;margin-top:3px}
+#goB{right:12px;top:calc(168px + env(safe-area-inset-top,0px));background:#052a34aa;color:#fff;padding:10px 14px}
+#act{right:24px;bottom:calc(130px + env(safe-area-inset-bottom,0px));background:#ffd166;color:#17363c;padding:12px 16px;border-radius:24px;display:none!important}
+.play #act.on{display:block!important}
+#goM,#dlg,#shopM{position:fixed;z-index:8;background:#052a34f2;border:1px solid #ffd16688;border-radius:12px;padding:14px;color:#fff;display:none}
+#goM{right:12px;top:calc(12px + env(safe-area-inset-top,0px));width:min(320px,calc(100% - 24px));max-height:calc(100% - 30px);overflow:auto}
+#dlg,#shopM{left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(520px,calc(100% - 24px))}
+#goM.on,#dlg.on,#shopM.on{display:block}
+#goM h2,#dlg h3,#shopM h3{margin:0 0 8px;font:700 19px Georgia,serif;color:#ffd166}
+#goM .g{display:grid;grid-template-columns:1fr 1fr;gap:6px}#goM button,#dlg button,#shopM button{min-height:44px;padding:6px 10px;background:#0f4c5c;color:#fff;border-radius:8px}
+#goM .map{width:100%;background:#ffd166;color:#17363c;margin-bottom:10px}
+#dlg .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}#dlg .m{background:#ffd166;color:#17363c}
+.it{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #ffffff22}.it div{flex:1}.it small{opacity:.8}.it button{background:#ffd166;color:#17363c}.it button:disabled{opacity:.45}
+</style>
+<div id="hud2"><div>🪨 <b id="obN">0</b> obsidianas</div><div class="st"><i id="stF"></i></div><div class="inv" id="invL"></div></div>
+<button class="hud" id="goB">☰ Ir para</button><button class="hud" id="act"></button>
+<div id="goM"><h2>Ir para…</h2>${window.parent !== window ? '<button class="map" id="goMap">🗺️ Voltar ao mapa da Eurásia</button>' : ''}<div class="g" id="goL"></div>
+<p style="font-size:13px;opacity:.85;margin:10px 0 0">Junte pedrinhas de obsidiana (pretas e brilhantes) pela margem e nas trilhas, e troque nos quiosques. Converse com os visitantes. Para voltar ao continente, ande até a beira da cratera, lá longe.</p>
+<button id="goC" style="width:100%;margin-top:10px">Fechar</button></div>
+<div id="dlg"><h3 id="dN"></h3><div id="dL"></div><div class="row"><button class="m" id="dM" style="display:none"></button><button id="dMore">Conversar mais</button><button id="dC">Fechar</button></div></div>
+<div id="shopM"><h3>Quiosque da Lagoa</h3><div>Suas obsidianas: <b id="sB">0</b></div><div id="sI"></div><button id="sC" style="width:100%;margin-top:10px">Fechar</button></div>`;
+document.body.appendChild(UI);
+for (const id of ['goM', 'dlg', 'shopM', 'goB', 'act']) for (const ev of ['pointerdown', 'touchstart']) $(id).addEventListener(ev, e => e.stopPropagation());
+
+// ---------- ir para ----------
+const SPOTS = [['Centro de visitantes', centro[0] + 4, centro[1] + 4], ['Píer dos barcos', ...polar(1.25, lakeR(1.25) - 1)], ['Mirante da Crista', decks[0][0], decks[0][1]], ['Mirante do Penhasco', decks[1][0], decks[1][1]],
+  ['Cabanas', ...ring(1.02, 10)], ['Quiosques', ...ring(0.9, 9)], ['Trilha da margem', ...ring(3.6, 8)], ['Praia do sul', ...ring(4.7, 5)]];
+$('goL').innerHTML = SPOTS.map((s, i) => `<button data-i="${i}">${s[0]}</button>`).join('');
+$('goL').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = SPOTS[+b.dataset.i]; px = s[1]; pz = s[2]; eye = feet(px, pz) + 1.7; yaw = Math.atan2(px, pz); heading = yaw; $('goM').classList.remove('on'); $('place').textContent = s[0]; };
+$('goB').addEventListener('click', () => $('goM').classList.toggle('on'));
+$('goC').onclick = () => $('goM').classList.remove('on');
+if ($('goMap')) $('goMap').onclick = () => { if (window.CITYNET) CITYNET.toMap(); };
+if (window.parent !== window) { const b = document.createElement('button'); b.id = 'q'; b.textContent = '🗺️ Voltar ao mapa da Eurásia'; b.onclick = () => { if (window.CITYNET) CITYNET.toMap(); }; $('menu').appendChild(b); }
+
+// ---------- stamina ----------
+const STA = { v: 100, ex: false, boost: 0, wide: 0 };
+window.__sta = STA;
+function staTick(dt, moving, running) {
+  if (running && moving) { STA.v = Math.max(0, STA.v - dt * 11 * (performance.now() < STA.boost ? 0.55 : 1)); if (STA.v <= 0) STA.ex = true; }
+  else STA.v = Math.min(100, STA.v + dt * (moving ? 8 : 15));
+  if (STA.ex && STA.v >= 30) STA.ex = false;
+}
+
+// ---------- obsidianas ----------
+let stones = 0, found = 0; const inv = {};
+const SPOTS2 = []; for (let i = 0; i < 40; i++) { const a = i * 2.399, p = ring(a, 2 + (i % 5) * 4); if (ground(p[0], p[1]) > 0.2) SPOTS2.push(p); }
+for (const t of trails) for (let i = 1; i < t.length; i++) { const a = t[i - 1], b = t[i]; SPOTS2.push([(a[0] + b[0]) / 2 + 1.2, (a[1] + b[1]) / 2]); }
+const sGeo = new T.OctahedronGeometry(0.22, 0); sGeo.scale(1, 0.6, 0.8);
+const sMesh = new T.InstancedMesh(sGeo, new T.MeshStandardMaterial({ color: 0x15121a, roughness: 0.15, metalness: 0.6, emissive: 0x2a1a40, emissiveIntensity: 0.6 }), SPOTS2.length);
+const SD = SPOTS2.map((p, i) => ({ x: p[0], z: p[1], got: false, ph: i })); scene.add(sMesh); sMesh.frustumCulled = false;
+const d3 = new T.Object3D();
+function stonesTick(t) {
+  const r = (inv.hat || performance.now() < STA.wide) ? 2.6 : 1.6;
+  SD.forEach((s, i) => {
+    if (!s.got && Math.abs(s.x - px) < r && Math.abs(s.z - pz) < r && Math.hypot(s.x - px, s.z - pz) < r) { s.got = true; stones++; found++; chime(); showInv(); if (found % 10 === 0) toast('🪨 ' + found + ' obsidianas! Troque nos quiosques.'); if (MIS.state === 1 && found - MIS.start >= 5) { MIS.state = 2; toast('Achou 5! Volte à guia Marina no centro de visitantes.'); } }
+    if (s.got) d3.scale.setScalar(0.0001); else d3.scale.setScalar(1);
+    d3.position.set(s.x, ground(s.x, s.z) + 0.3 + Math.sin(t * 2 + s.ph) * 0.06, s.z); d3.rotation.set(0, t + s.ph, 0); d3.updateMatrix(); sMesh.setMatrixAt(i, d3.matrix);
+  });
+  sMesh.instanceMatrix.needsUpdate = true;
+}
+function showInv() { $('obN').textContent = stones; $('invL').textContent = Object.keys(inv).map(k => ({ hat: 'Chapéu de aba larga', bino: 'Binóculo', mini: 'Vulcãozinho de lembrança' })[k]).join(' · '); }
+function toast(t) { $('place').textContent = t; window.__toastUntil = performance.now() + 3500; }
+function chime() { if (!ac) return; [784, 1047].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime + i * 0.12; o.frequency.value = f; g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(0.15, n + 0.02); g.gain.exponentialRampToValueAtTime(0.001, n + 0.5); o.connect(g); g.connect(master); o.start(n); o.stop(n + 0.55); }); }
+
+// ---------- loja nos quiosques ----------
+const ITEMS = [
+  { n: 'Água de coco', d: 'Enche a stamina na hora.', p: 2, a: () => { STA.v = 100; STA.ex = false; } },
+  { n: 'Picolé de caju', d: 'Corre mais rápido por 60 segundos.', p: 3, a: () => { STA.boost = performance.now() + 60000; } },
+  { n: 'Chapéu de aba larga', d: 'Para o sol da cratera: pega obsidianas de mais longe.', p: 8, own: 'hat' },
+  { n: 'Binóculo', d: 'Para ver a lagoa lá de cima dos mirantes.', p: 6, own: 'bino' },
+  { n: 'Vulcãozinho de lembrança', d: 'Uma miniatura da cratera, feita de pedra.', p: 12, own: 'mini' }
+];
+let UIOPEN = false; window.__uiopen = () => UIOPEN;
+function openShop() { UIOPEN = true; renderShop(); $('shopM').classList.add('on'); }
+function renderShop() {
+  $('sB').textContent = stones; $('sI').innerHTML = '';
+  ITEMS.forEach(it => { const row = document.createElement('div'); row.className = 'it'; const own = it.own && inv[it.own];
+    row.innerHTML = `<div><b>${it.n}</b><br><small>${it.d}</small></div>`; const b = document.createElement('button'); b.textContent = own ? 'Já tem' : it.p + ' 🪨'; b.disabled = own || stones < it.p;
+    b.onclick = () => { if (stones < it.p || own) return; stones -= it.p; if (it.own) inv[it.own] = 1; if (it.a) it.a(); chime(); showInv(); renderShop(); }; row.appendChild(b); $('sI').appendChild(row); });
+}
+$('sC').onclick = () => { $('shopM').classList.remove('on'); UIOPEN = false; };
+
+// ---------- visitantes que conversam + a guia Marina ----------
+const NAMES = ['Rafa', 'Dona Cida', 'Léo', 'Bia', 'Seu Jorge', 'Nina', 'Tomás', 'Iris'];
+const LINES = ['Sabia que esta lagoa é a cratera de um vulcão que se apagou há milhares de anos?', 'Lá do Mirante da Crista dá para ver a lagoa inteira. Vale a subida!', 'A água é bem fria, mas dá para nadar até a ilhota.', 'Os barcos do píer são de pescadores de Aurésia.', 'No Mirante do Penhasco venta muito. Segura o chapéu!', 'Achei uma obsidiana na trilha. Brilha igual vidro preto!', 'Vim de Altavela só para ver o pôr do sol daqui.', 'O quiosque vende uma água de coco geladinha.'];
+people.forEach((q, i) => { q.name = NAMES[i % NAMES.length]; q.lines = [LINES[i % LINES.length], LINES[(i + 3) % LINES.length]]; q.line = 0; });
+const MIS = { state: 0, start: 0 };
+const guide = human(0x1f6f8b, 0x3b3b48, 0xc68c66, 0x5a3820, true);
+const gp = [centro[0] - 3, centro[1] - 4]; guide.g.position.set(gp[0], ground(gp[0], gp[1]), gp[1]); solids.push([gp[0], gp[1], 0.5]);
+let talking = null;
+function openTalk(q) {
+  talking = q; UIOPEN = true; q.talk = true;
+  $('dN').textContent = q.name; $('dL').textContent = q.lines[q.line % q.lines.length]; missionBtn(); $('dlg').classList.add('on');
+}
+function missionBtn() { const b = $('dM'); b.style.display = 'none'; if (talking && talking.guide) { if (MIS.state === 0) { b.textContent = 'Procurar 5 obsidianas'; b.style.display = ''; } else if (MIS.state === 2) { b.textContent = 'Entregar as obsidianas'; b.style.display = ''; } } }
+$('dMore').onclick = () => { if (!talking) return; talking.line++; $('dL').textContent = talking.lines[talking.line % talking.lines.length]; };
+$('dC').onclick = () => { if (talking) talking.talk = false; talking = null; UIOPEN = false; $('dlg').classList.remove('on'); };
+$('dM').onclick = () => {
+  if (MIS.state === 0) { MIS.state = 1; MIS.start = found; $('dL').textContent = 'Ótimo! As obsidianas ficam na margem e nas trilhas. Quando achar 5, volte aqui.'; }
+  else if (MIS.state === 2) { MIS.state = 3; stones += 6; showInv(); chime(); $('dL').textContent = 'Que lindas! São de verdade, do vulcão. Fica com 6 de presente.'; }
+  missionBtn();
+};
+const GUIDE = { name: 'Marina', guide: true, lines: ['Oi! Eu sou a Marina, guia da Lagoa do Vulcão.', 'Estou juntando obsidianas para o museu do centro de visitantes. Me ajuda?', 'A trilha da esquerda leva ao Mirante do Penhasco; a da direita, ao Mirante da Crista.'], line: 0 };
+
+// ---------- quem está perto ----------
+let actFn = null;
+function nearAct() {
+  let best = null, bd = 9;
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw), cons = (x, z, r, lab, fn) => { const dx = x - px, dz = z - pz, d = Math.hypot(dx, dz); if (d > r) return; if (d > 0.7 && (dx * fx + dz * fz) / d < 0.1) return; if (d < bd) { bd = d; best = [lab, fn]; } };
+  cons(gp[0], gp[1], 2.6, 'Falar com a guia Marina', () => openTalk(GUIDE));
+  for (const q of people) if (q.h.g.visible) { const p = q.h.g.position; cons(p.x, p.z, 2.3, 'Falar com ' + q.name, () => openTalk(q)); }
+  for (const a of [0.8, 1.02]) { const p = ring(a, 11); cons(p[0], p[1], 3.2, 'Comprar no quiosque', openShop); }
+  actFn = best && !UIOPEN ? best[1] : null;
+  const b = $('act'); b.classList.toggle('on', !!actFn); if (actFn) b.textContent = best[0];
+}
+$('act').addEventListener('click', () => { if (actFn) actFn(); });
+addEventListener('keydown', e => { if (e.code === 'KeyE' && actFn) actFn(); });
+
+// ---------- a cada quadro ----------
+let accT = 0;
+window.__lagoaTick = (dt, t, moved, run) => {
+  staTick(dt, moved > 0.001, run); stonesTick(t);
+  for (const q of people) if (q.talk) { q.h.g.rotation.y = Math.atan2(q.h.g.position.x - px, q.h.g.position.z - pz); }
+  guide.g.rotation.y = Math.atan2(gp[0] - px, gp[1] - pz);
+  accT += dt; if (accT > 0.15) { accT = 0; nearAct(); $('stF').style.width = STA.v.toFixed(0) + '%'; $('hud2').classList.toggle('tired', STA.ex); }
+};
+window.__lagoaRun = () => !STA.ex && STA.v > 0;
+window.__lagoaFast = () => performance.now() < STA.boost ? 1.3 : 1;
+showInv();
+
+// ---------- ponte com o mapa da Eurásia ----------
+window.CITY = {
+  scene, yawOffset: 0, tagY: 2.25, tagScale: 0.45,
+  pose: () => ({ x: px, y: feet(px, pz) + jy, z: pz, r: heading, m: !!(mx || my || keys.KeyW || keys.KeyS || keys.KeyA || keys.KeyD), s: false }),
+  avatar: col => { const h = human(col, 0x34495e, 0xc68c66, 0x2b1b12, false); return { g: h.g, legL: h.legs[0], legR: h.legs[1], armL: h.arms[0], armR: h.arms[1] }; },
+  gates: [[0, -1], [1, 0], [0, 1], [-1, 0]].map(([dx, dz]) => ({ dx, dz, x: dx * 108, z: dz * 108, yaw: Math.atan2(dx, dz) })),
+  spawn: (x, z, y) => { px = x; pz = z; yaw = y; heading = y; eye = feet(px, pz) + 1.7; },
+  hello: me => { if (me && me.name) toast('Bem-vindo à Lagoa do Vulcão, ' + me.name + '!'); }
+};
+if (window.CITYNET && CITYNET.inMap) { addEventListener('pointerdown', () => { if (ac) ac.resume(); }, { once: true }); setTimeout(() => { play(); CITYNET.ready(); }, 50); }
+window.__ldbg = { pos: () => [px, pz, yaw], tp: (x, z, y, p) => { px = x; pz = z; yaw = y; pitch = p || 0; eye = feet(px, pz) + 1.7; }, view: v => { third = v; }, SD, people, step: n => { for (let i = 0; i < n; i++) { step(0.05); } draw(); } };
+
+}
+
+draw();
+})();
+</script>
+</body>
+</html>
