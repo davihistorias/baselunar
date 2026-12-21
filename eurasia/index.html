@@ -94,6 +94,7 @@
     <button id="bTele" style="background:#4b2a7a;border-color:#9a6be0">🌀 Teleporte</button>
     <button id="bWalk" style="background:#2a7d4f;border-color:#5fd38a">🚶 Andar</button>
     <button id="bOnu" style="background:#26346e;border-color:#6f84d8">🕊️ OPCE</button>
+    <button id="bGram" style="background:linear-gradient(90deg,#c2407a,#7a3fc0);border-color:#ff8ad1">📱 Eurogram</button>
     <button id="bEarth" style="background:#0f4c5c;border-color:#3fa7b5">🌐 Terra</button>
     <button id="bMore">⚙ Mais</button>
   </div>
@@ -2947,6 +2948,7 @@ async function oGesture(g) {
 let oLastChat = null;
 liveStream('onu', (d, p) => {
   if (!p || p === '/' || p.startsWith('/geo')) setTimeout(() => window.geoOnData && window.geoOnData((d || {}).geo), 0);
+  if (!p || p === '/' || p.startsWith('/gram')) { const gd = (d || {}).gram; setTimeout(() => window.gramOnData && window.gramOnData(gd), 0); if (p && p.startsWith('/gram')) return; }
   if (!p || p === '/' || p.startsWith('/cidade')) { const cd = (d || {}).cidade; setTimeout(() => window.cityOnData && window.cityOnData(cd), 0); if (p && p.startsWith('/cidade')) return; }
   O = Object.assign({ res: {}, cri: {}, fala: {}, log: {}, paises: {}, meta: {}, chat: {}, olhar: {}, pres: {} }, d || {}); oLoaded = true;
   // gestures from the others (the first load only remembers them, without playing)
@@ -5034,8 +5036,718 @@ window.__cityTick = (dt, t) => {
 // an option in the menu: start walking right where the camera looks
 window.startWalkHere = () => { const T = controls.target; if (hAtW(T.x, T.z) < 0) { toast('Escolha um lugar em terra firme para andar.'); return; } startWalk(T.x, T.z, Math.atan2(T.x - camera.position.x, T.z - camera.position.z), false); };
 document.getElementById('bWalk').onclick = () => window.startWalkHere();
+window.__walkState = () => walk.on ? { x: walk.x, z: walk.z, car: walk.car } : null;
+window.__hint = (t, ms) => hint(t, ms);
 window.__wdbg = { blocked, groundY, roadAt, camera, scene, mapPeers, cityPeers, get CD() { return CDATA; } };
 window.__cities = { CITY_SPOTS, enterCity, startWalk, stopWalk, openCityCard, groundY };
+}
+
+// =====================================================================
+// ---------- A LIVING WORLD: 100+ things around the map, festivals and protests in the streets ----------
+// everything is placed from a fixed seed, so every player sees the same world.
+// festivals and protests change every game month (14 h of real time).
+// =====================================================================
+{
+const VS = 0.05;                                   // world units per meter for the props (a bit bigger than real, to be seen)
+const vH = (x, z) => yOf(Math.max(hAtW(x, z), 0.004));
+const vR = seed => { let s = (seed * 2654435761 >>> 0) % 2147483646 + 1; return () => (s = s * 16807 % 2147483647) / 2147483647; };
+const VG = new THREE.Group(); scene.add(VG);
+const PROPS = [];                                  // {x, z, r, ico, t, d}
+// ---------- candidate places on the land (every 4 map pixels) ----------
+const CAND = [];
+for (let py = 6; py < IMG_H - 6; py += 4) for (let px = 6; px < IMG_W - 6; px += 4) {
+  const h = hAtPx(px, py); if (h < 0.008) continue;
+  const k = countryAt(px, py); if (k < 0) continue;
+  const sl = Math.abs(hAtPx(px + 2, py) - hAtPx(px - 2, py)) + Math.abs(hAtPx(px, py + 2) - hAtPx(px, py - 2));
+  let coast = false; for (const [dx, dy] of [[6, 0], [-6, 0], [0, 6], [0, -6]]) if (hAtPx(px + dx, py + dy) < 0.002) coast = true;
+  CAND.push({ px, py, h, k, sl, coast });
+}
+const used = [];
+const far = (x, z, d) => used.every(u => (u[0] - x) ** 2 + (u[1] - z) ** 2 > d * d);
+const okHere = (x, z) => !cleared(x, z) && !(window.__inCity && window.__inCity(x, z, 1.5));
+function pick(rnd, f, minD = 14) {
+  const L = CAND.filter(f); if (!L.length) return null;
+  for (let i = 0; i < 60; i++) { const c = L[Math.floor(rnd() * L.length)], [x, z] = px2w(c.px + (rnd() - 0.5) * 3, c.py + (rnd() - 0.5) * 3); if (okHere(x, z) && far(x, z, minD)) { used.push([x, z]); return { x, z, c }; } }
+  return null;
+}
+function roadSpot(rnd, cls, side, minD = 14) {
+  const R = ROADNET.filter(r => cls.includes(r.c) && r.n > 40);
+  for (let i = 0; i < 80; i++) {
+    const r = R[Math.floor(rnd() * R.length)], j = 10 + Math.floor(rnd() * (r.n - 20)); if (r.f[j] || r.f[j - 3] || r.f[j + 3]) continue;
+    const [x0, z0] = px2w(r.px[j - 2], r.py[j - 2]), [x1, z1] = px2w(r.px[j + 2], r.py[j + 2]), dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz) || 1;
+    const nx = -dz / L, nz = dx / L, [cx, cz] = px2w(r.px[j], r.py[j]), x = cx + nx * side * (r.w * 0.5 + (side ? 0.5 : 0)) * (side ? 1 : 0) + (side ? 0 : nx * r.w * 0.18), z = cz + nz * side * (r.w * 0.5 + (side ? 0.5 : 0)) * (side ? 1 : 0) + (side ? 0 : nz * r.w * 0.18);
+    if (!far(x, z, minD) || (window.__inCity && window.__inCity(x, z, 1))) continue;
+    used.push([x, z]);
+    const hh = Math.max(hAtW(x, z), 0.004); return { x, z, yaw: Math.atan2(dx, dz), y: side ? null : yOf(hh) + 0.035 + hh * 0.04 * HS / 30, k: countryAt(r.px[j], r.py[j]), px: r.px[j], py: r.py[j] };
+  }
+  return null;
+}
+const nearState = (x, z) => { const [px, py] = w2px(x, z); let b = null, bd = 1e9; for (const t of STATES) { const d = (t[0] - px) ** 2 + (t[1] - py) ** 2; if (d < bd) { bd = d; b = t[2]; } } return b ? b.replace(' ★', '') : 'Eurásia'; };
+const cName = k => k >= 0 ? NATIONS[k].name.replace('República de ', '') : 'mar';
+
+// ---------- one merged mesh for all the still parts ----------
+const SB = { pos: [], nor: [], col: [] };
+const UG = { b: new THREE.BoxGeometry(1, 1, 1), c: new THREE.CylinderGeometry(0.5, 0.5, 1, 10), c6: new THREE.CylinderGeometry(0.5, 0.5, 1, 6), k: new THREE.ConeGeometry(0.5, 1, 12), k4: new THREE.ConeGeometry(0.5, 1, 4), s: new THREE.SphereGeometry(0.5, 12, 8), t: new THREE.TorusGeometry(0.5, 0.04, 6, 24), d: new THREE.SphereGeometry(0.5, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2) };
+for (const k in UG) if (UG[k].index) UG[k] = UG[k].toNonIndexed();
+const _m = new THREE.Matrix4(), _pm = new THREE.Matrix4(), _n3 = new THREE.Matrix3(), _v = new THREE.Vector3(), _c = new THREE.Color(), _e = new THREE.Euler(), _q = new THREE.Quaternion();
+let PM = new THREE.Matrix4();
+function base(x, z, yaw = 0, y = null, sc = VS) { PM = new THREE.Matrix4().compose(new THREE.Vector3(x, y == null ? vH(x, z) : y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0)), new THREE.Vector3(sc, sc, sc)); }
+function P(g, col, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) {
+  const G = UG[g]; _m.compose(_v.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), new THREE.Vector3(sx, sy, sz)); _pm.multiplyMatrices(PM, _m); _n3.getNormalMatrix(_pm); _c.set(col);
+  const pa = G.attributes.position, na = G.attributes.normal;
+  for (let i = 0; i < pa.count; i++) { _v.fromBufferAttribute(pa, i).applyMatrix4(_pm); SB.pos.push(_v.x, _v.y, _v.z); _v.fromBufferAttribute(na, i).applyMatrix3(_n3).normalize(); SB.nor.push(_v.x, _v.y, _v.z); SB.col.push(_c.r, _c.g, _c.b); }
+}
+// a car (meters): body, cabin, wheels, lights
+function car(col, x, z, ry = 0, rz = 0, dent = 0) {
+  P('b', col, x, 0.75, z, 1.8, 0.8, 4.2, 0, ry, rz); P('b', col, x - Math.sin(ry) * 0.2, 1.4, z - Math.cos(ry) * 0.2, 1.6, 0.65, 2.1 - dent, 0, ry, rz);
+  P('b', 0x22313b, x - Math.sin(ry) * 0.2, 1.42, z - Math.cos(ry) * 0.2, 1.64, 0.5, 1.9 - dent, 0, ry, rz);
+  for (const [a, b] of [[-0.9, 1.3], [0.9, 1.3], [-0.9, -1.3], [0.9, -1.3]]) { const c = Math.cos(ry), s = Math.sin(ry); P('c', 0x1b1b1b, x + a * c + b * s, 0.38, z - a * s + b * c, 0.75, 0.3, 0.75, 0, ry, Math.PI / 2); }
+}
+function person(col, x, z, h = 1) { P('c', col, x, 0.55 * h, z, 0.45 * h, 1.1 * h, 0.35 * h); P('s', 0xd9a37a, x, 1.3 * h, z, 0.36 * h, 0.4 * h, 0.36 * h); }
+function tree(x, z, s = 1, col = 0x3f7d32) { P('c', 0x6b4a2f, x, 1.2 * s, z, 0.35 * s, 2.4 * s, 0.35 * s); P('s', col, x, 3.2 * s, z, 2.6 * s, 2.4 * s, 2.6 * s); }
+// ---------- textures with writing: billboards, banners, signs (one atlas) ----------
+const ATL = document.createElement('canvas'); ATL.width = 2048; ATL.height = 2048; const AX = ATL.getContext('2d');
+let atlN = 0; const ATL_W = 512, ATL_H = 256;
+function atlasSlot(draw) { const i = atlN++, x = (i % 4) * ATL_W, y = Math.floor(i / 4) * ATL_H; AX.save(); AX.translate(x, y); draw(AX, ATL_W, ATL_H); AX.restore(); return [x / 2048, 1 - (y + ATL_H) / 2048, ATL_W / 2048, ATL_H / 2048]; }
+function fitText(g, t, maxW, size, font) { let s = size; g.font = `${font} ${s}px system-ui,sans-serif`; while (g.measureText(t).width > maxW && s > 12) { s -= 2; g.font = `${font} ${s}px system-ui,sans-serif`; } return s; }
+function boardTex(title, sub, bg, fg, stripe) {
+  return atlasSlot((g, W, Hh) => {
+    const gr = g.createLinearGradient(0, 0, 0, Hh); gr.addColorStop(0, bg[0]); gr.addColorStop(1, bg[1]); g.fillStyle = gr; g.fillRect(0, 0, W, Hh);
+    g.fillStyle = stripe; g.fillRect(0, Hh - 26, W, 26);
+    g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+    fitText(g, title, W - 40, 64, '900'); g.fillText(title, W / 2, Hh * 0.4);
+    if (sub) { fitText(g, sub, W - 50, 30, '600'); g.fillText(sub, W / 2, Hh * 0.72); }
+    g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 8; g.strokeRect(4, 4, W - 8, Hh - 8);
+  });
+}
+const TQ = { pos: [], uv: [] };
+function texQuad(uv, cx, cy, cz, w, h, yaw, mat = PM) {
+  const c = Math.cos(yaw), s = Math.sin(yaw), pts = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(([a, b]) => _v.set(cx + a * c, cy + b, cz - a * s).applyMatrix4(mat).toArray());
+  const [u, v, du, dv] = uv, U = [[u, v], [u + du, v], [u + du, v + dv], [u, v + dv]];
+  for (const i of [0, 1, 2, 0, 2, 3]) { TQ.pos.push(...pts[i]); TQ.uv.push(...U[i]); }
+  // the back too (seen from behind it shows the same face mirrored)
+  for (const i of [0, 2, 1, 0, 3, 2]) { TQ.pos.push(...pts[i]); TQ.uv.push(...U[i]); }
+}
+function addProp(x, z, ico, t, d, r = 1.0) { PROPS.push({ x, z, r, ico, t, d }); STOPS.push([x, z, r * 0.9]); }
+
+// ======================= THE THINGS =======================
+const RND = vR(20261221);
+const CAR_C = [0xc0392b, 0x2e86de, 0xf1c40f, 0xecf0f1, 0x27ae60, 0x8e44ad, 0x34495e, 0xe67e22];
+const CAR_N = { 0xc0392b: 'vermelho', 0x2e86de: 'azul', 0xf1c40f: 'amarelo', 0xecf0f1: 'branco', 0x27ae60: 'verde', 0x8e44ad: 'roxo', 0x34495e: 'cinza', 0xe67e22: 'laranja' };
+const ANIM = [];
+const ROADLIFT = 0.03;   // things that move
+// 1) car crashes on the roads (8)
+for (let i = 0; i < 8; i++) {
+  const s = roadSpot(RND, ['h', 'n'], 0); if (!s) continue;
+  const a = CAR_C[Math.floor(RND() * 8)], b = CAR_C[Math.floor(RND() * 8)]; base(s.x, s.z, s.yaw, s.y);
+  car(a, 0, -2.6, 0.25, 0, 0.3); car(b, 0.9, 2.4, -0.5 + RND() * 0.3, 0, 0.4);
+  P('k4', 0xff6a00, -2.2, 0.35, -7, 0.7, 0.7, 0.08); for (let j = 0; j < 8; j++) P('b', 0xcfe8f0, (RND() - 0.5) * 3, 0.06, (RND() - 0.5) * 3, 0.2, 0.04, 0.15, 0, RND() * 3);
+  if (i % 3 === 0) { car(0xf5f5f5, -3.4, 7, 0.1); P('b', 0x1f4fd0, -3.4, 2.05, 7, 1.2, 0.2, 0.4, 0, 0.1); P('b', 0xe02020, -3.4, 2.05, 7.3, 1.2, 0.2, 0.3, 0, 0.1); }
+  const st = nearState(s.x, s.z);
+  addProp(s.x, s.z, '🚗💥', 'Batida na estrada', `Um carro ${CAR_N[a]} bateu na traseira de um ${CAR_N[b]} perto de ${st}${i % 3 === 0 ? '. A polícia já está no local' : ''}. Ninguém se machucou, mas o trânsito está lento.`, 0.7);
+}
+// 2) billboards by the highways (14)
+const ADS = [
+  [0, 'Vinhos de Montara', 'desde 1890 · Altamar', ['#6b1d2a', '#3a0d16'], '#ffe3a3'], [0, 'Visite a Lagoa do Vulcão', 'Aurésia · trilhas e mirantes', ['#1f8a9a', '#0d4a5c'], '#ffffff'],
+  [0, 'Queijo de Caldoria', '★★★★★ o melhor da serra', ['#f3d36b', '#d9a531'], '#3a2410'], [0, 'Altavela te espera', 'capital das montanhas', ['#78c8fa', '#2a7fb8'], '#ffffff'],
+  [2, 'Praia de Hórus', 'o sol nunca se despede', ['#ffb347', '#ff6a3d'], '#ffffff'], [2, 'SOLARIX FPS 90', 'protetor solar oficial do verão', ['#ffffff', '#ffe08a'], '#d2461b'],
+  [2, 'Rádio Hórus FM 98,7', 'a trilha sonora da praia', ['#1d5fb8', '#0b2f6b'], '#ffd166'], [3, 'Deodoro', 'o porto das estrelas · Astéria', ['#0f2547', '#05101f'], '#ffd76a'],
+  [3, 'Observatório de Serventina', 'noite aberta toda sexta', ['#26214d', '#0e0b24'], '#ffffff'], [3, 'Peixaria Zinco Leste', 'peixe fresco todo dia', ['#f5cd28', '#d9a810'], '#1a2b4a'],
+  [4, 'Zelkovia Motors', 'o carro roxo que nunca quebra', ['#7b4fb8', '#3d1f6e'], '#ffffff'], [4, 'Aço Zelkoviano', 'forte como a nossa gente', ['#5a5f68', '#2b2f36'], '#ffb347'],
+  [1, 'OPCE', 'paz e diálogo entre as nações', ['#26346e', '#101a40'], '#ffffff'], [1, 'Proteja a Floresta', 'não corte, não queime, não caçe', ['#2eaa46', '#145f24'], '#ffffff']
+];
+for (const [k, t, sub, bg, fg] of ADS) {
+  const uv = boardTex(t, sub, bg, fg, NCOL[k]);
+  const s = roadSpot(RND, ['h', 'n', 'r'], RND() < 0.5 ? 1 : -1, 10); if (!s) continue;
+  base(s.x, s.z, s.yaw + Math.PI / 2, s.y);
+  P('c', 0x6d6d6d, -3, 3, 0, 0.35, 6, 0.35); P('c', 0x6d6d6d, 3, 3, 0, 0.35, 6, 0.35); P('b', 0x3a3a3a, 0, 6.4, -0.12, 9, 4.6, 0.2);
+  texQuad(uv, 0, 6.4, 0.0, 8.6, 4.3, 0);
+  addProp(s.x, s.z, '🪧', 'Outdoor: ' + t, `"${t} — ${sub}". Um outdoor na beira da estrada, perto de ${nearState(s.x, s.z)} (${cName(s.k)}).`, 0.6);
+}
+// 3) flags on the highest peak of every country (5); the Floresta's peak is the highest of all
+const PEAKS = [];
+{
+  const best = [null, null, null, null, null];
+  for (let y = 2; y < HH - 2; y += 2) for (let x = 2; x < HW - 2; x += 2) { const h = H[y * HW + x]; const px = (x + 0.5) * IMG_W / HW, py = (y + 0.5) * IMG_H / HH; if (best.some(b => !b) || h > 0.3) { const k = countryAt(px, py); if (k >= 0 && (!best[k] || h > best[k].h)) best[k] = { h, px, py }; } }
+  best.forEach((b, k) => { if (!b) return; const [x, z] = px2w(b.px, b.py); PEAKS.push({ k, x, z, h: b.h }); });
+  const top = PEAKS.reduce((a, b) => b.h > a.h ? b : a);
+  for (const pk of PEAKS) {
+    base(pk.x, pk.z, 0, vH(pk.x, pk.z) - 0.01, VS * 1.4);
+    P('c', 0xdddddd, 0, 6, 0, 0.3, 12, 0.3); for (let j = 0; j < 7; j++) P('s', 0x8a8a80, Math.cos(j) * 1.4, 0.4, Math.sin(j) * 1.4, 1.2, 0.9, 1.1);
+    if (pk === top) { P('k4', 0xe8a33d, 4, 1.2, 2, 3, 2.4, 3.4, 0, 0.6); P('k4', 0x2e86de, -4, 1.1, 3, 2.8, 2.2, 3, 0, 1.9); }
+    const fm = new THREE.Mesh(new THREE.PlaneGeometry(6, 3.8, 10, 4).translate(3, 0, 0), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8, color: pk.k === 1 ? 0x26346e : 0xffffff }));
+    const src = FLAG_URI[pk.k]; if (src) { const im = new Image(), tx = new THREE.Texture(im); tx.colorSpace = THREE.SRGBColorSpace; im.onload = () => { tx.needsUpdate = true; markDirty(); }; im.src = src; fm.material.map = tx; }
+    else { const c = document.createElement('canvas'); c.width = 256; c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#26346e'; g.fillRect(0, 0, 256, 160); g.fillStyle = '#fff'; g.font = '900 64px system-ui'; g.textAlign = 'center'; g.fillText('OPCE', 128, 100); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; fm.material.map = tx; }
+    fm.position.set(0, 10, 0).applyMatrix4(PM); fm.scale.setScalar(VS * 1.4); VG.add(fm);
+    ANIM.push({ flag: fm, base: fm.geometry.attributes.position.array.slice() });
+    const m = toMeters(Math.max(0, pk.h));
+    addProp(pk.x, pk.z, '🚩', pk === top ? 'Cume da Eurásia' : 'Pico mais alto de ' + cName(pk.k), pk === top ? `O ponto mais alto de todo o continente, com ${m.toLocaleString('pt-BR')} m. Alpinistas fincaram aqui a bandeira da OPCE e deixaram duas barracas.` : `O ponto mais alto de ${NATIONS[pk.k].name}, com ${m.toLocaleString('pt-BR')} m. Quem sobe até aqui deixa uma pedrinha no monte ao pé da bandeira.`, 0.8);
+  }
+}
+// 4) camps with a fire (8)
+const FIRES = [];
+for (let i = 0; i < 8; i++) {
+  const s = pick(RND, c => c.sl < 0.02 && (c.k === 1 || RND() < 0.25)); if (!s) continue;
+  base(s.x, s.z, RND() * 6);
+  const tc = [0xe8a33d, 0x2e86de, 0x27ae60, 0xc0392b];
+  for (let j = 0; j < 3; j++) { const a = j * 2.1; P('k4', tc[(i + j) % 4], Math.cos(a) * 5, 1.1, Math.sin(a) * 5, 3, 2.2, 3.6, 0, a); }
+  for (let j = 0; j < 6; j++) P('c', 0x5a3d28, Math.cos(j) * 0.6, 0.15, Math.sin(j) * 0.6, 0.2, 0.25, 1.3, 0, j, Math.PI / 2);
+  for (let j = 0; j < 3; j++) P('c', 0x7a5a3a, Math.cos(j * 2.1 + 0.5) * 2.4, 0.3, Math.sin(j * 2.1 + 0.5) * 2.4, 0.5, 0.6, 2, 0, j * 2.1, Math.PI / 2);
+  FIRES.push(new THREE.Vector3(0, 0.6, 0).applyMatrix4(PM));
+  addProp(s.x, s.z, '⛺', 'Acampamento', `Três barracas em volta de uma fogueira, perto de ${nearState(s.x, s.z)}. ${['Tem violão e marshmallow.', 'Dizem que é um grupo de escoteiros.', 'Alguém deixou a panela no fogo.', 'Uns mochileiros de ' + cName((i + 2) % 5) + ' estão rodando o continente.'][i % 4]}`, 0.6);
+}
+// 5) food trucks near the towns (6)
+const FOOD = ['Pastel do Zé', 'Churros da Lu', 'Tapioca Solar', 'Hambúrguer Roxo', 'Açaí da Serra', 'Pipoca Estelar'];
+for (let i = 0; i < 6; i++) {
+  const ti = TOWNS.map((t, j) => j).filter(j => townCountry[j] >= 0); const t = TOWNS[ti[Math.floor(RND() * ti.length)]];
+  const s = pick(RND, c => (c.px - t[0]) ** 2 + (c.py - t[1]) ** 2 < 400 && c.sl < 0.03, 6); if (!s) continue;
+  base(s.x, s.z, RND() * 6);
+  P('b', [0xff6a3d, 0xf1c40f, 0x2ecc71, 0x8e44ad, 0x16a085, 0xe84393][i], 0, 1.8, 0, 2.4, 2.6, 5.5); P('b', 0xffffff, 1.35, 2.2, 0, 0.1, 1.0, 3); P('b', 0xf5f5f5, 2.1, 3.1, 0, 1.6, 0.12, 4.5, 0, 0, -0.25);
+  for (const w of [-1.8, 1.8]) P('c', 0x1b1b1b, 1.2, 0.45, w, 0.9, 0.35, 0.9, 0, 0, Math.PI / 2);
+  for (let j = 0; j < 3; j++) { P('c', 0xffffff, 5, 0.55, -3 + j * 3, 1.4, 0.1, 1.4); P('c', 0xffffff, 5, 0.28, -3 + j * 3, 0.15, 0.55, 0.15); P('k', [0xe74c3c, 0xf1c40f, 0x3498db][j], 5, 2.3, -3 + j * 3, 2.6, 0.7, 2.6); person(CAR_C[(i + j) % 8], 6.2, -3 + j * 3); }
+  addProp(s.x, s.z, '🚚', FOOD[i], `Food truck "${FOOD[i]}" estacionado em ${t[2]}. Fila grande na hora do almoço!`, 0.55);
+}
+// 6) a truck that tipped over and spilled its load (4)
+const LOADS = [['melancias', 0x2e8b3e], ['laranjas', 0xff8c1a], ['abóboras', 0xe8751a], ['bolas de futebol', 0xffffff]];
+for (let i = 0; i < 4; i++) {
+  const s = roadSpot(RND, ['h', 'n'], 1, 12); if (!s) continue;
+  base(s.x, s.z, s.yaw, s.y);
+  P('b', 0x2c3e50, 1.5, 1.4, 0, 2.6, 2.4, 2.4, 0, 0, 1.3); P('b', 0xbdc3c7, 1.6, 1.4, -4.4, 2.6, 2.8, 6.4, 0, 0, 1.45);
+  for (let j = 0; j < 26; j++) { const r = 0.4 + (i === 0 ? 0.25 : 0); P('s', LOADS[i][1], 3 + RND() * 6, r, -7 + RND() * 9, r * 2, r * 1.8, r * 2); }
+  P('k4', 0xff6a00, -2, 0.35, 8, 0.7, 0.7, 0.08);
+  addProp(s.x, s.z, '🚛', 'Caminhão tombado', `Um caminhão carregado de ${LOADS[i][0]} tombou na curva perto de ${nearState(s.x, s.z)}. O pessoal da região está ajudando a recolher… e levando algumas pra casa.`, 0.6);
+}
+// 7) hot-air balloons (6, they float)
+for (let i = 0; i < 6; i++) {
+  const s = pick(RND, c => c.sl < 0.05, 12); if (!s) continue;
+  const g = new THREE.Group(), cols = [[0xe74c3c, 0xf1c40f], [0x3498db, 0xffffff], [0x8e44ad, 0xf39c12], [0x27ae60, 0xffffff], [0xff6b9d, 0x5ad1ff], [0xf5cd28, 0x2846dc]][i];
+  for (let j = 0; j < 8; j++) { const m = new THREE.Mesh(new THREE.SphereGeometry(5, 12, 8, j * Math.PI / 4, Math.PI / 4), new THREE.MeshStandardMaterial({ color: cols[j % 2], roughness: 0.6 })); m.scale.y = 1.2; g.add(m); }
+  const bk = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.2, 1.6), new THREE.MeshStandardMaterial({ color: 0x8a5a2b })); bk.position.y = -7.6; g.add(bk);
+  g.scale.setScalar(VS * 1.3); const y0 = vH(s.x, s.z); g.position.set(s.x, y0 + 1.5, s.z); VG.add(g);
+  ANIM.push({ balloon: g, x: s.x, z: s.z, y0, ph: i * 1.7 });
+  addProp(s.x, s.z, '🎈', 'Balão de ar quente', `Um balão ${['vermelho e amarelo', 'azul e branco', 'roxo e laranja', 'verde e branco', 'rosa e azul', 'amarelo e azul'][i]} sobrevoa ${nearState(s.x, s.z)}. Passeio de manhã cedinho, com café lá em cima.`, 1.2);
+}
+// 8) wind farms (6 groups of 4 turbines, the blades turn)
+const ROT = [];
+for (let i = 0; i < 6; i++) {
+  const s = pick(RND, c => c.h > 0.08 && c.sl < 0.05 && c.k !== 1, 16); if (!s) continue;
+  const yaw = RND() * 6;
+  for (let j = 0; j < 4; j++) {
+    const x = s.x + Math.cos(yaw) * (j - 1.5) * 1.1, z = s.z + Math.sin(yaw) * (j - 1.5) * 1.1; if (!okHere(x, z)) continue;
+    base(x, z, yaw + Math.PI / 2); P('c', 0xf2f2f2, 0, 9, 0, 0.6, 18, 0.6); P('b', 0xeeeeee, 0, 18.2, 0.3, 1, 1, 2.2);
+    STOPS.push([x, z, 0.3]); ROT.push({ p: new THREE.Vector3(0, 18.2, 1.5).applyMatrix4(PM), yaw: yaw + Math.PI / 2, ph: RND() * 6 });
+  }
+  addProp(s.x, s.z, '🌬️', 'Parque eólico', `Quatro turbinas de vento em ${nearState(s.x, s.z)} (${cName(s.c.k)}). Dão energia para milhares de casas.`, 1.6);
+}
+// 9) lighthouses on the coast (5)
+const LAMPS = [];
+for (let i = 0; i < 5; i++) {
+  const s = pick(RND, c => c.coast && c.sl < 0.06, 20); if (!s) continue;
+  base(s.x, s.z, 0);
+  for (let j = 0; j < 6; j++) P('c', j % 2 ? 0xffffff : 0xc0392b, 0, 1.2 + j * 2, 0, 2.6 - j * 0.15, 2.05, 2.6 - j * 0.15);
+  P('c', 0x2c3e50, 0, 13.4, 0, 1.9, 1.6, 1.9); P('k', 0xc0392b, 0, 14.9, 0, 2.4, 1.4, 2.4); P('b', 0xf2f2f2, 3, 1, 0, 4, 2, 3);
+  LAMPS.push({ p: new THREE.Vector3(0, 13.4, 0).applyMatrix4(PM), ph: i });
+  addProp(s.x, s.z, '🗼', 'Farol', `O farol de ${nearState(s.x, s.z)} guia os navios que passam pela costa de ${cName(s.c.k)}. A luz gira a noite inteira.`, 0.6);
+}
+// 10) monuments (6)
+const MONS = [
+  ['🗿', 'Círculo de pedras', 'Ninguém sabe quem colocou essas pedras em círculo. Os antigos dizem que marcam o começo do verão.', () => { for (let j = 0; j < 10; j++) { const a = j / 10 * Math.PI * 2; P('b', 0x8d8a80, Math.cos(a) * 6, 2.2, Math.sin(a) * 6, 1.4, 4.4, 0.9, 0, -a); } P('b', 0x8d8a80, 0, 0.5, 0, 2.6, 1, 1.4); }],
+  ['🏛️', 'Arco da Independência', 'Um arco de pedra branca erguido no dia em que o país nasceu.', () => { P('b', 0xe8e0cc, -3, 4, 0, 2, 8, 2.4); P('b', 0xe8e0cc, 3, 4, 0, 2, 8, 2.4); P('b', 0xe8e0cc, 0, 8.6, 0, 8.6, 1.6, 2.8); }],
+  ['🗽', 'Estátua do Fundador', 'Uma estátua gigante do fundador do país, apontando para o horizonte.', () => { P('b', 0x9a9a92, 0, 1.5, 0, 4, 3, 4); P('c', 0x6aa58c, 0, 5.6, 0, 1.6, 5, 1.3); P('s', 0x6aa58c, 0, 9, 0, 1.4, 1.6, 1.4); P('c', 0x6aa58c, 1.4, 8.2, 0, 0.45, 3, 0.45, 0, 0, -1.2); }],
+  ['📍', 'Obelisco do Centro', 'Marca o centro geográfico do país. Turistas tiram foto abraçando o obelisco.', () => { P('b', 0xd8d2c2, 0, 0.6, 0, 4, 1.2, 4); P('c6', 0xe9e3d3, 0, 8, 0, 1.6, 14, 1.6); P('k4', 0xe9e3d3, 0, 16, 0, 1.6, 2, 1.6); }],
+  ['⚓', 'Âncora Gigante', 'Uma âncora de navio do tamanho de uma casa, em homenagem aos pescadores.', () => { P('c', 0x3b3b3b, 0, 5, 0, 0.8, 9, 0.8); P('t', 0x3b3b3b, 0, 1.6, 0, 7, 7, 7, 0, 0, 0); P('b', 0x3b3b3b, 0, 9, 0, 4, 0.7, 0.7); }],
+  ['🔔', 'Sino da Paz', 'O sino que toca uma vez por ano, quando a OPCE se reúne.', () => { P('b', 0x6b4a2f, -2.4, 3, 0, 0.6, 6, 0.6); P('b', 0x6b4a2f, 2.4, 3, 0, 0.6, 6, 0.6); P('b', 0x6b4a2f, 0, 6, 0, 5.6, 0.6, 0.8); P('k', 0xc9a227, 0, 4.4, 0, 2.6, 2.6, 2.6); }]
+];
+MONS.forEach(([ico, t, d, fn], i) => {
+  const k = [0, 2, 3, 4][i % 4], s = pick(RND, c => c.k === k && c.sl < 0.03, 14); if (!s) return;
+  base(s.x, s.z, RND() * 6, null, VS * 1.3); fn();
+  addProp(s.x, s.z, ico, t, `${d} Fica perto de ${nearState(s.x, s.z)}, em ${cName(k)}.`, 0.7);
+});
+// 11) shipwrecks on the beach (3)
+for (let i = 0; i < 3; i++) {
+  const s = pick(RND, c => c.coast && c.h < 0.03, 20); if (!s) continue;
+  base(s.x, s.z, RND() * 6);
+  P('b', 0x5a3d28, 0, 1.4, 0, 4.4, 2.6, 12, 0.08, 0, 0.5); P('k4', 0x5a3d28, 0, 1.4, 7.2, 3, 3, 2.6, Math.PI / 2, 0, 0.5); P('c', 0x4a3220, 0.6, 5, -1, 0.4, 8, 0.4, 0.3, 0, 0.9);
+  for (let j = 0; j < 5; j++) P('b', 0x6b4a2f, (RND() - 0.5) * 10, 0.15, (RND() - 0.5) * 14, 0.6, 0.2, 3, 0, RND() * 3);
+  addProp(s.x, s.z, '⚓', 'Navio naufragado', `Os restos de um velho navio pesqueiro encalhado na praia de ${nearState(s.x, s.z)}. Dizem que ainda tem um baú lá dentro…`, 0.7);
+}
+// 12) radio antennas on the hills (4)
+const BLINK = [];
+for (let i = 0; i < 4; i++) {
+  const s = pick(RND, c => c.h > 0.15 && c.sl < 0.06 && c.k !== 1, 20); if (!s) continue;
+  base(s.x, s.z, 0);
+  for (let j = 0; j < 6; j++) P('c6', j % 2 ? 0xffffff : 0xd63031, 0, 2.5 + j * 5, 0, 1.4 - j * 0.18, 5, 1.4 - j * 0.18);
+  P('b', 0xbdc3c7, 2.4, 1.2, 0, 3, 2.4, 3);
+  BLINK.push({ p: new THREE.Vector3(0, 30.5, 0).applyMatrix4(PM), ph: i * 0.7 });
+  addProp(s.x, s.z, '📡', 'Torre de rádio e TV', `A torre que leva o sinal de TV e internet para ${nearState(s.x, s.z)}. A luz vermelha no topo pisca a noite toda para os aviões.`, 0.5);
+}
+// 13) giant letters on the hills next to each capital (4)
+const LETA = document.createElement('canvas'); LETA.width = 1024; LETA.height = 512; const LG = LETA.getContext('2d');
+const LT = { pos: [], uv: [] };
+[0, 2, 3, 4].forEach((k, i) => {
+  const cap = capName(k) || NATIONS[k].name; const st = STATES.find(t => t[2].replace(' ★', '') === cap.replace(' ★', '')) || STATES.find(t => t[3] === k);
+  const [sx, sy] = st ? [st[0], st[1]] : [NATIONS[k].cx, NATIONS[k].cy];
+  const s = pick(RND, c => c.k === k && (c.px - sx) ** 2 + (c.py - sy) ** 2 < 1600 && c.h > 0.05 && c.sl < 0.08 && c.sl > 0.01, 8) || pick(RND, c => c.k === k && c.sl < 0.05, 8); if (!s) return;
+  const word = cap.replace(' ★', '').toUpperCase(), y0 = i * 128;
+  LG.fillStyle = '#ffffff'; LG.textAlign = 'center'; LG.textBaseline = 'middle'; let fs = 110; LG.font = `900 ${fs}px system-ui,sans-serif`; while (LG.measureText(word).width > 1000 && fs > 30) { fs -= 4; LG.font = `900 ${fs}px system-ui,sans-serif`; } LG.fillText(word, 512, y0 + 66);
+  const w = Math.min(1000, LG.measureText(word).width), len = w / 1024 * 60;
+  base(s.x, s.z, Math.atan2(s.x - camera.position.x, s.z - camera.position.z) * 0 + RND() * 6, null, VS * 1.3);
+  const save = TQ; const c = Math.cos(0), sn = 0;
+  const pts = [[-len / 2, 0], [len / 2, 0], [len / 2, 7.5], [-len / 2, 7.5]].map(([a, b]) => _v.set(a, b + 0.5, 0).applyMatrix4(PM).toArray());
+  const u0 = (512 - w / 2) / 1024, u1 = (512 + w / 2) / 1024, v0 = 1 - (y0 + 128) / 512, v1 = 1 - y0 / 512;
+  const U = [[u0, v0 + 0.01], [u1, v0 + 0.01], [u1, v1], [u0, v1]];
+  for (const j of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) { LT.pos.push(...pts[j]); LT.uv.push(...U[j]); }
+  addProp(s.x, s.z, '🔠', `Letreiro de ${cap.replace(' ★', '')}`, `Letras gigantes brancas no morro, dá pra ver de longe: "${word}". Todo turista em ${NATIONS[k].name} tira uma foto aqui.`, 1.2);
+});
+// 14) ferris wheels next to big towns (3, they turn)
+const WHEELS = [];
+for (let i = 0; i < 3; i++) {
+  const tl = TOWNS.filter((t, j) => townCountry[j] === [2, 3, 0][i]), t = tl[Math.floor(RND() * tl.length)]; if (!t) continue;
+  const s = pick(RND, c => (c.px - t[0]) ** 2 + (c.py - t[1]) ** 2 < 500 && c.sl < 0.03, 8); if (!s) continue;
+  base(s.x, s.z, RND() * 6, null, VS * 1.2);
+  P('b', 0xdfe6e9, -1.6, 7, 0, 0.6, 15, 0.6, 0, 0, 0.18); P('b', 0xdfe6e9, 1.6, 7, 0, 0.6, 15, 0.6, 0, 0, -0.18); P('b', 0xdfe6e9, 0, 7, 1.6, 0.6, 15, 0.6, 0.18); P('b', 0x2d3436, 0, 0.3, 0, 8, 0.6, 5);
+  const w = new THREE.Group(); const mt = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(7, 0.25, 6, 32), mt); w.add(ring);
+  for (let j = 0; j < 8; j++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(0.2, 14, 0.2), mt); sp.rotation.z = j * Math.PI / 8; w.add(sp); }
+  const cabs = []; for (let j = 0; j < 10; j++) { const cb = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.4, 1.4), new THREE.MeshStandardMaterial({ color: CAR_C[j % 8] })); w.add(cb); cabs.push(cb); }
+  w.position.set(0, 14.5, 0).applyMatrix4(PM); w.quaternion.setFromRotationMatrix(PM); w.scale.setScalar(VS * 1.2); VG.add(w);
+  ANIM.push({ wheel: w, cabs, sp: 0.12 + i * 0.03 });
+  addProp(s.x, s.z, '🎡', 'Roda-gigante', `A roda-gigante do parque de diversões de ${t[2]}. Lá de cima dá pra ver o mar.`, 0.8);
+}
+// 15) circus tents (3)
+for (let i = 0; i < 3; i++) {
+  const s = pick(RND, c => c.sl < 0.02 && c.k !== 1, 16); if (!s) continue;
+  base(s.x, s.z, 0, null, VS * 1.2);
+  for (let j = 0; j < 12; j++) { const a = j / 12 * Math.PI * 2; P('b', j % 2 ? 0xffffff : 0xd63031, Math.cos(a) * 6, 2, Math.sin(a) * 6, 3.3, 4, 0.3, 0, Math.PI / 2 - a); }
+  P('k', 0xd63031, 0, 6.8, 0, 13.2, 5.6, 13.2); P('c', 0xf1c40f, 0, 10.2, 0, 0.2, 2, 0.2); P('k4', 0xf1c40f, 0.7, 10.9, 0, 1.4, 0.8, 0.1, 0, 0, Math.PI / 2);
+  addProp(s.x, s.z, '🎪', 'Circo Eurásia', `O Circo Eurásia está em ${nearState(s.x, s.z)} esta temporada: palhaços, malabaristas e o famoso globo da morte.`, 0.6);
+}
+// 16) observatories on the mountains (3)
+for (let i = 0; i < 3; i++) {
+  const s = pick(RND, c => c.h > 0.25 && c.sl < 0.08 && (c.k === 3 || i > 0), 20) || pick(RND, c => c.h > 0.2, 20); if (!s) continue;
+  base(s.x, s.z, RND() * 6, null, VS * 1.2);
+  P('c', 0xecf0f1, 0, 2.5, 0, 9, 5, 9); P('d', 0xdfe6e9, 0, 5, 0, 9.4, 9.4, 9.4); P('b', 0x2d3436, 0, 7.4, 2.3, 1.2, 3.6, 4.4, 0.6);
+  addProp(s.x, s.z, '🔭', 'Observatório', `Um observatório no alto da montanha, em ${nearState(s.x, s.z)}. ${s.c.k === 3 ? 'Os asterianos amam olhar as estrelas — é quase uma religião.' : 'Longe das luzes da cidade, o céu fica cheio de estrelas.'}`, 0.6);
+}
+// 17) herds of cows and sheep (6)
+for (let i = 0; i < 6; i++) {
+  const s = pick(RND, c => c.sl < 0.02 && c.h < 0.2 && c.k !== 1, 10); if (!s) continue;
+  base(s.x, s.z, RND() * 6);
+  const cow = i % 2 === 0;
+  for (let j = 0; j < 9; j++) {
+    const x = (RND() - 0.5) * 16, z = (RND() - 0.5) * 16, r = RND() * 6, col = cow ? (j % 3 ? 0xf5f5f5 : 0x5a3d28) : 0xf0ece0;
+    const c = Math.cos(r), sn = Math.sin(r);
+    P('b', col, x, 1.1, z, cow ? 1.1 : 0.9, cow ? 1 : 0.8, cow ? 2.2 : 1.4, 0, r); P('b', cow ? 0x2b2b2b : 0x3a3a3a, x + sn * (cow ? 1.3 : 0.9), 1.4, z + c * (cow ? 1.3 : 0.9), 0.6, 0.6, 0.7, 0, r);
+    if (cow && j % 3 === 0) P('b', 0x2b2b2b, x, 1.62, z, 1.12, 0.1, 0.8, 0, r);
+  }
+  for (let j = 0; j < 8; j++) { const a = j / 8 * Math.PI * 2; P('b', 0x8a6a45, Math.cos(a) * 11, 0.6, Math.sin(a) * 11, 0.25, 1.2, 8.4, 0, Math.PI / 2 - a); }
+  addProp(s.x, s.z, cow ? '🐄' : '🐑', cow ? 'Fazenda de vacas' : 'Rebanho de ovelhas', cow ? `Vacas pastando tranquilas em ${nearState(s.x, s.z)}. O leite vira o queijo famoso da região.` : `Ovelhas em ${nearState(s.x, s.z)}. A lã vira os casacos de inverno de ${cName(s.c.k)}.`, 0.7);
+}
+// 18) the strange ones (8)
+{
+  let s = pick(RND, c => c.k === 1 && c.sl < 0.03, 20);   // a UFO that crashed in the forest
+  if (s) { base(s.x, s.z, 0.4); P('s', 0xb2bec3, 0, 1.3, 0, 9, 2.4, 9, 0.35, 0, 0.2); P('d', 0x74f0c8, 0, 2.2, 0, 3.6, 2.8, 3.6, 0.35, 0, 0.2); for (let j = 0; j < 6; j++) P('b', 0x1f1d1a, Math.cos(j) * 5.5, 0.05, Math.sin(j) * 5.5 + 3, 3, 0.05, 2, 0, j);
+    BLINK.push({ p: new THREE.Vector3(0, 3.2, 0).applyMatrix4(PM), ph: 3, ufo: true }); addProp(s.x, s.z, '🛸', 'Disco voador caído?!', 'Um objeto metálico redondo caído no meio da Floresta Eurasiana. A OPCE diz que é "um balão meteorológico". Ninguém acredita.', 0.6); }
+  s = pick(RND, c => c.coast, 24);   // a giant rubber duck on the shore
+  if (s) { base(s.x, s.z, RND() * 6, null, VS * 1.5); P('s', 0xffd32a, 0, 2.6, 0, 7, 5, 9); P('s', 0xffd32a, 0, 7, 2.6, 4.4, 4.4, 4.4); P('k', 0xff8c1a, 0, 6.8, 5.2, 1.6, 2.4, 1.2, Math.PI / 2); P('s', 0x111111, 1.4, 7.8, 4.1, 0.6, 0.6, 0.6); P('s', 0x111111, -1.4, 7.8, 4.1, 0.6, 0.6, 0.6);
+    addProp(s.x, s.z, '🦆', 'Pato de borracha gigante', `Um pato de borracha do tamanho de um prédio apareceu na praia de ${nearState(s.x, s.z)}. É arte… ou propaganda?`, 0.8); }
+  s = pick(RND, c => c.k === 4 && c.sl < 0.02, 20);   // a rocket on its launch pad in Zelkovia
+  if (s) { base(s.x, s.z, 0, null, VS * 1.4); P('b', 0x636e72, 0, 0.5, 0, 12, 1, 12); P('c', 0xf5f6fa, 0, 11, 0, 3, 20, 3); P('k', 0x7b4fb8, 0, 23, 0, 3, 4, 3); for (let j = 0; j < 4; j++) P('k4', 0x7b4fb8, Math.cos(j * 1.57) * 1.9, 2.6, Math.sin(j * 1.57) * 1.9, 0.3, 4, 2, 0, -j * 1.57); P('b', 0xd63031, 4, 12, 0, 1, 24, 1);
+    addProp(s.x, s.z, '🚀', 'Foguete Zelkoviano', 'O programa espacial de Zelkovia prepara o primeiro foguete roxo da história. Lançamento "em breve" há três anos.', 0.7); }
+  s = pick(RND, c => c.coast && c.k === 2, 20);   // a treasure chest
+  if (s) { base(s.x, s.z, RND() * 6); P('b', 0x7a4a1a, 0, 0.6, 0, 2.4, 1.2, 1.6); P('c', 0x7a4a1a, 0, 1.2, -0.1, 1.6, 2.4, 1.6, 0, Math.PI / 2, Math.PI / 2); P('b', 0xf1c40f, 0, 1.35, 0.4, 2.2, 0.5, 0.6, -0.5); for (let j = 0; j < 7; j++) P('c', 0xf1c40f, 1.6 + RND(), 0.05, (RND() - 0.5) * 2, 0.4, 0.08, 0.4);
+    addProp(s.x, s.z, '💰', 'Baú do tesouro', `Um baú aberto, cheio de moedas de ouro, na areia de ${nearState(s.x, s.z)}. Será do navio naufragado?`, 0.5); }
+  s = pick(RND, c => c.k === 1 && c.sl < 0.03, 16);   // an old bus swallowed by the forest
+  if (s) { base(s.x, s.z, RND() * 6); P('b', 0xd9a520, 0, 1.8, 0, 2.6, 2.8, 10, 0, 0, 0.06); P('b', 0x2f3b33, 0, 2.4, 0, 2.66, 0.9, 9, 0, 0, 0.06); for (let j = 0; j < 6; j++) P('s', 0x3f7d32, (RND() - 0.5) * 3, 2.4 + RND() * 2, (RND() - 0.5) * 9, 2.4, 1.8, 2.4); tree(3, 3, 1.3); tree(-3, -4, 1.1);
+    addProp(s.x, s.z, '🚌', 'Ônibus abandonado', 'Um ônibus escolar amarelo engolido pelas árvores da Floresta Eurasiana. Ninguém lembra como ele chegou aqui.', 0.6); }
+  for (let i = 0; i < 2; i++) { s = pick(RND, c => c.k === 1 && c.sl < 0.04, 14);   // carved totems
+    if (s) { base(s.x, s.z, RND() * 6, null, VS * 1.3); const tc = [0xc0392b, 0x2e86de, 0xf1c40f, 0x27ae60]; for (let j = 0; j < 4; j++) { P('c', 0x8b5a2b, 0, 1.4 + j * 2.6, 0, 2, 2.6, 2); P('b', tc[(j + i) % 4], 0, 1.6 + j * 2.6, 1, 1.4, 0.6, 0.3); } P('b', 0x8b5a2b, 0, 9.6, 0, 6, 0.6, 1);
+      addProp(s.x, s.z, '🪵', 'Totem antigo', 'Um totem de madeira pintado pelos povos antigos da floresta. Cada rosto conta uma história.', 0.5); } }
+  s = pick(RND, c => c.k === 0 && c.h > 0.1 && c.sl < 0.04, 16);   // a crashed little plane in Altamar
+  if (s) { base(s.x, s.z, RND() * 6); P('c', 0xffffff, 0, 1, 0, 1.6, 7, 1.6, Math.PI / 2 - 0.15, 0, 0.3); P('b', 0xd63031, 0, 1.2, 0.4, 9, 0.3, 1.6, 0, 0.2, 0.35); P('b', 0xd63031, 0.5, 1.4, -3.4, 0.2, 1.8, 1.2, 0, 0, 0.3); P('b', 0x2b2b2b, 0.3, 1, 3.6, 0.2, 2.4, 0.3, 0, 0.7);
+    addProp(s.x, s.z, '🛩️', 'Avião de pouso forçado', `Um teco-teco fez um pouso forçado num pasto de ${nearState(s.x, s.z)}. O piloto saiu andando e foi tomar um café.`, 0.6); }
+}
+// ---------- build the merged meshes ----------
+{
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(SB.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(SB.nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(SB.col, 3));
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.05 })); m.castShadow = m.receiveShadow = SH; VG.add(m);
+  const tex = new THREE.CanvasTexture(ATL); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(TQ.pos, 3)); tg.setAttribute('uv', new THREE.Float32BufferAttribute(TQ.uv, 2)); tg.computeVertexNormals();
+  VG.add(new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.25 })));
+  const lt = new THREE.CanvasTexture(LETA); lt.colorSpace = THREE.SRGBColorSpace;
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(LT.pos, 3)); lg.setAttribute('uv', new THREE.Float32BufferAttribute(LT.uv, 2)); lg.computeVertexNormals();
+  VG.add(new THREE.Mesh(lg, new THREE.MeshStandardMaterial({ map: lt, transparent: true, alphaTest: 0.4, roughness: 0.7, side: THREE.DoubleSide })));
+}
+// fires, lamps and blinking lights are glowing sprites
+const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 1, 32, 32, 31); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); return t; })();
+const spr = (p, col, s) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); m.position.copy(p); m.scale.setScalar(s); VG.add(m); return m; };
+const FS = FIRES.map((p, i) => ({ s: spr(p, 0xff8a2a, 0.12), ph: i * 1.3 }));
+const LS = LAMPS.map(L => ({ s: spr(L.p, 0xfff2b0, 0.22), ph: L.ph }));
+const BS = BLINK.map(B => ({ s: spr(B.p, B.ufo ? 0x74f0c8 : 0xff2020, B.ufo ? 0.25 : 0.18), ph: B.ph }));
+// the turbine rotors, all in one instanced mesh
+const rotGeo = (() => { const parts = []; for (let j = 0; j < 3; j++) parts.push(new THREE.BoxGeometry(0.5, 8.5, 0.15).translate(0, 4.4, 0).rotateZ(j * Math.PI * 2 / 3)); parts.push(new THREE.SphereGeometry(0.6, 8, 6)); return mergeGeometries(parts.map(p => p.toNonIndexed())); })();
+const ROTM = new THREE.InstancedMesh(rotGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), Math.max(1, ROT.length)); ROTM.count = ROT.length; ROTM.frustumCulled = false; VG.add(ROTM);
+const _rq = new THREE.Quaternion(), _rs = new THREE.Vector3(VS, VS, VS), _rm = new THREE.Matrix4(), _re = new THREE.Euler(0, 0, 0, 'YXZ');
+
+// ======================= FESTIVALS AND PROTESTS =======================
+const CULT = {
+  0: { fest: [['🍇', 'Festa da Vindima', 'Pisa de uvas, vinho novo e sanfona até de madrugada.', [0x6b1d2a, 0xf3d36b, 0x8e44ad]], ['🪗', 'Festival das Montanhas', 'Danças folclóricas com roupas bordadas e muita sanfona.', [0x78c8fa, 0xffffff, 0xc0392b]], ['🔥', 'Noite das Fogueiras', 'Fogueiras na praça, pinhão e quentão para espantar o frio da serra.', [0xe67e22, 0xc0392b, 0xf1c40f]], ['🧀', 'Feira do Queijo de Caldoria', 'Barracas de queijo, mel e pão caseiro na rua principal.', [0xf3d36b, 0xffffff, 0x27ae60]]],
+       prot: [['Contra o preço do pedágio', ['MENOS PEDÁGIO!', 'A SERRA É NOSSA', 'ESTRADA LIVRE']], ['Pela Lagoa do Vulcão', ['SALVE A LAGOA', 'NÃO AO HOTEL', 'NATUREZA 1ª']], ['Professores pedem aumento', ['EDUCAÇÃO JÁ', 'PROFESSOR MERECE', 'SALÁRIO DIGNO']]] },
+  2: { fest: [['☀️', 'Festival do Sol', 'Música na orla do nascer ao pôr do sol, todo mundo de amarelo.', [0xffb347, 0xffd166, 0xff6a3d]], ['🎭', 'Carnaval de Hórus', 'Blocos de rua, fantasias e confete pela avenida da praia.', [0xff6b9d, 0x5ad1ff, 0xf1c40f]], ['⛵', 'Regata das Velas', 'Centenas de veleiros coloridos e festa no cais.', [0xffffff, 0x2846dc, 0xe74c3c]], ['🎶', 'Noite do Reggae na Orla', 'Palco na areia, luzinhas e água de coco.', [0x27ae60, 0xf1c40f, 0xe74c3c]]],
+       prot: [['Contra os prédios na orla', ['A PRAIA É DE TODOS', 'SOL PRA TODO MUNDO', 'NÃO À SOMBRA!']], ['Pela água limpa no mar', ['MAR LIMPO JÁ', 'SEM ESGOTO', 'SALVE AS TARTARUGAS']], ['Motoristas param a avenida', ['TARIFA JUSTA', 'BUZINAÇO!', 'MOTORISTA UNIDO']]] },
+  3: { fest: [['🌠', 'Noite das Estrelas', 'As luzes da cidade se apagam e todos deitam na rua para ver o céu.', [0x0f2547, 0xffd76a, 0xffffff]], ['⚓', 'Festa do Porto', 'Barcos enfeitados, peixe na brasa e fogos sobre o mar.', [0xf5cd28, 0x2e86de, 0xffffff]], ['🐟', 'Festival dos Pescadores', 'Concurso do maior peixe e procissão de barcos.', [0x16a085, 0xf5cd28, 0xe67e22]], ['☄️', 'Vigília da Chuva de Meteoros', 'Barracas de chocolate quente e telescópios na praça.', [0x26214d, 0x74b9ff, 0xffd76a]]],
+       prot: [['Estivadores do porto em greve', ['PORTO PARADO', 'HORA EXTRA JÁ', 'SEM NÓS NADA ANDA']], ['Contra a poluição luminosa', ['DEVOLVAM AS ESTRELAS', 'APAGUEM OS LEDS', 'CÉU ESCURO JÁ']], ['Pelo passe livre', ['PASSE LIVRE!', 'ÔNIBUS É DIREITO', 'TARIFA ZERO']]] },
+  4: { fest: [['🏮', 'Festival das Lanternas Roxas', 'Milhares de lanternas roxas sobem ao céu ao anoitecer.', [0x7b4fb8, 0xb48cff, 0xffd166]], ['⚙️', 'Feira do Aço e das Máquinas', 'Robôs, motores e o novo carro da Zelkovia Motors.', [0x5a5f68, 0xffb347, 0x7b4fb8]], ['🍵', 'Dia do Chá de Zelkova', 'Chá de graça em todas as esquinas e bolinhos de mel.', [0x27ae60, 0xffffff, 0x7b4fb8]], ['🤖', 'Desfile dos Robôs', 'Os robôs das escolas desfilam pela avenida principal.', [0xb2bec3, 0x7b4fb8, 0x00cec9]]],
+       prot: [['Contra a fumaça das fábricas', ['QUEREMOS AR!', 'FORA FUMAÇA', 'PULMÃO NÃO É FILTRO']], ['Operários pedem folga no sábado', ['SÁBADO É NOSSO', 'MENOS HORAS', 'OPERÁRIO TEM VIDA']], ['Pela volta do trem noturno', ['VOLTA TREM!', 'TRILHOS JÁ', 'QUEREMOS VOLTAR P/ CASA']]] }
+};
+const leaderOf = k => { const o = CID[k] && owners[CID[k]]; if (o) return dn(o.name); const code = Object.keys(CODES).find(c => CID.indexOf(CODES[c]) === k); return code ? dn(code) : null; };
+function eventsFor(month) {
+  const out = [];
+  for (const k of [0, 2, 3, 4]) {
+    const r = vR(month * 131 + k * 17 + 5), C = CULT[k], tl = TOWNS.map((t, j) => j).filter(j => townCountry[j] === k); if (!tl.length) continue;
+    const fi = Math.floor(r() * C.fest.length); const towns = tl.slice().sort(() => r() - 0.5);
+    [C.fest[fi], C.fest[(fi + 1 + Math.floor(r() * (C.fest.length - 1))) % C.fest.length]].forEach((F, i) => out.push({ type: 'fest', k, town: TOWNS[towns[i % towns.length]], ico: F[0], name: F[1], d: F[2], cols: F[3], n: 60 + Math.floor(r() * 50), seed: month * 7 + k * 3 + i }));
+    if (r() < 0.75) { const Pr = C.prot[Math.floor(r() * C.prot.length)]; out.push({ type: 'prot', k, town: TOWNS[towns[2 % towns.length]], ico: '✊', name: Pr[0], d: `Manifestantes ocupam as ruas de ${TOWNS[towns[2 % towns.length]][2]}${leaderOf(k) ? ' e cobram o governo de ' + leaderOf(k) : ''}.`, signs: Pr[1], n: 50 + Math.floor(r() * 50), seed: month * 7 + k * 3 + 9 }); }
+  }
+  return out;
+}
+// one little person shape for the crowds (merged), instanced per event
+const crowdGeo = (() => { const b = new THREE.CylinderGeometry(0.2, 0.25, 1.1, 6).translate(0, 0.55, 0), h = new THREE.SphereGeometry(0.2, 7, 5).translate(0, 1.32, 0); return mergeGeometries([b.toNonIndexed(), h.toNonIndexed()]); })();
+const crowdMat = new THREE.MeshStandardMaterial({ roughness: 0.8 });
+const signGeo = new THREE.PlaneGeometry(1.6, 0.8).translate(0, 2.4, 0);
+const EV = { month: -1, list: [], group: new THREE.Group(), labels: [] }; VG.add(EV.group);
+const evLbl = document.createElement('style');
+evLbl.textContent = `.evLbl{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font:700 11px system-ui,sans-serif;color:#fff;padding:3px 8px;border-radius:11px;pointer-events:auto;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.55)}
+.evLbl.fest{background:linear-gradient(180deg,#ff8ad1,#c2409a)}.evLbl.prot{background:linear-gradient(180deg,#ff6b5b,#b0261a)}`;
+document.head.appendChild(evLbl);
+function signTex(t, col) { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#fffdf2'; g.fillRect(0, 0, 256, 128); g.strokeStyle = col; g.lineWidth = 10; g.strokeRect(5, 5, 246, 118); g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle'; fitText(g, t, 230, 44, '900'); g.fillText(t, 128, 66); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx; }
+function bannerTex(t, ico, cols) { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 512, 0); cols.forEach((v, i) => gr.addColorStop(i / (cols.length - 1), '#' + v.toString(16).padStart(6, '0'))); g.fillStyle = gr; g.fillRect(0, 0, 512, 128); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 30, 512, 68); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; fitText(g, ico + ' ' + t, 490, 50, '900'); g.fillText(ico + ' ' + t, 256, 66); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx; }
+function buildEvents() {
+  const m = Math.floor(gameFrac()); if (m === EV.month) return; EV.month = m;
+  EV.group.traverse(o => { if (o.geometry && o.geometry !== crowdGeo && o.geometry !== signGeo) o.geometry.dispose(); if (o.material && o.material !== crowdMat) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
+  EV.group.clear(); EV.labels.forEach(l => l.remove()); EV.labels = [];
+  EV.list = eventsFor(m);
+  for (const E of EV.list) {
+    const r = vR(E.seed), [tx, tz] = px2w(E.town[0], E.town[1]);
+    let x = tx, z = tz; E.yaw = r() * 6.28;
+    { // on a street of the town: the nearest road samples around the centre
+      const C = []; for (const R of ROADNET) for (let j = 4; j < R.n - 4; j += 2) { if (R.f[j]) continue; const [X, Z] = px2w(R.px[j], R.py[j]), d = Math.hypot(X - tx, Z - tz); if (d < 2.6 && !(window.__inCity && window.__inCity(X, Z, 0.3))) C.push([X, Z, R, j, d]); }
+      if (C.length) { C.sort((a, b) => a[4] - b[4]); const [X, Z, R, j] = C[Math.floor(r() * Math.min(C.length, 12))], [x0, z0] = px2w(R.px[j - 3], R.py[j - 3]), [x1, z1] = px2w(R.px[j + 3], R.py[j + 3]); x = X; z = Z; E.yaw = Math.atan2(-(x1 - x0), z1 - z0); E.road = true; }
+      else for (let i = 0; i < 30; i++) { const a = r() * 6.283, d = 0.4 + r() * 1.2, X = tx + Math.cos(a) * d, Z = tz + Math.sin(a) * d; if (hAtW(X, Z) > 0.006 && !(window.__inCity && window.__inCity(X, Z, 0.3))) { x = X; z = Z; break; } }
+    }
+    E.x = x; E.z = z;
+    const im = new THREE.InstancedMesh(crowdGeo, crowdMat, E.n); im.frustumCulled = false; E.people = [];
+    const cc = new THREE.Color(), pal = E.type === 'fest' ? E.cols.concat([0xffffff, 0xff6b9d, 0x5ad1ff]) : [0x2d3436, 0xd63031, 0xffffff, 0x636e72, 0xe17055];
+    for (let i = 0; i < E.n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * (E.type === 'fest' ? 0.4 : 0.16); E.people.push({ ox: Math.cos(a) * d, oz: E.type === 'prot' ? (r() - 0.5) * 1.6 : Math.sin(a) * d * 1.8, ph: r() * 6.28, sp: 0.7 + r() * 0.6 }); im.setColorAt(i, cc.setHex(pal[Math.floor(r() * pal.length)])); }
+    E.mesh = im; EV.group.add(im);
+    const y = vH(x, z);
+    if (E.type === 'fest') {   // a stage, a banner over the street and lights
+      const st = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.3), new THREE.MeshStandardMaterial({ color: 0x2d3436 })); st.position.set(x + Math.cos(E.yaw) * 0.7, y + 0.03, z + Math.sin(E.yaw) * 0.7); st.rotation.y = -E.yaw + Math.PI / 2; EV.group.add(st);
+      const bn = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.22), new THREE.MeshStandardMaterial({ map: bannerTex(E.name, E.ico, E.cols), side: THREE.DoubleSide, emissive: 0xffffff, emissiveIntensity: 0.2 })); bn.material.emissiveMap = bn.material.map;
+      bn.position.set(x - Math.cos(E.yaw) * 0.6, y + 0.32, z - Math.sin(E.yaw) * 0.6); bn.rotation.y = -E.yaw + Math.PI / 2; EV.group.add(bn);
+      for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.44, 5), new THREE.MeshStandardMaterial({ color: 0x777777 })); p.position.set(bn.position.x + Math.sin(E.yaw) * 0.45 * s, y + 0.22, bn.position.z - Math.cos(E.yaw) * 0.45 * s); EV.group.add(p); }
+      E.glow = []; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; E.glow.push({ s: spr(new THREE.Vector3(x + Math.cos(a) * 0.6, y + 0.25 + (i % 2) * 0.05, z + Math.sin(a) * 0.6), [0xff6b9d, 0xffd166, 0x5ad1ff, 0x7bed9f][i % 4], 0.07), ph: i }); EV.group.add(E.glow[i].s); }
+    } else {   // signs over the crowd
+      E.signT = E.signs; E.signs = E.signs.map(t => new THREE.InstancedMesh(signGeo, new THREE.MeshStandardMaterial({ map: signTex(t, '#c0392b'), side: THREE.DoubleSide }), Math.ceil(E.n / 6)));
+      E.signs.forEach(s => { s.frustumCulled = false; EV.group.add(s); });
+    }
+    const el = document.createElement('div'); el.className = 'evLbl ' + E.type; el.textContent = `${E.ico} ${E.name}`;
+    el.onclick = ev => { ev.stopPropagation(); flyTo(E.x, E.z, 4); showInfo(evInfo(E)); };
+    document.getElementById('labels').appendChild(el); EV.labels.push(el); E.el = el;
+  }
+  markDirty();
+}
+const evInfo = E => `<b>${E.ico} ${escH(E.name)}</b><br><span style="color:${NCOL[E.k]}">${escH(E.town[2])} · ${escH(NATIONS[E.k].name)}</span><br><small>${escH(E.d)}${E.type === 'prot' ? ' Cartazes: ' + (E.signT || []).map(s => '“' + escH(s) + '”').join(' ') : ''}<br>👥 cerca de ${(E.n * 37).toLocaleString('pt-BR')} pessoas · ${monthLabel(EV.month)}</small>`;
+const _em = new THREE.Matrix4(), _ep = new THREE.Vector3(), _eq = new THREE.Quaternion(), _es = new THREE.Vector3(), _lv = new THREE.Vector3();
+function tickEvents(t) {
+  const cp = camera.position, W = window.__walkState && window.__walkState();
+  for (const E of EV.list) {
+    const d = Math.hypot(cp.x - E.x, cp.z - E.z), near = d < 45;
+    // label
+    _lv.set(E.x, vH(E.x, E.z) + 0.6, E.z).project(camera); const vis = _lv.z < 1 && Math.abs(_lv.x) < 1.05 && Math.abs(_lv.y) < 1.05 && d < 120 && !W;
+    E.el.style.display = vis ? '' : 'none'; if (vis) { E.el.style.left = ((_lv.x + 1) / 2 * innerWidth) + 'px'; E.el.style.top = ((1 - _lv.y) / 2 * innerHeight) + 'px'; }
+    if (!near) continue;
+    const sc = 0.06 * 1.25, c = Math.cos(E.yaw), s = Math.sin(E.yaw);
+    E.people.forEach((p, i) => {
+      let ox = p.ox, oz = p.oz, hop = 0;
+      if (E.type === 'fest') hop = Math.abs(Math.sin(t * 5 * p.sp + p.ph)) * 0.025;
+      else { oz = ((p.oz + t * 0.03 * p.sp + 0.8) % 1.6) - 0.8; hop = Math.abs(Math.sin(t * 7 + p.ph)) * 0.008; }
+      const x = E.x + ox * c - oz * s, z = E.z + ox * s + oz * c, y = vH(x, z) + hop + (E.road ? 0.03 : 0);
+      _eq.setFromAxisAngle(_up0, E.type === 'prot' ? -E.yaw : p.ph + Math.sin(t + p.ph) * 0.5); _em.compose(_ep.set(x, y, z), _eq, _es.setScalar(sc)); E.mesh.setMatrixAt(i, _em);
+      if (E.signs && i % 6 === 0) { const si = Math.floor(i / 6), sm = E.signs[si % E.signs.length]; _em.compose(_ep.set(x, y + Math.sin(t * 3 + p.ph) * 0.006, z), _eq.setFromAxisAngle(_up0, -E.yaw), _es.setScalar(sc)); sm.setMatrixAt(Math.floor(si / E.signs.length), _em); }
+    });
+    E.mesh.instanceMatrix.needsUpdate = true; if (E.signs) E.signs.forEach(s => s.instanceMatrix.needsUpdate = true);
+    if (E.glow) E.glow.forEach(g => g.s.material.opacity = 0.5 + 0.5 * Math.sin(t * 4 + g.ph));
+  }
+}
+const _up0 = new THREE.Vector3(0, 1, 0);
+
+// ---------- every frame ----------
+let vFoundT = 0;
+const FOUND = new Set((() => { try { return JSON.parse(localStorage.getItem('eu_achados') || '[]'); } catch (e) { return []; } })());
+window.__vidaTick = (dt, t) => {
+  if (Math.floor(t * 0.2) !== Math.floor((t - dt) * 0.2) || EV.month < 0) buildEvents();
+  tickEvents(t);
+  for (const A of ANIM) {
+    if (A.balloon) { A.balloon.position.set(A.x + Math.sin(t * 0.05 + A.ph) * 1.2, A.y0 + 1.6 + Math.sin(t * 0.3 + A.ph) * 0.25, A.z + Math.cos(t * 0.04 + A.ph) * 1.2); A.balloon.rotation.y = t * 0.1; }
+    else if (A.wheel) { A.rz = (A.rz || 0) + dt * A.sp; for (let j = 0; j < A.cabs.length; j++) { const a = A.rz + j / A.cabs.length * Math.PI * 2; A.cabs[j].position.set(Math.cos(a) * 7, Math.sin(a) * 7 - 0.9, 0); } A.wheel.children.forEach((ch, j) => { if (j > 0 && j <= 8) ch.rotation.z = A.rz + (j - 1) * Math.PI / 8; }); }
+    else if (A.flag) { const p = A.flag.geometry.attributes.position, b = A.base; for (let i = 0; i < p.count; i++) { const x = b[i * 3]; p.array[i * 3 + 2] = Math.sin(x * 1.2 - t * 4) * x * 0.12; } p.needsUpdate = true; }
+  }
+  ROT.forEach((R, i) => { _rq.setFromEuler(_re.set(0, R.yaw, t * 1.6 + R.ph)); _rm.compose(R.p, _rq, _rs); ROTM.setMatrixAt(i, _rm); }); ROTM.instanceMatrix.needsUpdate = true;
+  FS.forEach(F => F.s.scale.setScalar(0.1 + 0.03 * Math.sin(t * 13 + F.ph) + 0.02 * Math.sin(t * 29 + F.ph)));
+  LS.forEach(L => L.s.material.opacity = 0.35 + 0.65 * Math.max(0, Math.sin(t * 2 + L.ph)));
+  BS.forEach(B => B.s.material.opacity = Math.sin(t * 3 + B.ph) > 0.3 ? 1 : 0.1);
+  // discoveries while walking
+  vFoundT += dt; if (vFoundT > 0.4) { vFoundT = 0; const W = window.__walkState && window.__walkState(); if (W) for (let i = 0; i < PROPS.length; i++) { const p = PROPS[i]; if (FOUND.has(i) || Math.hypot(W.x - p.x, W.z - p.z) > p.r + 0.5) continue; FOUND.add(i); try { localStorage.setItem('eu_achados', JSON.stringify([...FOUND])); } catch (e) {} window.__hint && window.__hint(`${p.ico} ${p.t} — descoberta ${FOUND.size} de ${PROPS.length}!`, 4000); break; } }
+};
+// tap on the map: the thing or the event under the finger
+const _vt = window.cityTapInfo;
+window.cityTapInfo = (x, z) => {
+  let best = null, bd = 1e9; for (const p of PROPS) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r + 0.6 && d < bd) { bd = d; best = p; } }
+  if (best) return `<br>${best.ico} <b>${escH(best.t)}</b><br><small>${escH(best.d)}</small>`;
+  for (const E of EV.list) if (Math.hypot(x - E.x, z - E.z) < 1.2) return '<br>' + evInfo(E);
+  return _vt ? _vt(x, z) : '';
+};
+window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
+}
+
+// =====================================================================
+// ---------- EUROGRAM: the social network of Eurásia ----------
+// posts by the people of each country appear by themselves (the same for every player): photos, memes,
+// festivals, protests, things found on the map, daily life. players can post too (with photo or meme).
+// =====================================================================
+{
+const GSLOT = 18 * 60 * 1000;                     // a new batch of posts every 18 minutes
+const gR = seed => { let s = (seed * 2654435761 >>> 0) % 2147483646 + 1; return () => (s = s * 16807 % 2147483647) / 2147483647; };
+const PK = (r, a) => a[Math.floor(r() * a.length)];
+const PHOTOS = {
+  gato: ['Ele chegou hoje e já manda na casa 🧡', 'Meu gatinho de {cidade} descobriu o cobertor', 'Bom dia só pra quem tem gato laranja ☀️'],
+  batom: ['Pronta pro {festa} 💄', 'Bobes no cabelo e batom vermelho: hoje tem festa em {cidade}', 'Arrumação de domingo ✨'],
+  burro: ['Trilha em {estado} e esse burrinho roubou meu boné 😂', 'O guia da trilha hoje foi ele', 'Novo amigo de {cidade} 🫏'],
+  por_do_sol: ['Pôr do sol em {cidade} 🧡', 'O céu de {estado} hoje tava pegando fogo', 'Sem filtro. Juro.'],
+  predio: ['Dia cinza no centro de {cidade}', 'Prédio antigo, árvore sem folha e eu sem café', 'O outono chegou em {estado} 🍂'],
+  lagoa: ['Fim de tarde na lagoa ✨', '{estado} tem lugares que ninguém conhece', 'Paz.'],
+  chapeleiro: ['Frase do dia 🎩', 'Pros loucos de {cidade}', 'Quem é louquinho comenta aqui 👇']
+};
+const MEMES = {
+  pepe: ['Eu quando a OPCE pede o relatório do mês', 'Quando {lider} pergunta quem gastou o caixa do país', 'Eu saindo do grupo da família'],
+  bebe: ['Quando o PIB sobe 2% no mês', 'Achei a estátua escondida do Orelha', 'Estacionei de primeira na Praia de Hórus'],
+  macaco: ['Quando alguém diz que {pais2} é melhor que {pais}', 'Quando eu vejo o preço do picolé na orla', 'Quando o amigo fala "confia"'],
+  tronco: ['Eu atravessando o rio sem ponte', 'Faltando 1 pulo pra chegar na bandeira', 'Eu indo trabalhar na segunda-feira']
+};
+const MEMEFONT = ['mf0', 'mf1', 'mf2'];
+const FONT_NAMES = ['Clássica', 'Gibi', 'Caneta'];
+const PEOPLE = {
+  0: [['Rafael', 'Helena', 'Tomás', 'Lívia', 'Joaquim', 'Bruna', 'Otávio', 'Marina', 'Caio', 'Isadora'], ['Montes', 'Serrano', 'Pedrosa', 'Brandão', 'Valmar', 'Caldeira']],
+  2: [['Iara', 'Kauê', 'Luna', 'Davi', 'Maya', 'Enzo', 'Ravi', 'Yasmin', 'Theo', 'Sol'], ['Areia', 'Maré', 'Coral', 'Brisa', 'Sales', 'Hórus']],
+  3: [['Estela', 'Lucas', 'Celeste', 'Gael', 'Vega', 'Nicolas', 'Aurora', 'Pedro', 'Lyra', 'Igor'], ['Porto', 'Cometa', 'Marinho', 'Pescador', 'Estrela', 'Farol']],
+  4: [['Mirela', 'Vlado', 'Zora', 'Ivan', 'Petra', 'Lázaro', 'Nádia', 'Bóris', 'Dália', 'Kiril'], ['Ferro', 'Violeta', 'Zelk', 'Lanterna', 'Kovar', 'Morav']],
+  1: [['Guarda', 'ONG'], ['Florestal', 'Floresta Viva']]
+};
+const DAILY = {
+  0: ['Frio de 4 graus em {cidade} e eu de bermuda 🥶', 'Quentão e pinhão, não existe combinação melhor', 'Subi a serra de bicicleta. Nunca mais.', 'Vinho de Montara > qualquer outro. Não aceito discussão 🍷', 'Neblina tão forte em {cidade} que não vi nem o vizinho', 'Alguém sabe se a estrada de {estado} já abriu?'],
+  2: ['35 graus às 8 da manhã, só em {cidade} ☀️', 'Praia lotada mas a água tá perfeita 🌊', 'Quem vai no luau hoje?', 'Protetor solar é o melhor investimento de Solarius', 'Picolé de caju derretendo na minha mão em 3 segundos', 'Trabalhar de chinelo é um direito do povo solariano'],
+  3: ['Céu limpo hoje em {cidade}, deu pra ver a Via Láctea 🌌', 'Peixe na brasa no porto, melhor almoço da vida 🐟', 'O barco do meu avô fez 50 anos hoje ⚓', 'Alguém viu a estrela cadente às 23h?', 'Maré alta em {cidade}, cuidado no cais', 'Astéria tem o céu mais bonito da Eurásia e ponto'],
+  4: ['Fila de 2 horas pro novo carro roxo da Zelkovia Motors 🟣', 'Chá de zelkova e chuva fina, combinação perfeita 🍵', 'A fábrica apitou às 6 da manhã de novo…', 'Zelkovia é a nação do futuro, podem anotar', 'Meu robô da escola ganhou o prêmio de {cidade} 🤖', 'Lanterna roxa na janela = casa feliz'],
+  1: ['Mais um foco de incêndio apagado hoje 🌳🔥', 'Avistamos uma onça perto do rio. Respeitem o espaço dela.', 'Plantamos 3.000 mudas essa semana 🌱', 'Lembrete: caçar na Floresta Eurasiana é crime.']
+};
+const FEST = ['Que noite incrível em {cidade}! {ev} {ico}', 'Quem vai hoje? {ev} em {cidade}, bora! {ico}', '{ico} {ev}: {d}', 'Perdi a voz ontem kkkkk {ev} {ico}', 'Primeira vez indo: {ev}. Já quero voltar ano que vem {ico}'];
+const PROT = ['Tô no protesto em {cidade}: "{lema}" ✊', 'Trânsito parado em {cidade} por causa do protesto. Alguém sabe até quando?', '"{lema}" — milhares de pessoas hoje nas ruas de {cidade}', 'Apoio total: {ev} ✊', 'Protesto pacífico em {cidade}, todo mundo cantando junto'];
+const FIND = ['Gente, olha o que eu achei perto de {estado}: {t} {ico}', '{ico} {d}', 'Fui ver hoje e fiquei de boca aberta: {t} {ico}', 'Rolê de hoje: {t} {ico}'];
+const MEMETXT = ['kkkkkkkk', 'sou eu', 'marca aquele amigo', '😂😂😂', 'real', 'não aguento', 'quem nunca'];
+const COMM = {
+  g: ['kkkkkk', 'que lindo 😍', 'onde é isso??', 'fake news', 'eu tava lá!', 'manda a localização', 'a OPCE precisa ver isso', 'sério??', 'top demais', '❤️❤️❤️', 'que inveja', 'próxima vez me chama', 'kkkkkkkk morri', 'verdade', 'isso aí!'],
+  0: ['Altamar no topo 🏔️', 'aqui na serra tá mais frio ainda', 'bora um vinho?'], 2: ['Solarius é melhor 😎', 'aqui tá 40 graus', 'praia depois?'],
+  3: ['as estrelas tão lindas hoje', 'Astéria é outro nível ⭐', 'vem pro porto'], 4: ['Zelkovia 💜', 'roxo é a cor do futuro', 'tomando um chá aqui'], 1: ['protejam a floresta 🌳']
+};
+const FLAGE = { 0: '🏔️', 1: '🌳', 2: '☀️', 3: '⭐', 4: '💜' };
+const ago = ms => { const m = Math.max(0, Math.floor(ms / 60000)); if (m < 1) return 'agora'; if (m < 60) return `há ${m} min`; const h = Math.floor(m / 60); if (h < 24) return `há ${h} h`; return `há ${Math.floor(h / 24)} d`; };
+const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] != null ? v[k] : '');
+const kName = k => NATIONS[k].name.replace('República de ', '');
+function author(r, k) {
+  const [F, L] = PEOPLE[k], f = PK(r, F), l = PK(r, L);
+  const name = k === 1 ? (f === 'Guarda' ? 'Guarda Florestal' : 'ONG Floresta Viva') : f + ' ' + l;
+  const handle = k === 1 ? (f === 'Guarda' ? 'guarda.florestal' : 'floresta.viva') : (f + '.' + l + (r() < 0.5 ? Math.floor(r() * 99) : '')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return { name, handle, k };
+}
+const townOf = (r, k) => { const L = TOWNS.filter((t, j) => townCountry[j] === k); return L.length ? PK(r, L) : null; };
+const stateOf = (r, k) => { const L = STATES.filter(t => t[3] === k); return L.length ? PK(r, L)[2].replace(' ★', '') : kName(k); };
+// all the generated posts of one time slot
+function slotPosts(slot) {
+  const r = gR(slot * 977 + 31), n = 1 + (r() < 0.55 ? 1 : 0), out = [];
+  for (let i = 0; i < n; i++) {
+    const ts = slot * GSLOT + Math.floor(r() * GSLOT); if (ts > Date.now()) continue;
+    const k = r() < 0.06 ? 1 : PK(r, [0, 2, 3, 4]), A = author(r, k), tw = townOf(r, k), cidade = tw ? tw[2] : kName(k), estado = stateOf(r, k);
+    const month = Math.floor(Math.max(0, (ts - GAME_START) / MONTH_MS)), evs = window.EVIDA ? window.EVIDA.eventsFor(month).filter(e => e.k === k) : [];
+    const fest = evs.find(e => e.type === 'fest'), V = { cidade, estado, pais: kName(k), pais2: kName(PK(r, [0, 2, 3, 4].filter(x => x !== k))), lider: (window.EVIDA && window.EVIDA.leaderOf(k)) || 'o presidente', festa: fest ? fest.name : 'festival' };
+    const roll = r(), P = { id: 'g' + slot + '_' + i, ts, a: A, likes: 0, gen: true };
+    if (roll < 0.22) { const ph = PK(r, Object.keys(PHOTOS)); P.img = ph; P.t = fill(PK(r, PHOTOS[ph]), V); }
+    else if (roll < 0.38) { const mm = PK(r, Object.keys(MEMES)), ci = Math.floor(r() * 3); P.meme = { img: mm, cap: fill(MEMES[mm][ci], V), f: ci }; P.t = PK(r, MEMETXT); }
+    else if (roll < 0.62 && evs.length) { const e = PK(r, evs); V.ev = e.name; V.ico = e.ico; V.d = e.d; V.cidade = e.town[2]; V.lema = e.signs ? e.signs[Math.floor(r() * e.signs.length)] : e.name; P.t = fill(PK(r, e.type === 'fest' ? FEST : PROT), V); P.ev = e; if (r() < 0.25 && e.type === 'fest') P.img = PK(r, ['batom', 'por_do_sol']); }
+    else if (roll < 0.76 && window.EVIDA && window.EVIDA.PROPS.length) { const pr = PK(r, window.EVIDA.PROPS); V.t = pr.t; V.ico = pr.ico; V.d = pr.d; V.estado = window.EVIDA.nearState(pr.x, pr.z); P.t = fill(PK(r, FIND), V); P.prop = pr; }
+    else P.t = fill(PK(r, DAILY[k]), V);
+    P.place = cidade + ' · ' + kName(k);
+    const age = (Date.now() - ts) / 3600000; P.likes = Math.floor((20 + r() * 400) * Math.min(1, 0.15 + age / 3) * (P.meme ? 2.2 : P.img ? 1.5 : 1));
+    const nc = Math.floor(r() * 4), cm = []; for (let j = 0; j < nc; j++) { const ck = PK(r, [0, 2, 3, 4]), ca = author(r, ck); cm.push({ a: ca, t: PK(r, r() < 0.7 ? COMM.g : COMM[ck]) }); }
+    P.cm = cm; out.push(P);
+  }
+  return out;
+}
+// ---------- the players' own posts (Firebase onu/gram) ----------
+let GDATA = {};
+const LOCAL_KEY = 'eu_gram_local';
+const localPosts = () => { try { return JSON.parse(localStorage.getItem(LOCAL_KEY) || '{}'); } catch (e) { return {}; } };
+window.gramOnData = d => { GDATA = d || {}; if (gEl.style.display === 'flex' && gTab === 'feed') renderSoon(); };
+const myLikes = new Set((() => { try { return JSON.parse(localStorage.getItem('eu_gram_likes') || '[]'); } catch (e) { return []; } })());
+const saveLikes = () => { try { localStorage.setItem('eu_gram_likes', JSON.stringify([...myLikes].slice(-500))); } catch (e) {} };
+const codeK = c => CID.indexOf(CODES[c]);
+const pName = c => { const o = CODES[c] && owners[CODES[c]]; return o ? dn(o.name) : dn(c); };
+function playerPosts() {
+  const all = Object.assign({}, localPosts(), GDATA || {}), out = [];
+  for (const [id, v] of Object.entries(all)) {
+    if (!v || !v.t && !v.img && !v.meme) continue;
+    const k = codeK(v.c);
+    out.push({ id, ts: v.ts || 0, a: { name: pName(v.c), handle: 'jogador.' + String(v.c).toLowerCase(), k: k >= 0 ? k : 1, me: v.c === myCode, player: true }, t: v.t || '', img: v.img, meme: v.meme, likes: Object.keys(v.l || {}).length, liked: !!(v.l && myCode && v.l[myCode]), cm: Object.values(v.cm || {}).sort((a, b) => a.ts - b.ts).map(c => ({ a: { name: pName(c.c), k: codeK(c.c), player: true }, t: c.t })), place: k >= 0 ? kName(k) : 'Eurásia', player: true });
+  }
+  return out;
+}
+async function gW(method, path, body) {
+  if (SANDBOX) { const L = localPosts(); const parts = path.split('/'); let o = L; for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]] = o[parts[i]] || {}; if (method === 'DELETE') delete o[parts[parts.length - 1]]; else o[parts[parts.length - 1]] = body; localStorage.setItem(LOCAL_KEY, JSON.stringify(L)); renderSoon(); return; }
+  try { await fetch(`${DB}/onu/gram/${path}.json`, { method, body: body === undefined ? undefined : JSON.stringify(body) }); } catch (e) { toast('Sem conexão: não deu para enviar.'); }
+}
+// ---------- the screen ----------
+const gcss = document.createElement('style');
+gcss.textContent = `
+#gram{position:fixed;inset:0;z-index:30;background:#0b0f14;color:#eef2f6;display:none;flex-direction:column;font-family:system-ui,sans-serif}
+#gram header{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 14px 8px;border-bottom:1px solid #1d2733}
+#gram header .logo{font:400 28px 'Pacifico',cursive;background:linear-gradient(90deg,#ffd166,#ff6b9d,#8e6bff);-webkit-background-clip:text;background-clip:text;color:transparent;flex:1;line-height:1.2}
+#gram header button{border:0;background:#1a2430;color:#fff;border-radius:12px;min-height:40px;padding:0 12px;font-weight:700;font-size:14px}
+#gram nav{display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid #1d2733}
+#gram nav button{flex:1;border:0;border-radius:12px;min-height:40px;background:#141c26;color:#cfd8e3;font-weight:700;font-size:13.5px}
+#gram nav button.on{background:linear-gradient(90deg,#ff8a5b,#ff4f8b);color:#fff}
+#gBody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 0 calc(env(safe-area-inset-bottom) + 20px)}
+.gp{border-bottom:1px solid #1d2733;padding:10px 0 8px;max-width:560px;margin:0 auto}
+.gp .hd{display:flex;align-items:center;gap:10px;padding:0 12px 8px}
+.gav{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#fff;flex:none;border:2px solid #fff3;position:relative}
+.gav i{position:absolute;right:-5px;bottom:-5px;font-style:normal;font-size:13px}
+.gp .nm{font-weight:700;font-size:14px;line-height:1.2}.gp .nm small{display:block;font-weight:500;color:#8d9aab;font-size:11.5px}
+.gp .pl{font-size:10px;background:#ffd166;color:#241a00;border-radius:6px;padding:1px 5px;margin-left:4px;font-weight:800}
+.gp .tx{padding:0 12px 8px;font-size:14.5px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word}
+.gp img.ph{width:100%;display:block;max-height:560px;object-fit:cover;background:#111}
+.gmeme{position:relative;background:#000}.gmeme img{width:100%;display:block}
+.gmeme .cap{position:absolute;left:0;right:0;text-align:center;padding:6px 10px;pointer-events:none}
+.mf0 .cap{top:4px;font:400 clamp(24px,7.5vw,40px)/1.05 'Anton',Impact,'Arial Narrow',sans-serif;color:#fff;text-transform:uppercase;letter-spacing:.5px;-webkit-text-stroke:1.5px #000;text-shadow:2px 2px 0 #000,-2px 2px 0 #000,2px -2px 0 #000,-2px -2px 0 #000}
+.mf1 .cap{bottom:6px;font:400 clamp(26px,8vw,44px)/1.05 'Bangers','Comic Sans MS',cursive;color:#ffe14d;letter-spacing:1px;text-shadow:3px 3px 0 #000,-2px 2px 0 #000,2px -2px 0 #000,-2px -2px 0 #000}
+.mf2{padding-top:0}.mf2 .cap{position:static;background:#fff;color:#111;text-align:left;font:400 clamp(19px,5.4vw,26px)/1.25 'Permanent Marker','Comic Sans MS',cursive;padding:10px 14px}
+.gp .act{display:flex;gap:16px;padding:8px 12px 2px;font-size:14px;align-items:center}
+.gp .act button{border:0;background:none;color:#eef2f6;font-size:22px;padding:2px;min-width:40px;min-height:40px}
+.gp .act .lk{font-weight:700;font-size:13.5px}
+.gp .cms{padding:2px 12px;font-size:13.5px;line-height:1.5}.gp .cms b{font-weight:700;margin-right:5px}
+.gp .tm{padding:2px 12px;color:#7d8a9a;font-size:11.5px}
+.gp .go{margin:4px 12px 0;border:0;background:#17324a;color:#9fd3ff;border-radius:10px;min-height:36px;padding:0 10px;font-weight:700;font-size:12.5px}
+.gp .ci{display:flex;gap:6px;padding:6px 12px 0}.gp .ci input{flex:1;min-height:38px;border-radius:10px;border:1px solid #2a3644;background:#0f161f;color:#fff;padding:0 10px;font-size:14px}.gp .ci button{border:0;border-radius:10px;background:#ff4f8b;color:#fff;font-weight:700;padding:0 12px}
+.gEv{display:flex;gap:10px;align-items:center;padding:12px;border-bottom:1px solid #1d2733;max-width:560px;margin:0 auto}
+.gEv .ic{font-size:30px;width:44px;text-align:center}.gEv div{flex:1;font-size:13.5px;line-height:1.4}.gEv b{font-size:14.5px}.gEv button{border:0;border-radius:10px;background:#17324a;color:#9fd3ff;font-weight:700;min-height:40px;padding:0 12px}
+.gNew{max-width:560px;margin:0 auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.gNew textarea{min-height:90px;border-radius:12px;border:1px solid #2a3644;background:#0f161f;color:#fff;padding:10px;font-size:15px;font-family:inherit;resize:vertical}
+.gNew .pics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.gNew .pics button{border:2px solid transparent;border-radius:10px;padding:0;overflow:hidden;aspect-ratio:1;background:#141c26;color:#cfd8e3;font-size:12px;font-weight:700}
+.gNew .pics button img{width:100%;height:100%;object-fit:cover;display:block}.gNew .pics button.on{border-color:#ff4f8b}
+.gNew .fonts{display:flex;gap:6px}.gNew .fonts button{flex:1;min-height:40px;border-radius:10px;border:2px solid #2a3644;background:#141c26;color:#fff}.gNew .fonts button.on{border-color:#ff4f8b}
+.gNew .send{min-height:48px;border:0;border-radius:14px;background:linear-gradient(90deg,#ff8a5b,#ff4f8b);color:#fff;font-weight:800;font-size:16px}
+.gNew label{font-size:13px;color:#9aa7b6;font-weight:700}
+`;
+document.head.appendChild(gcss);
+let fontsLoaded = false;
+function loadFonts() { if (fontsLoaded) return; fontsLoaded = true; for (const f of ['anton', 'bangers', 'permanent-marker', 'pacifico']) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `https://cdn.jsdelivr.net/npm/@fontsource/${f}@5/index.css`; document.head.appendChild(l); } }
+const gEl = document.createElement('div'); gEl.id = 'gram';
+gEl.innerHTML = `<header><div class="logo">Eurogram</div><button id="gClose">✕ Fechar</button></header>
+<nav><button data-t="feed" class="on">🏠 Feed</button><button data-t="now">🌍 Agora no mundo</button><button data-t="new">➕ Postar</button></nav><div id="gBody"></div>`;
+document.body.appendChild(gEl);
+for (const ev of ['pointerdown', 'touchstart', 'wheel', 'mousedown']) gEl.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+let gTab = 'feed', rT = null, shown = 30;
+const renderSoon = () => { clearTimeout(rT); rT = setTimeout(render, 60); };
+gEl.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; gTab = b.dataset.t; gEl.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b)); document.getElementById('gBody').scrollTop = 0; render(); };
+document.getElementById('gClose').onclick = () => { gEl.style.display = 'none'; window.__pauseMain = false; markDirty(); };
+window.openGram = () => { loadFonts(); gEl.style.display = 'flex'; window.__pauseMain = true; shown = 30; render(); };
+const avatar = a => { const col = a.k >= 0 ? NCOL[a.k] : '#888', ini = a.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase(); return `<div class="gav" style="background:${col}">${escH(ini)}<i>${FLAGE[a.k] || ''}</i></div>`; };
+function memeHTML(m) { return `<div class="gmeme ${MEMEFONT[m.f] || 'mf0'}">${m.f === 2 ? `<div class="cap">${escH(m.cap)}</div>` : ''}<img src="gram/${escH(m.img)}.jpg" loading="lazy" alt="">${m.f !== 2 ? `<div class="cap">${escH(m.cap)}</div>` : ''}</div>`; }
+function postHTML(P) {
+  const liked = P.player ? P.liked : myLikes.has(P.id), likes = P.likes + (!P.player && liked ? 1 : 0);
+  const cms = (P.cm || []).slice(-3).map(c => `<div><b>${escH(c.a.name)}</b>${escH(c.t)}</div>`).join('');
+  return `<div class="gp" data-id="${escH(P.id)}"><div class="hd">${avatar(P.a)}<div class="nm">${escH(P.a.name)}${P.player ? '<span class="pl">JOGADOR</span>' : ''}<small>@${escH(P.a.handle || '')} · ${escH(P.place || '')}</small></div></div>
+  ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
+  ${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}
+  <div class="act"><button data-like="1">${liked ? '❤️' : '🤍'}</button><span class="lk">${likes.toLocaleString('pt-BR')} curtidas</span><span style="color:#8d9aab">💬 ${(P.cm || []).length}</span></div>
+  ${cms ? `<div class="cms">${cms}</div>` : ''}
+  ${P.ev ? `<button class="go" data-ev="1">📍 Ver ${escH(P.ev.name)} no mapa</button>` : P.prop ? `<button class="go" data-prop="1">📍 Ver no mapa</button>` : ''}
+  ${P.player && myCode ? `<div class="ci"><input maxlength="140" placeholder="Comentar…"><button data-cm="1">Enviar</button></div>` : ''}
+  <div class="tm">${ago(Date.now() - P.ts)}</div></div>`;
+}
+let feedCache = [];
+function feed() {
+  const now = Date.now(), s1 = Math.floor(now / GSLOT), out = [];
+  for (let s = s1; s > s1 - 80; s--) out.push(...slotPosts(s));
+  out.push(...playerPosts());
+  return out.sort((a, b) => b.ts - a.ts);
+}
+function render() {
+  const B = document.getElementById('gBody');
+  if (gTab === 'feed') {
+    feedCache = feed();
+    B.innerHTML = feedCache.slice(0, shown).map(postHTML).join('') + (feedCache.length > shown ? '<div style="text-align:center;padding:14px"><button id="gMore" style="border:0;border-radius:12px;background:#1a2430;color:#fff;min-height:44px;padding:0 18px;font-weight:700">Ver mais posts</button></div>' : '');
+    const mb = document.getElementById('gMore'); if (mb) mb.onclick = () => { shown += 30; const st = B.scrollTop; render(); B.scrollTop = st; };
+  } else if (gTab === 'now') {
+    const evs = window.EVIDA ? window.EVIDA.events() : [], F = window.EVIDA ? window.EVIDA.found.size : 0, N = window.EVIDA ? window.EVIDA.PROPS.length : 0;
+    B.innerHTML = `<div class="gEv"><div class="ic">🗓️</div><div><b>${escH(monthLabel(Math.floor(gameFrac())))}</b><br>Festivais e protestos mudam todo mês do jogo.</div></div>` +
+      evs.map((e, i) => `<div class="gEv"><div class="ic">${e.ico}</div><div><b>${escH(e.name)}</b><br><span style="color:${NCOL[e.k]}">${escH(e.town[2])} · ${escH(kName(e.k))}</span><br><small style="color:#9aa7b6">${escH(e.d)}</small></div><button data-evi="${i}">Ver</button></div>`).join('') +
+      `<div class="gEv"><div class="ic">🧭</div><div><b>Descobertas: ${F} de ${N}</b><br><small style="color:#9aa7b6">Ande pelo continente (🚶 Andar) para achar batidas, outdoors, balões, faróis, naufrágios, um disco voador… e muito mais.</small></div></div>`;
+  } else {
+    if (!myCode) { B.innerHTML = '<div class="gNew"><b>Escolha seu país primeiro</b><div style="color:#9aa7b6">Para postar no Eurogram, entre com a sua letra no botão 👑 do mapa.</div></div>'; return; }
+    const pics = Object.keys(PHOTOS).concat(Object.keys(MEMES));
+    B.innerHTML = `<div class="gNew"><label>O que está acontecendo em ${escH(kName(codeK(myCode)) || 'Eurásia')}?</label><textarea id="gTxt" maxlength="400" placeholder="Escreva aqui…"></textarea>
+      <label>Foto ou meme (opcional)</label><div class="pics"><button data-p="" class="on">Sem foto</button>${pics.map(p => `<button data-p="${p}"><img src="gram/${p}.jpg" alt=""></button>`).join('')}</div>
+      <div id="gMemeOpt" style="display:none;flex-direction:column;gap:8px"><label>Frase do meme</label><textarea id="gCap" maxlength="90" style="min-height:56px" placeholder="Ex.: Quando eu tô bravo"></textarea><label>Letra</label><div class="fonts">${FONT_NAMES.map((f, i) => `<button data-f="${i}" class="${i ? '' : 'on'}" style="font-family:${["'Anton'", "'Bangers'", "'Permanent Marker'"][i]}">${f}</button>`).join('')}</div><div id="gPrev"></div></div>
+      <button class="send" id="gSend">Postar</button></div>`;
+    let pic = '', fnt = 0;
+    const prev = () => { if (MEMES[pic]) document.getElementById('gPrev').innerHTML = memeHTML({ img: pic, cap: document.getElementById('gCap').value || 'Sua frase aqui', f: fnt }); };
+    B.querySelector('.pics').onclick = e => { const b = e.target.closest('button'); if (!b) return; pic = b.dataset.p; B.querySelectorAll('.pics button').forEach(x => x.classList.toggle('on', x === b)); document.getElementById('gMemeOpt').style.display = MEMES[pic] ? 'flex' : 'none'; prev(); };
+    B.querySelector('.fonts').onclick = e => { const b = e.target.closest('button'); if (!b) return; fnt = +b.dataset.f; B.querySelectorAll('.fonts button').forEach(x => x.classList.toggle('on', x === b)); prev(); };
+    document.getElementById('gCap').oninput = prev;
+    document.getElementById('gSend').onclick = async () => {
+      const t = document.getElementById('gTxt').value.trim(), cap = document.getElementById('gCap').value.trim();
+      if (!t && !pic) { toast('Escreva alguma coisa ou escolha uma foto.'); return; }
+      const v = { c: myCode, t: t.slice(0, 400), ts: Date.now() };
+      if (MEMES[pic]) v.meme = { img: pic, cap: (cap || '…').slice(0, 90), f: fnt }; else if (pic) v.img = pic;
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      GDATA[id] = v; await gW('PUT', id, v);
+      toast('📱 Postado no Eurogram!'); gTab = 'feed'; gEl.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.t === 'feed')); render();
+    };
+  }
+}
+document.getElementById('gBody').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.evi != null) { const E = window.EVIDA.events()[+b.dataset.evi]; gEl.style.display = 'none'; window.__pauseMain = false; flyTo(E.x, E.z, 4); setTimeout(() => showInfo(`<b>${E.ico} ${escH(E.name)}</b><br>${escH(E.d)}`), 900); return; }
+  const card = b.closest('.gp'); if (!card) return; const P = feedCache.find(p => p.id === card.dataset.id); if (!P) return;
+  if (b.dataset.like) {
+    if (P.player) { if (!myCode) { toast('Entre com a sua letra para curtir.'); return; } const on = !P.liked; await gW(on ? 'PUT' : 'DELETE', `${P.id}/l/${myCode}`, on ? true : undefined); if (GDATA[P.id]) { GDATA[P.id].l = GDATA[P.id].l || {}; if (on) GDATA[P.id].l[myCode] = true; else delete GDATA[P.id].l[myCode]; } }
+    else { if (myLikes.has(P.id)) myLikes.delete(P.id); else myLikes.add(P.id); saveLikes(); }
+    const st = document.getElementById('gBody').scrollTop; render(); document.getElementById('gBody').scrollTop = st;
+  } else if (b.dataset.cm) {
+    const inp = card.querySelector('input'), t = inp.value.trim(); if (!t) return;
+    const c = { c: myCode, t: t.slice(0, 140), ts: Date.now() }, cid = Date.now().toString(36);
+    await gW('PUT', `${P.id}/cm/${cid}`, c); if (GDATA[P.id]) { GDATA[P.id].cm = GDATA[P.id].cm || {}; GDATA[P.id].cm[cid] = c; }
+    const st = document.getElementById('gBody').scrollTop; render(); document.getElementById('gBody').scrollTop = st;
+  } else if (b.dataset.ev || b.dataset.prop) {
+    let x, z; if (P.ev) { const E = window.EVIDA.events().find(e => e.name === P.ev.name && e.town === P.ev.town); if (E) { x = E.x; z = E.z; } } else { x = P.prop.x; z = P.prop.z; } if (x == null) { toast('Esse evento já acabou.'); return; }
+    gEl.style.display = 'none'; window.__pauseMain = false;
+    flyTo(x, z, P.ev ? 4 : 2.5); setTimeout(() => showInfo(P.ev ? `<b>${P.ev.ico} ${escH(P.ev.name)}</b><br>${escH(P.ev.d)}` : `<b>${P.prop.ico} ${escH(P.prop.t)}</b><br><small>${escH(P.prop.d)}</small>`), 900);
+  }
+};
+document.getElementById('bGram').onclick = () => window.openGram();
+// a little bubble when a new post appears (generated or from a friend)
+let lastSeen = Date.now();
+setInterval(() => { if (gEl.style.display === 'flex') { lastSeen = Date.now(); return; } const s = Math.floor(Date.now() / GSLOT), n = slotPosts(s).filter(p => p.ts > lastSeen).length + playerPosts().filter(p => p.ts > lastSeen && !p.a.me).length; const b = document.getElementById('bGram'); if (b) b.dataset.n = n ? String(n) : ''; b && (b.textContent = n ? `📱 Eurogram (${n})` : '📱 Eurogram'); }, 20000);
 }
 
 // =====================================================================
@@ -5282,6 +5994,7 @@ function tick(now) {
   dirty = false;
   if (window.__walkOn) window.__walkTick(dt, t); else controls.update();
   if (window.__cityTick) window.__cityTick(dt, t);
+  if (window.__vidaTick) window.__vidaTick(dt, t);
   const camMoved = dirty || moving;
   waterMat.uniforms.uTime.value = t; flagT.value = t; mistMat.uniforms.uTime.value = t; mist2.material.uniforms.uTime.value = t;
   updateShips(dt, t); if (window.updateAir) window.updateAir(dt, t); if (window.updateTraffic) window.updateTraffic(dt); if (window.updateRivers) window.updateRivers(dt);
@@ -5332,7 +6045,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797882616';
+const BUILD = '1797884414';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
