@@ -5529,14 +5529,28 @@ const PHOTOS = {
   lagoa: ['Fim de tarde na lagoa ✨', '{estado} tem lugares que ninguém conhece', 'Paz.'],
   chapeleiro: ['Frase do dia 🎩', 'Pros loucos de {cidade}', 'Quem é louquinho comenta aqui 👇']
 };
-const MEMES = {
-  pepe: ['Eu quando a OPCE pede o relatório do mês', 'Quando {lider} pergunta quem gastou o caixa do país', 'Eu saindo do grupo da família'],
-  bebe: ['Quando o PIB sobe 2% no mês', 'Achei a estátua escondida do Orelha', 'Estacionei de primeira na Praia de Hórus'],
-  macaco: ['Quando alguém diz que {pais2} é melhor que {pais}', 'Quando eu vejo o preço do picolé na orla', 'Quando o amigo fala "confia"'],
-  tronco: ['Eu atravessando o rio sem ponte', 'Faltando 1 pulo pra chegar na bandeira', 'Eu indo trabalhar na segunda-feira']
+// photos taken in a fixed place of Eurásia: the post comes from that country and that place
+const PLACED = {
+  globo: { k: 3, place: 'Estátua do Globo · Deodoro', caps: ['Fui ver a estátua do globo em Deodoro ✌️', 'Deodoro no verão é outra coisa ☀️', 'Turista oficial de Astéria 🌍', 'Sol de rachar, mas valeu a foto', 'Subi a avenida inteira só pra essa foto'] },
+  casal_lagoa: { k: 0, place: 'Lagoa do Vulcão · Aurésia', caps: ['Lagoa do Vulcão com o amor 💙', 'A água mais azul de Altamar', 'Fim de semana na cratera 🌋💦', 'Alguém aí já nadou até a ilhota?', 'Melhor passeio de Aurésia, sem discussão'] },
+  bandeira: { k: 2, place: 'Praça da Bandeira · Praia de Hórus', caps: ['A maior bandeira de Solarius ☀️💙', 'Todo mundo parou pra filmar a bandeira subindo', 'Orgulho de ser solariano 💙', 'Praça lotada hoje em Hórus', 'Quem tava na praça hoje cedo?'] },
+  orla: { k: 2, place: 'Calçadão · Praia de Hórus', caps: ['Calçadão de Hórus num domingo ☀️🌴', 'Andar na orla depois do trabalho, terapia', 'Esse calçadão de ondinhas é a cara de Solarius', 'Hórus hoje tá perfeita', 'Sol, coqueiro e água de coco. Precisa mais?'] }
 };
-const MEMEFONT = ['mf0', 'mf1', 'mf2'];
-const FONT_NAMES = ['Clássica', 'Gibi', 'Caneta'];
+// memes: "slots" say where each part of the text goes (left, top, width, height in %); "|" splits the parts
+const MEMES = {
+  pepe: { caps: ['Eu quando a OPCE pede o relatório do mês', 'Quando {lider} pergunta quem gastou o caixa do país', 'Eu saindo do grupo da família', 'Quando a professora pergunta quem fez a bagunça', 'Eu quando chega a conta do cartão', 'Quando falam de imposto novo em {pais}', 'Eu fugindo da reunião de segunda'] },
+  bebe: { caps: ['Quando o PIB sobe 2% no mês', 'Achei a estátua escondida do Orelha', 'Estacionei de primeira na Praia de Hórus', 'Quando o ônibus chega na hora', 'Quando {pais} ganha a votação na OPCE', 'Quando tem pão quentinho na padaria'] },
+  macaco: { caps: ['Quando alguém diz que {pais2} é melhor que {pais}', 'Quando eu vejo o preço do picolé na orla', 'Quando o amigo fala "confia"', 'Quando {lider} diz que vai baixar o imposto', 'Quando chega mensagem "precisamos conversar"', 'Quando alguém come o último pastel'] },
+  tronco: { caps: ['Eu atravessando o rio sem ponte', 'Faltando 1 pulo pra chegar na bandeira', 'Eu indo trabalhar na segunda-feira', 'Eu tentando chegar no Cume da Eurásia', 'Eu correndo do protesto pro festival'] },
+  oculos: { caps: ['Quando o presidente aprova feriado na sexta', 'Eu depois de ganhar a votação da OPCE', 'Quando o PIB subiu e foi tudo plano meu', 'Quando eu acho a última obsidiana', 'Eu chegando no Festival do Sol', 'Quando {pais} bate a meta do mês', 'Quem? Eu? Não gastei nada do caixa', 'Presidente mais estiloso da Eurásia'] },
+  drake: { slots: [[50, 0, 50, 50], [50, 50, 50, 50]], dark: true, caps: ['Aumentar o imposto|Dar feriado na sexta', 'Reunião da OPCE|Ir pra Praia de Hórus', 'Trabalhar|Fingir que tá trabalhando', 'Estrada com pedágio|Estrada sem pedágio', 'Chá de Zelkova|Água de coco de Solarius', 'Responder a imprensa|Fazer uma dancinha', 'Explicar o PIB|Mostrar um gráfico bonito', 'Construir hospital|Construir uma estátua de mim mesmo'] },
+  botoes: { slots: [[7, 8, 40, 13], [44, 5, 38, 13], [2, 88, 96, 9, 'l']], dark: true, sz: 0.8, caps: ['Baixar imposto|Ter dinheiro no caixa|O presidente', 'Ir no festival|Dormir cedo|Eu', 'Apoiar {pais2}|Apoiar {pais}|Eu na OPCE', 'Pastel|Coxinha|Eu na feira', 'Estudar|Jogar Eurásia|Eu', 'Praia|Lagoa do Vulcão|Eu no fim de semana', 'Responder o grupo|Fingir que não viu|Eu'] },
+  onibus: { slots: [[0, 74, 46, 16], [52, 74, 48, 16]], caps: ['Segunda-feira|Sexta-feira', 'Pagar imposto|Festival do Sol', 'Chuva em Altavela|Sol em Hórus', 'Notícia ruim|Meme do Eurogram', 'Fila do banco|Praia de Hórus', 'Reunião|Feriado'] }
+};
+// ten kinds of letters for the memes
+const MEMEFONT = ['mf0', 'mf1', 'mf2', 'mf3', 'mf4', 'mf5', 'mf6', 'mf7', 'mf8', 'mf9'];
+const FONT_NAMES = ['Clássica', 'Gibi', 'Caneta', 'Elegante', 'Notícia', 'Pixel', 'Cursiva', 'Cartaz', 'Rabisco', 'Desenho'];
+const FONT_FAM = ["'Anton'", "'Bangers'", "'Permanent Marker'", "'Lobster'", "'Oswald'", "'Press Start 2P'", "'Pacifico'", "'Bebas Neue'", "'Caveat'", "'Luckiest Guy'"];
 const PEOPLE = {
   0: [['Rafael', 'Helena', 'Tomás', 'Lívia', 'Joaquim', 'Bruna', 'Otávio', 'Marina', 'Caio', 'Isadora'], ['Montes', 'Serrano', 'Pedrosa', 'Brandão', 'Valmar', 'Caldeira']],
   2: [['Iara', 'Kauê', 'Luna', 'Davi', 'Maya', 'Enzo', 'Ravi', 'Yasmin', 'Theo', 'Sol'], ['Areia', 'Maré', 'Coral', 'Brisa', 'Sales', 'Hórus']],
@@ -5554,7 +5568,7 @@ const DAILY = {
 const FEST = ['Que noite incrível em {cidade}! {ev} {ico}', 'Quem vai hoje? {ev} em {cidade}, bora! {ico}', '{ico} {ev}: {d}', 'Perdi a voz ontem kkkkk {ev} {ico}', 'Primeira vez indo: {ev}. Já quero voltar ano que vem {ico}'];
 const PROT = ['Tô no protesto em {cidade}: "{lema}" ✊', 'Trânsito parado em {cidade} por causa do protesto. Alguém sabe até quando?', '"{lema}" — milhares de pessoas hoje nas ruas de {cidade}', 'Apoio total: {ev} ✊', 'Protesto pacífico em {cidade}, todo mundo cantando junto'];
 const FIND = ['Gente, olha o que eu achei perto de {estado}: {t} {ico}', '{ico} {d}', 'Fui ver hoje e fiquei de boca aberta: {t} {ico}', 'Rolê de hoje: {t} {ico}'];
-const MEMETXT = ['kkkkkkkk', 'sou eu', 'marca aquele amigo', '😂😂😂', 'real', 'não aguento', 'quem nunca'];
+const MEMETXT = ['kkkkkkkk', 'sou eu', 'marca aquele amigo', '😂😂😂', 'real', 'não aguento', 'quem nunca', 'chorando aqui 😭', 'muito eu', 'mandei pro grupo', 'o pior é que é verdade', 'KKKKKKKKKK'];
 const COMM = {
   g: ['kkkkkk', 'que lindo 😍', 'onde é isso??', 'fake news', 'eu tava lá!', 'manda a localização', 'a OPCE precisa ver isso', 'sério??', 'top demais', '❤️❤️❤️', 'que inveja', 'próxima vez me chama', 'kkkkkkkk morri', 'verdade', 'isso aí!'],
   0: ['Altamar no topo 🏔️', 'aqui na serra tá mais frio ainda', 'bora um vinho?'], 2: ['Solarius é melhor 😎', 'aqui tá 40 graus', 'praia depois?'],
@@ -5581,12 +5595,15 @@ function slotPosts(slot) {
     const month = Math.floor(Math.max(0, (ts - GAME_START) / MONTH_MS)), evs = window.EVIDA ? window.EVIDA.eventsFor(month).filter(e => e.k === k) : [];
     const fest = evs.find(e => e.type === 'fest'), V = { cidade, estado, pais: kName(k), pais2: kName(PK(r, [0, 2, 3, 4].filter(x => x !== k))), lider: (window.EVIDA && window.EVIDA.leaderOf(k)) || 'o presidente', festa: fest ? fest.name : 'festival' };
     const roll = r(), P = { id: 'g' + slot + '_' + i, ts, a: A, likes: 0, gen: true };
-    if (roll < 0.22) { const ph = PK(r, Object.keys(PHOTOS)); P.img = ph; P.t = fill(PK(r, PHOTOS[ph]), V); }
-    else if (roll < 0.38) { const mm = PK(r, Object.keys(MEMES)), ci = Math.floor(r() * 3); P.meme = { img: mm, cap: fill(MEMES[mm][ci], V), f: ci }; P.t = PK(r, MEMETXT); }
+    let pl = null;
+    if (roll < 0.1) { const ph = PK(r, Object.keys(PLACED)); pl = PLACED[ph]; P.img = ph; P.t = PK(r, pl.caps); }
+    else if (roll < 0.22) { const ph = PK(r, Object.keys(PHOTOS)); P.img = ph; P.t = fill(PK(r, PHOTOS[ph]), V); }
+    else if (roll < 0.4) { const mm = PK(r, Object.keys(MEMES)); P.meme = { img: mm, cap: fill(PK(r, MEMES[mm].caps), V), f: Math.floor(r() * 10) }; P.t = PK(r, MEMETXT); }
     else if (roll < 0.62 && evs.length) { const e = PK(r, evs); V.ev = e.name; V.ico = e.ico; V.d = e.d; V.cidade = e.town[2]; V.lema = e.signs ? e.signs[Math.floor(r() * e.signs.length)] : e.name; P.t = fill(PK(r, e.type === 'fest' ? FEST : PROT), V); P.ev = e; if (r() < 0.25 && e.type === 'fest') P.img = PK(r, ['batom', 'por_do_sol']); }
     else if (roll < 0.76 && window.EVIDA && window.EVIDA.PROPS.length) { const pr = PK(r, window.EVIDA.PROPS); V.t = pr.t; V.ico = pr.ico; V.d = pr.d; V.estado = window.EVIDA.nearState(pr.x, pr.z); P.t = fill(PK(r, FIND), V); P.prop = pr; }
     else P.t = fill(PK(r, DAILY[k]), V);
     P.place = cidade + ' · ' + kName(k);
+    if (pl) { P.a = author(r, pl.k); P.place = pl.place + ' · ' + kName(pl.k); }
     const age = (Date.now() - ts) / 3600000; P.likes = Math.floor((20 + r() * 400) * Math.min(1, 0.15 + age / 3) * (P.meme ? 2.2 : P.img ? 1.5 : 1));
     const nc = Math.floor(r() * 4), cm = []; for (let j = 0; j < nc; j++) { const ck = PK(r, [0, 2, 3, 4]), ca = author(r, ck); cm.push({ a: ca, t: PK(r, r() < 0.7 ? COMM.g : COMM[ck]) }); }
     P.cm = cm; out.push(P);
@@ -5639,6 +5656,15 @@ gcss.textContent = `
 .mf0 .cap{top:4px;font:400 clamp(24px,7.5vw,40px)/1.05 'Anton',Impact,'Arial Narrow',sans-serif;color:#fff;text-transform:uppercase;letter-spacing:.5px;-webkit-text-stroke:1.5px #000;text-shadow:2px 2px 0 #000,-2px 2px 0 #000,2px -2px 0 #000,-2px -2px 0 #000}
 .mf1 .cap{bottom:6px;font:400 clamp(26px,8vw,44px)/1.05 'Bangers','Comic Sans MS',cursive;color:#ffe14d;letter-spacing:1px;text-shadow:3px 3px 0 #000,-2px 2px 0 #000,2px -2px 0 #000,-2px -2px 0 #000}
 .mf2{padding-top:0}.mf2 .cap{position:static;background:#fff;color:#111;text-align:left;font:400 clamp(19px,5.4vw,26px)/1.25 'Permanent Marker','Comic Sans MS',cursive;padding:10px 14px}
+.mf3 .cap{bottom:8px;font:400 clamp(26px,7.5vw,42px)/1.1 'Lobster',cursive;color:#fff;text-shadow:0 3px 8px rgba(0,0,0,.9),0 0 2px #000}
+.mf4{}.mf4 .cap{position:static;background:#fff;color:#111;text-align:left;font:700 clamp(18px,5vw,24px)/1.25 'Oswald',system-ui,sans-serif;padding:10px 14px}
+.mf5 .cap{top:8px;font:400 clamp(13px,3.6vw,20px)/1.5 'Press Start 2P',monospace;color:#fff;text-shadow:3px 3px 0 #000,-2px -2px 0 #000;text-transform:uppercase}
+.mf6 .cap{bottom:6px;font:400 clamp(24px,7vw,38px)/1.2 'Pacifico',cursive;color:#ffe9f3;text-shadow:0 2px 0 #c2407a,0 4px 10px rgba(0,0,0,.8)}
+.mf7 .cap{top:2px;font:400 clamp(34px,10vw,58px)/1 'Bebas Neue','Oswald',sans-serif;color:#fff;letter-spacing:2px;text-shadow:3px 3px 0 #000,-2px 2px 0 #000,2px -2px 0 #000,-2px -2px 0 #000}
+.mf8 .cap{bottom:6px;font:700 clamp(28px,8.5vw,46px)/1.05 'Caveat',cursive;color:#111;background:rgba(255,255,255,.85);padding:4px 12px}
+.mf9 .cap{top:6px;font:400 clamp(24px,7vw,40px)/1.1 'Luckiest Guy',cursive;color:#7bed9f;letter-spacing:1px;text-shadow:3px 3px 0 #1b1b1b,-2px 2px 0 #1b1b1b,2px -2px 0 #1b1b1b,-2px -2px 0 #1b1b1b}
+.gmeme.slots .sl{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;padding:2%;box-sizing:border-box;font-size:clamp(15px,4.6vw,26px);line-height:1.1;color:#fff;text-shadow:2px 2px 0 #000,-2px 2px 0 #000,2px -2px 0 #000,-2px -2px 0 #000;overflow:hidden;word-break:break-word}
+.gmeme.slots .sl.dk{color:#111;text-shadow:none}.gmeme.slots .sf0,.gmeme.slots .sf7{text-transform:uppercase}.gmeme.slots .sf5{font-size:clamp(10px,2.8vw,15px);line-height:1.5}
 .gp .act{display:flex;gap:16px;padding:8px 12px 2px;font-size:14px;align-items:center}
 .gp .act button{border:0;background:none;color:#eef2f6;font-size:22px;padding:2px;min-width:40px;min-height:40px}
 .gp .act .lk{font-weight:700;font-size:13.5px}
@@ -5653,13 +5679,13 @@ gcss.textContent = `
 .gNew .pics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .gNew .pics button{border:2px solid transparent;border-radius:10px;padding:0;overflow:hidden;aspect-ratio:1;background:#141c26;color:#cfd8e3;font-size:12px;font-weight:700}
 .gNew .pics button img{width:100%;height:100%;object-fit:cover;display:block}.gNew .pics button.on{border-color:#ff4f8b}
-.gNew .fonts{display:flex;gap:6px}.gNew .fonts button{flex:1;min-height:40px;border-radius:10px;border:2px solid #2a3644;background:#141c26;color:#fff}.gNew .fonts button.on{border-color:#ff4f8b}
+.gNew .fonts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.gNew .fonts button{min-height:44px;font-size:13px;padding:0 2px;border-radius:10px;border:2px solid #2a3644;background:#141c26;color:#fff}.gNew .fonts button.on{border-color:#ff4f8b}
 .gNew .send{min-height:48px;border:0;border-radius:14px;background:linear-gradient(90deg,#ff8a5b,#ff4f8b);color:#fff;font-weight:800;font-size:16px}
 .gNew label{font-size:13px;color:#9aa7b6;font-weight:700}
 `;
 document.head.appendChild(gcss);
 let fontsLoaded = false;
-function loadFonts() { if (fontsLoaded) return; fontsLoaded = true; for (const f of ['anton', 'bangers', 'permanent-marker', 'pacifico']) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `https://cdn.jsdelivr.net/npm/@fontsource/${f}@5/index.css`; document.head.appendChild(l); } }
+function loadFonts() { if (fontsLoaded) return; fontsLoaded = true; for (const f of ['anton', 'bangers', 'permanent-marker', 'pacifico', 'lobster', 'oswald', 'press-start-2p', 'bebas-neue', 'caveat', 'luckiest-guy']) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `https://cdn.jsdelivr.net/npm/@fontsource/${f}@5/index.css`; document.head.appendChild(l); } }
 const gEl = document.createElement('div'); gEl.id = 'gram';
 gEl.innerHTML = `<header><div class="logo">Eurogram</div><button id="gClose">✕ Fechar</button></header>
 <nav><button data-t="feed" class="on">🏠 Feed</button><button data-t="now">🌍 Agora no mundo</button><button data-t="new">➕ Postar</button></nav><div id="gBody"></div>`;
@@ -5671,7 +5697,13 @@ gEl.querySelector('nav').onclick = e => { const b = e.target.closest('button'); 
 document.getElementById('gClose').onclick = () => { gEl.style.display = 'none'; window.__pauseMain = false; markDirty(); };
 window.openGram = () => { loadFonts(); gEl.style.display = 'flex'; window.__pauseMain = true; shown = 30; render(); };
 const avatar = a => { const col = a.k >= 0 ? NCOL[a.k] : '#888', ini = a.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase(); return `<div class="gav" style="background:${col}">${escH(ini)}<i>${FLAGE[a.k] || ''}</i></div>`; };
-function memeHTML(m) { return `<div class="gmeme ${MEMEFONT[m.f] || 'mf0'}">${m.f === 2 ? `<div class="cap">${escH(m.cap)}</div>` : ''}<img src="gram/${escH(m.img)}.jpg" loading="lazy" alt="">${m.f !== 2 ? `<div class="cap">${escH(m.cap)}</div>` : ''}</div>`; }
+function memeHTML(m) {
+  const M = MEMES[m.img] || {}, f = (m.f | 0) % 10;
+  if (M.slots) { const parts = String(m.cap).split('|'); return `<div class="gmeme slots" style="font-family:${FONT_FAM[f]},system-ui,sans-serif"><img src="gram/${escH(m.img)}.jpg" loading="lazy" alt="">${M.slots.map((s, i) => parts[i] ? `<div class="sl ${M.dark && s[4] !== 'l' ? 'dk' : ''} sf${f}" style="left:${s[0]}%;top:${s[1]}%;width:${s[2]}%;height:${s[3]}%${M.sz ? ';font-size:calc(' + M.sz + ' * clamp(15px,4.6vw,26px))' : ''}">${escH(parts[i].trim())}</div>` : '').join('')}</div>`; }
+  const band = f === 2 || f === 4;
+  return `<div class="gmeme ${MEMEFONT[f]}">${band ? `<div class="cap">${escH(m.cap)}</div>` : ''}<img src="gram/${escH(m.img)}.jpg" loading="lazy" alt="">${!band ? `<div class="cap">${escH(m.cap)}</div>` : ''}</div>`;
+}
+
 function postHTML(P) {
   const liked = P.player ? P.liked : myLikes.has(P.id), likes = P.likes + (!P.player && liked ? 1 : 0);
   const cms = (P.cm || []).slice(-3).map(c => `<div><b>${escH(c.a.name)}</b>${escH(c.t)}</div>`).join('');
@@ -5704,21 +5736,21 @@ function render() {
       `<div class="gEv"><div class="ic">🧭</div><div><b>Descobertas: ${F} de ${N}</b><br><small style="color:#9aa7b6">Ande pelo continente (🚶 Andar) para achar batidas, outdoors, balões, faróis, naufrágios, um disco voador… e muito mais.</small></div></div>`;
   } else {
     if (!myCode) { B.innerHTML = '<div class="gNew"><b>Escolha seu país primeiro</b><div style="color:#9aa7b6">Para postar no Eurogram, entre com a sua letra no botão 👑 do mapa.</div></div>'; return; }
-    const pics = Object.keys(PHOTOS).concat(Object.keys(MEMES));
+    const pics = Object.keys(PLACED).concat(Object.keys(PHOTOS), Object.keys(MEMES));
     B.innerHTML = `<div class="gNew"><label>O que está acontecendo em ${escH(kName(codeK(myCode)) || 'Eurásia')}?</label><textarea id="gTxt" maxlength="400" placeholder="Escreva aqui…"></textarea>
       <label>Foto ou meme (opcional)</label><div class="pics"><button data-p="" class="on">Sem foto</button>${pics.map(p => `<button data-p="${p}"><img src="gram/${p}.jpg" alt=""></button>`).join('')}</div>
-      <div id="gMemeOpt" style="display:none;flex-direction:column;gap:8px"><label>Frase do meme</label><textarea id="gCap" maxlength="90" style="min-height:56px" placeholder="Ex.: Quando eu tô bravo"></textarea><label>Letra</label><div class="fonts">${FONT_NAMES.map((f, i) => `<button data-f="${i}" class="${i ? '' : 'on'}" style="font-family:${["'Anton'", "'Bangers'", "'Permanent Marker'"][i]}">${f}</button>`).join('')}</div><div id="gPrev"></div></div>
+      <div id="gMemeOpt" style="display:none;flex-direction:column;gap:8px"><label>Frase do meme</label><textarea id="gCap" maxlength="120" style="min-height:56px" placeholder="Ex.: Quando eu tô bravo"></textarea><div id="gSlotHelp" style="font-size:12.5px;color:#9aa7b6"></div><label>Letra (10 tipos)</label><div class="fonts">${FONT_NAMES.map((f, i) => `<button data-f="${i}" class="${i ? '' : 'on'}" style="font-family:${FONT_FAM[i]}">${f}</button>`).join('')}</div><div id="gPrev"></div></div>
       <button class="send" id="gSend">Postar</button></div>`;
     let pic = '', fnt = 0;
     const prev = () => { if (MEMES[pic]) document.getElementById('gPrev').innerHTML = memeHTML({ img: pic, cap: document.getElementById('gCap').value || 'Sua frase aqui', f: fnt }); };
-    B.querySelector('.pics').onclick = e => { const b = e.target.closest('button'); if (!b) return; pic = b.dataset.p; B.querySelectorAll('.pics button').forEach(x => x.classList.toggle('on', x === b)); document.getElementById('gMemeOpt').style.display = MEMES[pic] ? 'flex' : 'none'; prev(); };
+    B.querySelector('.pics').onclick = e => { const b = e.target.closest('button'); if (!b) return; pic = b.dataset.p; B.querySelectorAll('.pics button').forEach(x => x.classList.toggle('on', x === b)); document.getElementById('gMemeOpt').style.display = MEMES[pic] ? 'flex' : 'none'; const M = MEMES[pic]; document.getElementById('gSlotHelp').textContent = M && M.slots ? `Esse meme tem ${M.slots.length} partes: separe com | (ex.: ${M.caps[0]})` : ''; prev(); };
     B.querySelector('.fonts').onclick = e => { const b = e.target.closest('button'); if (!b) return; fnt = +b.dataset.f; B.querySelectorAll('.fonts button').forEach(x => x.classList.toggle('on', x === b)); prev(); };
     document.getElementById('gCap').oninput = prev;
     document.getElementById('gSend').onclick = async () => {
       const t = document.getElementById('gTxt').value.trim(), cap = document.getElementById('gCap').value.trim();
       if (!t && !pic) { toast('Escreva alguma coisa ou escolha uma foto.'); return; }
       const v = { c: myCode, t: t.slice(0, 400), ts: Date.now() };
-      if (MEMES[pic]) v.meme = { img: pic, cap: (cap || '…').slice(0, 90), f: fnt }; else if (pic) v.img = pic;
+      if (MEMES[pic]) v.meme = { img: pic, cap: (cap || '…').slice(0, 120), f: fnt }; else if (pic) v.img = pic;
       const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       GDATA[id] = v; await gW('PUT', id, v);
       toast('📱 Postado no Eurogram!'); gTab = 'feed'; gEl.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.t === 'feed')); render();
@@ -6045,7 +6077,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797884414';
+const BUILD = '1797888283';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
