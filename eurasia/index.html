@@ -3526,7 +3526,7 @@ async function buyParcel(id) {
   const price = priceOf(P);
   let why = '';
   const ok = await simEdit([c], s => { if ((s.divida + Math.max(0, price - s.caixa)) / s.pib > 1.0) { why = 'debt'; return false; } pay(s, price); s.shA += 2; });
-  if (!ok) { toast(why === 'debt' ? '🏦 O país está endividado demais para essa compra.' : c === 'zelkovia' ? 'A economia de Zelkovia ainda não salva (falta liberar no banco de dados).' : 'Não consegui pagar. Confira a internet.'); return; }
+  if (!ok) { toast(why === 'debt' ? '🏦 O país está endividado demais para essa compra.' : 'Não consegui pagar. Confira a internet.'); return; }
   await gw('PUT', 'terr/' + id, { c, t: Date.now(), m: nowM(), pr: price });
   G.terr[id] = { c, t: Date.now() };
   oLog(`🗺️ ${cName(c)} comprou a região ${P.name} (${fmt(P.area)} km²) da Floresta Eurasiana.`, c);
@@ -4935,7 +4935,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797873020';
+const BUILD = '1797875213';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {

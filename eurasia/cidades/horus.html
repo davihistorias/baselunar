@@ -94,7 +94,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMappingExposure = 1.14;
   document.body.prepend(renderer.domElement);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.08, 6000);
@@ -122,8 +122,9 @@ button{font:inherit;color:inherit;cursor:pointer}
     g.fillRect(0, 0, w, h);
   }, false);
   scene.fog = new THREE.Fog(0xcfe9fb, 300, 2600);
-  scene.add(new THREE.HemisphereLight(0xdff1ff, 0xb8a983, 1.55));
-  const sun = new THREE.DirectionalLight(0xfff0d6, 2.6);
+  scene.add(new THREE.HemisphereLight(0xd8f0ff, 0x9a8a68, 0.95));
+  const sun = new THREE.DirectionalLight(0xfff0d4, 2.2);
+  { const fill = new THREE.DirectionalLight(0xbfe0f5, 0.35); fill.position.set(-60, 40, 80); scene.add(fill); scene.add(new THREE.AmbientLight(0xffffff, 0.4)); }
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, {
@@ -143,8 +144,8 @@ button{font:inherit;color:inherit;cursor:pointer}
   const _mc = {};
 
   function mat(c) {
-    return _mc[c] || (_mc[c] = new THREE.MeshLambertMaterial({
-      color: c
+    return _mc[c] || (_mc[c] = new THREE.MeshStandardMaterial({
+      color: c, roughness: 0.86, metalness: 0
     }));
   }
   const M = c => typeof c === 'object' ? c : mat(c);
@@ -154,8 +155,8 @@ button{font:inherit;color:inherit;cursor:pointer}
   const sph = (r, ws = 12, hs = 8) => _gc['s' + r + '|' + ws + '|' + hs] || (_gc['s' + r + '|' + ws + '|' + hs] = new THREE.SphereGeometry(r, ws, hs));
   const cone = (r, h, s = 12) => _gc['k' + r + '|' + h + '|' + s] || (_gc['k' + r + '|' + h + '|' + s] = new THREE.ConeGeometry(r, h, s));
   const ico = (r, d = 1) => _gc['i' + r + '|' + d] || (_gc['i' + r + '|' + d] = new THREE.IcosahedronGeometry(r, d));
-  const vcMat = new THREE.MeshLambertMaterial({
-    vertexColors: true
+  const vcMat = new THREE.MeshStandardMaterial({
+    vertexColors: true, roughness: 0.88
   });
   const vcInt = new THREE.MeshLambertMaterial({
     vertexColors: true,
@@ -1502,7 +1503,57 @@ button{font:inherit;color:inherit;cursor:pointer}
     hair: sph(0.135, 14, 8, )
   };
 
+  // ---------- people in the same style as Deodoro (rounded body, hands, eyes, shadow) ----------
+  const personMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 });
+  const _pgc = {};
+  function mergedGeo(parts) {
+    const pos = [], nor = [], col = [], m4 = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3(), c = new THREE.Color();
+    for (const p of parts) {
+      const geo = p.geo.index ? p.geo.toNonIndexed() : p.geo;
+      m4.compose(new THREE.Vector3(p.x || 0, p.y || 0, p.z || 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(p.rx || 0, 0, 0)), new THREE.Vector3(p.sx ?? 1, p.sy ?? 1, p.sz ?? 1));
+      nm.getNormalMatrix(m4); c.set(p.color ?? 0xffffff);
+      const pa = geo.attributes.position, na = geo.attributes.normal;
+      for (let i = 0; i < pa.count; i++) {
+        v.fromBufferAttribute(pa, i).applyMatrix4(m4); pos.push(v.x, v.y, v.z);
+        v.fromBufferAttribute(na, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z);
+        col.push(c.r, c.g, c.b);
+      }
+    }
+    const out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    return out;
+  }
+  const blobGeo = new THREE.CircleGeometry(0.38, 12), blobMat = new THREE.MeshBasicMaterial({ color: 0x20303a, transparent: true, opacity: 0.24, depthWrite: false });
   function makePerson(shirt, pants, skin, hair) {
+    const g = new THREE.Group();
+    const key = [shirt, pants, skin, hair].join('|');
+    // same proportions as before (hips at 0.86 m) so sitting and walking still line up
+    const body = _pgc['b' + key] || (_pgc['b' + key] = mergedGeo([
+      { geo: cyl(0.25, 0.33, 0.62, 10), y: 1.17, sx: 1.12, sz: 0.82, color: shirt },
+      { geo: sph(0.29, 11, 8), y: 1.45, sx: 1.25, sy: 0.6, sz: 0.8, color: shirt },
+      { geo: cyl(0.12, 0.31, 0.16, 10), y: 0.9, sx: 1.1, sz: 0.85, color: pants },
+      { geo: cyl(0.09, 0.11, 0.18, 8), y: 1.56, color: skin },
+      { geo: sph(0.2, 11, 9), y: 1.73, sy: 1.08, color: skin },
+      { geo: sph(0.21, 11, 7), y: 1.81, z: -0.03, sy: 0.72, color: hair },
+      { geo: sph(0.026, 6, 5), x: -0.07, y: 1.76, z: 0.18, color: 0x26221f },
+      { geo: sph(0.026, 6, 5), x: 0.07, y: 1.76, z: 0.18, color: 0x26221f },
+      { geo: sph(0.036, 7, 5), y: 1.7, z: 0.2, sy: 0.8, color: skin }
+    ]));
+    const torso = new THREE.Mesh(body, personMat); torso.castShadow = true; g.add(torso);
+    const limb = (x, y, len, thick, color, end) => {
+      const k = [len, thick, color, end, skin].join('|');
+      const geo = _pgc[k] || (_pgc[k] = mergedGeo([{ geo: cyl(thick * 0.42, thick * 0.36, len, 8), y: -len / 2, color }].concat(
+        end === 'hand' ? [{ geo: sph(0.07, 8, 6), y: -len - 0.03, sy: 1.15, color: skin }] : [{ geo: bgeo(0.15, 0.08, 0.28), y: -len + 0.04, z: 0.06, color: 0x3a2a22 }])));
+      const pv = new THREE.Group(); pv.position.set(x, y, 0);
+      const m = new THREE.Mesh(geo, personMat); m.castShadow = true; pv.add(m); g.add(pv); return pv;
+    };
+    const blob = new THREE.Mesh(blobGeo, blobMat); blob.rotation.x = -PI / 2; blob.position.y = 0.03; g.add(blob);
+    const legL = limb(-0.12, 0.86, 0.82, 0.21, pants, 'shoe'), legR = limb(0.12, 0.86, 0.82, 0.21, pants, 'shoe');
+    const armL = limb(-0.35, 1.44, 0.58, 0.15, shirt, 'hand'), armR = limb(0.35, 1.44, 0.58, 0.15, shirt, 'hand');
+    return { g, legL, legR, armL, armR, blob };
+  }
+
+  function makePersonOld(shirt, pants, skin, hair) {
     const g = new THREE.Group();
     const mk = (geo, c, x, y, z, par = g, sx = 1, sy = 1, sz = 1) => {
       const m = new THREE.Mesh(geo, mat(c));
@@ -1550,6 +1601,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   }
 
   function sitPose(p) {
+    if (p.blob) p.blob.visible = false;
     p.legL.rotation.x = p.legR.rotation.x = -PI / 2;
     p.armL.rotation.x = p.armR.rotation.x = -0.45;
   }
@@ -2895,7 +2947,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     const p = staticPerson(x, z, ry); const n = { p, x, z, special: true, def: { name, role, lines, mission }, line: 0 };
     SPECIAL.push(n); return n;
   }
-  special(97, -6.5, PI, 'Dona Iara', 'dona do quiosque', ['Oi, meu bem! Quer uma água de coco?', 'Tô juntando conchas pra fazer um colar pra minha neta. Se trouxer 5, te pago bem!', 'A praia hoje tá uma beleza, né?'], 'iara');
+  special(95.5, -8.2, PI * 0.8, 'Dona Iara', 'dona do quiosque', ['Oi, meu bem! Quer uma água de coco?', 'Tô juntando conchas pra fazer um colar pra minha neta. Se trouxer 5, te pago bem!', 'A praia hoje tá uma beleza, né?'], 'iara');
   special(-38, 30, 0, 'Tião', 'salva-vidas', ['Olha o mar, hein! Nada só onde dá pé.', 'Lá de cima do terraço do Edifício Atlântico a gente vê a praia toda. Já foi lá?', 'Daqui da cadeira eu vejo tudo o que acontece na areia.'], 'tiao');
   NAMES.sort(() => rand() - 0.5);
   npcs.forEach((n, i) => { n.def = { name: NAMES[i % NAMES.length], role: n.z > 0 ? 'na praia' : 'passeando', lines: [LINES[i % LINES.length], LINES[(i * 5 + 3) % LINES.length], LINES[(i * 7 + 1) % LINES.length]] }; n.line = 0; });
@@ -3043,6 +3095,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     spawn: (x, z, yaw) => { standUp(); P.roof = null; P.pos.set(x, 0, z); P.y = 0; P.vy = 0; C.yaw = yaw; C.pitch = 0; },
     hello: me => { if (me && me.name) toast('Bem-vindo à Praia de Hórus, ' + me.name + '!', 4500); }
   };
+  window.__hdbg = { P, C, npcs, SPECIAL };
 
   // ===== início
   const hot = window.claude && window.claude.hot;
