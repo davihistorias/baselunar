@@ -4836,9 +4836,96 @@ window.__walkTick = (dt, t) => {
   sendT += dt; if (sendT > 0.3 && myCode) { sendT = 0; presence('mapa', { x: +walk.x.toFixed(3), z: +walk.z.toFixed(3), y: +walk.y.toFixed(3), r: +walk.yaw.toFixed(2), car: walk.car ? 1 : 0, m: moving ? 1 : 0 }); }
   markDirty();
 };
+
+// ---------- easter egg: two helicopters that collided over the forest, still smoking ----------
+const CRASH = (() => {
+  const [cx, cz] = px2w(1046, 653);
+  STOPS.push([cx, cz, 1.6]);
+  const G = new THREE.Group(); scene.add(G);
+  const std = (c, r = 0.55, m = 0.25) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+  const burnt = std(0x1c1a18, 0.95, 0.1);
+  // the scorched ground (follows the terrain)
+  {
+    const g = new THREE.PlaneGeometry(2.8, 2.8, 28, 28); g.rotateX(-Math.PI / 2);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, tH(cx + x, cz + z) + 0.008); }
+    g.computeVertexNormals();
+    const c = document.createElement('canvas'); c.width = c.height = 256; const q = c.getContext('2d');
+    for (let i = 0; i < 9; i++) { const x = 128 + Math.cos(i * 2.1) * (i ? 40 : 0), y = 128 + Math.sin(i * 2.1) * (i ? 32 : 0), r = i ? 60 : 110, gr = q.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(18,15,12,.95)'); gr.addColorStop(0.6, 'rgba(28,22,16,.6)'); gr.addColorStop(1, 'rgba(40,30,20,0)'); q.fillStyle = gr; q.fillRect(0, 0, 256, 256); }
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tx, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    m.position.set(cx, 0, cz); m.receiveShadow = true; G.add(m);
+  }
+  // a helicopter, broken: fuselage, cockpit, skids, a snapped tail boom and bent blades
+  function heli(col, stripe, x, z, rot, roll, tailAway) {
+    const h = new THREE.Group(), y = tH(cx + x, cz + z);
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), std(col)); body.scale.set(1, 0.85, 1.9); body.position.y = 0.08; body.castShadow = true; h.add(body);
+    const band = new THREE.Mesh(new THREE.SphereGeometry(0.101, 16, 6, 0, Math.PI * 2, 1.2, 0.5), std(stripe)); band.scale.copy(body.scale); band.position.copy(body.position); h.add(band);
+    const glass = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10, 0, Math.PI * 2, 0, 1.3), std(0x1d2a33, 0.15, 0.6)); glass.position.set(0, 0.1, 0.12); glass.rotation.x = 1.1; h.add(glass);
+    const scorch = new THREE.Mesh(new THREE.SphereGeometry(0.102, 12, 8, 0, 2.2), burnt); scorch.scale.copy(body.scale); scorch.position.copy(body.position); scorch.rotation.y = 0.6; h.add(scorch);
+    for (const s of [-1, 1]) {
+      const sk = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.36, 6), std(0x3a3a3a)); sk.rotation.x = Math.PI / 2; sk.position.set(s * 0.085, 0.0, 0.0); h.add(sk);
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.06, 5), std(0x3a3a3a)); st.position.set(s * 0.075, 0.03, 0.06); st.rotation.z = s * 0.4; h.add(st);
+    }
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.06, 8), std(0x333333)); mast.position.y = 0.2; h.add(mast);
+    for (let i = 0; i < 4; i++) {   // bent rotor blades
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.004, 0.36), std(0x2a2a2a)); b.geometry.translate(0, 0, 0.18);
+      b.position.y = 0.23; b.rotation.set(-0.15 - (i % 2) * 0.5, i * Math.PI / 2 + 0.3, 0.2 * (i - 1.5)); h.add(b);
+    }
+    h.position.set(cx + x, y + 0.012, cz + z); h.rotation.set(0, rot, roll); G.add(h);
+    // the tail boom broke off and lies a little away
+    const tail = new THREE.Group();
+    const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.03, 0.34, 10), std(col)); boom.rotation.x = Math.PI / 2; tail.add(boom);
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.09, 0.06), std(stripe)); fin.position.set(0, 0.035, -0.17); tail.add(fin);
+    const tr = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.11, 0.012), std(0x2a2a2a)); tr.position.set(0.02, 0.04, -0.17); tr.rotation.x = 0.7; tail.add(tr);
+    const [tx, tz] = tailAway; tail.position.set(cx + tx, tH(cx + tx, cz + tz) + 0.025, cz + tz); tail.rotation.set(0.1, rot + 1.1, 0.35); tail.traverse(o => { if (o.isMesh) o.castShadow = true; }); G.add(tail);
+    h.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  }
+  heli(0xd8322c, 0xf2f2f2, -0.22, 0.05, 0.7, 0.45, [-0.62, 0.42]);     // the red rescue helicopter
+  heli(0x1f5fb0, 0xf5f5f5, 0.24, -0.12, -2.2, -0.9, [0.58, -0.55]);   // the blue TV helicopter
+  // debris all around
+  for (let i = 0; i < 34; i++) {
+    const a = i * 2.399, r = 0.15 + (i % 7) * 0.13, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const d = new THREE.Mesh(new THREE.BoxGeometry(0.02 + (i % 3) * 0.015, 0.006, 0.015 + (i % 4) * 0.012), i % 3 ? burnt : std(i % 2 ? 0xd8322c : 0x1f5fb0));
+    d.position.set(cx + x, tH(cx + x, cz + z) + 0.006, cz + z); d.rotation.set(0.3 * (i % 3), a, 0.2); G.add(d);
+  }
+  // fires: flickering glowing flames
+  const fireTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 40, 2, 32, 36, 30); gr.addColorStop(0, 'rgba(255,240,170,1)'); gr.addColorStop(0.35, 'rgba(255,150,30,.9)'); gr.addColorStop(1, 'rgba(200,40,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const fires = [[-0.2, 0.05, 0.16], [0.25, -0.12, 0.14], [-0.55, 0.38, 0.08], [0.55, -0.5, 0.08], [0.05, -0.05, 0.1]].map(([x, z, s]) => {
+    const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    f.position.set(cx + x, tH(cx + x, cz + z) + s * 0.6, cz + z); f.scale.setScalar(s); G.add(f); return { f, s, ph: x * 9 };
+  });
+  // the column of black smoke, leaning with the wind; it can be seen from very far away
+  const smokeTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    for (let i = 0; i < 7; i++) { const x = 40 + Math.random() * 48, y = 40 + Math.random() * 48, r = 26 + Math.random() * 22, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(30,28,27,.55)'); gr.addColorStop(1, 'rgba(30,28,27,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const puffs = [], N = 46, base = tH(cx, cz);
+  for (let i = 0; i < N; i++) {
+    const m = new THREE.SpriteMaterial({ map: smokeTex, color: 0x2a2725, transparent: true, depthWrite: false, opacity: 0 });
+    const s = new THREE.Sprite(m); s.renderOrder = 3; G.add(s); puffs.push({ s, age: i / N * 14, life: 14, rot: Math.random() * 6, sx: (Math.random() - 0.5) * 0.4, sz: (Math.random() - 0.5) * 0.4 });
+  }
+  const tick = (dt, t) => {
+    for (const P of puffs) {
+      P.age += dt; if (P.age > P.life) { P.age -= P.life; P.sx = (Math.random() - 0.5) * 0.4; P.sz = (Math.random() - 0.5) * 0.4; }
+      const k = P.age / P.life, h = k * 9 + k * k * 3;
+      P.s.position.set(cx + P.sx + h * 0.55 + Math.sin(t * 0.3 + P.rot) * 0.15 * k, base + 0.15 + h, cz + P.sz + h * 0.22);
+      const sc = 0.45 + k * 4.2; P.s.scale.set(sc, sc, 1); P.s.material.color.setHex(k < 0.35 ? 0x22201e : 0x3a3735);
+      P.s.material.opacity = Math.min(1, k * 8) * (1 - k) * 0.95; P.s.material.rotation = P.rot + t * 0.05;
+    }
+    for (const F of fires) { const k = 0.8 + 0.25 * Math.sin(t * 11 + F.ph) + 0.15 * Math.sin(t * 23 + F.ph * 2); F.f.scale.set(F.s * k, F.s * k * 1.25, 1); }
+  };
+  return { x: cx, z: cz, tick, found: false };
+})();
+const _ct = window.cityTapInfo;
+window.cityTapInfo = (x, z) => {
+  if (Math.hypot(x - CRASH.x, z - CRASH.z) < 2.2) return '<br>🚁💥 <b>Destroços na floresta</b><br><small>Dois helicópteros — o vermelho do resgate e o azul da TV — bateram um no outro aqui no meio da Floresta Eurasiana. Ninguém sabe direito como aconteceu… a fumaça preta ainda sobe.</small>';
+  return _ct(x, z);
+};
 // every frame, even when not walking: labels, the flag of Hórus waving, friends' names
 window.__cityTick = (dt, t) => {
   placeCityLabels();
+  CRASH.tick(dt, t);
+  if (walk.on && !CRASH.found && Math.hypot(walk.x - CRASH.x, walk.z - CRASH.z) < 1.6) { CRASH.found = true; hint('🚁💥 Você achou os destroços de dois helicópteros que colidiram!', 4500); }
   const F = CITY_SPOTS[1].flag; if (F) { const p = F.geo.attributes.position, b = F.base; for (let i = 0; i < p.count; i++) { const x = b[i * 3]; p.array[i * 3 + 2] = Math.sin(x * 6 - t * 3) * x * 0.12; } p.needsUpdate = true; }
 };
 // an option in the menu: start walking right where the camera looks
@@ -4935,7 +5022,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797875213';
+const BUILD = '1797875768';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {

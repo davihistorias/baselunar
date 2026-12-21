@@ -1971,64 +1971,59 @@ button{font:inherit;color:inherit;cursor:pointer}
     }
     B.put(new THREE.DodecahedronGeometry(0.45, 1), 0x8a857b, x, 0.18, z, 0, 0.3, 0, 1, 0.55, 0.85);
     B.build();
-    // cachorro de bronze, sentado, ~55 cm
+    // cachorro de bronze, sentado, em tamanho de monumento (~1,5 m) sobre um pedestal de pedra
     const D = new Batch(0.07),
-      BR = 0x7a5530,
-      DK = 0x2a1d10,
-      PT = 0x5d7f63;
-    const f = new F(D, x, z, -PI / 2, 0.42),
-      S = 0.36;
-    const p = (geo, c, lx, ly, lz, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => f.put(geo, c, lx * S, ly * S, lz * S, rx, ry, rz, sx * S, sy * S, sz * S);
+      BR = 0x8a6236,
+      DK = 0x2a1d10;
+    const PH = 1.0;   // altura do pedestal
+    const f = new F(D, 0, 0, 0, PH);   // montado de frente para +z e girado inteiro depois (assim as inclinações ficam certas)
+    const p = (geo, c, lx, ly, lz, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => f.put(geo, c, lx, ly, lz, rx, ry, rz, sx, sy, sz);
     for (const s of [-1, 1]) {
-      p(sph(0.42, 20, 14), BR, s * 0.3, 0.38, -0.22, 0, 0, 0, 0.9, 0.85, 1.2);
-      p(sph(0.17, 14, 10), BR, s * 0.32, 0.06, 0.15, 0, 0, 0, 0.9, 0.5, 1.5);
-      p(cyl(0.085, 0.1, 0.95, 12), BR, s * 0.19, 0.5, 0.46, 0.06);
-      p(sph(0.12, 12, 8), BR, s * 0.19, 0.04, 0.58, 0, 0, 0, 1, 0.55, 1.4);
-      p(sph(0.24, 18, 12), s > 0 ? BR : PT, s * 0.27, 1.55, 0.36, 0.15, 0, s * 0.38, 0.4, 1.35, 0.85);
-      p(sph(0.05, 10, 8), DK, s * 0.11, 1.84, 0.69);
+      p(sph(0.24, 20, 14), BR, s * 0.2, 0.27, -0.12, 0, 0, 0, 0.85, 1.05, 1.35);        // coxas traseiras
+      p(sph(0.1, 14, 10), BR, s * 0.24, 0.05, 0.17, 0, 0, 0, 0.9, 0.55, 1.6);           // patas traseiras
+      p(cyl(0.06, 0.07, 0.7, 12), BR, s * 0.12, 0.38, 0.3, 0.08);                       // pernas da frente
+      p(sph(0.08, 12, 8), BR, s * 0.12, 0.04, 0.37, 0, 0, 0, 1, 0.6, 1.45);             // patas da frente
+      // as orelhas grandes que deram o nome a ele: de pé e um pouco para fora
+      p(sph(0.11, 16, 12), BR, s * 0.12, 1.39, 0.2, -0.15, 0, s * -0.38, 0.45, 1.55, 0.95);
+      p(sph(0.07, 12, 10), DK, s * 0.125, 1.39, 0.235, -0.15, 0, s * -0.38, 0.3, 1.25, 0.5);
+      p(sph(0.022, 10, 8), DK, s * 0.07, 1.24, 0.43);                                    // olhos
     }
-    p(sph(0.45, 22, 16), BR, 0, 0.82, 0.04, -0.45, 0, 0, 0.8, 1.35, 0.85);
-    p(sph(0.35, 20, 14), BR, 0, 1.06, 0.3);
-    p(cyl(0.19, 0.25, 0.5, 16), BR, 0, 1.45, 0.33, 0.3);
-    p(cyl(0.22, 0.22, 0.07, 18), 0x3b2a18, 0, 1.35, 0.32, 0.3);
-    p(sph(0.3, 22, 16), BR, 0, 1.79, 0.42, 0, 0, 0, 1, 0.95, 1.05);
-    p(cyl(0.11, 0.16, 0.38, 14), BR, 0, 1.69, 0.72, PI / 2 - 0.15);
-    p(sph(0.07, 10, 8), DK, 0, 1.74, 0.92);
-    p(cyl(0.06, 0.03, 0.7, 8), BR, 0.15, 0.1, -0.78, -PI / 2 + 0.2, 0.5);
-    const dog = D.build(new THREE.MeshPhongMaterial({
-      vertexColors: true,
-      shininess: 90,
-      specular: 0x8a6a3a
-    }));
-    // base de pedra e plaquinha
+    p(sph(0.27, 22, 16), BR, 0, 0.5, 0.0, -0.35, 0, 0, 0.9, 1.3, 0.95);   // corpo inclinado de quem está sentado
+    p(sph(0.2, 20, 14), BR, 0, 0.72, 0.16);                               // peito
+    p(cyl(0.12, 0.15, 0.36, 16), BR, 0, 0.95, 0.2, 0.32);                  // pescoço
+    p(cyl(0.135, 0.135, 0.04, 18), 0x3b2a18, 0, 0.92, 0.2, 0.32);          // coleira
+    p(sph(0.035, 10, 8), 0xd9b04a, 0, 0.86, 0.32);                         // medalhinha
+    p(sph(0.17, 22, 16), BR, 0, 1.18, 0.26, 0, 0, 0, 1, 0.95, 1.08);       // cabeça
+    p(cyl(0.065, 0.095, 0.2, 14), BR, 0, 1.13, 0.43, PI / 2 - 0.12);       // focinho
+    p(sph(0.038, 10, 8), DK, 0, 1.15, 0.535);                              // nariz
+    p(cyl(0.035, 0.018, 0.42, 8), BR, 0.16, 0.06, -0.38, -PI / 2 + 0.15, 0.7);   // rabo deitado, enrolado ao lado
+    const dog = D.build(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.55 }));
+    dog.geometry.rotateY(-PI / 2); dog.geometry.translate(x, 0, z); dog.geometry.computeBoundingSphere(); dog.geometry.computeBoundingBox();
+    // pedestal de pedra com borda, plaquinha e flores
     const SB = new Batch(0.08);
-    SB.put(new THREE.DodecahedronGeometry(0.5, 1), 0x8f8a80, x, 0.2, z, 0.2, 0.5, 0, 0.9, 0.5, 0.75);
-    SB.box(0.62, 0.38, 0.5, 0x8f8a80, x, 0, z);
+    SB.box(1.1, PH - 0.12, 0.95, 0x9a958a, x, 0.06, z);
+    SB.box(1.24, 0.12, 1.09, 0x8a8478, x, 0, z);
+    SB.box(1.2, 0.1, 1.05, 0x8a8478, x, PH - 0.1, z);
+    for (let i = 0; i < 8; i++) SB.put(new THREE.DodecahedronGeometry(R(0.25, 0.45), 1), 0x8f8a80, x + R(-0.2, 1.4), R(0.05, 0.15), z + (i % 2 ? 1 : -1) * R(0.8, 1.4), R(0, 3), R(0, 3), 0, 1, 0.6, 0.9);
     SB.build();
-    addCol(x - 0.4, z - 0.4, x + 0.4, z + 0.4, 0, 1.1);
-    const pt = cvs(512, 180, (g, w, h) => {
+    addCol(x - 0.65, z - 0.6, x + 0.65, z + 0.6, 0, PH + 1.5);
+    const pt = cvs(512, 200, (g, w, h) => {
       const gr = g.createLinearGradient(0, 0, 0, h);
-      gr.addColorStop(0, '#8a6a3a');
-      gr.addColorStop(1, '#5c4422');
-      g.fillStyle = gr;
-      g.fillRect(0, 0, w, h);
-      g.strokeStyle = '#c9a45c';
-      g.lineWidth = 8;
-      g.strokeRect(8, 8, w - 16, h - 16);
-      g.fillStyle = '#f3dc9b';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.font = 'bold 56px Georgia, serif';
-      g.fillText('rip', w / 2, 62);
-      fitText(g, 'cachorro orelha', w - 60, 56, 'Georgia, serif');
-      g.fillText('cachorro orelha', w / 2, 128);
+      gr.addColorStop(0, '#8a6a3a'); gr.addColorStop(1, '#5c4422');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#c9a45c'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16);
+      g.fillStyle = '#f3dc9b'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = 'bold 50px Georgia, serif'; g.fillText('rip', w / 2, 58);
+      fitText(g, 'cachorro orelha', w - 60, 56, 'Georgia, serif'); g.fillText('cachorro orelha', w / 2, 120);
+      g.font = 'italic 26px Georgia, serif'; g.fillText('o melhor amigo da praia', w / 2, 168);
     }, false);
-    signMesh(pt, 0.36, 0.13, x - 0.316, 0.2, z, -PI / 2);
-    // potinho de água
-    const bowl = new Batch();
-    bowl.put(cyl(0.11, 0.08, 0.06, 16), 0xb0b8c0, x - 0.6, 0.03, z + 0.45);
-    bowl.put(cyl(0.09, 0.09, 0.01, 16), 0x7fc8e8, x - 0.6, 0.055, z + 0.45);
-    bowl.build();
+    signMesh(pt, 0.72, 0.28, x - 0.56, PH * 0.5, z, -PI / 2);
+    // flores em volta e o potinho de água
+    const FL = new Batch();
+    for (let i = 0; i < 18; i++) { const a = R(0, 6.28), r = R(0.75, 1.1); FL.put(sph(0.05, 6, 5), pick([0xff4d6d, 0xffd60a, 0xffffff, 0xf72585, 0x9b5de5]), x + Math.sin(a) * r, 0.08, z + Math.cos(a) * r); }
+    FL.put(cyl(0.13, 0.1, 0.07, 16), 0xb0b8c0, x - 0.85, 0.035, z + 0.55);
+    FL.put(cyl(0.11, 0.11, 0.01, 16), 0x7fc8e8, x - 0.85, 0.065, z + 0.55);
+    FL.build();
   }
 
   // ===== pedestres
