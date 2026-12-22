@@ -95,6 +95,7 @@
     <button id="bWalk" style="background:#2a7d4f;border-color:#5fd38a">🚶 Andar</button>
     <button id="bOnu" style="background:#26346e;border-color:#6f84d8">🕊️ OPCE</button>
     <button id="bGram" style="background:linear-gradient(90deg,#c2407a,#7a3fc0);border-color:#ff8ad1">📱 Eurogram</button>
+    <button id="bProt" style="background:#7a241c;border-color:#e0685a">✊ Protestos</button>
     <button id="bMapas" style="background:#1f5a4a;border-color:#5fd3a8">🗺️ Mapas</button>
     <button id="bEarth" style="background:#0f4c5c;border-color:#3fa7b5">🌐 Terra</button>
     <button id="bMore">⚙ Mais</button>
@@ -4516,6 +4517,89 @@ if (!SANDBOX) { setTimeout(() => { if (!gLoaded) refreshGeo(); else ensureGen();
 { const st = document.createElement('style'); st.textContent = `#econ select.gsel{width:100%;padding:9px;border-radius:10px;background:#1a2733;color:#fff;border:1px solid rgba(255,255,255,.2);font-size:15px;margin-top:4px}
 #econ [data-sel]{cursor:pointer}#econ details summary{cursor:pointer}#econ button[disabled]{opacity:.5}`; document.head.appendChild(st); }
 
+
+// ---------------------------------------------------------------------
+// PROTESTS: let it run, negotiate, or send the police. Saved in onu/geo/prot/<month>_<country>
+// ---------------------------------------------------------------------
+const pNum = (v, d) => v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const PCOST = { nego: 1.5, pol1: 0.2, pol2: 0.6, pol3: 1.5 };          // % of the country's GDP
+const PODDS = { pol1: 0.2, pol2: 0.5, pol3: 0.8 };                       // chance the police operation goes well
+let PALL = {}, pOpen = null, pBusy = false;
+const pel = document.createElement('div'); pel.id = 'protUI';
+const pcss = document.createElement('style');
+pcss.textContent = `#protUI{position:fixed;inset:0;z-index:30;background:#0b1118;color:#eef3f8;display:none;flex-direction:column;font:14px system-ui,sans-serif}
+#protUI header{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;border-bottom:1px solid rgba(255,255,255,.12)}
+#protUI h2{flex:1;margin:0;font-size:17px}#protUI main{flex:1;overflow-y:auto;padding:4px 14px calc(env(safe-area-inset-bottom) + 24px)}
+#protUI .card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:12px;margin:12px 0}
+#protUI .card.sel{border-color:#ffd166}#protUI .tag{display:inline-block;border-radius:9px;padding:3px 8px;font-weight:700;font-size:12px}
+#protUI .opt{display:block;width:100%;text-align:left;margin-top:8px}#protUI .opt small{display:block;opacity:.8;font-weight:400}#protUI .res{margin-top:8px;padding:8px;border-radius:10px;background:rgba(255,255,255,.08)}`;
+document.head.appendChild(pcss); document.body.appendChild(pel);
+const pRead = async () => { if (SANDBOX) return; try { const r = await getJ('onu/geo/prot'); PALL = r || {}; if (window.__prot) window.__prot.set(PALL); } catch (e) {} };
+const pCost = (c, a) => PCOST[a] / 100 * simOf(c).pib;
+function pRender() {
+  const list = window.__prot ? window.__prot.list() : [], me = myCountry();
+  const money = v => '$ ' + pNum(v, 1) + ' bi';
+  pel.innerHTML = `<header><h2>✊ Protestos na Eurásia</h2><button data-x>✕ Fechar</button></header><main>` + (SANDBOX ? '<div class="card">Aqui dá para ver, mas as decisões só funcionam pelo site ou pelo app Eurásia 3D.</div>' : '') +
+  (list.length ? '' : '<div class="card">Nenhum protesto agora. 🕊️</div>') + list.sort((a, b) => (CID[b.k] === me) - (CID[a.k] === me)).map(p => {
+    const c = CID[p.k], x = p.x, mine = c === me && !SANDBOX;
+    const tag = p.ended ? '<span class="tag" style="background:#1f7a45">✅ Encerrado</span>' : p.violent ? '<span class="tag" style="background:#b0261a">🔥 Violento, com crime</span>' : '<span class="tag" style="background:#2c5f8a">🕊️ Pacífico</span>';
+    const how = p.ended ? 'As ruas voltaram ao normal.' : p.violent ? `Os manifestantes estão ${p.how}. <b>Recomendado mandar a polícia.</b>` : 'É uma passeata com cartazes, sem destruir nada. A polícia <b>não</b> é recomendada.';
+    const btn = (a, t, d) => `<button class="opt" data-a="${a}" data-id="${p.id}">${t}<small>${d}</small></button>`;
+    let acts = '';
+    if (mine && !p.ended) acts = (x.rolar ? '' : btn('rolar', '🍿 Deixa rolar · de graça', p.violent ? 'O quebra-quebra custa dinheiro e a aprovação cai.' : 'A aprovação cai um pouco. Acaba sozinho no fim do mês.')) +
+      btn('nego', `🤝 Resolver o problema · ${money(pCost(c, 'nego'))}`, 'Pode acabar com o protesto ou pelo menos acalmar. A aprovação sobe.') +
+      btn('police', '👮 Mandar a polícia', 'Três tipos de operação.') +
+      `<div data-pol="${p.id}" style="display:${pOpen === 'pol_' + p.id ? 'block' : 'none'};margin-left:14px">` +
+      btn('pol1', `🚓 Barata · ${money(pCost(c, 'pol1'))}`, '20% de dar certo. 80% de machucar gente e sair do controle.') +
+      btn('pol2', `🚔 Média · ${money(pCost(c, 'pol2'))}`, '50% de ninguém se machucar, 50% de dar tudo errado.') +
+      btn('pol3', `🛡️ Cara · ${money(pCost(c, 'pol3'))}`, '80% de dar tudo certo e ninguém se machucar.') + '</div>';
+    else if (!p.ended) acts = `<div style="opacity:.7;margin-top:8px;font-size:12px">Só quem joga com ${escH(cShort(c))} decide.</div>`;
+    return `<div class="card${pOpen && pOpen.endsWith(p.id) ? ' sel' : ''}" data-card="${p.id}"><div>${cFlag(c)} <b>${escH(cShort(c))}</b> · ${escH(p.town)}</div><h3 style="margin:6px 0">${escH(p.name)}</h3>${tag}<div style="margin-top:6px">${how}</div>
+      <div style="opacity:.75;font-size:12px;margin-top:4px">Cartazes: ${p.signs.map(s => '“' + escH(s) + '”').join(' ')}</div>${x.txt ? `<div class="res">${escH(x.txt)}</div>` : ''}${acts}
+      <button class="opt" data-a="ver" data-id="${p.id}">📍 Ver no mapa</button></div>`;
+  }).join('') + '</main>';
+}
+async function pAct(id, a) {
+  const p = window.__prot.list().find(q => q.id === id); if (!p) { toast('Esse protesto já acabou.'); pRender(); return; }
+  if (a === 'ver') { pel.style.display = 'none'; p.fly(); return; }
+  if (a === 'police') { pOpen = pOpen === 'pol_' + id ? id : 'pol_' + id; pRender(); return; }
+  const c = CID[p.k]; if (pBusy || SANDBOX || c !== myCountry()) return;
+  pBusy = true;
+  try {
+    let cur; try { cur = (await getJ('onu/geo/prot/' + id)) || {}; } catch (e) { toast('Sem conexão. Nada foi alterado.'); return; }
+    if ((cur.n || 0) !== (p.x.n || 0)) { PALL[id] = cur; window.__prot.set(PALL); toast('A situação mudou. Olhe de novo.'); pRender(); return; }
+    const good = Math.random() < (a === 'nego' ? 0.65 : PODDS[a] || 0);
+    const rec = Object.assign({}, cur, { n: (cur.n || 0) + 1, t: Date.now(), violent: p.violent });
+    let why = '';
+    const ok = await simEdit([c], s => {
+      const before = s.shA;
+      const cost = a === 'rolar' ? (p.violent ? 0.005 * s.pib : 0) : PCOST[a] / 100 * s.pib;
+      if (a !== 'rolar' && (s.divida + Math.max(0, cost - s.caixa)) / s.pib > 1) { why = 'Seu país está endividado demais para pagar isso.'; return false; }
+      if (cost) pay(s, cost);
+      if (a === 'rolar') { s.shA -= p.violent ? 4 : 1; rec.rolar = 1; rec.txt = p.violent ? `O governo deixou rolar. O quebra-quebra deu um prejuízo de $ ${pNum(cost, 1)} bi e a aprovação caiu.` : 'O governo deixou rolar. A passeata continua, sem estragos.'; }
+      else if (a === 'nego') {
+        if (good) { s.shA += 4; s.shQ += 1; rec.ended = 1; rec.txt = 'O governo atendeu os pedidos. Problema resolvido e todo mundo voltou para casa. 🎉'; }
+        else { s.shA += 2; rec.violent = false; rec.txt = 'O governo melhorou a situação. O povo se acalmou, mas uma parte continua na rua, sem violência.'; }
+      } else if (good) {
+        rec.ended = 1; if (p.violent) { s.shA += 3; s.segS = Math.min(100, s.segS + 2); rec.txt = 'A polícia agiu bem: ninguém se machucou, o crime parou e o protesto acabou. ✅'; }
+        else { s.shA -= 3; rec.txt = 'A polícia encerrou o protesto sem ninguém se machucar, mas o povo não gostou: a passeata era pacífica.'; }
+      } else { s.shA -= p.violent ? 7 : 9; s.shQ -= 2; pay(s, 0.005 * s.pib); rec.violent = true; rec.txt = '💥 Deu tudo errado: teve gente machucada, a situação saiu do controle e houve mais destruição. O protesto continua.'; }
+      s.aprov = Math.max(0, Math.min(100, s.aprov + s.shA - before));   // shows right away, and stays
+    });
+    if (!ok) { toast(why || 'Não consegui salvar. Confira no Painel antes de tentar de novo.'); return; }
+    PALL[id] = rec; window.__prot.set(PALL);
+    if (!(await gw('PUT', 'prot/' + id, rec))) toast('O dinheiro foi gasto, mas o resultado não foi salvo para os outros.');
+    else window.feedPut && feedPut(p.m, `prot_${id}_${rec.n}`, { k: 'evento', c, t: `✊ ${p.name} (${p.town})`, x: rec.txt });
+  } finally { pBusy = false; pOpen = id; pRender(); }
+}
+pel.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-x')) { pel.style.display = 'none'; return; } pAct(b.dataset.id, b.dataset.a); });
+window.openProtestos = async id => {
+  pOpen = id || null; pel.style.display = 'flex'; pRender();
+  if (!SANDBOX) { try { await loadEcon(); } catch (e) {} await pRead(); }
+  pRender(); const card = id && pel.querySelector(`[data-card="${id}"]`); if (card) card.scrollIntoView({ block: 'start' });
+};
+document.getElementById('bProt').onclick = () => window.openProtestos();
+if (!SANDBOX) { setTimeout(pRead, 6000); setInterval(pRead, 45000); }
 }
 
 // =====================================================================
@@ -5301,7 +5385,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797961374').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797961374', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797962424').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797962424', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -6180,6 +6264,24 @@ evLbl.textContent = `.evLbl{position:absolute;transform:translate(-50%,-100%);wh
 document.head.appendChild(evLbl);
 function signTex(t, col) { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#fffdf2'; g.fillRect(0, 0, 256, 128); g.strokeStyle = col; g.lineWidth = 10; g.strokeRect(5, 5, 246, 118); g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle'; fitText(g, t, 230, 44, '900'); g.fillText(t, 128, 66); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx; }
 function bannerTex(t, ico, cols) { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 512, 0); cols.forEach((v, i) => gr.addColorStop(i / (cols.length - 1), '#' + v.toString(16).padStart(6, '0'))); g.fillStyle = gr; g.fillRect(0, 0, 512, 128); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 30, 512, 68); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; fitText(g, ico + ' ' + t, 490, 50, '900'); g.fillText(ico + ' ' + t, 256, 66); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx; }
+// ---- protests: peaceful or destroying things, and what the government decided (see geo.js) ----
+const WRECK = ['quebrando vidraças das lojas', 'queimando pneus no meio da rua', 'depredando pontos de ônibus', 'pichando e quebrando prédios públicos', 'saqueando o comércio', 'virando carros e fechando a avenida'];
+let PST = {};
+function protState(E, m) {
+  const r = vR(E.seed * 7 + 11), x = PST[`${m}_${E.k}`] || {};
+  const violent = x.violent != null ? !!x.violent : r() < 0.45, how = WRECK[Math.floor(r() * WRECK.length)];
+  return { id: `${m}_${E.k}`, m, k: E.k, violent, how, x, ended: !!x.ended };
+}
+function paintProt(E) {
+  const S = E.st = protState(E, EV.month);
+  E.mesh.visible = !S.ended; (E.signs || []).forEach(s => s.visible = !S.ended); (E.fire || []).forEach(f => f.s.visible = !S.ended && S.violent);
+  if (!S.ended && S.violent && !E.fire) { E.fire = []; const y = vH(E.x, E.z); for (let i = 0; i < 7; i++) { const s = spr(new THREE.Vector3(E.x + Math.cos(i * 2.4) * 0.14 * (1 + i % 3), y + 0.05, E.z + Math.sin(i * 2.4) * 0.3), i % 3 ? 0xff7a1a : 0x555555, 0.12); E.fire.push({ s, ph: i * 1.7 }); EV.group.add(s); } }
+  E.el.textContent = S.ended ? '✅ Protesto encerrado' : `${S.violent ? '🔥' : '✊'} ${E.name}`;
+}
+window.__prot = {
+  list: () => { buildEvents(); return EV.list.filter(E => E.type === 'prot').map(E => Object.assign(protState(E, EV.month), { name: E.name, town: E.town[2], n: E.n, signs: E.signT || [], fly: () => flyTo(E.x, E.z, 4) })); },
+  set: all => { PST = all || {}; EV.list.forEach(E => E.type === 'prot' && paintProt(E)); markDirty(); }
+};
 function buildEvents() {
   const m = Math.floor(gameFrac()); if (m === EV.month) return; EV.month = m;
   EV.group.traverse(o => { if (o.geometry && o.geometry !== crowdGeo && o.geometry !== signGeo) o.geometry.dispose(); if (o.material && o.material !== crowdMat) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
@@ -6212,6 +6314,7 @@ function buildEvents() {
     const el = document.createElement('div'); el.className = 'evLbl ' + E.type; el.textContent = `${E.ico} ${E.name}`;
     el.onclick = ev => { ev.stopPropagation(); flyTo(E.x, E.z, 4); showInfo(evInfo(E)); };
     document.getElementById('labels').appendChild(el); EV.labels.push(el); E.el = el;
+    if (E.type === 'prot') { el.onclick = ev => { ev.stopPropagation(); flyTo(E.x, E.z, 4); window.openProtestos && window.openProtestos(`${EV.month}_${E.k}`); }; paintProt(E); }
   }
   markDirty();
 }
@@ -6225,6 +6328,7 @@ function tickEvents(t) {
     _lv.set(E.x, vH(E.x, E.z) + 0.6, E.z).project(camera); const vis = _lv.z < 1 && Math.abs(_lv.x) < 1.05 && Math.abs(_lv.y) < 1.05 && d < 120 && !W;
     E.el.style.display = vis ? '' : 'none'; if (vis) { E.el.style.left = ((_lv.x + 1) / 2 * innerWidth) + 'px'; E.el.style.top = ((1 - _lv.y) / 2 * innerHeight) + 'px'; }
     if (!near) continue;
+    if (E.fire) E.fire.forEach(f => f.s.scale.setScalar(0.1 + 0.035 * Math.sin(t * 11 + f.ph)));
     const sc = 0.06 * 1.25, c = Math.cos(E.yaw), s = Math.sin(E.yaw);
     E.people.forEach((p, i) => {
       let ox = p.ox, oz = p.oz, hop = 0;
@@ -7532,7 +7636,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797961374';
+const BUILD = '1797962424';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
