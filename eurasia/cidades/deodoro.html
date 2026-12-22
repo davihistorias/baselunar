@@ -245,6 +245,8 @@
 
 <script src="three.js"></script>
 <script src="ponte.js"></script>
+<script src="aurora_npcs.js"></script>
+<script src="realpeople.js"></script>
 <script>
 (function(){
 "use strict";
@@ -380,6 +382,7 @@ sun.shadow.camera.near=10; sun.shadow.camera.far=460;
 sun.shadow.bias = -0.0006;
 sun.target.position.set(0,0,-40);
 scene.add(sun); scene.add(sun.target);
+VISUAL.env({scene:scene,renderer:renderer,sun:sun,hemi:hemi,mode:'sunset',sunDir:[-.35,.2,.92],fogD:.00085,exp:1.08});
 var fill = new THREE.DirectionalLight(0xbfe0f5, 0.35);
 fill.position.set(90, 60, -60);
 scene.add(fill);
@@ -399,7 +402,7 @@ scene.add(fill);
       'c+=vec3(1.0,0.80,0.50)*pow(s,7.0)*0.16;'+
       'gl_FragColor=vec4(c,1.0); }'
   });
-  scene.add(new THREE.Mesh(geo, mat));
+  if (!window.VISUAL) scene.add(new THREE.Mesh(geo, mat));
 })();
 
 /* ---------- texturas desenhadas ---------- */
@@ -779,7 +782,7 @@ var seaUniforms = { uTime:{value:0} };
       ' float w2=sin((vW.x+vW.z)*0.045+uTime*0.45);',
       ' float w3=sin(vW.x*0.55-uTime*1.15)*sin(vW.z*0.48+uTime*0.95);',
       ' float sparkle=smoothstep(0.84,0.995,sin(vW.x*1.35+uTime*1.7)*sin(vW.z*1.6-uTime*1.3));',
-      ' vec3 shallow=vec3(0.16,0.78,0.74); vec3 deep=vec3(0.02,0.42,0.54);',
+      ' vec3 shallow=vec3(0.13,0.55,0.58); vec3 deep=vec3(0.03,0.22,0.36);',
       ' float depthMix=clamp((vW.z-6.0)/140.0,0.0,1.0);',
       ' vec3 c=mix(shallow,deep,depthMix);',
       ' c+= (w1*0.07+w2*0.05+w3*0.045); c+=sparkle*0.20;',
@@ -793,7 +796,7 @@ var seaUniforms = { uTime:{value:0} };
       ' float foam=smoothstep(4.6,0.4,abs(d-2.2-lap))*0.75;',
       ' foam+=smoothstep(1.5,0.15,abs(d-0.4-lap*0.7))*0.55;',
       ' foam*=0.75+0.25*sin(vW.x*2.3+uTime*2.0)*sin(vW.z*2.7-uTime*1.6);',
-      ' c=mix(c, vec3(0.97,0.99,0.98), clamp(foam,0.0,0.9));',
+      ' c=mix(c, vec3(1.0,0.62,0.42), 0.16+0.12*clamp((vW.z-40.0)/400.0,0.0,1.0)); c=mix(c, vec3(1.0,0.93,0.86), clamp(foam,0.0,0.9));',
       ' gl_FragColor=vec4(c,0.94); }'
     ].join('\n')
   });
@@ -2482,49 +2485,50 @@ var clouds=[], gulls=[];
 
 /* ---------- moradores passeando ---------- */
 var people=[];
-function personMesh(shirt, skin, pants, hat, scale){
-  var g=new THREE.Group();
-  var parts=[
-    {geo:new THREE.CylinderGeometry(0.30,0.42,1.02,10), y:1.06, sx:1.12, sz:0.82, color:shirt},
-    {geo:new THREE.SphereGeometry(0.34,11,8), y:1.52, sx:1.25, sy:0.62, sz:0.8, color:shirt},
-    {geo:new THREE.CylinderGeometry(0.11,0.13,0.22,8), y:1.66, color:skin},
-    {geo:new THREE.SphereGeometry(0.26,11,9), y:1.90, sy:1.08, color:skin},
-    {geo:new THREE.SphereGeometry(0.27,11,7), y:2.0, z:-0.04, sy:0.72, color:pick([0x3a2c22,0x5a4230,0x222222,0x8a7a68,0xb85c38])},
-    {geo:new THREE.SphereGeometry(0.032,6,5), x:-0.09, y:1.93, z:0.235, color:0x26221f},
-    {geo:new THREE.SphereGeometry(0.032,6,5), x:0.09, y:1.93, z:0.235, color:0x26221f},
-    {geo:new THREE.SphereGeometry(0.045,7,5), y:1.86, z:0.26, sy:0.8, color:skin}
-  ];
-  if(hat==='straw'){
-    parts.push({geo:new THREE.CylinderGeometry(0.47,0.49,0.08,14), y:2.1, color:0xe8d5a4});
-    parts.push({geo:new THREE.CylinderGeometry(0.27,0.3,0.22,12), y:2.22, color:0xdfc690});
-  } else if(hat==='cap'){
-    parts.push({geo:new THREE.SphereGeometry(0.3,11,7), y:2.02, sy:0.62, color:shirt});
-    parts.push({geo:boxGeo, y:2.0, z:0.36, sx:0.42, sy:0.06, sz:0.3, color:shirt});
-  } else if(hat==='bun'){
-    parts.push({geo:new THREE.SphereGeometry(0.16,9,7), y:2.16, z:-0.18, color:0x3a2c22});
-  }
-  var torso=new THREE.Mesh(mergedGeo(parts), vertexMat);
-  torso.castShadow=true; g.add(torso);
-  function limb(x,y,len,thick,color,endKind){
-    var pivot=new THREE.Group(); pivot.position.set(x,y,0);
-    var lp=[{geo:new THREE.CylinderGeometry(thick*0.42,thick*0.36,len,8), y:-len/2, color:color}];
-    if(endKind==='hand') lp.push({geo:new THREE.SphereGeometry(0.085,8,6), y:-len-0.04, sy:1.15, color:skin});
-    if(endKind==='shoe') lp.push({geo:boxGeo, y:-len+0.045, z:0.07, sx:0.17, sy:0.09, sz:0.32, color:0x4a3428});
-    var m=new THREE.Mesh(mergedGeo(lp), vertexMat);
-    m.castShadow=true;
-    pivot.add(m); g.add(pivot);
-    return pivot;
-  }
-  var pBlob=new THREE.Mesh(new THREE.CircleGeometry(0.44,12),
-    new THREE.MeshBasicMaterial({color:0x20303a,transparent:true,opacity:0.24,depthWrite:false}));
-  pBlob.rotation.x=-Math.PI/2; pBlob.position.y=0.03; g.add(pBlob);
-  var legL=limb(-0.16,0.62,0.62,0.2,pants,'shoe');
-  var legR=limb(0.16,0.62,0.62,0.2,pants,'shoe');
-  var armL=limb(-0.42,1.46,0.68,0.16,shirt,'hand');
-  var armR=limb(0.42,1.46,0.68,0.16,shirt,'hand');
-  g.scale.setScalar(scale||1);
-  return {g:g, legL:legL, legR:legR, armL:armL, armR:armR};
+var personMesh = (function(){ var T = THREE; window.__REAL_FACE = 1;
+// pessoas realistas (as mesmas do Lago Aurora) no lugar dos bonecos; o resto do jogo continua mandando nelas do mesmo jeito
+const RIGS = []; window.__RIGS = RIGS;
+const blobGeo = new T.CircleGeometry(0.4, 16), blobMat = new T.MeshBasicMaterial({ color: 0x10181e, transparent: true, opacity: 0.28, depthWrite: false });
+function human(shirt, pants, skin, hair, long) {
+  const FACE = (window.__REAL_FACE || -1);                     // para onde o boneco olha: -1 = -z (Lagoa), 1 = +z
+  const c = new T.Color(shirt), tint = [c.r * 1.6 + 0.15, c.g * 1.6 + 0.15, c.b * 1.6 + 0.15];
+  const k = Math.abs((shirt * 7 + pants * 3 + skin + (long ? 1 : 0)) | 0) % VISUAL.peopleCount();
+  const R = VISUAL.person(k, tint);
+  const g = new T.Group(), body = new T.Group(), base = new T.Group(); g.add(body); body.add(base); body.position.y = 1; base.position.y = -1;
+  R.g.rotation.y = FACE < 0 ? Math.PI : 0; base.add(R.g); R.g.scale.setScalar(window.__REAL_SCALE || 1);
+  const mk = x => { const o = new T.Object3D(); o.position.x = x; return o; };
+  // braço/perna "esquerdo" no sentido do boneco simples antigo
+  const arms = [mk(-0.2 * FACE), mk(0.2 * FACE)], legs = [mk(-0.1 * FACE), mk(0.1 * FACE)];
+  const blob = new T.Mesh(blobGeo, blobMat); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.03; g.add(blob);
+  const h = { g, body, legs, arms, ph: 0, blob, R, face: FACE, at: 0, walk: 0, spd: 0 };
+  R.n.m.traverse(o => { o.userData.human = true; });
+  RIGS.push(h); return h;
 }
+// o jogo chama animate() para o jogador e os visitantes; os amigos (vindos do mapa) só mexem pernas e braços do boneco simples
+function realTick(dt) {
+  const now = performance.now();
+  for (let i = RIGS.length - 1; i >= 0; i--) {
+    const h = RIGS[i], n = h.R.n; if (!h.g.visible && h.g.parent) continue;
+    let walk, spd, sit = false;
+    if (now - h.at < 150) { walk = h.walk; spd = h.spd; }
+    else { const l = h.legs[0].rotation.x; sit = l < -1.2; walk = Math.abs(l) > 0.01 && !sit; const x = h.g.position.x, z = h.g.position.z; spd = h.lx == null ? 1.3 : Math.min(6, Math.max(1, Math.hypot(x - h.lx, z - h.lz) / Math.max(dt, 1e-3))); h.lx = x; h.lz = z; }
+    h.R.tick(dt, walk, spd, sit);
+    // gestos dos amigos (e os meus): braços levantados viram rotação dos ossos
+    const standing = Math.abs(h.legs[0].rotation.x) < 0.01 && Math.abs(h.legs[1].rotation.x) < 0.01;
+    if (standing) for (const a of h.arms) {
+      const gx = a.position.x > 0 ? 1 : -1, ms = gx * h.face, bone = ms > 0 ? 'L' : 'R', sg = ms > 0 ? 1 : -1;
+      const fwd = -a.rotation.x * h.face, side = Math.abs(a.rotation.z);
+      if (Math.abs(fwd) < 0.01 && side < 0.01) continue;
+      n.b['arm' + bone].rotation.set(-fwd * 0.95, 0, sg * side * 0.9); n.b['fore' + bone].rotation.set(-0.08, 0, 0);
+    }
+    for (const l of h.legs) if (l.rotation.z) n.b['thigh' + ((l.position.x > 0 ? 1 : -1) * h.face > 0 ? 'L' : 'R')].rotation.z += l.rotation.z;
+  }
+}
+
+window.__realTick = realTick;
+return function(shirt, skin, pants, hat, scale){ var h = human(shirt, pants, skin, 0, hat === 'bun'); if (scale) h.R.g.scale.setScalar(scale); return { g: h.g, legL: h.legs[0], legR: h.legs[1], armL: h.arms[0], armR: h.arms[1] }; };
+})();
+
 (function(){
   var shirtCols=[0xc0392b,0x3a6ea5,0xf2b64f,0x2e7d6b,0xf0ead8,0xd96a7a,0x7a5aa0,0xe08a2e];
   var skinCols=[0xe8b98d,0xc98d5f,0x9a6a44,0xf0c8a0];
@@ -4631,6 +4635,7 @@ function frame(){
       autoQuality(dt);
     }
     if (window.CITYNET && started) CITYNET.applyMe();
+    { var _n = performance.now(); window.__realTick(Math.min(0.1, (_n - (window.__rt || _n)) / 1000)); window.__rt = _n; VISUAL.tick(1/60, camera); }
     renderer.render(scene, camera);
   } catch(e){
     if (errBox.style.display !== 'block'){
