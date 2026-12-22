@@ -1042,9 +1042,9 @@ groundMat.onBeforeCompile = s => {
 // and some roofs catch the light of the house below
 function roofMat_night(s) {
   s.uniforms.uNight = NIGHTU;
-  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vHouse;').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\nvHouse = instanceMatrix[3].xz;\n#else\nvHouse = vec2(0.0);\n#endif');
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; varying vec2 vHouse;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-totalEmissiveRadiance += vec3(1.0, 0.66, 0.3) * uNight * 0.2 * step(0.55, fract(sin(dot(vHouse, vec2(12.9898, 78.233))) * 43758.5453));`);
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHouse;').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\nvHouse = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453);\n#else\nvHouse = 0.0;\n#endif');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; varying float vHouse;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+totalEmissiveRadiance += vec3(1.0, 0.66, 0.3) * uNight * 0.2 * step(0.55, vHouse);`);
 }
 const pineGeo = mergeGeometries([new THREE.ConeGeometry(0.056, 0.12, 5, 1, true).translate(0, 0.075, 0), new THREE.ConeGeometry(0.038, 0.11, 5, 1, true).translate(0, 0.14, 0)]).scale(OBJ, OBJ, OBJ);
 const roundGeo = new THREE.IcosahedronGeometry(0.062, LITE ? 0 : 1);
@@ -1095,23 +1095,24 @@ function seasonize(mat, leafy) {
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev(sh, r);
     Object.assign(sh.uniforms, SEAS);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSW, vSI, vSL;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSW, vSL; varying float vSH;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vec4 swp = vec4(transformed, 1.0);
 #ifdef USE_INSTANCING
 swp = instanceMatrix * swp;
 #endif
 vSW = (modelMatrix * swp).xyz;
-vSI = vSW; vSL = position;
+vec3 sI = vSW; vSL = position;
 #ifdef USE_INSTANCING
-vSI = (modelMatrix * instanceMatrix[3]).xyz;
-#endif`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSW, vSI, vSL; uniform float uWin, uSum, uAut, uSpr;')
+sI = (modelMatrix * instanceMatrix[3]).xyz;
+#endif
+vSH = fract(sin(dot(floor(sI.xz * 53.), vec2(12.9898, 78.233))) * 43758.5453);`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSW, vSL; varying float vSH; uniform float uWin, uSum, uAut, uSpr;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 { float yS = clamp(vSW.z / ${WH.toFixed(4)} + .5, 0., 1.), xW = clamp(.5 - vSW.x / ${WW.toFixed(4)}, 0., 1.);
   float cold = clamp(smoothstep(.38, .95, yS) * .85 + smoothstep(.45, 1., xW) * smoothstep(.3, .75, yS) * .5 + smoothstep(.6, 1., xW) * .12, 0., 1.);
   vec3 nW = inverseTransformDirection(normal, viewMatrix);
-  float h = fract(sin(dot(floor(vSI.xz * 53.), vec2(12.9898, 78.233))) * 43758.5453);
+  float h = vSH;
   ${leafy ? 'diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.38,.08,.02), vec3(.72,.42,.04), fract(h * 7.)), uAut * .8 * step(.45, h) * (1. - cold * .3));\n  float lf = fract(sin(dot(floor(vSL * ' + (70 / OBJ).toFixed(1) + ' + h), vec3(12.9898, 78.233, 37.719))) * 43758.5453); diffuseColor.rgb *= .72 + .56 * lf;' : ''}
   float snowy = uWin * smoothstep(.2, .8, cold + (h - .5) * .2) * smoothstep(-.15, .45, nW.y);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.9, .93, .97), snowy * .88); }`);
@@ -6123,7 +6124,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797981189').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797981189', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797981735').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797981735', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -9212,7 +9213,7 @@ waterMat.fragmentShader = 'uniform vec4 uBon;\n' + waterMat.fragmentShader.repla
   { ${W.replace('%P', 'vW.xz')}
   if (bw > .001) {
     vec3 R = reflect(-V, n); vec2 cp = R.xz / (abs(R.y) + .25) * 2.2 + vec2(t * .01, 0.);
-    float cl = smoothstep(.48, .78, noise(cp) * .65 + noise(cp * 2.7) * .35);
+    float cl = ${LITE ? 'smoothstep(.55, .85, noise(cp))' : 'smoothstep(.48, .78, noise(cp) * .65 + noise(cp * 2.7) * .35)'};
     vec3 sk = mix(vec3(.05,.20,.50), vec3(.55,.66,.80), cl);
     vec3 c2 = mix(vec3(.015,.34,.36), vec3(.002,.065,.17), smoothstep(0., .16, d));
     c2 = mix(c2, sk, clamp(.08 + fres * .7, 0., .6)) + vec3(1.,.9,.68) * spec * 1.3;
@@ -9227,7 +9228,7 @@ sky.material.uniforms.uBon = U;
   sky.material.fragmentShader = 'uniform vec4 uBon; uniform float uBT;\nfloat bh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat bn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(bh(i),bh(i+vec2(1,0)),f.x),mix(bh(i+vec2(0,1)),bh(i+1.),f.x),f.y);}\n'
     + sky.material.fragmentShader.replace('#include <tonemapping_fragment>', `if (uBon.z > .001) { vec3 v = normalize(vWorldPosition - cameraPosition); float y = max(v.y, 0.);
       vec3 c = mix(vec3(.62,.75,.90), vec3(.09,.24,.55), pow(y, .55)); vec2 p = v.xz / (y + .14) * 1.4 + vec2(uBT * .006, 0.);
-      float f = bn(p) * .5 + bn(p * 2.03) * .27 + bn(p * 4.1) * .15 + bn(p * 8.3) * .08;
+      float f = bn(p) * .66 + bn(p * 2.7) * .34;
       c = mix(c, vec3(1.,.96,.9), smoothstep(.5, .74, f) * smoothstep(0., .12, v.y));
       gl_FragColor.rgb = mix(gl_FragColor.rgb, c, uBon.z); }
       #include <tonemapping_fragment>`);
@@ -9240,16 +9241,16 @@ const paint = (list) => { const pos = [], nor = [], col = []; let lo = 1e9, hi =
   for (let [g, c] of list) { if (g.index) g = g.toNonIndexed(); const cc = new THREE.Color(c), p = g.attributes.position; pos.push(...p.array); nor.push(...g.attributes.normal.array); for (let i = 0; i < p.count; i++) { const k = .75 + .45 * (p.getY(i) - lo) / (hi - lo + 1e-6); col.push(cc.r * k, cc.g * k, cc.b * k); } }
   const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return o; };
 const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: 0x000000 });
-const shadeMat = new THREE.MeshBasicMaterial({ color: 0x0b1a08, transparent: true, opacity: .28, depthWrite: false });
+const chunked = (geo, list, m) => { const q = [[], [], [], []]; for (const e of list) q[(e[0] > hx ? 1 : 0) + (e[2] > hz ? 2 : 0)].push(e); q.forEach(l => inst(geo, l, m)); };
 const inst = (geo, list, m = mat) => { if (!list.length) return null; const im = new THREE.InstancedMesh(geo, m, list.length), o = new THREE.Object3D(), c = new THREE.Color();
   list.forEach((e, i) => { o.position.set(e[0], e[1], e[2]); o.rotation.set(0, e[3], 0); o.scale.setScalar(e[4]); o.updateMatrix(); im.setMatrixAt(i, o.matrix); if (e[5] != null) im.setColorAt(i, c.set(e[5])); });
   im.computeBoundingSphere(); G.add(im); return im; };
 const blob = (rad, x, y, z) => { const g = new THREE.IcosahedronGeometry(rad, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = .85 + .3 * Math.abs(Math.sin(p.getX(i) * 913 + p.getY(i) * 577 + p.getZ(i) * 733)); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } g.computeVertexNormals(); return g.translate(x, y, z); };
 const cyl = (a, b, h, x, y, z) => new THREE.CylinderGeometry(a, b, h, 4, 1, true).translate(x, y + h / 2, z);
-const tree = (a, b) => paint([[cyl(.01, .016, .09, 0, 0, 0), 0x7a5030], [blob(.075, 0, .15, 0), a], [blob(.052, .055, .12, .02), b], [blob(.052, -.045, .13, -.035), b]]);
-const frond = a => { const g = new THREE.PlaneGeometry(.17, .045, 4, 1).translate(.085, 0, 0).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getX(i) / .17; p.setY(i, Math.sin(t * 2.6) * .045 - t * t * .035); p.setZ(i, p.getZ(i) * Math.sin(Math.PI * Math.min(1, t * .85 + .12))); } g.computeVertexNormals(); return g.rotateY(a).translate(.028, .27, 0); };
-const palmG = paint([...[0, 1, 2, 3].map(i => [cyl(.008, .011, .07, i * i * .003, i * .067, 0), i % 2 ? 0x9a7448 : 0x846238]), ...[0, 1, 2, 3, 4, 5, 6].map(i => [frond(i * .9), i % 2 ? 0x3fa033 : 0x66bd3c])]);
-const shadeG = new THREE.CircleGeometry(.085, 8).rotateX(-Math.PI / 2);
+const crown = (rad, x, y, z) => new THREE.IcosahedronGeometry(rad, 0).translate(x, y, z);
+const tree = (a, b) => paint([[crown(.095, 0, .11, 0), a], [crown(.062, .045, .14, .025), b]]);
+const frond = a => { const g = new THREE.PlaneGeometry(.17, .055, 2, 1).translate(.085, 0, 0).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getX(i) / .17; p.setY(i, Math.sin(t * 2.6) * .045 - t * t * .035); p.setZ(i, p.getZ(i) * Math.sin(Math.PI * Math.min(1, t * .85 + .12))); } g.computeVertexNormals(); return g.rotateY(a).translate(.028, .27, 0); };
+const palmG = paint([...[0, 1].map(i => [new THREE.CylinderGeometry(.008, .011, .14, 3, 1, true).translate(i * .012, .07 + i * .134, 0), i ? 0x9a7448 : 0x846238]), ...[0, 1, 2, 3, 4].map(i => [frond(i * 1.26), i % 2 ? 0x3fa033 : 0x66bd3c])]);
 const umbG = paint([[cyl(.003, .003, .075, 0, 0, 0), 0xdddddd], [new THREE.ConeGeometry(.045, .024, 8, 1, true).translate(0, .08, 0), 0xffffff]]);
 const houseG = paint([[new THREE.BoxGeometry(.19, .12, .15).translate(0, .06, 0), 0xf4ead8], [new THREE.BoxGeometry(.05, .06, .004).translate(-.04, .03, .077), 0x6a4a30], [new THREE.BoxGeometry(.05, .04, .004).translate(.05, .07, .077), 0x35617f]]);
 const roofG = new THREE.ConeGeometry(.14, .085, 4).rotateY(Math.PI / 4).scale(1.15, 1, .92).translate(0, .162, 0);
@@ -9263,20 +9264,22 @@ const inCity = (x, z, m = .12) => { if (!HC) return false; const [lx, lz] = loca
 const onRoad = (x, z) => (window.__roads || []).some(q => { for (let i = 0; i < q.n; i++) if (Math.abs(q.x[i] - x) < .22 && Math.abs(q.z[i] - z) < .22) return true; return false; });
 const free = (x, z) => !inCity(x, z) && !(typeof cleared === 'function' && cleared(x, z));
 // trees of the miniature become palms near the beach and leafy trees further in
+let found = [], seekAt = 0;
 function cityTrees() {
-  const out = []; scene.traverse(o => { if (o.isInstancedMesh && o.userData.scanTree === 'horus') out.push(o); }); return out;
+  if (!found.length && performance.now() > seekAt) { seekAt = performance.now() + 1500; scene.traverse(o => { if (o.isInstancedMesh && o.userData.scanTree === 'horus') found.push(o); }); }
+  return found;
 }
 let swapped = false;
 function swapCity() {
-  const olds = cityTrees(); if (!olds.length || swapped) return; swapped = true;
-  const palms = [], leafy = [], sh = [], m = new THREE.Matrix4(), v = new THREE.Vector3();
-  for (const o of olds) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); v.setFromMatrixPosition(m); const beach = hAtW(v.x, v.z) < .014; (beach || r() < .35 ? palms : leafy).push([v.x, v.y, v.z, rr(0, 6), beach ? rr(.62, .85) : rr(.55, .8)]); sh.push([v.x, v.y + .006, v.z, 0, .7]); }
-  inst(palmG, palms); inst(tree(0x4a9e34, 0x74bb3c), leafy); inst(shadeG, sh, shadeMat);
+  if (swapped) return; const olds = cityTrees(); if (!olds.length) return; swapped = true;
+  const palms = [], leafy = [], m = new THREE.Matrix4(), v = new THREE.Vector3();
+  for (const o of olds) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); v.setFromMatrixPosition(m); const beach = hAtW(v.x, v.z) < .014; (beach || r() < .35 ? palms : leafy).push([v.x, v.y, v.z, rr(0, 6), beach ? rr(.62, .85) : rr(.55, .8)]); }
+  inst(palmG, palms); inst(tree(0x4a9e34, 0x74bb3c), leafy);
 }
 // windows and pastel walls on the miniature's buildings
-let wallsDone = false;
+let wallsDone = false, wallAt = 0;
 function walls() {
-  if (wallsDone) return; let m = null; scene.traverse(o => { if (!m && o.isMesh && o.geometry.attributes.aWin) m = o.material; }); if (!m) return; wallsDone = true;
+  if (wallsDone || performance.now() < wallAt) return; wallAt = performance.now() + 1500; let m = null; scene.traverse(o => { if (!m && o.isMesh && o.geometry.attributes.aWin) m = o.material; }); if (!m) return; wallsDone = true;
   chain(m, sh => { sh.fragmentShader = 'uniform vec4 uBon;\n' + sh.fragmentShader.replace('#include <normal_fragment_begin>', `{ ${W.replace('%P', 'vBW.xz')}
     if (bw > .001 && vWin > .5) {
       float id = fract(sin(dot(floor(vBW.xz * 3.3), vec2(12.99, 78.23))) * 43758.5453);
@@ -9291,23 +9294,23 @@ function walls() {
 }
 function build() {
   built = true;
-  const palms = [], trees = [[], [], []], sh = [], umb = [], houses = [], roofs = [], rocks = [];
+  const palms = [], trees = [[], [], []], umb = [], houses = [], roofs = [], rocks = [];
   const add = (l, x, z, k, lift = 0, col) => l.push([x, gy(x, z) + lift, z, rr(0, 6), k, col]);
   // shore points around the city
   const shore = [];
   for (let i = 0; i < 90000 && shore.length < 900; i++) { const x = hx + rr(-13, 13), z = hz + rr(-13, 13), h = hAtW(x, z); if (h > .001 && h < .012 && slope(x, z) < .5) shore.push([x, z]); }
-  for (const [x, z] of shore) { if (!free(x, z)) continue; const k = r(); if (k < .22) { add(palms, x, z, rr(.65, 1.1)); add(sh, x, z, .8, .006); } else if (k < .42) add(umb, x, z, rr(.8, 1.2), 0, pk([0xe8483f, 0xf2b01e, 0x1f9ad6, 0xffffff, 0x2fb37a, 0xf06ca8])); else if (k < .47) add(rocks, x, z, rr(.5, 1.3)); }
-  for (let i = 0; i < 1400 && houses.length < 110; i++) { const x = hx + rr(-9, 9), z = hz + rr(-9, 9), h = hAtW(x, z); if (h < .012 || h > .09 || slope(x, z) > .45 || !free(x, z) || onRoad(x, z) || houses.some(q => Math.hypot(q[0] - x, q[2] - z) < .3)) continue; const a = HC ? -HC.rot : 0, y = gy(x, z) - .012, k = rr(.85, 1.25); houses.push([x, y, z, a, k, pk([0xffffff, 0xffe3b8, 0xcfe4f4, 0xffd0c4, 0xdcefd0])]); roofs.push([x, y, z, a, k, pk([0xc4553a, 0xd9774a, 0x9a4a3c, 0x4e6478])]); }
-  const max = LITE ? 2200 : 4200; let n = 0;
+  for (const [x, z] of shore) { if (!free(x, z)) continue; const k = r(); if (k < .22) { if (palms.length < (LITE ? 110 : 200)) add(palms, x, z, rr(.65, 1.1)); } else if (k < .34) add(umb, x, z, rr(.8, 1.2), 0, pk([0xe8483f, 0xf2b01e, 0x1f9ad6, 0xffffff, 0x2fb37a, 0xf06ca8])); else if (k < .37) add(rocks, x, z, rr(.5, 1.3)); }
+  for (let i = 0; i < 1400 && houses.length < (LITE ? 55 : 110); i++) { const x = hx + rr(-9, 9), z = hz + rr(-9, 9), h = hAtW(x, z); if (h < .012 || h > .09 || slope(x, z) > .45 || !free(x, z) || onRoad(x, z) || houses.some(q => Math.hypot(q[0] - x, q[2] - z) < .3)) continue; const a = HC ? -HC.rot : 0, y = gy(x, z) - .012, k = rr(.85, 1.25); houses.push([x, y, z, a, k, pk([0xffffff, 0xffe3b8, 0xcfe4f4, 0xffd0c4, 0xdcefd0])]); roofs.push([x, y, z, a, k, pk([0xc4553a, 0xd9774a, 0x9a4a3c, 0x4e6478])]); }
+  const max = LITE ? 750 : 3000; let n = 0;
   for (let i = 0; i < 60000 && n < max; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 14, x = hx + Math.cos(a) * d, z = hz + Math.sin(a) * d, h = hAtW(x, z); if (h < .012 || h > .75 || !free(x, z)) continue;
     if (slope(x, z) > 1.5) { if (r() < .08) add(rocks, x, z, rr(.6, 1.8)); continue; }
     if (Math.sin(x * 1.7 + Math.sin(z * 1.3) * 2) + Math.sin(z * 2.1 - x * .6) < -.35 && r() > .06) continue;   // meadows between the woods
     if (houses.some(q => Math.hypot(q[0] - x, q[2] - z) < .17) || onRoad(x, z)) continue;
-    add(trees[r() * 3 | 0], x, z, rr(.7, 1.35), -.012); add(sh, x, z, rr(.8, 1.1), .004); n++; }
-  inst(tree(0x3f9030, 0x66b036), trees[0]); inst(tree(0x2f7a36, 0x49973a), trees[1]); inst(tree(0x6aa52c, 0x9cc93e), trees[2]);
-  inst(palmG, palms); inst(umbG, umb); inst(houseG, houses); inst(roofG, roofs, new THREE.MeshLambertMaterial({ flatShading: true })); inst(rockG, rocks); inst(shadeG, sh, shadeMat);
+    add(trees[r() * 3 | 0], x, z, LITE ? rr(1, 1.7) : rr(.7, 1.35), -.012); n++; }
+  chunked(tree(0x3f9030, 0x66b036), trees[0]); chunked(tree(0x2f7a36, 0x49973a), trees[1]); chunked(tree(0x6aa52c, 0x9cc93e), trees[2]);
+  inst(palmG, palms); inst(umbG, umb); inst(houseG, houses); inst(roofG, roofs, new THREE.MeshLambertMaterial({ flatShading: true })); inst(rockG, rocks);
   // boats at anchor
-  for (let i = 0; i < 3000 && boatP.length < 16; i++) { const x = hx + rr(-12, 12), z = hz + rr(-12, 12); if (hAtW(x, z) < -.02 && !inCity(x, z, .5) && boatP.every(q => Math.hypot(q[0] - x, q[2] - z) > 1.2) && shore.some(q => Math.hypot(q[0] - x, q[1] - z) < 3.5)) boatP.push([x, .012, z, rr(0, 6), rr(1.3, 2.3), pk([0xffffff, 0xff8a70, 0x8fc4ff, 0xffd870])]); }
+  for (let i = 0; i < 3000 && boatP.length < 8; i++) { const x = hx + rr(-12, 12), z = hz + rr(-12, 12); if (hAtW(x, z) < -.02 && !inCity(x, z, .5) && boatP.every(q => Math.hypot(q[0] - x, q[2] - z) > 1.2) && shore.some(q => Math.hypot(q[0] - x, q[1] - z) < 3.5)) boatP.push([x, .012, z, rr(0, 6), rr(1.3, 2.3), pk([0xffffff, 0xff8a70, 0x8fc4ff, 0xffd870])]); }
   boats = inst(boatG, boatP);
 }
 // ---- light, visibility, button ----
@@ -9321,7 +9324,8 @@ function tickB(dt, t) {
   const show = on && Math.hypot(camera.position.x - hx, camera.position.z - hz) < 60 && far < 60;
   if (show && !built) build();
   if (show) { swapCity(); walls(); }
-  G.visible = show; for (const o of cityTrees()) o.visible = !(on && swapped);
+  G.visible = show; for (const o of found) o.visible = !(on && swapped);
+  if (LITE) { const cap = show ? 1 : 0; if ((window.__dprCap || 0) !== cap) { window.__dprCap = cap || undefined; dpr = cap ? Math.min(dpr, cap) : Math.min(devicePixelRatio || 1, 1.25); renderer.setPixelRatio(dpr); } }
   if (show && boats) { boatP.forEach((b, i) => { dummy.position.set(b[0], b[1] + Math.sin(t * 1.4 + i) * .006, b[2]); dummy.rotation.set(Math.sin(t * 1.1 + i) * .04, b[3], 0); dummy.scale.setScalar(b[4]); dummy.updateMatrix(); boats.setMatrixAt(i, dummy.matrix); }); boats.instanceMatrix.needsUpdate = true; }
   const n = NIGHTU.value, k = w * (1 - n);
   if (k > .001 || lit) {       // warm, golden light while looking at the region
@@ -9620,7 +9624,7 @@ function tick(now) {
   // adaptive resolution: lower pixel ratio if the device struggles, raise it back if it has headroom
   if (camMoved && frameMs < 500) {
     if (frameMs > 40) { slow++; fast = 0; } else if (frameMs < 20) { fast++; slow = 0; }
-    const maxD = Math.min(window.devicePixelRatio, LITE ? 1.25 : (MOBILE ? 1.5 : 2));
+    const maxD = Math.min(window.devicePixelRatio, LITE ? 1.25 : (MOBILE ? 1.5 : 2), window.__dprCap || 9);
     if (slow > 20 && dpr > 0.75) { dpr = Math.max(0.75, dpr - 0.25); renderer.setPixelRatio(dpr); slow = 0; }
     if (fast > 90 && dpr < maxD) { dpr = Math.min(maxD, dpr + 0.25); renderer.setPixelRatio(dpr); fast = 0; }
   }
@@ -9637,7 +9641,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797981189';
+const BUILD = '1797981735';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
