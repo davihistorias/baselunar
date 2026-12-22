@@ -5584,7 +5584,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797972611').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797972611', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797974238').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797974238', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8329,6 +8329,70 @@ cam.addEventListener('click', e => {
 $a('bCam').onclick = () => camOpen();
 }
 
+// ---------- every screen opened from the phone looks like an app of the phone: status bar, coloured header, round cards and a home bar ----------
+{
+// [element, its close button], the one on top first
+const APPS = [['camView', '#camView [data-x]'], ['mapas', '#mpX'], ['protUI', '#protUI [data-x]'], ['gram', '#gClose'], ['zap', null], ['bank', '#bank [data-x]'], ['onu', '#onuX'], ['econ', '#ecX'], ['tele', '#tlX'], ['play', '#playX']];
+const TOP = 'calc(env(safe-area-inset-top) + 28px)', BOT = 'calc(env(safe-area-inset-bottom) + 30px)';
+const css = document.createElement('style');
+css.textContent = `
+@keyframes skIn{from{transform:scale(.6) translate(30%,40%);opacity:0;border-radius:50px}}
+#econ,#onu,#protUI,#mapas,#tele,#play,#gram{animation:skIn .32s cubic-bezier(.2,1,.3,1);font-family:system-ui,sans-serif}
+#appStatus{position:fixed;left:0;right:0;top:env(safe-area-inset-top);height:26px;z-index:33;display:none;justify-content:space-between;align-items:center;padding:0 18px;font:700 12px system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000a;pointer-events:none}
+#appHome{position:fixed;left:50%;bottom:env(safe-area-inset-bottom);transform:translateX(-50%);z-index:33;display:none;width:170px;height:28px;border:0;background:none;padding:0;border-radius:0}
+#appHome:after{content:'';display:block;width:128px;height:5px;margin:0 auto;border-radius:3px;background:#fff;box-shadow:0 1px 4px #000c}
+#gram header,.app-full header{padding-top:${TOP}!important}
+#gram nav{padding-bottom:${BOT}!important}#gStory .bar{margin-top:${TOP}!important}#gStory{padding-bottom:30px}
+#zap .scroll:not(#zMsgs),#bank .scroll,#camView .acts{padding-bottom:${BOT}!important}#zForm{padding-bottom:${BOT}!important}
+
+#econ header,#protUI header,#mapas header{padding:${TOP} 14px 12px!important;border:0!important;border-radius:0 0 24px 24px;box-shadow:0 8px 22px #0007}
+#econ header{background:linear-gradient(135deg,#2f86d0,#123b66)}#protUI header{background:linear-gradient(135deg,#e0564a,#6e150e)}#mapas header{background:linear-gradient(135deg,#2fb183,#0c4a37)}
+#econ header{flex-wrap:wrap}#econ header h2{flex:1 1 200px!important}#econ .date{flex:1 0 100%;text-align:left!important}
+#econ header button,#protUI header button,#mapas header button{background:#ffffff26!important;border:0!important;border-radius:20px!important;min-width:40px;min-height:40px}
+#econ{background:linear-gradient(180deg,#10233a,#090f1a)!important}#protUI{background:linear-gradient(180deg,#24100f,#0b0d14)!important}#mapas{background:#08140f!important}
+#econ .cs button,#econ .tabs button,#mapas nav button{border-radius:20px!important}#econ .tabs button.on,#econ .cs button.on{background:linear-gradient(90deg,#2f86d0,#6a5cff)!important;border-color:transparent!important}
+#econ .card,#protUI .card{border-radius:20px!important;background:#ffffff10!important;border:1px solid #ffffff14!important;box-shadow:0 6px 16px #0004}
+#econ .kv div{border-radius:14px}#econ .big,#protUI .opt{border-radius:14px!important;min-height:46px}
+#econ main,#protUI main{padding-bottom:${BOT}!important}#mapas>:last-child{padding-bottom:${BOT}!important}
+
+#onu{background:linear-gradient(180deg,#111d45,#080b16)!important}#onu .ot{padding-top:${TOP}!important}#onu button{border-radius:20px}#onu>:last-child{padding-bottom:${BOT}!important}
+
+#tele,#play{inset:0!important;max-width:none!important;margin:0!important;border:0!important;border-radius:0!important;padding:0 14px ${BOT}!important;overflow-y:auto;max-height:none!important}
+#tele{background:linear-gradient(180deg,#2a1260,#0b0a1a 70%)!important;z-index:24!important}#play{background:linear-gradient(180deg,#3a2a05,#0d0c14 60%)!important;z-index:24!important}
+#tele h3,#play h3{margin:0 -14px 16px!important;padding:${TOP} 16px 14px;font-size:20px!important;border-radius:0 0 24px 24px;box-shadow:0 8px 22px #0007}
+#tele h3{background:linear-gradient(135deg,#9a5cff,#3f1b86)}#play h3{background:linear-gradient(135deg,#d99a16,#7a4a04)}
+#tele h3 button,#play h3 button{width:40px;height:40px;border-radius:50%!important;background:#ffffff26!important;border:0!important}
+#tele .tps button{border-radius:18px!important;padding-top:10px;padding-bottom:10px}#tele canvas{border-radius:20px}
+#play .prow,#play .who+div>*,#play #nlist>*{border-radius:18px}#play #loginBtn{border-radius:14px}
+
+#build{border-radius:26px!important;background:linear-gradient(180deg,#3b2408f2,#120d09f2)!important;box-shadow:0 14px 34px #000a;border-color:#d08a3066!important;animation:skUp .3s cubic-bezier(.2,1,.3,1)}
+@keyframes skUp{from{transform:translateY(60%);opacity:0}}
+#build .tp button{border-radius:16px}#build .cats button,#build .tools button{border-radius:18px}
+`;
+document.head.appendChild(css);
+const status = document.createElement('div'); status.id = 'appStatus'; status.innerHTML = '<span></span><span>📶 🔋</span>';
+const home = document.createElement('button'); home.id = 'appHome'; home.setAttribute('aria-label', 'Voltar para o celular');
+document.body.append(status, home);
+for (const ev of ['pointerdown', 'touchstart', 'mousedown']) home.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+const shown = id => { const e = document.getElementById(id); return !!e && e.style.display !== '' && e.style.display !== 'none' ? e : null; };
+const openNow = () => APPS.find(([id]) => shown(id));
+const sync = () => {
+  const on = !!openNow() && !document.body.classList.contains('camera') && !(window.__earthOn && window.__earthOn());
+  status.style.display = on ? 'flex' : 'none'; home.style.display = on ? 'block' : 'none';
+  if (on) status.firstChild.textContent = new Date().toTimeString().slice(0, 5);
+};
+setInterval(sync, 200);
+home.onclick = () => {
+  for (const [id, sel] of APPS) {   // close whatever is open, then bring the phone back
+    const e = shown(id); if (!e) continue;
+    if (id === 'gram') document.getElementById('gStory').style.display = 'none';
+    const x = sel && document.querySelector(sel);
+    if (x) x.click(); else { e.style.display = 'none'; window.__pauseMain = false; markDirty(); }
+  }
+  sync(); window.__phone(true);
+};
+}
+
 // ---------- DAY AND NIGHT: 5 minutes each, by the clock, so every player sees the same sky ----------
 {
 const CYCLE = 600, HALF = 300, FADE = 15;          // seconds; dusk and dawn take 30 s, centred on the change
@@ -8733,7 +8797,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797972611';
+const BUILD = '1797974238';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
