@@ -125,7 +125,8 @@ V.detail=(m,k=1,amt=.3,bump=.6)=>{if(m.__det)return m;m.__det=1;const prev=m.onB
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+DET)
    .replace('#include <color_fragment>','#include <color_fragment>\n{float a=detH();diffuseColor.rgb*=mix(1.-uA,1.+uA*.6,a);}')
    .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n{float h=detH()*uB*.35;vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition);vec3 r1=cross(py,normal),r2=cross(normal,px);float det=dot(px,r1);vec3 gg=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);normal=normalize(abs(det)*normal-gg);}')
-   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor*mix(.8,1.15,detH()),.04,1.);');};
+   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor*mix(.8,1.15,detH()),.04,1.);')
+   .replace('#include <dithering_fragment>','#include <dithering_fragment>\n{float gy=dot(gl_FragColor.rgb,vec3(.3,.59,.11));gl_FragColor.rgb=mix(vec3(gy),gl_FragColor.rgb,1.13);}');};
  m.customProgramCacheKey=()=>'det'+k+amt+bump;m.needsUpdate=true;return m};
 const geoCache=new Map();
 function smoothGeo(g){const p=g.parameters;if(!p)return g;const key=g.type+JSON.stringify(p);if(geoCache.has(key))return geoCache.get(key);let n=g;
