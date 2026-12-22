@@ -3465,6 +3465,8 @@ let oLastChat = null;
 liveStream('onu', (d, p) => {
   if (!p || p === '/' || p.startsWith('/geo')) setTimeout(() => window.geoOnData && window.geoOnData((d || {}).geo), 0);
   if (!p || p === '/' || p.startsWith('/gram')) { const gd = (d || {}).gram, gc = (d || {}).gramc, gp = (d || {}).gramp, gf = (d || {}).gramf; setTimeout(() => window.gramOnData && window.gramOnData(gd, gc, gp, gf), 0); if (p && p.startsWith('/gram')) return; }
+  if (!p || p === '/' || p.startsWith('/zap')) { const zd = (d || {}).zap; setTimeout(() => window.zapOnData && window.zapOnData(zd), 0); if (p && p.startsWith('/zap')) return; }
+  if (p && p.startsWith('/banco')) return;
   if (!p || p === '/' || p.startsWith('/cidade')) { const cd = (d || {}).cidade; setTimeout(() => window.cityOnData && window.cityOnData(cd), 0); if (p && p.startsWith('/cidade')) return; }
   O = Object.assign({ res: {}, cri: {}, fala: {}, log: {}, paises: {}, meta: {}, chat: {}, olhar: {}, pres: {} }, d || {}); oLoaded = true;
   // gestures from the others (the first load only remembers them, without playing)
@@ -5582,7 +5584,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797972072').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797972072', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797972611').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797972611', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7171,9 +7173,9 @@ const pName = c => { const o = CODES[c] && owners[CODES[c]]; return o ? dn(o.nam
 function playerPosts() {
   const all = Object.assign({}, localPosts(), GDATA || {}), out = [];
   for (const [id, v] of Object.entries(all)) {
-    if (!v || !v.t && !v.img && !v.meme) continue;
+    if (!v || !v.t && !v.img && !v.meme && !v.ph) continue;
     const k = codeK(v.c);
-    out.push({ id, authorCode: v.c, ts: v.ts || 0, a: playerAuthor(v.c), t: v.t || '', img: v.img, meme: v.meme, likes: Object.keys(v.l || {}).length, liked: !!(v.l && myCode && v.l[myCode]), cm: Object.values(v.cm || {}).map(c => ({ a: playerAuthor(c.c), t: c.t, ts: c.ts || 0 })), place: k >= 0 ? kName(k) : 'Eurásia', player: true });
+    out.push({ id, authorCode: v.c, ts: v.ts || 0, a: playerAuthor(v.c), t: v.t || '', img: v.img, meme: v.meme, ph: /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]{100,150000}$/.test(v.ph || '') ? v.ph : '', likes: Object.keys(v.l || {}).length, liked: !!(v.l && myCode && v.l[myCode]), cm: Object.values(v.cm || {}).map(c => ({ a: playerAuthor(c.c), t: c.t, ts: c.ts || 0 })), place: (v.pl ? String(v.pl).slice(0, 60) : k >= 0 ? kName(k) : 'Eurásia'), player: true });
     const P = out[out.length - 1], mine = P.likes; npcEngage(P); P.npc = P.likes - mine;
   }
   for (const P of out) P.likes += Math.floor(P.npc * Math.min(5, organic(P.authorCode, out) / 2500));   // the more followers, the more likes
@@ -7365,7 +7367,7 @@ function postHTML(P) {
   const key = P.a.off ? 'o_' + P.a.off : P.player ? 'p_' + P.a.code : 'n_' + P.a.handle, follow = myCode && !P.a.me ? `<button class="fw" data-follow="${escH(key)}">${iFollow(key) ? '✓ Seguindo' : '+ Seguir'}</button>` : '';
   return `<div class="gp" data-id="${escH(P.id)}"><div class="hd">${avatar(P.a)}<div class="nm" data-prof="${escH(profKey(P.a))}">${escH(P.a.name)}${P.a.off || (P.player && playerFollowers(P.a.code, feedCache) >= 2500) ? '<span class="vf">✔</span>' : ''}${P.player ? '<span class="pl">JOGADOR</span>' : ''}<small>@${escH(P.a.handle || '')} · ${escH(P.place || '')}</small></div>${follow}</div>
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
-  ${P.img || P.meme ? `<div class="gpic">${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
+  ${P.img || P.meme || P.ph ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
   ${cms ? `<div class="cms">${cms}</div>` : ''}
@@ -7373,13 +7375,14 @@ function postHTML(P) {
   ${myCode ? `<div class="ci"><input maxlength="140" placeholder="Comentar…"><button data-cm="1">Enviar</button></div>` : ''}
   <div class="tm">${ago(Date.now() - P.ts)}</div></div>`;
 }
-const gridHTML = list => `<div class="ggrid">${list.map(P => `<button data-post="${escH(P.id)}">${P.img || P.meme ? `<img src="gram/${escH(P.img || P.meme.img)}.jpg" loading="lazy" alt="">` : `<span>${escH(P.t.slice(0, 90))}</span>`}<em>❤ ${fmt(P.likes)}</em></button>`).join('')}</div>`;
+const picOf = P => P.ph || `gram/${escH(P.img || P.meme.img)}.jpg`;
+const gridHTML = list => `<div class="ggrid">${list.map(P => `<button data-post="${escH(P.id)}">${P.img || P.meme || P.ph ? `<img src="${picOf(P)}" loading="lazy" alt="">` : `<span>${escH(P.t.slice(0, 90))}</span>`}<em>❤ ${fmt(P.likes)}</em></button>`).join('')}</div>`;
 
 // ---------- stories: the newest photo of each profile in the last hours ----------
 let seenSt = new Set((ls.get('eu_gram_seen') || '').split(' ')), stories = [], stT = null;
 function buildStories() {
   const by = new Map();
-  for (const P of feedCache) { if (Date.now() - P.ts > 24 * 3600000 || !(P.img || P.meme || P.player)) continue; const k = profKey(P.a); if (!by.has(k)) by.set(k, P); }
+  for (const P of feedCache) { if (Date.now() - P.ts > 24 * 3600000 || !(P.img || P.meme || P.ph || P.player)) continue; const k = profKey(P.a); if (!by.has(k)) by.set(k, P); }
   const all = [...by.values()].filter(P => !P.a.me), first = all.filter(P => P.player), rest = all.filter(P => !P.player);
   stories = first.concat(rest.filter(P => iFollow(P.a.off ? 'o_' + P.a.off : 'n_' + P.a.handle)), rest).filter((P, i, L) => L.indexOf(P) === i).slice(0, 16);
   stories.sort((a, b) => seenSt.has(a.id) - seenSt.has(b.id));
@@ -7390,7 +7393,7 @@ function stopStory() { clearTimeout(stT); const S = document.getElementById('gSt
 function showStory(i) {
   const P = stories[i], S = document.getElementById('gStory'); clearTimeout(stT); if (!P) { stopStory(); rerender(); return; }
   seenSt.add(P.id); ls.set('eu_gram_seen', [...seenSt].slice(-200).join(' '));
-  S.style.display = 'flex'; S.innerHTML = `<div class="bar"><i></i></div><div class="hd">${avatar(P.a)}<b>${escH(P.a.name)} <small style="opacity:.6">${ago(Date.now() - P.ts)}</small></b><button data-x="1">✕</button></div><div class="ct">${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}<p>${escH(P.t || '')}</p></div>`;
+  S.style.display = 'flex'; S.innerHTML = `<div class="bar"><i></i></div><div class="hd">${avatar(P.a)}<b>${escH(P.a.name)} <small style="opacity:.6">${ago(Date.now() - P.ts)}</small></b><button data-x="1">✕</button></div><div class="ct">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}<p>${escH(P.t || '')}</p></div>`;
   const bar = S.querySelector('.bar i'); bar.getBoundingClientRect(); bar.style.transition = 'width 5s linear'; bar.style.width = '100%';
   stT = setTimeout(() => showStory(i + 1), 5000);
   S.onclick = e => { e.stopPropagation(); if (e.target.closest('[data-x]')) { stopStory(); rerender(); } else showStory(i + (e.clientX < innerWidth * 0.3 ? (i ? -1 : 0) : 1)); };
@@ -7419,7 +7422,7 @@ function peopleRows(q) {
 }
 function explorePage() {
   const evs = window.EVIDA ? window.EVIDA.events() : [];
-  const pics = feedCache.filter(P => P.img || P.meme).filter((P, i, L) => L.findIndex(Q => (Q.img || Q.meme.img) === (P.img || P.meme.img)) === i).sort((a, b) => b.likes / Math.pow(1 + (Date.now() - b.ts) / 3600000, .6) - a.likes / Math.pow(1 + (Date.now() - a.ts) / 3600000, .6)).slice(0, shown + 20);
+  const pics = feedCache.filter(P => P.img || P.meme || P.ph).filter((P, i, L) => L.findIndex(Q => picOf(Q) === picOf(P)) === i).sort((a, b) => b.likes / Math.pow(1 + (Date.now() - b.ts) / 3600000, .6) - a.likes / Math.pow(1 + (Date.now() - a.ts) / 3600000, .6)).slice(0, shown + 20);
   return `<input class="gsearch" id="gFind" placeholder="🔍 Procurar pessoas e perfis"><div id="gFound"></div><div id="gDisc">
   <div class="gh">🌍 Agora no mundo · ${escH(monthLabel(Math.floor(gameFrac())))}</div><div class="gevs">${evs.map((e, i) => `<button data-evi="${i}"><b>${e.ico} ${escH(e.name)}</b><span style="color:${NCOL[e.k]}">${escH(e.town[2])}</span></button>`).join('')}</div>
   <div class="gh">🔥 Em alta</div>${gridHTML(pics)}<button class="gmore" data-more="1">Ver mais</button></div>`;
@@ -7600,6 +7603,10 @@ document.getElementById('gBody').onclick = async e => {
   }
 };
 document.getElementById('bGram').onclick = () => window.openGram();
+window.gramKit = {
+  profOf, photoSrc,
+  publish: async v => { const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); GDATA[id] = v; await gW('PUT', id, v); toast('📱 Postado no Eurogram!'); }
+};
 // a little bubble when a new post appears (generated or from a friend)
 let lastSeen = Date.now();
 setInterval(() => { if (gEl.style.display === 'flex') { lastSeen = Date.now(); if (gTab === 'feed' && !gView && !gBusy() && document.getElementById('gStory').style.display !== 'flex') rerender(); return; } const s = Math.floor(Date.now() / GSLOT), n = slotPosts(s).filter(p => p.ts > lastSeen).length + playerPosts().filter(p => p.ts > lastSeen && !p.a.me).length; const b = document.getElementById('bGram'); if (b) { if (n) b.dataset.n = n > 9 ? '9+' : String(n); else delete b.dataset.n; } }, 20000);
@@ -7954,9 +7961,9 @@ const panel = document.getElementById('panel'), $p = id => document.getElementBy
 const APPS = {   // id: [icon, label, colour 1, colour 2]
   bReset: ['🧭', 'Início', '#5b6b82', '#232c3b'], bTop: ['🛰️', 'Vista de cima', '#3b4a63', '#0d1524'], bPlay: ['👑', null, '#f6c445', '#a86f05'], bEcon: ['🏛️', 'Painel', '#49a3e8', '#17527e'],
   bBuild: ['🏗️', 'Construir', '#f09a35', '#7d430a'], bTele: ['🌀', 'Teleporte', '#a873ff', '#431f86'], bProt: ['✊', 'Protestos', '#f0665a', '#801d14'], bEarth: ['🌐', 'Terra', '#35c3d6', '#0b4c63'], bMore: ['⚙️', 'Ajustes', '#a9b2bf', '#49525f'],
-  bGram: [null, 'Eurogram', '#8a2bff', '#ff2fd0'], bOnu: ['🕊️', 'OPCE', '#6f8cf0', '#22307a'], bMapas: ['🗺️', 'Mapas', '#48d29c', '#125c46'], bWalk: ['🚶', 'Andar', '#5fd36f', '#1c6b35']
+  bGram: [null, 'Eurogram', '#8a2bff', '#ff2fd0'], bZap: ['💬', 'EuroZap', '#3be37a', '#0b7d55'], bBank: ['🏦', 'Banco', '#9a4dff', '#35107f'], bCam: ['📷', 'Câmera', '#8b93a1', '#1d2129'], bOnu: ['🕊️', 'OPCE', '#6f8cf0', '#22307a'], bMapas: ['🗺️', 'Mapas', '#48d29c', '#125c46'], bWalk: ['🚶', 'Andar', '#5fd36f', '#1c6b35']
 };
-const GRID = ['bReset', 'bTop', 'bPlay', 'bEcon', 'bBuild', 'bTele', 'bProt', 'bEarth', 'bMore'], DOCK = ['bGram', 'bOnu', 'bMapas', 'bWalk'];
+const GRID = ['bPlay', 'bEcon', 'bOnu', 'bProt', 'bMapas', 'bBuild', 'bWalk', 'bTele', 'bReset', 'bTop', 'bEarth', 'bMore'], DOCK = ['bGram', 'bZap', 'bCam', 'bBank'];
 
 const css = document.createElement('style');
 css.textContent = `
@@ -8008,7 +8015,7 @@ body:has(#play[style*="block"]) #phFab{opacity:0;pointer-events:none}
 document.head.appendChild(css);
 
 const more = $p('more'), els = {};
-for (const id in APPS) els[id] = $p(id);
+for (const id in APPS) els[id] = $p(id) || Object.assign(document.createElement('button'), { id });
 panel.innerHTML = '';
 const ui = document.createElement('div');
 ui.innerHTML = `<div id="phShade"></div><button id="phFab" aria-label="Abrir o celular"><span class="sc"><span class="dots">${['#f6c445', '#49a3e8', '#f0665a', '#48d29c', '#a873ff', '#ff2fd0', '#35c3d6', '#f09a35', '#5fd36f'].map(c => `<i style="--c:${c}"></i>`).join('')}</span><span id="phFabT"></span></span><b></b></button>
@@ -8031,7 +8038,7 @@ const tick = () => {
   $p('phTime').textContent = t; $p('phBig').textContent = t; $p('phFabT').textContent = t;
   let sub = 'República da Eurásia'; try { sub = `📅 ${monthLabel(Math.floor(gameFrac()))} no jogo`; } catch (e) {}
   $p('phSub').textContent = sub;
-  const n = els.bGram.dataset.n || '', badge = $p('phFab').querySelector('b'); badge.textContent = n; badge.style.display = n ? 'block' : 'none';
+  const total = ['bGram', 'bZap'].reduce((s, id) => s + (parseInt(els[id].dataset.n, 10) || 0), 0), n = total > 9 ? '9+' : total ? String(total) : '', badge = $p('phFab').querySelector('b'); badge.textContent = n; badge.style.display = n ? 'block' : 'none';
 };
 const closeMore = () => { if (more.style.display !== 'none') { more.style.display = 'none'; els.bMore.classList.remove('on'); } };
 const setOpen = on => { if (on) { tick(); closeMore(); $p('play').style.display = 'none'; } panel.classList.toggle('open', on); };
@@ -8044,7 +8051,282 @@ panel.addEventListener('click', e => {
   if ((b.classList.contains('app') && b.id !== 'bMore') || b.id === 'bEdit') setOpen(false);   // opening an app puts the phone away
 });
 for (const ev of ['pointerdown', 'touchstart', 'wheel', 'mousedown']) panel.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+new MutationObserver(tick).observe($p('phScr'), { subtree: true, attributes: true, attributeFilter: ['data-n'] });
 setInterval(tick, 5000); setTimeout(tick, 1500);
+}
+
+// ---------- the phone's new apps: EuroZap (chat), Banco (the government's real treasury) and Câmera (photos of the map) ----------
+{
+const $a = id => document.getElementById(id);
+const L = (k, d) => { try { return JSON.parse(ls.get(k) || d); } catch (e) { return JSON.parse(d); } };
+const hm = ts => new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const day = ts => new Date(ts).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const safeJpg = s => /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]{100,150000}$/.test(s || '') ? s : '';
+async function dbPut(path, body) { try { const r = await fetch(`${DB}/${path}.json`, { method: 'PUT', body: JSON.stringify(body) }); if (!r.ok) throw 0; return true; } catch (e) { toast('Sem conexão: não deu para enviar.'); return false; } }
+const who = c => { const p = window.gramKit.profOf(c); return { name: p.n, src: window.gramKit.photoSrc(p.av, 'p' + c), k: CID.indexOf(CODES[c]) }; };
+const countryName = c => NATIONS[CID.indexOf(CODES[c])].name.replace('República de ', '');
+
+const css = document.createElement('style');
+css.textContent = `
+.app-full{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;font-family:system-ui,sans-serif;color:#fff;animation:appIn .32s cubic-bezier(.2,1,.3,1)}
+.app-full *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.app-full button{font-family:inherit;cursor:pointer;color:#fff}
+.app-full header{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 8px) 10px 9px}
+.app-full header h1{flex:1;margin:0;font-size:20px;min-width:0;line-height:1.2}.app-full header h1 small{display:block;font-size:11.5px;font-weight:500;opacity:.75}
+.app-full header button{width:40px;height:40px;border-radius:50%;border:0;background:#ffffff1c;font-size:18px;padding:0;flex:none}
+.app-full .scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+@keyframes appIn{from{transform:scale(.6) translate(30%,40%);opacity:0;border-radius:50px}}
+.av{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none;background:#ffffff22}
+.av.grp{display:flex;align-items:center;justify-content:center;font-size:22px;background:linear-gradient(135deg,#25d366,#0f8f6f)}
+/* EuroZap */
+#zap{background:#0b141a}#zap header{background:linear-gradient(90deg,#075e54,#0f8f6f)}#zap header .av{width:38px;height:38px}
+.zrow{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;border:0;border-bottom:1px solid #ffffff10;background:none;text-align:left}
+.zrow .t{flex:1;min-width:0}.zrow .t b{display:block;font-size:15.5px}.zrow .t span{display:block;font-size:13px;color:#93a6ad;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zrow .r{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:11px;color:#7f939b}.zrow .r i{font-style:normal;background:#25d366;color:#05210f;font-weight:800;border-radius:10px;min-width:20px;line-height:20px;text-align:center}
+#zMsgs{padding:10px 10px 6px;background-color:#0b141a;background-image:radial-gradient(#ffffff0c 1.5px,transparent 1.5px);background-size:22px 22px;display:flex;flex-direction:column;gap:3px}
+.zm{max-width:80%;padding:6px 10px 4px;border-radius:14px;background:#1f2c33;align-self:flex-start;font-size:15px;line-height:1.35;word-wrap:break-word;white-space:pre-wrap;border-top-left-radius:4px}
+.zm.me{align-self:flex-end;background:#005c4b;border-radius:14px 4px 14px 14px}.zm b{display:block;font-size:12px}.zm small{display:block;text-align:right;font-size:10px;color:#ffffff8a}.zm small em{font-style:normal;color:#53bdeb;margin-left:3px}
+.zm img{display:block;width:100%;max-width:240px;border-radius:10px;margin:2px 0}.zm.big{background:none;font-size:42px;padding:0 4px}
+.zday{align-self:center;font-size:11px;background:#1f2c33;color:#9fb3ba;border-radius:8px;padding:3px 10px;margin:6px 0}
+#zEmo{display:flex;justify-content:space-between;padding:6px 10px 2px;background:#0b141a}#zEmo button{border:0;background:none;font-size:22px;min-width:36px;min-height:36px;padding:0}
+#zForm{display:flex;gap:8px;padding:6px 8px calc(env(safe-area-inset-bottom) + 8px)}
+#zTxt{flex:1;min-width:0;min-height:44px;border:0;border-radius:22px;background:#1f2c33;color:#fff;padding:0 16px;font-size:15px}
+#zForm button{width:44px;height:44px;border-radius:50%;border:0;background:#00a884;font-size:18px;flex:none}#zForm button.alt{background:#1f2c33}
+.znote{padding:14px;text-align:center;font-size:12px;color:#7f939b;line-height:1.4}
+/* Banco */
+#bank{background:linear-gradient(180deg,#2a0a5e 0,#160a33 42%,#0c0b18)}
+.bcard{margin:4px 14px 14px;padding:18px;border-radius:22px;background:linear-gradient(135deg,#8a2bff,#4a14b8 55%,#1d0b52);box-shadow:0 14px 30px #0008,0 0 0 1px #ffffff2e inset;position:relative;overflow:hidden}
+.bcard:after{content:'';position:absolute;right:-50px;top:-60px;width:190px;height:190px;border-radius:50%;background:#ffffff17}
+.bcard small{font-size:12px;opacity:.82}.bcard .v{font-size:34px;font-weight:800;letter-spacing:-.5px;margin:2px 0 12px}.bcard .ft{display:flex;justify-content:space-between;align-items:flex-end;font-size:13px;font-weight:700}
+.bchip{width:38px;height:28px;border-radius:6px;background:linear-gradient(135deg,#ffe29a,#c99a2e);margin-bottom:14px}
+.bacts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 12px}.bacts button{border:0;background:none;font-size:11.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0}
+.bacts i{font-style:normal;width:56px;height:56px;border-radius:19px;background:#ffffff17;display:flex;align-items:center;justify-content:center;font-size:25px}.bacts button.on i{background:linear-gradient(135deg,#8a2bff,#ff2fd0)}
+.bstats{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px 12px 4px}.bstats div{background:#ffffff0e;border-radius:15px;padding:10px 12px;font-size:12px;color:#b9abd9}.bstats b{display:block;color:#fff;font-size:16px;margin-top:2px}
+.bbox{margin:10px 12px;padding:14px;border-radius:18px;background:#ffffff10;display:flex;flex-direction:column;gap:10px}
+.bbox .to{display:flex;gap:8px}.bbox .to button{flex:1;border:2px solid transparent;border-radius:14px;background:#ffffff12;padding:8px 2px;font-size:11.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:5px}.bbox .to button.on{border-color:#ff2fd0}.bbox .to .av{width:40px;height:40px}
+.bbox input{min-height:54px;border-radius:14px;border:1px solid #ffffff2a;background:#0000004d;color:#fff;font-size:24px;font-weight:800;text-align:center;width:100%}
+.bbox .go{min-height:48px;border:0;border-radius:15px;background:linear-gradient(90deg,#8a2bff,#ff2fd0);font-weight:800;font-size:15px}
+.bbox .go.sure{background:linear-gradient(90deg,#0ea866,#25d366)}
+.bh{padding:12px 16px 4px;font-weight:800;font-size:15px}.btx{display:flex;gap:12px;align-items:center;padding:9px 16px;font-size:13.5px}.btx i{font-style:normal;width:40px;height:40px;border-radius:14px;background:#ffffff12;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}.btx .t{flex:1;min-width:0}.btx small{display:block;color:#a797c8;font-size:11.5px}.btx b.in{color:#4fe39a}.btx b.out{color:#ff7a8f}
+/* Câmera */
+body.camera #mode,body.camera #legend,body.camera #panel,body.camera #hud,body.camera #labels,body.camera #info,body.camera #compass,body.camera #dnChip,body.camera #toast{display:none!important}
+#cam{position:fixed;inset:0;z-index:28;display:none;pointer-events:none;font-family:system-ui,sans-serif;color:#fff}
+#cam button{pointer-events:auto;font-family:inherit;color:#fff;cursor:pointer}
+#camFrame{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 66px);aspect-ratio:4/5;max-height:calc(100% - 250px);margin:0 auto;border-radius:6px;box-shadow:0 0 0 100vmax #000000b3;background:linear-gradient(#fff5,#fff5) 33.3% 0/1px 100% no-repeat,linear-gradient(#fff5,#fff5) 66.6% 0/1px 100% no-repeat,linear-gradient(#fff5,#fff5) 0 33.3%/100% 1px no-repeat,linear-gradient(#fff5,#fff5) 0 66.6%/100% 1px no-repeat}
+#camTop{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 10px);display:flex;justify-content:space-between;align-items:center;padding:0 12px;z-index:2}
+#camTop button{width:42px;height:42px;border-radius:50%;border:0;background:#0009;font-size:18px}#camPlace{font-size:13px;font-weight:700;background:#0009;border-radius:20px;padding:6px 14px;max-width:62%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#camBot{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:2}
+#camFil{display:flex;gap:6px;justify-content:center;margin-bottom:14px}#camFil button{border:0;border-radius:18px;background:#0009;min-height:34px;padding:0 11px;font-size:12px;font-weight:700}#camFil button.on{background:#ffd60a;color:#111}
+#camRow{display:flex;justify-content:space-around;align-items:center}
+#camShot{width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:#fff;box-shadow:0 0 0 4px #000 inset}#camShot:active{transform:scale(.9)}
+#camGal,#camZoom{width:54px;height:54px;border-radius:14px;border:2px solid #fff8;background:#000a;padding:0;overflow:hidden;font-size:20px;font-weight:800}#camGal img{width:100%;height:100%;object-fit:cover}
+#camFlash{position:absolute;inset:0;background:#fff;opacity:0;z-index:3}#camFlash.go{animation:flash .45s}@keyframes flash{15%{opacity:1}}
+#camView{background:#08080c;z-index:31}#camView .pol{margin:6px auto;width:min(84vw,340px,calc((100vh - 290px) * .8));background:#fff;color:#111;padding:9px 9px 12px;border-radius:6px;transform:rotate(-1.4deg);box-shadow:0 18px 40px #000b;animation:drop .5s cubic-bezier(.2,1.4,.4,1)}@keyframes drop{from{transform:translateY(-40px) rotate(6deg) scale(1.15);opacity:0}}
+#camView .pol img{width:100%;display:block;aspect-ratio:4/5;object-fit:cover}#camView .pol p{margin:9px 2px 0;font:700 16px 'Caveat','Comic Sans MS',cursive;text-align:center}
+#camView .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px calc(env(safe-area-inset-bottom) + 14px)}#camView .acts button,#camView input{min-height:46px;border:0;border-radius:14px;background:#ffffff1c;font-weight:800;font-size:14px}#camView .acts button.main{background:linear-gradient(90deg,#8a2bff,#ff2fd0)}
+#camView input{grid-column:1/-1;color:#fff;padding:0 14px;font-weight:500;font-family:inherit}
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px}.gal button{border:0;padding:0;aspect-ratio:4/5;background:#222}.gal img{width:100%;height:100%;object-fit:cover;display:block}
+`;
+document.head.appendChild(css);
+const mk = (id, cls = 'app-full') => { const d = document.createElement('div'); d.id = id; d.className = cls; document.body.appendChild(d); for (const ev of ['pointerdown', 'touchstart', 'wheel', 'mousedown']) d.addEventListener(ev, e => e.stopPropagation(), { passive: true }); return d; };
+const openApp = d => { d.style.display = 'flex'; window.__pauseMain = true; };
+const closeApp = d => { d.style.display = 'none'; window.__pauseMain = false; markDirty(); };
+const needCode = () => { if (myCode) return false; toast('Entre com a sua letra no app 👑 primeiro.'); return true; };
+const badge = (id, n) => { const b = $a(id); if (!b) return; if (n) b.dataset.n = n > 9 ? '9+' : String(n); else delete b.dataset.n; };
+
+// ================= EuroZap =================
+const zap = mk('zap');
+let ZAP = {}, zChat = null, zFirst = true, zKnown = new Set();
+const zData = () => SANDBOX ? L('eu_zap_local', '{}') : ZAP;
+const chatId = other => other === 'grupo' ? 'grupo' : [myCode, other].sort().join('_');
+const msgsOf = id => Object.entries((zData()[id] || {})).filter(([, m]) => m && m.ts).map(([k, m]) => Object.assign({ id: k }, m)).sort((a, b) => a.ts - b.ts);
+const readAt = id => (L('eu_zap_read', '{}'))[id + ':' + myCode] || 0;
+const unread = id => msgsOf(id).filter(m => m.c !== myCode && m.ts > readAt(id)).length;
+const myChats = () => ['grupo', ...Object.keys(CODES).filter(c => c !== myCode)];
+const chatTitle = o => o === 'grupo' ? 'Grupo da Eurásia 🌎' : who(o).name;
+const chatAv = o => o === 'grupo' ? '<div class="av grp">🌎</div>' : `<img class="av" src="${who(o).src}" alt="">`;
+const lastText = m => !m ? 'Toque para conversar' : (m.c === myCode ? 'Você: ' : (CODES[m.c] ? who(m.c).name.split(' ')[0] + ': ' : '')) + (m.img ? '📷 Foto' : String(m.t || ''));
+function markRead(id) {
+  const R = L('eu_zap_read', '{}'); R[id + ':' + myCode] = Date.now(); ls.set('eu_zap_read', JSON.stringify(R));
+  const last = msgsOf(id).filter(m => m.c !== myCode).pop(), seen = +((zData().lido || {})[id] || {})[myCode] || 0;
+  if (last && last.ts > seen && !SANDBOX) { ZAP.lido = ZAP.lido || {}; ZAP.lido[id] = ZAP.lido[id] || {}; ZAP.lido[id][myCode] = last.ts; dbPut(`onu/zap/lido/${id}/${myCode}`, last.ts); }
+}
+function zapBadge() { badge('bZap', myCode ? myChats().reduce((s, o) => s + unread(chatId(o)), 0) : 0); }
+function zapList() {
+  zChat = null;
+  const rows = myChats().map(o => { const id = chatId(o), m = msgsOf(id).pop(); return { o, m, n: unread(id) }; }).sort((a, b) => (b.m ? b.m.ts : 0) - (a.m ? a.m.ts : 0));
+  zap.innerHTML = `<header><button data-x="1" aria-label="Fechar">✕</button><h1>EuroZap<small>${escH(who(myCode).name)} · ${escH(countryName(myCode))}</small></h1></header><div class="scroll">${rows.map(r => `<button class="zrow" data-chat="${r.o}">${chatAv(r.o)}<div class="t"><b>${escH(chatTitle(r.o))}</b><span>${escH(lastText(r.m))}</span></div><div class="r">${r.m ? hm(r.m.ts) : ''}${r.n ? `<i>${r.n}</i>` : ''}</div></button>`).join('')}<div class="znote">Conversas do jogo. Elas não são secretas de verdade (ficam no banco de dados aberto do jogo): não mande senhas nem coisas pessoais.</div></div>`;
+}
+function zapMsgs() {
+  const box = $a('zMsgs'); if (!box) return;
+  const id = chatId(zChat), bottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80 || !box.childElementCount, list = msgsOf(id).slice(-150), lido = (zData().lido || {})[id] || {};
+  let d = '';
+  box.innerHTML = list.map(m => {
+    const me = m.c === myCode, dd = day(m.ts), sep = dd !== d ? `<div class="zday">${dd === day(Date.now()) ? 'Hoje' : dd}</div>` : ''; d = dd;
+    const img = safeJpg(m.img), txt = String(m.t || '').slice(0, 500), big = !img && /^(\p{Extended_Pictographic}|\uFE0F|\u200D){1,6}$/u.test(txt);
+    const read = me && zChat !== 'grupo' && +lido[zChat] >= m.ts;
+    return `${sep}<div class="zm${me ? ' me' : ''}${big ? ' big' : ''}">${zChat === 'grupo' && !me && CODES[m.c] ? `<b style="color:${NCOL[who(m.c).k]}">${escH(who(m.c).name)}</b>` : ''}${img ? `<img src="${img}" alt="">` : ''}${escH(txt)}<small>${hm(m.ts)}${me ? `<em style="color:${read ? '#53bdeb' : '#ffffff8a'}">✓✓</em>` : ''}</small></div>`;
+  }).join('') || '<div class="zday">Mande a primeira mensagem 👋</div>';
+  if (bottom) box.scrollTop = box.scrollHeight;
+}
+function zapOpen(o) {
+  zChat = o;
+  zap.innerHTML = `<header><button data-back="1" aria-label="Voltar">‹</button>${chatAv(o)}<h1>${escH(chatTitle(o))}<small>${o === 'grupo' ? Object.keys(CODES).map(c => escH(who(c).name.split(' ')[0])).join(', ') : escH(countryName(o))}</small></h1></header>
+  <div class="scroll" id="zMsgs"></div><div id="zEmo">${['😂', '❤️', '👍', '🔥', '😮', '😢', '🙏', '🎉'].map(e => `<button data-emo="${e}">${e}</button>`).join('')}</div>
+  <form id="zForm" autocomplete="off"><button type="button" class="alt" data-pic="1" aria-label="Mandar foto da câmera">📷</button><input id="zTxt" maxlength="500" placeholder="Mensagem"><button aria-label="Enviar">➤</button></form>`;
+  $a('zForm').onsubmit = e => { e.preventDefault(); const i = $a('zTxt'), t = i.value.trim(); if (!t) return; i.value = ''; zapSend(o, { t }); };
+  zapMsgs(); markRead(chatId(o)); zapBadge(); const b = $a('zMsgs'); b.scrollTop = b.scrollHeight;
+}
+async function zapSend(o, m) {
+  const id = chatId(o), mid = uid(), v = Object.assign({ c: myCode, ts: Date.now() }, m);
+  if (SANDBOX) { const D = L('eu_zap_local', '{}'); D[id] = D[id] || {}; D[id][mid] = v; ls.set('eu_zap_local', JSON.stringify(D)); }
+  else { ZAP[id] = ZAP[id] || {}; ZAP[id][mid] = v; }
+  zKnown.add(mid); if (zChat === o) zapMsgs();
+  if (!SANDBOX) await dbPut(`onu/zap/${id}/${mid}`, v);
+}
+zap.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.x) closeApp(zap);
+  else if (b.dataset.back) zapList();
+  else if (b.dataset.chat) zapOpen(b.dataset.chat);
+  else if (b.dataset.emo) zapSend(zChat, { t: b.dataset.emo });
+  else if (b.dataset.pic) galleryPick(src => zapSend(zChat, { img: src }));
+});
+window.zapOnData = d => {
+  ZAP = d || {};
+  if (!myCode) return;
+  for (const o of myChats()) for (const m of msgsOf(chatId(o))) if (!zKnown.has(m.id)) {
+    zKnown.add(m.id);
+    if (!zFirst && m.c !== myCode && CODES[m.c] && !(zap.style.display === 'flex' && zChat === o)) toast(`💬 ${who(m.c).name}: ${m.img ? '📷 Foto' : String(m.t || '').slice(0, 70)}`);
+  }
+  zFirst = false; zapBadge();
+  if (zap.style.display === 'flex') { if (zChat) { zapMsgs(); markRead(chatId(zChat)); zapBadge(); } else zapList(); }
+};
+$a('bZap').onclick = () => { if (needCode()) return; openApp(zap); zapList(); };
+setTimeout(zapBadge, 2500);
+
+// ================= Banco =================
+const bank = mk('bank');
+let bMode = 'send', bTo = null, bSure = 0, TX = {}, bBusy = false;
+const myC = () => CODES[myCode];
+const loadTx = async () => { try { TX = SANDBOX ? L('eu_bank_local', '{}') : await getJ('onu/banco'); } catch (e) {} };
+function bankDraw() {
+  const c = myC(), s = E.sim[c];
+  const head = `<header><button data-x="1" aria-label="Fechar">✕</button><h1>Banco da Eurásia<small>Cofre do governo de ${escH(countryName(myCode))}</small></h1><button data-ref="1" aria-label="Atualizar">↻</button></header>`;
+  if (!s) { bank.innerHTML = head + `<div class="znote">${SANDBOX ? 'O banco precisa de conexão com o jogo: abra pelo aplicativo ou pelo site.' : 'Carregando a sua conta…'}</div>`; return; }
+  const others = Object.keys(CODES).filter(x => x !== myCode);
+  if (!bTo) bTo = others[0];
+  const room = Math.max(0, s.pib * 0.9 - s.divida);
+  const box = bMode === 'send'
+    ? `<div class="bbox"><b>Transferir para outro país</b><div class="to">${others.map(o => `<button data-to="${o}" class="${o === bTo ? 'on' : ''}"><img class="av" src="${who(o).src}" alt="">${escH(countryName(o))}</button>`).join('')}</div><input id="bVal" inputmode="decimal" placeholder="0,0"><small style="text-align:center;color:#b9abd9">Valor em bilhões · disponível: ${money(c, s.caixa)}</small><button class="go" data-do="send">Transferir</button></div>`
+    : bMode === 'loan'
+    ? `<div class="bbox"><b>Pegar empréstimo</b><small style="color:#b9abd9">O dinheiro entra no cofre e a dívida aumenta. Limite disponível: ${money(c, room)}</small><input id="bVal" inputmode="decimal" placeholder="0,0"><button class="go" data-do="loan">Pegar empréstimo</button></div>`
+    : `<div class="bbox"><b>Pagar a dívida</b><small style="color:#b9abd9">Você deve ${money(c, s.divida)}. No cofre há ${money(c, s.caixa)}.</small><input id="bVal" inputmode="decimal" placeholder="0,0"><button class="go" data-do="pay">Pagar</button></div>`;
+  const tx = Object.values(TX || {}).filter(t => t && (t.de === c || t.para === c)).sort((a, b) => b.ts - a.ts).slice(0, 30);
+  const nm = x => x === 'banco' ? 'Banco' : (NATIONS[CID.indexOf(x)] || { name: '?' }).name.replace('República de ', '');
+  bank.innerHTML = head + `<div class="scroll"><div class="bcard"><div class="bchip"></div><small>Saldo no cofre</small><div class="v">${money(c, s.caixa)}</div><div class="ft"><span>${escH(who(myCode).name)}</span><span>•••• ${String(1000 + CID.indexOf(c) * 1111).slice(-4)}</span></div></div>
+  <div class="bacts">${[['send', '💸', 'Transferir'], ['loan', '🏦', 'Empréstimo'], ['pay', '✅', 'Pagar dívida']].map(([m, i, t]) => `<button data-mode="${m}" class="${bMode === m ? 'on' : ''}"><i>${i}</i>${t}</button>`).join('')}<button data-econ="1"><i>📊</i>Economia</button></div>
+  <div class="bstats"><div>Dívida<b>${money(c, s.divida)}</b></div><div>PIB por ano<b>${money(c, s.pib)}</b></div><div>Inflação<b>${s.infl.toFixed(1).replace('.', ',')}%</b></div><div>Aprovação<b>${Math.round(s.aprov)}%</b></div></div>
+  ${box}<div class="bh">Extrato</div>${tx.map(t => { const inn = t.para === c && t.de !== 'banco' || t.k === 'loan'; const title = t.k === 'loan' ? 'Empréstimo do banco' : t.k === 'pay' ? 'Pagamento da dívida' : inn ? `Recebido de ${nm(t.de)}` : `Enviado para ${nm(t.para)}`; return `<div class="btx"><i>${t.k === 'loan' ? '🏦' : t.k === 'pay' ? '✅' : inn ? '⬇️' : '⬆️'}</i><div class="t">${escH(title)}<small>${day(t.ts)} às ${hm(t.ts)}</small></div><b class="${inn ? 'in' : 'out'}">${inn ? '+' : '−'} ${money(c, +t.v || 0)}</b></div>`; }).join('') || '<div class="znote">Nenhuma movimentação ainda.</div>'}</div>`;
+}
+async function bankOpen() { openApp(bank); bSure = 0; bankDraw(); if (!SANDBOX) { await refreshEcon(); await loadTx(); } else await loadTx(); if (bank.style.display === 'flex') bankDraw(); }
+async function bankDo(kind, v) {
+  const c = myC(); if (bBusy) return; bBusy = true;
+  try {
+    if (!(await syncEcon())) return;   // fresh numbers before touching any money
+    const s = E.sim[c], to = CODES[bTo], t = E.sim[to];
+    if (kind === 'send') { if (!t || v > s.caixa) { toast('Não tem esse dinheiro no cofre.'); return; } s.caixa -= v; t.caixa += v; }
+    else if (kind === 'loan') { if (v > s.pib * 0.9 - s.divida) { toast('O banco não empresta tanto assim.'); return; } s.caixa += v; s.divida += v; }
+    else { if (v > s.caixa || v > s.divida + 0.05) { toast(v > s.caixa ? 'Não tem esse dinheiro no cofre.' : 'Isso é mais do que você deve.'); return; } s.caixa -= v; s.divida = Math.max(0, s.divida - v); }
+    const ok = (await putJ('sim/' + c, s).catch(() => false)) && (kind !== 'send' || await putJ('sim/' + to, t).catch(() => false));
+    if (!ok) { toast('Não consegui concluir. Confira o saldo antes de tentar de novo.'); return; }
+    const tx = { de: kind === 'loan' ? 'banco' : c, para: kind === 'send' ? to : kind === 'loan' ? c : 'banco', v, k: kind, ts: Date.now() }, id = uid();
+    TX[id] = tx; await dbPut('onu/banco/' + id, tx);
+    if (kind === 'send') await postJ('comments/' + c, { text: `💸 Transferência de ${money(c, v)} enviada para ${NATIONS[CID.indexOf(to)].name}.`, kind: 'gov', name: dn(myCode), from: c, t: Date.now() }).catch(() => false);
+    toast(kind === 'send' ? '💸 Transferência feita!' : kind === 'loan' ? '🏦 Dinheiro no cofre!' : '✅ Dívida paga!');
+  } finally { bBusy = false; bankDraw(); }
+}
+bank.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.x) closeApp(bank);
+  else if (b.dataset.ref) bankOpen();
+  else if (b.dataset.econ) { closeApp(bank); openEcon(myC()); }
+  else if (b.dataset.mode) { bMode = b.dataset.mode; bSure = 0; bankDraw(); }
+  else if (b.dataset.to) { bTo = b.dataset.to; bSure = 0; bank.querySelectorAll('[data-to]').forEach(x => x.classList.toggle('on', x === b)); const g = bank.querySelector('.go'); g.classList.remove('sure'); g.textContent = 'Transferir'; }
+  else if (b.dataset.do) {
+    const v = Math.round(parseFloat(($a('bVal').value || '').replace(',', '.')) * 10) / 10;
+    if (!(v > 0) || !isFinite(v)) { toast('Digite um valor.'); return; }
+    if (bSure !== v) { bSure = v; b.classList.add('sure'); b.textContent = `Confirmar ${money(myC(), v)}${b.dataset.do === 'send' ? ' para ' + countryName(bTo) : ''}`; return; }
+    bSure = 0; b.textContent = 'Enviando…'; bankDo(b.dataset.do, v);
+  }
+});
+$a('bBank').onclick = () => { if (needCode()) return; bankOpen(); };
+
+// ================= Câmera =================
+const cam = mk('cam', ''), view = mk('camView'), flash = document.createElement('div');
+const FILTERS = [['Normal', 'none'], ['Vivo', 'saturate(1.55) contrast(1.08)'], ['Quente', 'sepia(.35) saturate(1.4) brightness(1.04)'], ['Frio', 'hue-rotate(12deg) saturate(1.1) brightness(1.06)'], ['P&B', 'grayscale(1) contrast(1.15)']];
+let fil = 0, shot = '', placeTxt = '';
+const gallery = () => L('eu_cam', '[]').filter(p => safeJpg(p.src));
+const placeNow = () => {
+  const x = controls.target.x, z = controls.target.z, [px, py] = w2px(x, z), k = countryAt(px, py);
+  if (k < 0) return 'Mar da Eurásia';
+  let near = null, nd = 1e9; for (const t of STATES) { if (t[3] !== k) continue; const [a, b] = px2w(t[0], t[1]), d = Math.hypot(a - x, b - z); if (d < nd) { nd = d; near = t[2].replace(' ★', ''); } }
+  return (near ? near + ' · ' : '') + NATIONS[k].name.replace('República de ', '');
+};
+let camT = null;
+function camOpen() {
+  document.body.classList.add('camera'); window.__pauseMain = false; markDirty();
+  const g = gallery()[0];
+  cam.innerHTML = `<div id="camFrame"></div><div id="camTop"><button data-x="1" aria-label="Fechar">✕</button><div id="camPlace"></div><button data-help="1" aria-label="Ajuda">?</button></div>
+  <div id="camBot"><div id="camFil">${FILTERS.map((f, i) => `<button data-fil="${i}" class="${i === fil ? 'on' : ''}">${f[0]}</button>`).join('')}</div><div id="camRow"><button id="camGal" aria-label="Galeria">${g ? `<img src="${g.src}" alt="">` : '🖼️'}</button><button id="camShot" aria-label="Tirar foto"></button><button id="camZoom" aria-label="Aproximar">🔍</button></div></div>`;
+  flash.id = 'camFlash'; cam.appendChild(flash); cam.style.display = 'block'; canvas.style.filter = FILTERS[fil][1];
+  const up = () => { $a('camPlace').textContent = '📍 ' + placeNow(); }; up(); clearInterval(camT); camT = setInterval(up, 800);
+}
+function camClose() { document.body.classList.remove('camera'); cam.style.display = 'none'; canvas.style.filter = ''; clearInterval(camT); markDirty(); }
+function click() { try { const a = new AudioContext(), o = a.createOscillator(), g = a.createGain(); o.type = 'square'; o.frequency.value = 900; g.gain.setValueAtTime(0.08, a.currentTime); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.08); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + 0.09); setTimeout(() => a.close(), 300); } catch (e) {} }
+function take() {
+  const fr = $a('camFrame').getBoundingClientRect(), cv = renderer.domElement, box = cv.getBoundingClientRect();
+  const old = renderer.getPixelRatio(); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio)); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera);
+  const out = document.createElement('canvas'); out.width = 480; out.height = 600; const g = out.getContext('2d'), sx = cv.width / box.width, sy = cv.height / box.height;
+  g.filter = FILTERS[fil][1];
+  g.drawImage(cv, (fr.left - box.left) * sx, (fr.top - box.top) * sy, fr.width * sx, fr.height * sy, 0, 0, 480, 600);   // same task as the render, so the picture is still there
+  renderer.setPixelRatio(old); markDirty();
+  shot = out.toDataURL('image/jpeg', 0.68); placeTxt = placeNow();
+  click(); flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
+  const G = gallery(); G.unshift({ src: shot, place: placeTxt, ts: Date.now() }); ls.set('eu_cam', JSON.stringify(G.slice(0, 12)));
+  setTimeout(() => show({ src: shot, place: placeTxt }), 420);
+}
+function show(p) {
+  shot = p.src; placeTxt = p.place; camClose(); openApp(view);
+  view.innerHTML = `<header><button data-again="1" aria-label="Voltar para a câmera">‹</button><h1>Sua foto<small>📍 ${escH(p.place)}</small></h1><button data-x="1" aria-label="Fechar">✕</button></header><div class="scroll"><div class="pol"><img src="${p.src}" alt=""><p>${escH(p.place)}</p></div></div>
+  <div class="acts"><input id="camCap" maxlength="200" placeholder="Escreva uma legenda…"><button class="main" data-gram="1">Postar no Eurogram</button><button data-zap="1">Mandar no EuroZap</button></div>`;
+}
+function showGallery(pick) {
+  camClose(); openApp(view);
+  const G = gallery();
+  view.innerHTML = `<header><button data-x="1" aria-label="Fechar">✕</button><h1>${pick ? 'Escolha uma foto' : 'Galeria'}<small>As últimas 12 fotos, guardadas neste aparelho</small></h1>${pick ? '' : '<button data-again="1" aria-label="Abrir a câmera">📷</button>'}</header><div class="scroll"><div class="gal">${G.map((p, i) => `<button data-ph="${i}"><img src="${p.src}" alt=""></button>`).join('')}</div>${G.length ? '' : '<div class="znote">Nenhuma foto ainda. Abra o app Câmera e tire a primeira!</div>'}</div>`;
+  view.pick = pick || null;
+}
+function galleryPick(cb) { const back = () => { openApp(zap); if (zChat) zapMsgs(); }; showGallery(src => { view.style.display = 'none'; view.pick = null; back(); cb(src); }); view.back = back; }
+view.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.x) { closeApp(view); const back = view.pick && view.back; view.pick = view.back = null; if (back) back(); }
+  else if (b.dataset.again) { view.style.display = 'none'; camOpen(); }
+  else if (b.dataset.ph != null) { const p = gallery()[+b.dataset.ph]; if (!p) return; if (view.pick) view.pick(p.src); else show(p); }
+  else if (b.dataset.gram) { if (needCode()) return; b.disabled = true; window.gramKit.publish({ c: myCode, t: ($a('camCap').value.trim() || `📍 ${placeTxt}`).slice(0, 400), ph: shot, pl: placeTxt.slice(0, 60), ts: Date.now() }).then(() => { closeApp(view); window.openGram(); }); }
+  else if (b.dataset.zap) { if (needCode()) return; const cap = $a('camCap').value.trim(); view.style.display = 'none'; openApp(zap); zapOpen('grupo'); zapSend('grupo', { img: shot, t: cap.slice(0, 400) }); }
+});
+cam.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.x) camClose();
+  else if (b.dataset.help) toast('Arraste para mirar e use dois dedos para aproximar.');
+  else if (b.dataset.fil != null) { fil = +b.dataset.fil; canvas.style.filter = FILTERS[fil][1]; cam.querySelectorAll('[data-fil]').forEach(x => x.classList.toggle('on', x === b)); }
+  else if (b.id === 'camShot') take();
+  else if (b.id === 'camGal') showGallery();
+  else if (b.id === 'camZoom') { const d = camera.position.clone().sub(controls.target), len = d.length(); flyView(controls.target.clone().add(d.multiplyScalar(len > 4 ? 0.55 : 6 / len)), controls.target.clone()); }
+});
+$a('bCam').onclick = () => camOpen();
 }
 
 // ---------- DAY AND NIGHT: 5 minutes each, by the clock, so every player sees the same sky ----------
@@ -8134,7 +8416,7 @@ const stars = (() => { const n = 500, pos = new Float32Array(n * 3); for (let i 
   const p = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false })); p.frustumCulled = false; p.userData.flat = true; scene.add(p); return p; })();
 
 const chip = document.createElement('div');
-chip.style.cssText = 'position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 112px);z-index:5;background:rgba(10,16,26,.72);color:#fff;border-radius:11px;padding:3px 9px;font:700 11px system-ui,sans-serif;pointer-events:none';
+chip.id = 'dnChip'; chip.style.cssText = 'position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 112px);z-index:5;background:rgba(10,16,26,.72);color:#fff;border-radius:11px;padding:3px 9px;font:700 11px system-ui,sans-serif;pointer-events:none';
 document.body.appendChild(chip);
 let last = -1, chipT = '';
 window.__nightTick = (dt, t) => {
@@ -8451,7 +8733,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797972072';
+const BUILD = '1797972611';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
