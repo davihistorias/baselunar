@@ -519,10 +519,29 @@ const ROADNET = (() => {
     }
     if (c.px.length < 6) c.dead = true;
   }
+  // two courses running side by side, almost on top of each other, become a single road (that made the lumpy edges)
+  for (let j = 1; j < courses.length; j++) {
+    const c = courses[j]; if (c.dead) continue; const N = c.px.length, ox = new Array(N).fill(0), oy = new Array(N).fill(0), on = new Uint8Array(N);
+    for (let k = 0; k < N; k++) {
+      const a = Math.max(0, k - 6), b = Math.min(N - 1, k + 6), tx = c.px[b] - c.px[a], ty = c.py[b] - c.py[a], tl = Math.hypot(tx, ty) || 1; let bd = 5.5 * 5.5;
+      for (let i = 0; i < j; i++) { const o = courses[i]; if (o.dead) continue; for (let m = 0; m < o.px.length; m++) { const d = (o.px[m] - c.px[k]) ** 2 + (o.py[m] - c.py[k]) ** 2; if (d >= bd) continue;
+        const e = Math.max(0, m - 6), f = Math.min(o.px.length - 1, m + 6), ux = o.px[f] - o.px[e], uy = o.py[f] - o.py[e]; if (Math.abs(tx * ux + ty * uy) < 0.8 * tl * (Math.hypot(ux, uy) || 1)) continue; bd = d; on[k] = 1; ox[k] = o.px[m] - c.px[k]; oy[k] = o.py[m] - c.py[k]; } }
+    }
+    for (let k = 0; k < N;) { if (!on[k]) { k++; continue; } let m = k; while (m < N && on[m]) m++; if (m - k < 10) for (let q = k; q < m; q++) { on[q] = 0; ox[q] = oy[q] = 0; } k = m; }
+    const sx = blur1(ox, 5), sy = blur1(oy, 5);
+    for (let k = 0; k < N; k++) { c.px[k] += on[k] ? ox[k] : sx[k]; c.py[k] += on[k] ? oy[k] : sy[k]; }
+  }
   // round off any sharp corner left behind, then make sure the ends still touch
   for (const c of courses) { if (c.dead) continue; const ox = c.px.slice(), oy = c.py.slice(), gx = blur1(ox, 8), gy = blur1(oy, 8), N = ox.length;
     for (let k = 0; k < N; k++) { const e = Math.min(1, k / 16, (N - 1 - k) / 16); c.px[k] = ox[k] + (gx[k] - ox[k]) * e; c.py[k] = oy[k] + (gy[k] - oy[k]) * e; } }
   for (const c of courses) for (let side = 0; side < 2; side++, flip(c)) { if (c.dead) continue; const n = c.px.length, q = nearOther(c, c.px[n - 1], c.py[n - 1], 9); if (q && q[2] > 0.05) lead(c, q); }
+  // a short piece that goes out and comes back over itself (a lumpy loop) becomes one simple street
+  for (const c of courses) { if (c.dead) continue; const n = c.px.length;
+    if (n * STEP > 140 || Math.hypot(c.px[n - 1] - c.px[0], c.py[n - 1] - c.py[0]) > 16) continue;
+    let far = 0, fd = 0; for (let k = 0; k < n; k++) { const d = Math.hypot(c.px[k] - c.px[0], c.py[k] - c.py[0]); if (d > fd) { fd = d; far = k; } }
+    if (fd < 0.45 * n * STEP && fd * 2.2 > 0) { c.px.length = far + 1; c.py.length = far + 1; }
+    if (c.px.length < 6) c.dead = true;
+  }
   for (const { R, px, py, dead } of courses) {
     if (dead) continue;
     const n = px.length, t = px.map((x, i) => hAtPx(x, py[i]));
@@ -4839,6 +4858,7 @@ const A = new Uint8Array(TW * TH * 4), B = new Uint8Array(TW * TH * 4), own = ne
 const mk = d => { const x = new THREE.DataTexture(d, TW, TH, THREE.RGBAFormat); x.magFilter = x.minFilter = THREE.LinearFilter; return x; };
 const texA = mk(A), texB = mk(B);
 const CLS = { h: 255, n: 170, r: 85 };
+const E = new Float32Array(TW * TH), eo = new Int16Array(TW * TH), HWID = { 255: .46, 170: .36, 85: .3 };
 function seg(x0, z0, x1, z1, s0, cls, id) {
   const dx = x1 - x0, dz = z1 - z0, L2 = dx * dx + dz * dz || 1e-9, L = Math.sqrt(L2);
   const X0 = Math.max(0, Math.floor((Math.min(x0, x1) - RM) / WW * TW + TW / 2)), X1 = Math.min(TW - 1, Math.ceil((Math.max(x0, x1) + RM) / WW * TW + TW / 2));
@@ -4848,6 +4868,9 @@ function seg(x0, z0, x1, z1, s0, cls, id) {
     const u = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / L2)), vx = x0 + dx * u - x, vz = z0 + dz * u - z, d = Math.hypot(vx, vz);
     if (d > RM) continue;
     const j = ty * TW + tx, i = j * 4, nd = d / RM * 255;
+    { const e = d - HWID[cls];                 // different roads blend into each other with a rounded corner
+      if (eo[j] && eo[j] !== id) { const k = 0.45, h = Math.max(k - Math.abs(E[j] - e), 0) / k, m = Math.min(E[j], e) - h * h * k * 0.25; if (e < E[j]) eo[j] = id; E[j] = m; }
+      else if (e < E[j]) { E[j] = e; eo[j] = id; } }
     if (own[j] && own[j] !== id && d < 1.1 && A[i + 2] < 1.1 / RM * 255) B[i + 2] = 255;          // two roads meet: no lines here
     if (nd >= A[i + 2]) continue;
     A[i] = 127.5 + vx / RM * 127; A[i + 1] = 127.5 + vz / RM * 127; A[i + 2] = nd; A[i + 3] = cls; own[j] = id;
@@ -4856,9 +4879,10 @@ function seg(x0, z0, x1, z1, s0, cls, id) {
 }
 function paint() {
   for (let i = 0; i < A.length; i += 4) { A[i] = A[i + 1] = A[i + 2] = 255; A[i + 3] = 0; B[i] = B[i + 1] = 128; B[i + 2] = 0; B[i + 3] = 255; }
-  own.fill(0);
+  own.fill(0); E.fill(RM); eo.fill(0);
   ROADNET.forEach((r, ri) => { if (r.gone) return; for (let i = 0; i < r.n - 1; i++) seg(r.x[i], r.z[i], r.x[i + 1], r.z[i + 1], r.d[i], CLS[r.c] || 85, ri + 1); });
   joins.forEach(([a, b]) => { const r = ROADNET[NR[a]]; if (!r.gone && !ROADNET[NR[b]].gone) seg(NX[a], NZ[a], NX[b], NZ[b], 0, CLS[r.c] || 85, NR[a] + 1); });
+  for (let j = 0; j < E.length; j++) B[j * 4 + 3] = Math.max(0, Math.min(255, Math.round(127.5 + E[j] / RM * 127)));
   texA.needsUpdate = texB.needsUpdate = true;
 }
 paint();
@@ -4871,7 +4895,7 @@ window.__roadPatch = s => {
 { vec2 uv = vec2(vRivW.x / ${WW.toFixed(4)} + .5, vRivW.z / ${WH.toFixed(4)} + .5);
   vec4 a = texture2D(uRoadA, uv);
   float far = a.b * ${RM.toFixed(2)};
-  if (far < 1.0 && a.a > .1) {
+  if (far < 1.1 && a.a > .05) {
     float hi = smoothstep(.75, .95, a.a), mid = smoothstep(.45, .6, a.a) * (1. - hi);
     float hw = mix(mix(.3, .36, mid), .46, hi);
     float len = length((a.rg * 255. - 127.5) / 127. * ${RM.toFixed(2)});
@@ -4879,8 +4903,12 @@ window.__roadPatch = s => {
     if (texture2D(uRoadB, uv).b > .4) d = far;                          // inside a junction: exact distance, no bumps
     float px = max(length(fwidth(vRivW.xz)), .004);
     float wide = max(hw, px * .65);
-    float on = 1. - smoothstep(wide - px * .6, wide + px * .6, d);
-    float shoulder = 1. - smoothstep(wide + .02, wide + .16, d);
+    vec2 tx = vec2(${(0.5/TW).toFixed(8)}, ${(0.5/TH).toFixed(8)});          // junctions: rounded blend, averaged so it has no ripples
+    float es = (texture2D(uRoadB, uv + tx).a + texture2D(uRoadB, uv - tx).a + texture2D(uRoadB, uv + vec2(tx.x, -tx.y)).a + texture2D(uRoadB, uv + vec2(-tx.x, tx.y)).a) * .25;
+    float jf = smoothstep(.1, .75, texture2D(uRoadB, uv).b);
+    float e = mix(d - hw, (es * 255. - 127.5) / 127. * ${RM.toFixed(2)}, jf) - (wide - hw);   // distance to the road's edge (straight from the centre line: no ripples)
+    float on = 1. - smoothstep(-px * .6, px * .6, e);
+    float shoulder = 1. - smoothstep(.02, .16, e);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.16,.12,.08), shoulder * .55);
     float grain = fract(sin(dot(floor(vRivW.xz * 34.), vec2(12.99, 78.23))) * 43758.5);
     float detail = 1. - smoothstep(.03, .14, px);
@@ -5007,7 +5035,7 @@ window.updateTraffic = dt => {
   cars.count = nc; trucks.count = nt;
   for (const m of [cars, trucks]) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
 };
-window.__traffic = { DEST, VEH, route, NN, parts: () => new Set(Array.from({ length: NN }, (_, k) => find(k))).size };
+window.__traffic = { pos: (V, out) => at(V, 0, out), DEST, VEH, route, NN, parts: () => new Set(Array.from({ length: NN }, (_, k) => find(k))).size };
 window.__roads = ROADNET; window.__hy = (x, z) => yOf(hAtW(x, z));
 }
 
@@ -5554,7 +5582,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797967818').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797967818', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797968459').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797968459', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7387,14 +7415,6 @@ function paint() {
     else if (sb && !FLAT.includes(layer)) { b[o] = b[o] * 0.55 + 110; b[o + 1] = b[o + 1] * 0.55 + 110; b[o + 2] = b[o + 2] * 0.55 + 110; }
   }
   og.putImageData(bimg, 0, 0); og.restore();
-  if (layer === 'estradas') {
-    og.lineCap = og.lineJoin = 'round';
-    og.strokeStyle = 'rgba(90,170,235,.8)'; og.lineWidth = 1;
-    for (const r of RIVNET) { og.beginPath(); for (let i = 0; i < r.n; i += 3) og[i ? 'lineTo' : 'moveTo'](r.px[i] / SC, r.py[i] / SC); og.stroke(); }
-    for (const [cls, col, w] of [['r', '#e9e4d6', 1.1], ['n', '#ffd166', 1.9], ['h', '#ff8a3d', 2.8]]) {
-      for (const R of ROADNET) { if (R.c !== cls) continue; og.beginPath(); for (let i = 0; i < R.n; i += 2) og[i ? 'lineTo' : 'moveTo'](R.px[i] / SC, R.py[i] / SC); og.strokeStyle = 'rgba(0,0,0,.45)'; og.lineWidth = w + 1.4; og.stroke(); og.strokeStyle = col; og.lineWidth = w; og.stroke(); }
-    }
-  }
 }
 // ---- the screen ----
 const css = document.createElement('style');
@@ -7433,6 +7453,7 @@ function draw() {
   // cities (and state values when zoomed in)
   const z = view.s / fitS;
   if (layer === 'voos' || layer === 'navios' || layer === 'amizade') { overlay(P, z); return; }
+  if (layer === 'estradas') roadMap(P, z);
   if (layer === 'estradas' || z > 1.6) for (const c of cities()) { if (c.k < 0 || (!c.cap && c.size < 9 && z < 2.4)) continue; const [x, y] = P(c.px, c.py); if (x < -20 || y < -20 || x > cv.clientWidth + 20 || y > cv.clientHeight + 20) continue;
     cg.fillStyle = c.cap ? '#ffd166' : '#fff'; cg.beginPath(); cg.arc(x, y, c.cap ? 4 : 2.6, 0, 7); cg.fill(); cg.strokeStyle = '#111'; cg.lineWidth = 1; cg.stroke();
     if (z > 1.3 || c.cap) { cg.font = `${c.cap ? 800 : 600} ${c.cap ? 12 : 10.5}px system-ui`; cg.lineWidth = 3; cg.strokeStyle = 'rgba(0,0,0,.7)'; cg.strokeText((c.cap ? '★ ' : '') + c.name, x, y - 10); cg.fillStyle = '#fff'; cg.fillText((c.cap ? '★ ' : '') + c.name, x, y - 10); } }
@@ -7454,7 +7475,7 @@ function legend() {
   if (layer === 'voos') leg.innerHTML = `<div><b>✈️ Rotas de voo</b> &nbsp;<span style="color:#fff">▲ avião</span> &nbsp;<span style="color:#ff5a5a">▲ jato</span></div><div style="color:#9aa7b6">Linhas tracejadas ligam os aeroportos; as amarelas têm avião voando agora. ${me ? 'As bases e rotas militares do seu país aparecem em vermelho (só você vê).' : 'Entre com seu país para ver suas bases militares.'}</div>`;
   else if (layer === 'navios') leg.innerHTML = `<div><b>🚢 Rotas marítimas</b> &nbsp;<span style="color:#ffd166">▲ cargueiro</span> &nbsp;<span style="color:#ff8fc7">▲ cruzeiro</span> &nbsp;<span style="color:#fff">▲ pesca e veleiro</span></div><div style="color:#9aa7b6">⚓ portos. A linha mostra o caminho que cada navio está fazendo. Toque num porto para ver quem está indo para lá.</div>`;
   else if (layer === 'amizade') leg.innerHTML = `<div><b>🤝 Força das alianças</b> &nbsp;<span style="color:#4be38a">━ aliados</span> &nbsp;<span style="color:#ffd166">━ neutros</span> &nbsp;<span style="color:#ff5a5a">━ rivais ou guerra</span></div><div style="color:#9aa7b6">A nota vai de 0 a 100 e sobe com acordo comercial, votos iguais na OPCE, comércio e ajuda. Toque num país para ver os detalhes.</div>`;
-  else if (layer === 'estradas') leg.innerHTML = `<div><b>🛣️ Estradas</b> &nbsp;<span style="color:#ff8a3d">━ rodovia</span> &nbsp;<span style="color:#ffd166">━ nacional</span> &nbsp;<span style="color:#e9e4d6">━ regional</span> &nbsp;<span style="color:#5aaaeb">━ rio</span> &nbsp;<span style="color:#ffd166">● capital</span></div><div style="color:#9aa7b6;margin-top:3px">${ROADNET.length} estradas · ${fmtN(ROADNET.reduce((a, r) => a + r.n, 0) * 0.5 * WW / IMG_W * 4.9)} km no total</div>`;
+  else if (layer === 'estradas') leg.innerHTML = `<div><b>🛣️ Estradas</b> &nbsp;<span style="color:#ff8a3d">━ rodovia</span> &nbsp;<span style="color:#ffd166">━ nacional</span> &nbsp;<span style="color:#e9e4d6">━ regional</span> &nbsp;<span style="color:#5aaaeb">━ rio</span> &nbsp;<span style="color:#fff">● carro</span> &nbsp;<span style="color:#8fd3ff">● caminhão</span> &nbsp;<span style="color:#ffd166">● capital</span></div><div style="color:#9aa7b6;margin-top:3px">${ROADNET.length} estradas · ${fmtN(ROADNET.reduce((a, r) => a + r.n, 0) * 0.5 * WW / IMG_W * 4.9)} km no total</div>`;
   else { const [pal, a, b, txt] = parts[layer]; leg.innerHTML = `<div><b>${L.ico} ${L.name}</b></div><div class="bar" style="background:${grad(pal)}"></div><div class="ends"><span>${a}</span><span>${b}</span></div><div style="color:#9aa7b6;margin-top:3px">${txt}</div>`; }
   // a little ranking of the countries
   const rk = el.querySelector('#mpRank');
@@ -7474,13 +7495,29 @@ function setLayer(id) {
 let liveT = null, FR = null;
 function live() {   // the 3D world is paused behind the maps, so keep planes and ships moving from here
   clearInterval(liveT); liveT = null;
-  if (layer !== 'voos' && layer !== 'navios') return;
+  if (layer !== 'voos' && layer !== 'navios' && layer !== 'estradas') return;
   liveT = setInterval(() => {
     if (el.style.display !== 'flex') { clearInterval(liveT); return; }
-    const t = performance.now() / 1000; if (window.updateAir) window.updateAir(0.4, t); updateShips(0.4, t); draw();
+    const t = performance.now() / 1000; if (layer === 'estradas') { for (let i = 0; i < 4; i++) window.updateTraffic(0.1); draw(); return; } if (window.updateAir) window.updateAir(0.4, t); updateShips(0.4, t); draw();
   }, 400);
 }
 const W2P = (x, z, P) => P(...w2px(x, z));
+// the road map is drawn sharp at any zoom, from the same roads the cars drive on
+function roadMap(P, z) {
+  const k = Math.min(3.2, Math.max(1, Math.sqrt(z))), W = cv.clientWidth, H = cv.clientHeight;
+  cg.save(); cg.lineCap = cg.lineJoin = 'round';
+  cg.strokeStyle = 'rgba(90,170,235,.85)'; cg.lineWidth = 1.1 * k; cg.beginPath();
+  for (const r of RIVNET) { if (r.gone) continue; let pen = false; for (let i = 0; i < r.n; i += 3) { if (hAtPx(r.px[i], r.py[i]) < -0.004) { pen = false; continue; } const [x, y] = P(r.px[i], r.py[i]); cg[pen ? 'lineTo' : 'moveTo'](x, y); pen = true; } }
+  cg.stroke();
+  const list = ROADNET.filter(r => !r.gone), path = r => { cg.beginPath(); for (let i = 0; i < r.n; i += 2) { const [x, y] = P(r.px[i], r.py[i]); cg[i ? 'lineTo' : 'moveTo'](x, y); } const [x, y] = P(r.px[r.n - 1], r.py[r.n - 1]); cg.lineTo(x, y); };
+  const ST = [['r', '#e9e4d6', 1.2], ['n', '#ffd166', 1.9], ['h', '#ff8a3d', 2.8]];
+  for (const [cls, , w] of ST) for (const r of list) if (r.c === cls) { path(r); cg.strokeStyle = '#1b222c'; cg.lineWidth = w * k + 2; cg.stroke(); }   // all borders first: crossings join
+  for (const [cls, col, w] of ST) for (const r of list) if (r.c === cls) { path(r); cg.strokeStyle = col; cg.lineWidth = w * k; cg.stroke(); }
+  const T = window.__traffic, p = [0, 0];
+  if (T) T.VEH.forEach((V, n) => { if (V.path.length < 2 || (z < 2 ? n % 6 : n % 3)) return; T.pos(V, p); const [x, y] = P(...w2px(p[0], p[1])); if (x < 0 || y < 0 || x > W || y > H) return;
+    cg.fillStyle = V.truck ? '#8fd3ff' : '#fff'; cg.strokeStyle = '#111'; cg.lineWidth = 1; cg.beginPath(); cg.arc(x, y, Math.min(4, 1.7 * k), 0, 7); cg.fill(); cg.stroke(); });
+  cg.restore();
+}
 function arrow(x, y, ang, col, r) {
   cg.save(); cg.translate(x, y); cg.rotate(ang); cg.beginPath(); cg.moveTo(r, 0); cg.lineTo(-r * 0.7, r * 0.65); cg.lineTo(-r * 0.7, -r * 0.65); cg.closePath();
   cg.fillStyle = col; cg.strokeStyle = '#111'; cg.lineWidth = 1.2; cg.fill(); cg.stroke(); cg.restore();
@@ -7987,7 +8024,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797967818';
+const BUILD = '1797968459';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
