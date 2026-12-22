@@ -251,7 +251,9 @@ const CITY_K = 0.008;   // world units per meter of the real city
 const CITY_SPOTS = [
   { id: 'deodoro', name: 'Deodoro', sub: 'Zinco Leste · Astéria', ck: 'asteria', file: 'cidades/deodoro.html', px: 167, py: 648.4, rot: 0, x0: -5.7, x1: 5.7, z0: -12.6, z1: 1.5, mx: 1.6 },
   { id: 'horus', name: 'Praia de Hórus', sub: 'Hórus · Solarius', ck: 'solarius', file: 'cidades/horus.html', px: 1514, py: 621.7, rot: 1.07, x0: -8.4, x1: 8.4, z0: -1.95, z1: 1.1, mx: 1.4 },
-  { id: 'lagoa', name: 'Lagoa do Vulcão', sub: 'Aurésia · Altamar', ck: 'altamar', file: 'cidades/lagoa.html', px: 463, py: 372, rot: 0, x0: -8.2, x1: 8.2, z0: -8.2, z1: 8.2, mx: 3.5, crater: true, K: 0.066 }
+  { id: 'lagoa', name: 'Lagoa do Vulcão', sub: 'Aurésia · Altamar', ck: 'altamar', file: 'cidades/lagoa.html', px: 463, py: 372, rot: 0, x0: -8.2, x1: 8.2, z0: -8.2, z1: 8.2, mx: 3.5, crater: true, K: 0.066 },
+  { id: 'aurora', name: 'Lago Aurora', sub: 'Iveria · Zelkovia', ck: 'zelkovia', file: 'cidades/aurora.html', px: 1122, py: 538, rot: 0, x0: -8.6, x1: 8.6, z0: -8.6, z1: 8.6, mx: 3.5, crater: true, K: 0.038,
+    lakeR: a => 1 / Math.hypot(Math.cos(a) / 165, Math.sin(a) / 125) }
 ];
 CITY_SPOTS.forEach(C => { [C.ox, C.oz] = px2w(C.px, C.py); C.c = Math.cos(C.rot); C.s = Math.sin(C.rot); });
 const cityL2W = (C, lx, lz) => [C.ox + lx * C.c + lz * C.s, C.oz - lx * C.s + lz * C.c];
@@ -268,14 +270,14 @@ window.__inCity = (x, z, pad = 0) => { for (const C of CITY_SPOTS) { const [lx, 
 (() => {
   for (const C of CITY_SPOTS) {
     if (C.crater) {                                                                   // Lagoa do Vulcão: a round crater with a lake inside, on top of the hills
-      const K = C.K, lakeR = a => (48 + 5 * Math.sin(3 * a + 1) + 3 * Math.sin(5 * a)) * K, sm = (a, b, v) => THREE.MathUtils.smoothstep(v, a, b);
+      const K = C.K, lakeR = C.lakeR ? a => C.lakeR(a) * K : a => (48 + 5 * Math.sin(3 * a + 1) + 3 * Math.sin(5 * a)) * K, sm = (a, b, v) => THREE.MathUtils.smoothstep(v, a, b);
       const [cx, cy] = w2px(C.ox, C.oz), hx = Math.round(cx * HW / IMG_W), hy = Math.round(cy * HH / IMG_H), RR = C.x1 + C.mx;
       let hb = 0, n = 0; for (let y = hy - 4; y <= hy + 4; y++) for (let x = hx - 4; x <= hx + 4; x++) { hb += H[y * HW + x]; n++; } hb /= n; C.hb = hb;
       const rp = Math.ceil(RR / (WW / HW)) + 2;
       for (let y = hy - rp; y <= hy + rp; y++) for (let x = hx - rp; x <= hx + rp; x++) {
         const [wx, wz] = px2w((x + 0.5) * IMG_W / HW, (y + 0.5) * IMG_H / HH), lx = wx - C.ox, lz = wz - C.oz, r = Math.hypot(lx, lz);
         if (r > RR) continue;
-        const a = Math.atan2(lz, lx), R = lakeR(a), rim = (22 - 13 * Math.sin(a) + 4 * Math.sin(a * 7) + 3 * Math.sin(a * 13)) / 22 * 0.075;
+        const a = Math.atan2(lz, lx), R = lakeR(a), rim = (22 - 13 * Math.sin(a) + 4 * Math.sin(a * 7) + 3 * Math.sin(a * 13)) / 22 * 0.075 * (C.lakeR ? 1.5 : 1);
         const target = r < R ? hb - 0.008 - 0.02 * Math.min(1, (R - r) / (20 * K)) : hb + 0.002 + Math.min(r - R, 14 * K) / K * 0.00016 + sm(R + 14 * K, R + 34 * K, r) * rim - sm(R + 48 * K, R + 90 * K, r) * rim * 0.6;
         const k = r <= C.x1 ? 1 : 1 - sm(C.x1, RR, r), i = y * HW + x; H[i] = H[i] + (target - H[i]) * k;
       }
@@ -4718,6 +4720,39 @@ const pk = a => a[Math.floor(rnd() * a.length)];
   // the two lookouts on the rim
   for (const [x, z] of [[50, -70], [-66, 40]]) P(mBox, x, z, 11, 11, 0.6, 0x9a774f, 0.4);
 }
+// --- Lago Aurora (Zelkovia): a dark lake under snowy peaks, pines all around, the island, the waterfall, the cabin and the flag
+{
+  const C = CITY_SPOTS[3], K = C.K, lakeR = a => C.lakeR(a);
+  const P = (list, mx, mz, w, d, h, c, rot = 0, lift = 0) => put(list, C, mx * K, mz * K, w * K, d * K, h * K * EX, hexC(c), rot, lift * K);
+  const n = 56, pos = [], col = [], wy = yOf(C.hb - 0.0035), rings = [[0, 0x16244f], [0.6, 0x203a6a], [0.9, 0x2f5a7e], [1.0, 0x5d7f8f]], cc = new THREE.Color();
+  for (let i = 0; i < n; i++) for (let k = 0; k < rings.length - 1; k++) {
+    const v = (j, kk) => { const a = j / n * Math.PI * 2, r = lakeR(a) * K * rings[kk][0]; pos.push(C.ox + Math.cos(a) * r, wy, C.oz + Math.sin(a) * r); cc.set(rings[kk][1]); col.push(cc.r, cc.g, cc.b); };
+    v(i, k); v(i, k + 1); v(i + 1, k + 1); v(i, k); v(i + 1, k + 1); v(i + 1, k);
+  }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); lg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); lg.computeVertexNormals();
+  const lake = new THREE.Mesh(lg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.94, side: THREE.DoubleSide })); lake.renderOrder = 1; cityGroup.add(lake);
+  let sd = 11; const r1 = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  // pines: dark cones, thick on the slopes, a few on the island
+  const pines = [];
+  for (let i = 0; i < 1100; i++) { const a = r1() * Math.PI * 2, rr = lakeR(a) * (1.2 + r1() * 0.9), x = Math.cos(a) * rr, z = Math.sin(a) * rr; if (Math.hypot(x + 36, z - 134) < 30 || (Math.abs(x - 118) < 40 && Math.abs(z + 118) < 40)) continue; pines.push([x, z, 0.3 + r1() * 0.25]); }
+  for (let i = 0; i < 14; i++) pines.push([6 + (r1() - 0.5) * 50, -8 + (r1() - 0.5) * 24, 0.28 + r1() * 0.15]);
+  const pg = new THREE.ConeGeometry(0.045, 0.16, 7).translate(0, 0.1, 0), tr = new THREE.CylinderGeometry(0.008, 0.01, 0.04, 5).translate(0, 0.02, 0);
+  const pgeo = (() => { let p = [], nn = []; for (const g of [pg, tr]) { const q = g.toNonIndexed(); p.push(...q.attributes.position.array); nn.push(...q.attributes.normal.array); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); return g.scale(OBJ, OBJ, OBJ); })();
+  const pm = new THREE.InstancedMesh(pgeo, new THREE.MeshStandardMaterial({ color: 0x1f4a2c, roughness: 0.9 }), pines.length);
+  pines.forEach(([x, z, h], i) => { const wx = C.ox + x * K, wz = C.oz + z * K, y = Math.max(tH(wx, wz), wy + 0.03); _q.setFromAxisAngle(_up, i); _m.compose(_p.set(wx, y - 0.01, wz), _q, _s.setScalar(h)); pm.setMatrixAt(i, _m); });
+  pm.castShadow = pm.receiveShadow = SH; cityGroup.add(pm);
+  // the island, the waterfall, the pier, the cabin with lit windows and the camp
+  { const is = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.15, 0.04, 18).scale(30 * K, 1, 14 * K), new THREE.MeshStandardMaterial({ color: 0x3a5a2e, roughness: 0.95 })); is.position.set(C.ox + 6 * K, wy + 0.01, C.oz - 8 * K); cityGroup.add(is); }
+  { const [wx, wz] = [C.ox + 118 * K, C.oz - 118 * K]; const f = new THREE.Mesh(new THREE.BoxGeometry(20 * K, 0.25, 3 * K), new THREE.MeshStandardMaterial({ color: 0xe8f0ff, emissive: 0x6080a0, emissiveIntensity: 0.4 })); f.position.set(wx, tH(wx, wz) + 0.05, wz); f.rotation.y = -0.55; cityGroup.add(f); }
+  P(mBox, 14, 128, 3, 20, 0.4, 0x7a5236, 0, -0.2);
+  P(mBox, -197, 24, 8, 7, 4, 0x7a5236, 1.6); P(mRoof, -197, 24, 9, 8, 2.5, 0x3f3a40, 1.6, 4 * EX);
+  P(mBox, 170, 77, 3, 3, 1.5, 0xe08a3c, 0.6);
+  // the flag of Zelkovia by the entrance
+  const [fx, fz] = [C.ox - 47 * K, C.oz + 121 * K], fy = tH(fx, fz), pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, 0.9, 8), new THREE.MeshStandardMaterial({ color: 0xdddddd, metalness: 0.4, roughness: 0.4 }));
+  pole.position.set(fx, fy + 0.45, fz); cityGroup.add(pole);
+  const fimg = new Image(), ftex = new THREE.Texture(fimg); fimg.onload = () => { ftex.needsUpdate = true; markDirty(); }; fimg.src = FLAG_URI[4]; ftex.colorSpace = THREE.SRGBColorSpace;
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.26).translate(0.21, 0, 0), new THREE.MeshStandardMaterial({ map: ftex, side: THREE.DoubleSide, roughness: 0.8 })); fl.position.set(fx, fy + 0.78, fz); cityGroup.add(fl);
+}
 // all pieces of both miniatures, drawn with the same materials as the other cities of the map
 {
   const box = b => { _q.setFromAxisAngle(_up, b.rot); _m.compose(_p.set(b.x, b.y - 0.01, b.z), _q, _s.set(b.w, b.h + 0.01, b.d)); };
@@ -4786,7 +4821,7 @@ const card = document.createElement('div'); card.id = 'cityCard'; document.body.
 function openCityCard(C) {
   const here = Object.keys(cityPeers(C.id)).length;
   card.innerHTML = `<h3>🏙️ ${escH(C.name)}</h3><div style="opacity:.85">${escH(C.sub)} · cidade turística</div>
-  <div style="margin-top:6px">${C.id === 'lagoa' ? 'Uma lagoa azul dentro da cratera de um vulcão extinto: trilhas, píeres com barcos, cabanas, quiosques e dois mirantes lá no alto.' : C.id === 'deodoro' ? 'Porto, praia em crescente, igreja de pedra, centro de prédios e a estátua gigante do globo no fim da avenida.' : 'Calçadão de ondas, palmeiras, quiosques, prédios com terraço e a bandeira gigante de Solarius na praça.'}</div>
+  <div style="margin-top:6px">${C.id === 'lagoa' ? 'Uma lagoa azul dentro da cratera de um vulcão extinto: trilhas, píeres com barcos, cabanas, quiosques e dois mirantes lá no alto.' : C.id === 'aurora' ? 'Um lago escuro aos pés de montanhas nevadas, ao pôr do sol: trilha em volta, barco até a ilha dos pinheiros, cachoeira com mirante, cabana, acampamento e turistas de verdade passeando.' : C.id === 'deodoro' ? 'Porto, praia em crescente, igreja de pedra, centro de prédios e a estátua gigante do globo no fim da avenida.' : 'Calçadão de ondas, palmeiras, quiosques, prédios com terraço e a bandeira gigante de Solarius na praça.'}</div>
   ${here ? `<div style="margin-top:6px;color:#9fe0a8">👥 ${here} ${here > 1 ? 'amigos estão' : 'amigo está'} lá agora</div>` : ''}
   <div class="row"><button class="go" data-go="1">🚶 Entrar na cidade</button><button data-look="1">👀 Ver de perto</button></div>
   <div class="row" style="margin-top:6px"><button data-walk="1">🚗 Andar por aqui</button><button data-x="1">Fechar</button></div>`;
@@ -6710,7 +6745,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797906486';
+const BUILD = '1797911908';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
