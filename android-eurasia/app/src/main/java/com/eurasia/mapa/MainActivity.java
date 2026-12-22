@@ -7,6 +7,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -40,6 +41,20 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setUserAgentString(s.getUserAgentString() + " EurasiaApp/1.0");
+
+        // the map tells the app which country you play, so your own actions don't notify you
+        web.addJavascriptInterface(new Object() {
+            @JavascriptInterface public void setCountry(String c) {
+                getSharedPreferences("eurasia", MODE_PRIVATE).edit().putString("me", c == null ? "" : c).apply();
+            }
+        }, "EurasiaApp");
+
+        // notifications with the app closed: crises, crimes, events, OPCE
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
+        }
+        NotifyJob.schedule(this);
 
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {

@@ -1757,8 +1757,18 @@ async function advanceAll() {
     const pj = projOf(c); let n = 0; while (s.month < now && n < 600) { stepMonth(s, p, c, ra, db, pj); n++; }
     E.sim[c] = s;
     await putJ('sim/' + c, s).catch(() => {});
+    (s.events || []).filter(e => e.m >= now - 2).forEach(e => { const d = evInfo(e); if (d) feedPut(e.m, c + '_' + e.id, { k: 'evento', c, t: d.e + ' ' + d.t, x: d.d }); });
   }
 }
+// ---- notícias para o celular (o app Android lê onu/feed e onu/log e avisa fora do aplicativo) ----
+const FEED_DONE = new Set();
+function feedPut(m, id, obj) {
+  const ts = GAME_START + Math.max(0, m) * MONTH_MS, key = 'f' + Math.round(ts) + '_' + String(id).replace(/[^a-z0-9_]/gi, '');
+  if (FEED_DONE.has(key) || SANDBOX) return; FEED_DONE.add(key);
+  putJ('onu/feed/' + key, Object.assign({ ts: Math.round(ts) }, obj)).catch(() => {});
+}
+window.feedPut = feedPut;
+setInterval(() => { try { window.EurasiaApp && window.EurasiaApp.setCountry(myCountry() || ''); } catch (e) {} }, 8000);
 
 // ---------- the panel UI ----------
 const css = document.createElement('style');
@@ -2325,6 +2335,7 @@ const BTYPES = [
   { id: 'shopping', e: '🛍️', n: 'Shopping', g: 'com' },
   { id: 'posto', e: '⛽', n: 'Posto', g: 'com' },
   { id: 'banco', e: '🏦', n: 'Banco', g: 'com' },
+  { id: 'gov', e: '🏛️', n: 'Sede do Governo', g: 'serv', pl: 'sedes do governo' },
   { id: 'restaurant', e: '🍔', n: 'Restaurante', g: 'com' },
   { id: 'lojas', e: '🏪', n: 'Lojinhas', g: 'com', pl: 'blocos de lojas' },
   { id: 'fabrica', e: '🏭', n: 'Fábrica', g: 'ind' },
@@ -2439,6 +2450,17 @@ const BGEO = {
   arbusto: () => merge([sph(0.03, 0, 0.022, 0, 0x4a8f3a, 1.2, 0.8, 1), sph(0.024, 0.025, 0.018, 0.01, 0x3f7f32, 1, 0.8, 1), sph(0.022, -0.022, 0.016, -0.01, 0x559a40, 1, 0.8, 1)]),
   flores: () => { const p = [box(0.12, 0.012, 0.05, 0, 0.006, 0, 0x8a5a33), box(0.11, 0.004, 0.04, 0, 0.013, 0, 0x5a3a22)]; const C = [0xff4d6d, 0xffd166, 0xf2f2f2, 0xb36bff, 0xff8c42]; for (let i = 0; i < 10; i++) { const x = -0.045 + (i % 5) * 0.0225, z = i < 5 ? -0.01 : 0.01; p.push(cyl(0.001, 0.001, 0.016, x, 0.021, z, 0x3f8f3a, 3), sph(0.0065, x, 0.03, z, C[i % 5])); } return merge(p); },
   pedra: () => merge([vcol(new THREE.DodecahedronGeometry(0.05, 0).scale(1.2, 0.7, 1).rotateY(0.4).translate(0, 0.025, 0), 0x8a8580), vcol(new THREE.DodecahedronGeometry(0.025, 0).scale(1, 0.8, 1.1).translate(0.05, 0.012, 0.03), 0x9a958e)]),
+  // Sede do Governo Federal: palácio branco com colunata, cúpula, escadaria, espelho d'água e mastro
+  gov: () => { const W = 0xf4f1e8, S = 0xd9d2c2, p = [box(0.62, 0.016, 0.46, 0, 0.008, 0, 0xcfc8b8), box(0.5, 0.03, 0.3, 0, 0.031, -0.03, S), box(0.46, 0.11, 0.24, 0, 0.101, -0.04, W), box(0.47, 0.014, 0.25, 0, 0.163, -0.04, S), box(0.3, 0.05, 0.16, 0, 0.195, -0.05, W)];
+    for (let i = 0; i < 10; i++) p.push(cyl(0.008, 0.009, 0.11, -0.18 + i * 0.04, 0.101, 0.092, 0xffffff, 8));
+    p.push(box(0.42, 0.012, 0.03, 0, 0.162, 0.092, S), gab(0.42, 0.03, 0.05, 0, 0.168, 0.092, W, 0));
+    for (let i = 0; i < 4; i++) p.push(box(0.26, 0.008, 0.02, 0, 0.004 + i * 0.008, 0.13 + (3 - i) * 0.018, S));
+    for (let x = -0.16; x <= 0.161; x += 0.064) for (const y of [0.075, 0.125]) p.push(box(0.03, 0.03, 0.004, x, y, 0.081, 0x6f8fa8));
+    p.push(cyl(0.065, 0.07, 0.04, 0, 0.24, -0.05, W, 20), vcol(new THREE.SphereGeometry(0.066, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.26, -0.05), 0x5f9e8a), cyl(0.008, 0.01, 0.03, 0, 0.34, -0.05, 0xd8b44a, 8));
+    p.push(box(0.22, 0.004, 0.06, 0, 0.018, 0.2, 0x3f8fc8), box(0.23, 0.008, 0.004, 0, 0.018, 0.17, S), box(0.23, 0.008, 0.004, 0, 0.018, 0.23, S));
+    for (const x of [-0.27, 0.27]) p.push(sph(0.03, x, 0.045, 0.16, 0x3f8f3a, 1, 1.1, 1), cyl(0.004, 0.006, 0.03, x, 0.03, 0.16, 0x6b4a2b, 5));
+    p.push(cyl(0.003, 0.003, 0.36, 0.0, 0.18, 0.2 + 0.05, 0xcccccc, 6), box(0.07, 0.045, 0.002, 0.035, 0.335, 0.25, 0x2a5fb0), box(0.07, 0.015, 0.0025, 0.035, 0.335, 0.25, 0xf2d24a));
+    return merge(p); },
   // one concrete tile: flat top, with a skirt going down so it never floats on slopes
   concreto: () => { const c = CTILE, j = 0.0025, p = [box(c, 0.1, c, 0, -0.044, 0, 0xa9a7a0)]; p.push(box(c, 0.0012, j, 0, 0.0066, c / 2 - j / 2, 0x7d7b75), box(j, 0.0012, c, c / 2 - j / 2, 0.0066, 0, 0x7d7b75)); return merge(p); },
 };
@@ -2517,7 +2539,7 @@ function renderBuildBar() {
   bbar.innerHTML = `<div class="cats">${BCATS.map(C => `<button data-cat="${C.id}" class="${bCat === C.id ? 'on' : ''}">${C.e} ${C.n}</button>`).join('')}</div><div class="tp">${BTYPES.filter(T => T.g === bCat).map(T => `<button data-bt="${T.id}" class="${bTool === T.id ? 'on' : ''}"><span>${T.e}</span>${T.chao ? T.n + ' · ' + CSIZE_N[concSize] : T.n}</button>`).join('')}</div>
   <div class="tools"><button data-bt="limpa" class="${bTool === 'limpa' ? 'on' : ''}">🧹 Limpar área (${CLEAR_N[clearSize]})</button><button data-bt="remover" class="${bTool === 'remover' ? 'on' : ''}">❌ Remover</button>
   <button id="bbRot">↻ Girar ${buildRot * 45}°</button><button id="bbUndo" ${myLast.length ? '' : 'disabled style="opacity:.4"'}>↶ Desfazer</button><button id="bbX">✕ Sair</button></div>
-  <div class="hint">${bTool === 'concreto' ? 'Toque no chão para pôr concreto. Toque no botão de novo para mudar o tamanho' : bTool === 'limpa' ? 'Toque no mapa para apagar as casas e árvores automáticas dessa área' : bTool === 'remover' ? 'Toque numa construção sua para removê-la' : 'Toque no mapa dentro de ' + escH(NATIONS[k].name) + ' para construir'} · ${n} construções</div>`;
+  <div class="hint">${bTool === 'gov' ? (Object.values(BUILDS[c] || {}).some(it => it && it.t === 'gov') ? '🏛️ Seu país já construiu a Sede do Governo Federal' : '🏛️ Escolha um lugar dentro da capital, ' + (capName(k) || '') + '. Só dá para construir uma vez e ela não pode ser removida') : bTool === 'concreto' ? 'Toque no chão para pôr concreto. Toque no botão de novo para mudar o tamanho' : bTool === 'limpa' ? 'Toque no mapa para apagar as casas e árvores automáticas dessa área' : bTool === 'remover' ? 'Toque numa construção sua para removê-la' : 'Toque no mapa dentro de ' + escH(NATIONS[k].name) + ' para construir'} · ${n} construções</div>`;
 }
 function setBuild(on) {
   bOn = on; document.body.classList.toggle('building', on); bbar.style.display = on ? 'block' : 'none'; clearRing.visible = false;
@@ -2539,16 +2561,17 @@ function openBuild() {
   setBuild(!bOn);
 }
 async function delBuild(c, id) {
+  if (BUILDS[c] && BUILDS[c][id] && BUILDS[c][id].t === 'gov') { toast('🏛️ A Sede do Governo Federal não pode ser removida'); return; }
   if (BUILDS[c]) delete BUILDS[c][id]; applyBuilds(BUILDS);
   try { await fetch(DB + '/builds/' + c + '/' + id + '.json', { method: 'DELETE' }); } catch (e) { toast('Sem conexão: não consegui remover'); }
 }
-async function addBuild(c, item) {
+async function addBuild(c, item, keep) {
   const tmp = 'tmp' + Date.now(); (BUILDS[c] = BUILDS[c] || {})[tmp] = item; applyBuilds(BUILDS);
   try {
     const r = await fetch(DB + '/builds/' + c + '.json', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(item) });
     if (!r.ok) throw 0; const { name } = await r.json();
     if (BUILDS[c] && BUILDS[c][tmp]) { delete BUILDS[c][tmp]; BUILDS[c][name] = item; }
-    myLast.push([c, name]); if (myLast.length > 30) myLast.shift(); renderBuildBar();
+    if (!keep) { myLast.push([c, name]); if (myLast.length > 30) myLast.shift(); } renderBuildBar();
   } catch (e) { if (BUILDS[c]) delete BUILDS[c][tmp]; applyBuilds(BUILDS); toast('Sem conexão: a construção não foi salva'); }
 }
 // called by the tap handler; returns true when the tap was used here
@@ -2558,6 +2581,8 @@ function buildTap(cx, cy) {
   const hit = groundHit(cx, cy); if (!hit) return true;
   const [px, py] = w2px(hit[0], hit[1]), k = CID.indexOf(c);
   if (bTool === 'remover') {
+    { let g0 = null, gd = 0.3 * OBJ; for (const it of Object.values(BUILDS[c] || {})) { if (!it || it.t !== 'gov') continue; const [x, z] = px2w(it.x, it.y), d = Math.hypot(x - hit[0], z - hit[1]); if (d < gd) { gd = d; g0 = it; } }
+      if (g0) { toast('🏛️ A Sede do Governo Federal não pode ser removida'); return true; } }
     let best = null, bd = 0.3 * OBJ;
     for (const [id, it] of Object.entries(BUILDS[c] || {})) { if (!it) continue; const [x, z] = px2w(it.x, it.y); const d0 = Math.hypot(x - hit[0], z - hit[1]), d = it.t === 'concreto' ? Math.max(0, d0 - (it.s || 1) * CTILE * OBJ * 0.5) + 0.15 * OBJ : d0; if (d < bd) { bd = d; best = id; } }
     if (best) { delBuild(c, best); toast('🗑️ Removido'); } else toast('Nenhuma construção sua aqui');
@@ -2574,10 +2599,22 @@ function buildTap(cx, cy) {
   } else if (bTool === 'concreto') {
     const sz = CSIZES[concSize], cx0 = (Math.floor(px / CPX) + 0.5) * CPX, cy0 = (Math.floor(py / CPX) + 0.5) * CPX;
     addBuild(c, { t: 'concreto', x: Math.round(cx0 * 100) / 100, y: Math.round(cy0 * 100) / 100, s: sz });
+  } else if (bTool === 'gov') {
+    if (Object.values(BUILDS[c] || {}).some(it => it && it.t === 'gov')) { toast('🏛️ ' + NATIONS[k].name.replace('República de ', '') + ' já tem a sua Sede do Governo Federal'); return true; }
+    const cn = capName(k), [cpx, cpy] = capitalPx(k), [cwx, cwz] = px2w(cpx, cpy);
+    if (Math.hypot(hit[0] - cwx, hit[1] - cwz) > 17) { toast('🏛️ A Sede do Governo só pode ser construída na capital, ' + (cn || 'a capital') + '. Vou te levar até lá.'); flyTo(cwx, cwz, 14); return true; }
+    if (!confirm('🏛️ Construir a Sede do Governo Federal aqui, em ' + (cn || 'sua capital') + '?\n\nDepois de construída ela NÃO pode ser removida nem mudada de lugar.')) return true;
+    addBuild(c, { t: 'limpa', x, y, s: Math.round(CLEAR_R[1] * IMG_W / WW * 10) / 10 }, true);
+    addBuild(c, { t: 'gov', x, y, r: buildRot }, true); toast('🏛️ Sede do Governo Federal construída em ' + (cn || 'sua capital') + '!');
   } else addBuild(c, { t: bTool, x, y, r: buildRot });
   return true;
 }
 liveStream('builds', applyBuilds);
+// debug hook for tests
+window.__gtest = { tap: (sx, sy) => buildTap(sx, sy), tool: t => { bTool = t; }, open: () => setBuild(true), cap: k => px2w(...capitalPx(k)),
+  scr: (wx, wz) => { const v = new THREE.Vector3(wx, yOf(Math.max(0, hMeshW(wx, wz))), wz).project(camera); const r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; },
+  fly: (x, z, d) => flyTo(x, z, d), builds: () => BUILDS,
+  look: (x, z, d) => { if (x === 'gov') { const it = Object.values(BUILDS.solarius || {}).find(i => i.t === 'gov'); [x, z] = px2w(it.x, it.y); } fly = null; const y = yOf(Math.max(0, hMeshW(x, z))); controls.target.set(x, y, z); camera.position.set(x + d * 0.5, y + d * 0.7, z + d * 0.6); controls.update(); markDirty(true); } };
 
 // =====================================================================
 // ---------- LIVE STATUS: the panel and the map chip update by themselves ----------
@@ -3467,6 +3504,7 @@ async function ensureGen() {
       if ((G.gen.cont || {})[m] == null) { const v = drawCont(m); G.gen.cont = G.gen.cont || {}; G.gen.cont[m] = v.length ? v : 0; jobs.push(gw('PUT', `gen/cont/${m}`, G.gen.cont[m])); }
     }
     await Promise.all(jobs);
+    for (const c of ECON_C.concat(['cont'])) { const v = (G.gen[c] || {})[now]; if (Array.isArray(v)) v.forEach(cs => { const T = typeOf(cs); window.feedPut && feedPut(now, 'caso_' + cs.id, { k: 'crime', c: cs.c, t: `${T.e} ${T.t}${cs.st ? ' em ' + cs.st : ''} · ${cShort(cs.c)}`, x: T.d || 'Um novo caso precisa ser investigado.' }); }); }
   } finally { genBusy = false; }
 }
 const typeOf = cs => cs.lv === 'x' ? { e: cs.e || '🚨', t: cs.titulo, d: cs.desc } : CR_ALL.find(T => T.id === cs.ty) || { e: '🚨', t: 'Crime', d: '' };
@@ -3535,6 +3573,7 @@ async function invAct(id, actId) {
   await gw('PATCH', `inv/${id}/${c}`, { p, n: (cur.n || 0) + 1, t: Date.now(), u: Date.now() + A.cd * 60000, last: fail ? '💥 A operação deu errado e os suspeitos escaparam desta vez.' : clue.join(' ') });
   G.inv[id] = G.inv[id] || {}; G.inv[id][c] = Object.assign({}, cur, { p, u: Date.now() + A.cd * 60000 });
   toast(fail ? '💥 A operação falhou!' : p >= 100 ? (isCont(cs) ? '✅ Sua parte do caso continental está feita!' : '✅ Caso resolvido! Os culpados foram presos.') : `${clue[0]} +${gain}% na investigação`);
+  if (p >= 100 && !isCont(cs) && window.feedPut) feedPut(nowM(), 'resolvido_' + cs.id + '_' + Date.now(), { k: 'resolvido', c, t: `✅ Caso resolvido: ${typeOf(cs).t} · ${cShort(c)}`, x: 'Os culpados foram presos.' });
   if (p >= 100 && isCont(cs) && solved(cs)) oLog(`🌍 A Eurásia resolveu junta o caso “${typeOf(cs).t}”.`, c);
   lastSettle = 0; renderEcon(); settle();
 }
@@ -6745,7 +6784,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797911908';
+const BUILD = '1797919279';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {

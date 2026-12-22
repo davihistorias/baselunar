@@ -163,7 +163,7 @@ for(let i=0;i<=36;i++)tloop.push([...ring(i*Math.PI/18,8),1.2]);
 trails.push(tloop);
 trails.push([[...ring(0,8),1.2],[80,-14,10],[76,-44,21],[50,-70,30]]);
 trails.push([[...ring(1.92,8),1.2],[-40,78,7],[-68,66,13],[-66,40,18]]);
-const decks=[[50,-70,30],[-66,40,18]];
+const decks=[[50,-70,30],[-66,40,18]];let WHALE=null;
 function trailAt(x,z){let best=1e9,y=0;for(const t of trails)for(let i=1;i<t.length;i++){const a=t[i-1],b=t[i],dx=b[0]-a[0],dz=b[1]-a[1];const k=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz),0,1);const d=Math.hypot(x-a[0]-dx*k,z-a[1]-dz*k);if(d<best){best=d;y=a[2]+(b[2]-a[2])*k}}return[best,y]}
 function rawHeight(x,z){const r=Math.hypot(x,z),a=Math.atan2(z,x),R=lakeR(a);let h;
  if(r<R)h=.3-7*Math.min(1,(R-r)/20);
@@ -293,6 +293,27 @@ for(const a of[.8,1.02]){const p=ring(a,11),h=ground(p[0],p[1]);B.add(new T.Cyli
  for(let k=0;k<3;k++){const b=a+k*.3-.3,q=[p[0]+Math.cos(b*9)*1.3,p[1]+Math.sin(b*9)*1.3];B.add(new T.CylinderGeometry(.22,.22,.45,12),'#8a5a35',M(q[0],h+.22,q[1]))}solids.push([p[0],p[1],.6])}
 /* bancos na beira da lagoa */
 for(const a of[.55,1.95,2.6,3.9,5.2]){const p=ring(a,4.5),h=ground(p[0],p[1]);B.at(p[0],h,p[1],-a,b=>{b.box(.7,.12,2.2,0,.55,0,WL);b.box(.12,.6,2.2,.35,.9,0,WL);for(const s of[-.9,.9])b.box(.6,.5,.12,0,.25,s,DK)});solids.push([p[0],p[1],.8])}
+/* estátua da baleia no alto da crista, olhando para a lagoa */
+{const L=Math.hypot(50,70),ox=50/L,oz=-70/L;let br=110,bh=-1e9;for(let r=96;r<160;r+=2){const h=ground(ox*r,oz*r);if(h>bh){bh=h;br=r}}
+ const wx=ox*br,wz=oz*br,wy=ground(wx,wz),ry=Math.atan2(-wx,-wz),BZ='#4c7a7e',BL='#a7c0bc',PS='#7b766f';
+ WHALE={x:wx,z:wz,y:wy,vx:ox*(br-12),vz:oz*(br-12)};
+ const W0=new Bag,tilt=M(0,6.4,.6,-.55,0,0);
+ W0.add(new T.SphereGeometry(1,32,20).scale(1.75,1.6,5.4),BZ);
+ W0.add(new T.SphereGeometry(1,28,16).scale(1.45,.9,4.7),BL,M(0,-.85,.5));
+ for(let k=-3;k<=3;k++)W0.add(new T.BoxGeometry(.06,.05,7.2),'#86a5a2',M(k*.3,-1.62,.6));
+ W0.add(new T.SphereGeometry(.16,10,8),'#1c2328',M(1.42,.15,3.7));W0.add(new T.SphereGeometry(.16,10,8),'#1c2328',M(-1.42,.15,3.7));
+ W0.add(new T.TorusGeometry(1.25,.05,6,30,2.2).rotateZ(Math.PI*1.12).rotateY(Math.PI/2),'#2a3a3e',M(0,-.2,4.2));
+ for(const s of[-1,1])W0.add(new T.SphereGeometry(1,16,10).scale(.18,.62,1.7),BZ,M(s*1.75,-.6,1.4,.3,s*.5,s*1.1));
+ W0.add(new T.SphereGeometry(1,14,10).scale(.12,.6,.9),BZ,M(0,1.5,-1.6,-.2,0,0));
+ W0.bar([0,0,-4.6],[0,-1.2,-8.2],.95,BZ,.42,14);
+ for(const s of[-1,1])W0.add(new T.SphereGeometry(1,18,10).scale(2.3,.17,.95),BZ,M(s*1.75,-1.4,-8.8,0,s*-.45,s*.28));
+ W0.add(new T.CylinderGeometry(.12,.12,.08,10),'#1c2328',M(0,1.58,2.6));
+ B.at(wx,wy,wz,ry,b=>{
+  b.add(new T.CylinderGeometry(3.6,4.4,2.2,9),PS,M(0,.6,0));b.add(new T.CylinderGeometry(2.9,3.4,1.2,9),'#8a847b',M(0,2.2,0,0,.35,0));
+  for(let k=0;k<9;k++){const a=k*.698;b.add(new T.DodecahedronGeometry(.9+(k%3)*.35),PS,M(Math.cos(a)*4.3,.15,Math.sin(a)*4.3,k,k*1.3,0))}
+  b.box(2.4,.9,.12,0,1.0,4.25,'#c9a45c',0,0,-.25);b.box(2.1,.6,.05,0,1.0,4.33,'#5a4325',0,0,-.25);
+  const v=new V3;for(let i=0;i<W0.p.length;i+=3){v.set(W0.p[i],W0.p[i+1],W0.p[i+2]).applyMatrix4(tilt);b.p.push(v.x,v.y,v.z);v.set(W0.n[i],W0.n[i+1],W0.n[i+2]).transformDirection(tilt);b.n.push(v.x,v.y,v.z)}for(const q of W0.c)b.c.push(q)});
+ solids.push([wx,wz,4.6])}
 /* mirantes: piso redondo e guarda-corpo com entrada voltada para a trilha */
 decks.forEach(([x,z,y],n)=>{B.add(new T.CylinderGeometry(6,6,.3,40),WL,M(x,y-.05,z));const t=trails[n+1][2],gate=Math.atan2(t[1]-z,t[0]-x);
  for(let i=0;i<28;i++){const a=gate+i/28*Math.PI*2,p=[x+Math.cos(a)*5.6,z+Math.sin(a)*5.6],a2=gate+(i+1)/28*Math.PI*2,p2=[x+Math.cos(a2)*5.6,z+Math.sin(a2)*5.6];if(Math.cos(a-gate)>.7)continue;B.bar([p[0],y,p[1]],[p[0],y+1.35,p[1]],.09,DK);if(Math.cos(a2-gate)<=.7)B.bar([p[0],y+1.3,p[1]],[p2[0],y+1.3,p2[1]],.07,WL);solids.push([p[0],p[1],.3])}
@@ -746,7 +767,7 @@ for (const id of ['goM', 'dlg', 'shopM', 'goB']) for (const ev of ['pointerdown'
 let UIOPEN = false; const openUI = () => { UIOPEN = true; paused = true; for (const k in K) K[k] = 0; }, closeUI = () => { UIOPEN = false; paused = false; };
 // ---------- ir para ----------
 const SPOTS = () => [['Centro de visitantes', centro[0] + 4, centro[1] + 4], ['Píer dos barcos', ...polar(1.25, lakeR(1.25) + 1)], ['Mirante da Crista', decks[0][0], decks[0][1]], ['Mirante do Penhasco', decks[1][0], decks[1][1]],
-  ['Cabanas', ...ring(1.02, 10)], ['Quiosques', ...ring(0.9, 9)], ['Trilha da margem', ...ring(3.6, 8)], ['Praia do sul', ...ring(4.7, 5)]];
+  ['🐋 Estátua da Baleia', ...(WHALE ? [WHALE.vx, WHALE.vz] : [decks[0][0], decks[0][1]])], ['Cabanas', ...ring(1.02, 10)], ['Quiosques', ...ring(0.9, 9)], ['Trilha da margem', ...ring(3.6, 8)], ['Praia do sul', ...ring(4.7, 5)]];
 $('goL').innerHTML = SPOTS().map((s, i) => `<button data-i="${i}">${s[0]}</button>`).join('');
 $('goL').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = SPOTS()[+b.dataset.i]; P.x = s[1]; P.z = s[2]; P.y = floor(P.x, P.z); P.vy = 0; P.yaw = Math.atan2(P.x, P.z); P.boat = false; lod(true); $('goM').classList.remove('on'); closeUI(); say(s[0]); };
 goB.addEventListener('click', () => { const on = !$('goM').classList.contains('on'); $('goM').classList.toggle('on', on); on ? openUI() : closeUI(); });
@@ -813,6 +834,10 @@ window.__laTick = dt => {
 };
 showInv();
 }
+
+// ---------- estátua da baleia ----------
+window.__whale = () => WHALE;
+{ let seen = false; setInterval(() => { if (!WHALE || seen) return; if (Math.hypot(P.x - WHALE.x, P.z - WHALE.z) < 16) { seen = true; say('🐋 A Baleia da Crista: dizem que uma baleia-azul nadou na lagoa quando ela ainda era mar. Hoje ela guarda Altamar lá do alto.'); } }, 1000); }
 
 
 build().then(()=>{size();cam.fov=cam.aspect<1?72:60;P.y=floor(P.x,P.z);frame(.001);$('play').disabled=false;$('play').textContent='Começar o passeio';requestAnimationFrame(loop);if(inMap)setTimeout(()=>{$('play').onclick();CITYNET.ready()},60);people().then(()=>window.__n=npcs).catch(e=>console.error('pessoas',e));
