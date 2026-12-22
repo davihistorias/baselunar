@@ -630,7 +630,7 @@ const pflagTex = new THREE.Texture(pflagImg); pflagTex.colorSpace = THREE.SRGBCo
 const stateTex = new THREE.Texture(stateImg); stateTex.colorSpace = THREE.SRGBColorSpace; stateTex.anisotropy = 4; stateTex.needsUpdate = true;
 const SEAS = { uWin: { value: 0 }, uSum: { value: 0 }, uAut: { value: 0 }, uSpr: { value: 0 } };   // the seasons of the game calendar (set below)
 const tU = { ...SEAS, uHeight: { value: heightTex }, uYS: { value: HS }, uBio1: { value: bioT[0] }, uBio2: { value: bioT[1] }, uBio3: { value: bioT[2] }, uNoise: { value: noiseT }, uGrad: { value: gradTex }, uHS: { value: HS }, uBump: { value: LITE ? 2.0 : 2.6 }, uContour: { value: 0 }, uStep: { value: 1 }, uHyp: { value: 0 }, uMaxH: { value: 1 }, uPol: { value: 1 }, uPolK: { value: 1 }, uPolTex: { value: polTex }, uFlagTex: { value: pflagTex }, uStateTex: { value: stateTex } };
-const terrainMat = new THREE.MeshStandardMaterial({ roughness: 0.93, metalness: 0 });
+const terrainMat = LITE ? new THREE.MeshLambertMaterial() : new THREE.MeshStandardMaterial({ roughness: 0.93, metalness: 0 });
 terrainMat.onBeforeCompile = (s) => {
   Object.assign(s.uniforms, tU);
   s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
@@ -673,9 +673,8 @@ vec3 qC = texture2D(uNoise, mat2(.71, -.71, .71, .71) * wp * .37 + .19).rgb;
 vec3 qD = texture2D(uNoise, mat2(.87, .5, -.5, .87) * wp * 1.7).rgb;
 float nMac = qA.g, nRm = mix(.45, qA.b, FD(.019));
 vec3 qL = texture2D(uNoise, mat2(.80, .60, -.60, .80) * wp * .0047 + .37).rgb;   // bigger than the continent: never repeats
-// a second, differently sized and turned copy takes over in irregular areas, so no grid shows at any zoom
-vec3 qB2 = texture2D(uNoise, mat2(.45, .89, -.89, .45) * wp * .067 + qL.rg * .5).rgb;
-vec3 bz = mix(.5 + (qL - .5) * 1.5, mix(qB, qB2, smoothstep(.40, .60, qA.r + (qL.b - .5))), FD(.11)), cz = mix(vec3(.5), mix(qC, texture2D(uNoise, mat2(.33, .94, -.94, .33) * wp * .27 + .53).rgb, smoothstep(.40, .60, qB2.r)), FD(.37));
+// other channels of the same samples take over in irregular areas, so no grid shows (no extra texture reads)
+vec3 bz = mix(.5 + (qL - .5) * 1.5, mix(qB, qB.brg, smoothstep(.40, .60, qA.r + (qL.b - .5))), FD(.11)), cz = mix(vec3(.5), mix(qC, qC.gbr, smoothstep(.40, .60, qB.r)), FD(.37));
 float nMid = mix(.5, qB.g, FD(.11)), nMid2 = qB.r;
 float n2 = mix(.5, qC.r, FD(.37)), nR = mix(.45, qC.b, FD(.37));
 float n1 = mix(.5, qD.r, FD(1.7)), nR2 = mix(.45, qD.b, FD(1.7));
@@ -690,9 +689,9 @@ vec3 tNW = normalize(vec3(-gd.x * uHS, 1., -gd.y * uHS));
 float slope = 1. - tNW.y, hu = vH / uHS;
 // materials (sRGB colours, mixed in linear light)
 float clump = mix(.5, qC.g, FD(.37)), crown = .5;
-if (b1.g > .04) { // two stamps of different size and angle, swapped by a slow noise, so the pattern never lines up
-  float cA = texture2D(uNoise, mat2(.42, .91, -.91, .42) * wp * 3.1 + (qB.rg - .5) * .9).b, cB = texture2D(uNoise, mat2(.99, -.13, .13, .99) * wp * 1.37 + .61).r;
-  crown = mix(.5, mix(cA, cB, smoothstep(.36, .64, qC.r + (qB.b - .5) * .6)), dF); }
+if (b1.g > .04 && dF > 0.) { // one stamp, bent a little and changing channel by a slow noise so it doesn't line up
+  vec3 cr = texture2D(uNoise, mat2(.42, .91, -.91, .42) * wp * 3.1 + (qB.rg - .5) * .9).rgb;
+  crown = mix(.5, mix(cr.b, cr.r, smoothstep(.36, .64, qC.r + (qB.b - .5) * .6)), dF); }
 vec3 cGrass = lin(mix(vec3(.21,.33,.10), vec3(.40,.49,.18), n2 * .55 + clump * .45)) * (.86 + .26 * n1);
 vec3 cForest = lin(mix(vec3(.055,.12,.04), vec3(.23,.34,.11), crown * .35 + clump * .45 + n2 * .2)) * (.85 + .25 * n1);
 vec3 cDry = lin(mix(vec3(.50,.46,.26), vec3(.64,.56,.33), n2)) * (.85 + .3 * n1);
@@ -704,7 +703,7 @@ float zA = smoothstep(0.43, 0.73, bz.r + (cz.g - .5) * .45 + (nMac - .5) * .3); 
 float zB = smoothstep(0.45, 0.75, bz.b + (cz.r - .5) * .45 - (nMac - .5) * .3);                 // light broadleaf
 float zC = smoothstep(0.53, 0.79, cz.g * .55 + bz.g * .45 + (n1 - .5) * .12);                   // clearings
 float zD = smoothstep(0.55, 0.83, cz.b * .6 + mix(.5, qA.r, FD(.019)) * .4 + (n1 - .5) * .1);                      // bare floor with stones and leaves
-cForest = mix(cForest, lin(mix(vec3(.06,.15,.11), vec3(.14,.27,.18), crown * .6 + n2 * .4)), zA);
+cForest = mix(cForest, lin(mix(vec3(.13,.23,.11), vec3(.23,.35,.17), crown * .6 + n2 * .4)), zA);
 cForest = mix(cForest, lin(mix(vec3(.17,.29,.06), vec3(.36,.45,.13), crown * .5 + clump * .5)) * (.88 + .2 * n1), zB * (1. - zA));
 if (uAut > .01) {
   float hue = bz.g + (cz.r - .5) * .7;
@@ -796,8 +795,10 @@ function updateTiles(force) {
   if (key === tKey && !force) return; tKey = key;
   const ccx = -WW / 2 + (cx + 0.5) * TILE, ccz = -WH / 2 + (cz + 0.5) * TILE, cy = (hy + 0.5) * 24;
   const cnt = [0, 0, 0];
-  for (let j = -1; j < NTZ - 1; j++) for (let i = -1; i < NTX - 1; i++) {
-    const x = -WW / 2 + (i + 0.5) * TILE, z = -WH / 2 + (j + 0.5) * TILE;
+  const list = [];
+  for (let j = -1; j < NTZ - 1; j++) for (let i = -1; i < NTX - 1; i++) list.push([-WW / 2 + (i + 0.5) * TILE, -WH / 2 + (j + 0.5) * TILE]);
+  list.sort((a, b) => (a[0] - P.x) ** 2 + (a[1] - P.z) ** 2 - (b[0] - P.x) ** 2 - (b[1] - P.z) ** 2);
+  for (const [x, z] of list) {
     const d = Math.hypot(Math.max(0, Math.abs(x - ccx) - TILE * 0.5), Math.max(0, Math.abs(z - ccz) - TILE * 0.5), cy);
     const L = d <= TLOD[0].r ? 0 : d <= TLOD[1].r ? 1 : d <= TLOD[2].r ? 2 : -1; if (L < 0) continue;
     _tm.makeTranslation(x, 0, z); tMeshes[L].setMatrixAt(cnt[L]++, _tm);
@@ -4915,7 +4916,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797955605').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797955605', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797956120').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797956120', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -6968,6 +6969,7 @@ controls.addEventListener('change', () => { dirty = true; });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { clock.getDelta(); markDirty(); } });
 
 let lastR = 0, slow = 0, fast = 0, lastSh = 0;
+let lastMove = 0;
 function tick(now) {
   requestAnimationFrame(tick);
   if (document.hidden) return;
@@ -6975,7 +6977,9 @@ function tick(now) {
   if (window.__earthOn && window.__earthOn()) { window.__earthTick(Math.min(clock.getDelta(), 0.05)); lastR = now; return; }
   const moving = dirty || !!fly || autoRot;
   // idle: water and ships animate at ~24 fps to save battery
-  if (!moving && now - lastR < (LITE ? 66 : 41)) return;
+  if (moving) lastMove = now;
+  if (LITE) { const want = now - lastMove < 350 ? Math.min(dpr, 0.85) : dpr; if (want !== renderer.getPixelRatio()) { renderer.setPixelRatio(want); dirty = true; } }
+  if (!moving && !dirty && now - lastR < (LITE ? 125 : 41)) return;
   const frameMs = now - lastR; lastR = now;
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   if (fly) {
@@ -7038,7 +7042,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797955605';
+const BUILD = '1797956120';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
