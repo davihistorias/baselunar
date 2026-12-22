@@ -6123,7 +6123,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797978451').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797978451', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797978974').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797978974', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8585,6 +8585,22 @@ function newsDraw() {
 async function openNews() { nEl.style.display = 'flex'; window.__pauseMain = true; newsDraw(); if (!SANDBOX) { try { nProt = (await getJ('onu/geo/prot')) || {}; } catch (e) {} newsDraw(); } }
 nBtn.onclick = openNews;
 nEl.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) { nEl.style.display = 'none'; window.__pauseMain = false; markDirty(); } else if (b.dataset.help) { b.disabled = true; disHelp(+b.dataset.help); } });
+// a one-time $ 100 bi for Solarius, asked for on 22/12; the bank record is also the "already paid" mark
+let aporteBusy = false, aporteDone = false;
+async function aporte() {
+  if (SANDBOX || aporteBusy || aporteDone || !oLoaded || myCountry() !== 'solarius') return;
+  aporteBusy = true;
+  try {
+    const id = 'onu/banco/aporte20261222';
+    if (((await getJ(id)) || {}).v) { aporteDone = true; return; }
+    if (!(await syncEcon())) return;
+    if (!(await nPut(id, { de: 'banco', para: 'solarius', v: 100, k: 'grant', ts: Date.now() }))) return;
+    const s = E.sim.solarius; s.caixa += 100;
+    if (!(await putJ('sim/solarius', s).catch(() => false))) { await nPut(id, null); return; }
+    aporteDone = true; toast('🏦 $ 100 bi entraram no cofre de Solarius!');
+  } catch (e) {} finally { aporteBusy = false; }
+}
+setInterval(aporte, 6000);
 let disTold = -1;
 setInterval(() => {
   const d = disNow(); if (!d) return;
@@ -8865,7 +8881,7 @@ function bankDraw() {
   bank.innerHTML = head + `<div class="scroll"><div class="bcard"><div class="bchip"></div><small>Saldo no cofre</small><div class="v">${money(c, s.caixa)}</div><div class="ft"><span>${escH(who(myCode).name)}</span><span>•••• ${String(1000 + CID.indexOf(c) * 1111).slice(-4)}</span></div></div>
   <div class="bacts">${[['send', '💸', 'Transferir'], ['loan', '🏦', 'Empréstimo'], ['pay', '✅', 'Pagar dívida']].map(([m, i, t]) => `<button data-mode="${m}" class="${bMode === m ? 'on' : ''}"><i>${i}</i>${t}</button>`).join('')}<button data-econ="1"><i>📊</i>Economia</button></div>
   <div class="bstats"><div>Dívida<b>${money(c, s.divida)}</b></div><div>PIB por ano<b>${money(c, s.pib)}</b></div><div>Inflação<b>${s.infl.toFixed(1).replace('.', ',')}%</b></div><div>Aprovação<b>${Math.round(s.aprov)}%</b></div></div>
-  ${box}<div class="bh">Extrato</div>${tx.map(t => { const inn = t.para === c && t.de !== 'banco' || t.k === 'loan'; const title = t.k === 'loan' ? 'Empréstimo do banco' : t.k === 'pay' ? 'Pagamento da dívida' : inn ? `Recebido de ${nm(t.de)}` : `Enviado para ${nm(t.para)}`; return `<div class="btx"><i>${t.k === 'loan' ? '🏦' : t.k === 'pay' ? '✅' : inn ? '⬇️' : '⬆️'}</i><div class="t">${escH(title)}<small>${day(t.ts)} às ${hm(t.ts)}</small></div><b class="${inn ? 'in' : 'out'}">${inn ? '+' : '−'} ${money(c, +t.v || 0)}</b></div>`; }).join('') || '<div class="znote">Nenhuma movimentação ainda.</div>'}</div>`;
+  ${box}<div class="bh">Extrato</div>${tx.map(t => { const inn = t.para === c && t.de !== 'banco' || t.k === 'loan' || t.k === 'grant'; const title = t.k === 'grant' ? 'Aporte do Banco da Eurásia' : t.k === 'loan' ? 'Empréstimo do banco' : t.k === 'pay' ? 'Pagamento da dívida' : inn ? `Recebido de ${nm(t.de)}` : `Enviado para ${nm(t.para)}`; return `<div class="btx"><i>${t.k === 'loan' ? '🏦' : t.k === 'pay' ? '✅' : inn ? '⬇️' : '⬆️'}</i><div class="t">${escH(title)}<small>${day(t.ts)} às ${hm(t.ts)}</small></div><b class="${inn ? 'in' : 'out'}">${inn ? '+' : '−'} ${money(c, +t.v || 0)}</b></div>`; }).join('') || '<div class="znote">Nenhuma movimentação ainda.</div>'}</div>`;
 }
 async function bankOpen() { openApp(bank); bSure = 0; bankDraw(); if (!SANDBOX) { await refreshEcon(); await loadTx(); } else await loadTx(); if (bank.style.display === 'flex') bankDraw(); }
 async function bankDo(kind, v) {
@@ -9434,7 +9450,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797978451';
+const BUILD = '1797978974';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
