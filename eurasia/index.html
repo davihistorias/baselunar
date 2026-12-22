@@ -5564,6 +5564,9 @@ const PLACED = {
   globo: { k: 3, place: 'Estátua do Globo · Deodoro', caps: ['Fui ver a estátua do globo em Deodoro ✌️', 'Deodoro no verão é outra coisa ☀️', 'Turista oficial de Astéria 🌍', 'Sol de rachar, mas valeu a foto', 'Subi a avenida inteira só pra essa foto'] },
   casal_lagoa: { k: 0, place: 'Lagoa do Vulcão · Aurésia', caps: ['Lagoa do Vulcão com o amor 💙', 'A água mais azul de Altamar', 'Fim de semana na cratera 🌋💦', 'Alguém aí já nadou até a ilhota?', 'Melhor passeio de Aurésia, sem discussão'] },
   bandeira: { k: 2, place: 'Praça da Bandeira · Praia de Hórus', caps: ['A maior bandeira de Solarius ☀️💙', 'Todo mundo parou pra filmar a bandeira subindo', 'Orgulho de ser solariano 💙', 'Praça lotada hoje em Hórus', 'Quem tava na praça hoje cedo?'] },
+  cume: { place: 'Cume da Eurásia', caps: ['Cheguei no Cume da Eurásia!! 🏔️👍', 'O ponto mais alto do continente, e eu aqui em cima', 'Lá embaixo dá pra ver as barracas e a bandeira da OPCE', 'Valeu cada passo. Nunca mais faço isso kkkk', 'Lá de cima o mundo parece um mapa 3D'] },
+  protesto: { place: 'Ponte do rio · {cidade}', caps: ['SALVEM O RIO! 🌊✊', 'O protesto chegou na ponte e a polícia fechou a passagem', 'Nossa água não está à venda 💙', 'Ninguém vai calar a gente', 'Grita mais alto quem ama o rio'] },
+  piquenique: { place: 'Beira do lago · {cidade}', caps: ['Piquenique de domingo 💛', 'Uva, salgadinho e a vista mais linda de {estado}', 'Nós dois e esse lago 🌊', 'Domingo perfeito existe sim', 'Quem disse que precisa ir pra praia?'] },
   orla: { k: 2, place: 'Calçadão · Praia de Hórus', caps: ['Calçadão de Hórus num domingo ☀️🌴', 'Andar na orla depois do trabalho, terapia', 'Esse calçadão de ondinhas é a cara de Solarius', 'Hórus hoje tá perfeita', 'Sol, coqueiro e água de coco. Precisa mais?'] }
 };
 // memes: "slots" say where each part of the text goes (left, top, width, height in %); "|" splits the parts
@@ -5573,6 +5576,9 @@ const MEMES = {
   macaco: { caps: ['Quando alguém diz que {pais2} é melhor que {pais}', 'Quando eu vejo o preço do picolé na orla', 'Quando o amigo fala "confia"', 'Quando {lider} diz que vai baixar o imposto', 'Quando chega mensagem "precisamos conversar"', 'Quando alguém come o último pastel'] },
   tronco: { caps: ['Eu atravessando o rio sem ponte', 'Faltando 1 pulo pra chegar na bandeira', 'Eu indo trabalhar na segunda-feira', 'Eu tentando chegar no Cume da Eurásia', 'Eu correndo do protesto pro festival'] },
   oculos: { caps: ['Quando o presidente aprova feriado na sexta', 'Eu depois de ganhar a votação da OPCE', 'Quando o PIB subiu e foi tudo plano meu', 'Quando eu acho a última obsidiana', 'Eu chegando no Festival do Sol', 'Quando {pais} bate a meta do mês', 'Quem? Eu? Não gastei nada do caixa', 'Presidente mais estiloso da Eurásia'] },
+  maos: { caps: ['Calma, calma, eu posso explicar o PIB', 'Eu quando pedem pra dividir a pizza', '{lider} quando perguntam do caixa do país', 'Opa, opa: imposto novo não', 'Eu quando a OPCE pede pra votar de novo', 'Quando o garçom traz a conta'] },
+  ata: { band: true, caps: ['Quando explicam o PIB e eu não entendi nada', 'Quando o presidente diz que o imposto vai subir "só um pouquinho"', 'Quando falam que {pais2} tem a melhor praia', 'Eu lendo as regras da OPCE', 'Quando o amigo explica o jogo pela 5ª vez', 'Quando dizem que choveu em Hórus'] },
+  sorriso: { caps: ['Quando o amigo fala que vai pagar o lanche', 'Eu vendo {lider} prometer feriado', 'Quando o PIB sobe e eu nem fiz nada', 'Quando a crush curte meu post no Eurogram', 'Quando eu vejo um food truck de pastel', 'Eu entrando de graça no Festival do Sol'] },
   drake: { slots: [[50, 0, 50, 50], [50, 50, 50, 50]], dark: true, caps: ['Aumentar o imposto|Dar feriado na sexta', 'Reunião da OPCE|Ir pra Praia de Hórus', 'Trabalhar|Fingir que tá trabalhando', 'Estrada com pedágio|Estrada sem pedágio', 'Chá de Zelkova|Água de coco de Solarius', 'Responder a imprensa|Fazer uma dancinha', 'Explicar o PIB|Mostrar um gráfico bonito', 'Construir hospital|Construir uma estátua de mim mesmo'] },
   botoes: { slots: [[7, 8, 40, 13], [44, 5, 38, 13], [2, 88, 96, 9, 'l']], dark: true, sz: 0.8, caps: ['Baixar imposto|Ter dinheiro no caixa|O presidente', 'Ir no festival|Dormir cedo|Eu', 'Apoiar {pais2}|Apoiar {pais}|Eu na OPCE', 'Pastel|Coxinha|Eu na feira', 'Estudar|Jogar Eurásia|Eu', 'Praia|Lagoa do Vulcão|Eu no fim de semana', 'Responder o grupo|Fingir que não viu|Eu'] },
   onibus: { slots: [[0, 74, 46, 16], [52, 74, 48, 16]], caps: ['Segunda-feira|Sexta-feira', 'Pagar imposto|Festival do Sol', 'Chuva em Altavela|Sol em Hórus', 'Notícia ruim|Meme do Eurogram', 'Fila do banco|Praia de Hórus', 'Reunião|Feriado'] }
@@ -5626,14 +5632,14 @@ function slotPosts(slot) {
     const fest = evs.find(e => e.type === 'fest'), V = { cidade, estado, pais: kName(k), pais2: kName(PK(r, [0, 2, 3, 4].filter(x => x !== k))), lider: (window.EVIDA && window.EVIDA.leaderOf(k)) || 'o presidente', festa: fest ? fest.name : 'festival' };
     const roll = r(), P = { id: 'g' + slot + '_' + i, ts, a: A, likes: 0, gen: true };
     let pl = null;
-    if (roll < 0.1) { const ph = PK(r, Object.keys(PLACED)); pl = PLACED[ph]; P.img = ph; P.t = PK(r, pl.caps); }
+    if (roll < 0.1) { const ph = PK(r, Object.keys(PLACED)); pl = PLACED[ph]; P.img = ph; P.t = fill(PK(r, pl.caps), V); }
     else if (roll < 0.22) { const ph = PK(r, Object.keys(PHOTOS)); P.img = ph; P.t = fill(PK(r, PHOTOS[ph]), V); }
     else if (roll < 0.4) { const mm = PK(r, Object.keys(MEMES)); P.meme = { img: mm, cap: fill(PK(r, MEMES[mm].caps), V), f: Math.floor(r() * 10) }; P.t = PK(r, MEMETXT); }
-    else if (roll < 0.62 && evs.length) { const e = PK(r, evs); V.ev = e.name; V.ico = e.ico; V.d = e.d; V.cidade = e.town[2]; V.lema = e.signs ? e.signs[Math.floor(r() * e.signs.length)] : e.name; P.t = fill(PK(r, e.type === 'fest' ? FEST : PROT), V); P.ev = e; if (r() < 0.25 && e.type === 'fest') P.img = PK(r, ['batom', 'por_do_sol']); }
+    else if (roll < 0.62 && evs.length) { const e = PK(r, evs); V.ev = e.name; V.ico = e.ico; V.d = e.d; V.cidade = e.town[2]; V.lema = e.signs ? e.signs[Math.floor(r() * e.signs.length)] : e.name; P.t = fill(PK(r, e.type === 'fest' ? FEST : PROT), V); P.ev = e; if (r() < 0.25 && e.type === 'fest') P.img = PK(r, ['batom', 'por_do_sol']); if (r() < 0.3 && e.type === 'prot') P.img = 'protesto'; }
     else if (roll < 0.76 && window.EVIDA && window.EVIDA.PROPS.length) { const pr = PK(r, window.EVIDA.PROPS); V.t = pr.t; V.ico = pr.ico; V.d = pr.d; V.estado = window.EVIDA.nearState(pr.x, pr.z); P.t = fill(PK(r, FIND), V); P.prop = pr; }
     else P.t = fill(PK(r, DAILY[k]), V);
     P.place = cidade + ' · ' + kName(k);
-    if (pl) { P.a = author(r, pl.k); P.place = pl.place + ' · ' + kName(pl.k); }
+    if (pl) { if (pl.k != null) P.a = author(r, pl.k); const kk = pl.k != null ? pl.k : k; P.place = fill(pl.place, V) + ' · ' + kName(kk); }
     const age = (Date.now() - ts) / 3600000; P.likes = Math.floor((20 + r() * 400) * Math.min(1, 0.15 + age / 3) * (P.meme ? 2.2 : P.img ? 1.5 : 1));
     const nc = Math.floor(r() * 4), cm = []; for (let j = 0; j < nc; j++) { const ck = PK(r, [0, 2, 3, 4]), ca = author(r, ck); cm.push({ a: ca, t: PK(r, r() < 0.7 ? COMM.g : COMM[ck]) }); }
     P.cm = cm; out.push(P);
@@ -5730,7 +5736,8 @@ const avatar = a => { const col = a.k >= 0 ? NCOL[a.k] : '#888', ini = a.name.sp
 function memeHTML(m) {
   const M = MEMES[m.img] || {}, f = (m.f | 0) % 10;
   if (M.slots) { const parts = String(m.cap).split('|'); return `<div class="gmeme slots" style="font-family:${FONT_FAM[f]},system-ui,sans-serif"><img src="gram/${escH(m.img)}.jpg" loading="lazy" alt="">${M.slots.map((s, i) => parts[i] ? `<div class="sl ${M.dark && s[4] !== 'l' ? 'dk' : ''} sf${f}" style="left:${s[0]}%;top:${s[1]}%;width:${s[2]}%;height:${s[3]}%${M.sz ? ';font-size:calc(' + M.sz + ' * clamp(15px,4.6vw,26px))' : ''}">${escH(parts[i].trim())}</div>` : '').join('')}</div>`; }
-  const band = f === 2 || f === 4;
+  const band = M.band || f === 2 || f === 4;
+  if (M.band) return `<div class="gmeme mf4"><div class="cap" style="font-family:${FONT_FAM[f]},system-ui,sans-serif">${escH(m.cap)}</div><img src="gram/${escH(m.img)}.jpg" loading="lazy" alt=""></div>`;
   return `<div class="gmeme ${MEMEFONT[f]}">${band ? `<div class="cap">${escH(m.cap)}</div>` : ''}<img src="gram/${escH(m.img)}.jpg" loading="lazy" alt="">${!band ? `<div class="cap">${escH(m.cap)}</div>` : ''}</div>`;
 }
 
@@ -6107,7 +6114,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797897681';
+const BUILD = '1797898023';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
