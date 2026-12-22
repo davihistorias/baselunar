@@ -5669,8 +5669,11 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
   lbl.onclick = e => { e.stopPropagation(); flyTo(ox, oz, 5); showInfo(`<b>🏘️ Morro da Esperança</b><br><span style="color:${NCOL[0]}">${escH(nearState(ox, oz))} · ${escH(NATIONS[0].name)}</span><br><small>Uma favela colorida, feita casa por casa pelos moradores: lajes com caixas d'água azuis, becos com bandeirinhas, campinho, igrejinha e a praça do mural. Feijoada aos sábados!</small>`); };
   document.getElementById('labels').appendChild(lbl);
   const _ly = vH(ox, oz) + 0.9, _lv2 = new THREE.Vector3();
-  window.__favTick = () => { const W = window.__walkState && window.__walkState(), d = Math.hypot(camera.position.x - ox, camera.position.y - _ly, camera.position.z - oz); FG.visible = d < 48 || !!W; _lv2.set(ox, _ly, oz).project(camera);
-    const vis = !W && d < 48 && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
+  window.__favTick = () => { const W = window.__walkState && window.__walkState(), d = Math.hypot(camera.position.x - ox, camera.position.y - _ly, camera.position.z - oz);
+    // same rule as the houses of the towns: shown when the camera is not too high and the view is near the favela
+    const near = camera.position.distanceTo(controls.target) <= 160 && Math.hypot(controls.target.x - ox, controls.target.z - oz) < OBJ_R + TILE * 1.5;
+    FG.visible = near || !!W; _lv2.set(ox, _ly, oz).project(camera);
+    const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
@@ -6309,7 +6312,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797900308';
+const BUILD = '1797900896';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
