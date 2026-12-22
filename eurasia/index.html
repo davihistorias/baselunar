@@ -489,16 +489,11 @@ const ROADNET = (() => {
     const P = R.p, px = [], py = [];
     for (let i = 0; i < P.length - 1; i++) { const dx = P[i + 1][0] - P[i][0], dy = P[i + 1][1] - P[i][1], L = Math.hypot(dx, dy), n = Math.max(1, Math.round(L / STEP)); for (let j = 0; j < n; j++) { px.push(P[i][0] + dx * j / n); py.push(P[i][1] + dy * j / n); } }
     px.push(P[P.length - 1][0]); py.push(P[P.length - 1][1]);
+    { const ox = px.slice(), oy = py.slice(), gx = blur1(ox, 6), gy = blur1(oy, 6), N = ox.length;   // round, flowing curves; the ends stay put
+      for (let k = 0; k < N; k++) { const e = Math.min(1, k / 14, (N - 1 - k) / 14); px[k] = ox[k] + (gx[k] - ox[k]) * e; py[k] = oy[k] + (gy[k] - oy[k]) * e; } }
     const n = px.length, t = px.map((x, i) => hAtPx(x, py[i]));
-    const rv = px.map((x, i) => { const xx = Math.round(x * HW / IMG_W), yy = Math.round(py[i] * HH / IMG_H); let f = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = xx + dx, Y = yy + dy; if (X >= 0 && Y >= 0 && X < HW && Y < HH && RIVM[Y * HW + X]) f = 1; } return f; });
-    const wat = t.map((v, i) => v < 0.004 || !!rv[i]);
-    let prof = blur1(t.map((v, i) => v < 0.004 ? 0.045 : rv[i] ? v + 0.035 : Math.max(v, 0.008)), R.c === 'r' ? 10 : 20);
-    prof = prof.map((v, i) => wat[i] ? Math.max(v, 0.04) : Math.max(v, 0.008));
-    // 0 on the ground, 1 bridge, 2 tunnel
-    const f = new Uint8Array(n);
-    for (let i = 0; i < n; i++) f[i] = wat[i] || prof[i] - t[i] > 0.025 ? 1 : 0;   // no tunnels: the road cuts through hills with gentle slopes
-    // short tunnels/bridges are just cuts and fills
-    for (const typ of [2, 1]) { let i = 0; while (i < n) { if (f[i] !== typ) { i++; continue; } let j = i; while (j < n && f[j] === typ) j++; if (j - i < (typ === 2 ? 24 : 4) && !wat.slice(i, j).some(Boolean)) for (let k = i; k < j; k++) f[k] = 0; else if (typ === 1) { for (let k = Math.max(0, i - 2); k < Math.min(n, j + 2); k++) if (f[k] === 0) f[k] = 1; } i = j; } }
+    let prof = blur1(t.map(v => Math.max(v, 0.008)), R.c === 'r' ? 10 : 20).map(v => Math.max(v, 0.007));
+    const f = new Uint8Array(n);                 // everything runs on the ground (over water as a low embankment)
     out.push({ c: R.c, w: RW[R.c] || 0.5, px, py, prof, f, n, key: roadKey(R) });
   }
   // carve: the ground under the road takes the road's height (not under tunnels and bridges)
@@ -512,7 +507,7 @@ const ROADNET = (() => {
         if (xx < 0 || yy < 0 || xx >= HW || yy >= HH) continue;
         const d = Math.hypot(xx - cx, yy - cy); if (d > rad2) continue;
         const k = d <= rad ? 1 : 1 - (d - rad) / (rad2 - rad), j = yy * HW + xx;
-        if (H[j] < 0.004 && y < 0.03) continue;
+        if (H[j] < 0.004 && d > rad) continue;
         const v = H[j] + (y - H[j]) * k * k * (3 - 2 * k);
         if (RIVM[j] && v > H[j] && d > rad) continue;   // the road's side fill never buries river water or a lake
         if (k > (done[j] < 0 ? 0 : done[j])) { H[j] = v; done[j] = k; }
@@ -4717,26 +4712,29 @@ float rvN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mi
   vec2 xz = ${P};
   vec2 uv = vec2(xz.x / ${WW.toFixed(4)} + .5, xz.y / ${WH.toFixed(4)} + .5);
   vec4 rv = texture2D(uRiv, uv);
-  float k = rv.r + (rvN(xz * 2.1) - .5) * .12;
+  float k = rv.r + (cameraPosition.y < 60. ? (rvN(xz * 2.1) - .5) * .12 : 0.);
   if (rv.r > .001) {
     float sea = texture2D(uRivDepth, uv).r, land = 1. - smoothstep(.001, .014, sea);
     gl_FragColor.rgb *= 1. - .28 * smoothstep(.02, .2, k) * land;            // damp soil on the banks
-    float a = smoothstep(.16, .34, k) * land;
+    float a = smoothstep(.16, .34, k) * land * (1. - gRoad);
     float d = mix(.02, .11, smoothstep(.3, .85, k));
     float t = uRivT, cd = length(vRivW - cameraPosition);
-    vec2 gr = (vec2(rvN(xz*3. + t*.5), rvN(xz*3. - t*.45)) - .5) * .12 / (1. + cd * .025);
-    vec3 n = normalize(vec3(-gr.x, 1., -gr.y)), V = normalize(cameraPosition - vRivW), L = normalize(uRivSun);
-    float fres = .03 + .97 * pow(1. - max(dot(V, n), 0.), 5.);
-    vec3 w = mix(vec3(.05,.32,.36), vec3(.01,.12,.20), smoothstep(0., .12, d));
-    w = mix(w, vec3(.35,.5,.7), fres * .75);
-    float s = atan(rv.g - .5, rv.b - .5);
-    w += vec3(.06,.10,.12) * smoothstep(.55, .9, rvN(vec2(k * 7., s * 2. - t * 2.2) + rvN(xz * .8))) * smoothstep(.45, .8, k) * (1. - smoothstep(30., 90., cd));
-    float sp = max(dot(reflect(-L, n), V), 0.); w += vec3(1.,.93,.8) * (pow(sp, 220.) * .9 + pow(sp, 30.) * .08);
+    vec3 V = normalize(cameraPosition - vRivW), w = mix(vec3(.05,.32,.36), vec3(.01,.12,.20), smoothstep(0., .12, d));
+    float close = 1. - smoothstep(35., 70., cd);          // far away: plain water, no ripples or shine
+    w = mix(w, vec3(.35,.5,.7), (.03 + .97 * pow(1. - max(V.y, 0.), 5.)) * .75);
+    if (close > 0.) {
+      vec2 gr = (vec2(rvN(xz*3. + t*.5), rvN(xz*3. - t*.45)) - .5) * .12;
+      vec3 n = normalize(vec3(-gr.x, 1., -gr.y)), L = normalize(uRivSun);
+      float s = atan(rv.g - .5, rv.b - .5);
+      w += vec3(.06,.10,.12) * smoothstep(.55, .9, rvN(vec2(k * 7., s * 2. - t * 2.2) + rvN(xz * .8))) * smoothstep(.45, .8, k) * close;
+      float sp = max(dot(reflect(-L, n), V), 0.); w += vec3(1.,.93,.8) * (pow(sp, 220.) * .9 + pow(sp, 30.) * .08) * close;
+    }
     w *= mix(vec3(1.), vec3(.26,.32,.5), uRivN);
     gl_FragColor.rgb = mix(gl_FragColor.rgb, w, a * .96);
   }
 }
 #include <tonemapping_fragment>`);
+  if (window.__roadPatch) window.__roadPatch(s);
 };
 window.__rivers = RIVNET;
 window.updateRivers = () => {};
@@ -4774,65 +4772,104 @@ window.roadQ = (x, z, extra = 0.25) => {
 };
 ROADQ = window.roadQ;
 
-// ---- asphalt textures: highway, national road, regional road ----
-function roadTex(kind) {
-  const c = document.createElement('canvas'); c.width = 64; c.height = 256; const x = c.getContext('2d');
-  x.fillStyle = '#3b3e43'; x.fillRect(0, 0, 64, 256);
-  for (let i = 0; i < 700; i++) { const v = 50 + Math.random() * 30; x.fillStyle = `rgba(${v},${v},${v + 4},.35)`; x.fillRect(Math.random() * 64, Math.random() * 256, 1.5, 1.5); }
-  const line = (u, w, col, dash) => { x.fillStyle = col; if (!dash) x.fillRect(u * 64 - w / 2, 0, w, 256); else for (let v = 0; v < 256; v += 64) x.fillRect(u * 64 - w / 2, v + 8, w, 36); };
-  if (kind === 'h') { line(0.06, 2.5, '#e8e8e8'); line(0.94, 2.5, '#e8e8e8'); line(0.28, 2, '#dcdcdc', 1); line(0.72, 2, '#dcdcdc', 1); line(0.485, 1.8, '#e0b030'); line(0.515, 1.8, '#e0b030'); }
-  else if (kind === 'n') { line(0.07, 2.2, '#e0e0e0'); line(0.93, 2.2, '#e0e0e0'); line(0.5, 2.4, '#e0b030', 1); }
-  else { x.fillStyle = 'rgba(120,110,90,.5)'; x.fillRect(0, 0, 4, 256); x.fillRect(60, 0, 4, 256); line(0.5, 2.2, '#d8d8d8', 1); }
-  const t = new THREE.CanvasTexture(c); t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-const roadMat = {}; for (const k of ['h', 'n', 'r']) roadMat[k] = new THREE.MeshStandardMaterial({ map: roadTex(k), roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 });
-// ---- ribbons ----
-const RP = { h: [], n: [], r: [] }, RU = { h: [], n: [], r: [] }, RI = { h: [], n: [], r: [] };
-const concrete = [], portals = [];
+// ---- the roads are painted on the ground itself: never floating, never buried, joined at every crossing ----
+const concrete = [];
 const C = (g, hex) => vcol(g, hex);
-for (const r of ROADNET) {
-  const P = RP[r.c], U = RU[r.c], I = RI[r.c], hw = r.w / 2, step = 2;
-  r._i = [I.length, 0];
-  let prev = -1;
-  for (let i = 0; i < r.n; i += step) {
-    const i0 = Math.max(0, i - 1), i1 = Math.min(r.n - 1, i + 1);
-    let tx = r.x[i1] - r.x[i0], tz = r.z[i1] - r.z[i0]; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
-    const nx = -tz, nz = tx;
-    if (r.f[i] === 2) { prev = -1; continue; }
-    const lx = r.x[i] + nx * hw, lz = r.z[i] + nz * hw, rx = r.x[i] - nx * hw, rz = r.z[i] - nz * hw;
-    let yl = r.y[i], yr = r.y[i];
-    if (!r.f[i]) { const hl = Math.max(hAtW(lx, lz), 0.004), hr2 = Math.max(hAtW(rx, rz), 0.004); yl = Math.max(yl, yOf(hl) + 0.025 + hl * 0.04 * HS / 30); yr = Math.max(yr, yOf(hr2) + 0.025 + hr2 * 0.04 * HS / 30); }
-    const v = r.d[i] / (r.w * 3), b = P.length / 3;
-    P.push(lx, yl, lz, rx, yr, rz); U.push(0, v, 1, v);
-    if (prev >= 0) I.push(prev, b, prev + 1, prev + 1, b, b + 1);
-    prev = b;
-    // bridges: slab, rails and pillars
-    if (r.f[i] === 1 && i + step < r.n && r.f[i + step] === 1) {
-      const j = i + step, mx = (r.x[i] + r.x[j]) / 2, mz = (r.z[i] + r.z[j]) / 2, my = (r.y[i] + r.y[j]) / 2, L = Math.hypot(r.x[j] - r.x[i], r.z[j] - r.z[i]) + 0.02, ang = Math.atan2(-(r.z[j] - r.z[i]), r.x[j] - r.x[i]);
-      const pit = Math.atan2(r.y[j] - r.y[i], L); concrete.push(C(new THREE.BoxGeometry(L, 0.09, r.w + 0.08).translate(0, -0.1, 0).rotateZ(pit).rotateY(ang).translate(mx, my, mz), 0x9a9890));
-      for (const s of [-1, 1]) concrete.push(C(new THREE.BoxGeometry(L, 0.07, 0.04).rotateZ(pit).rotateY(ang).translate(mx + nx * s * (hw + 0.03), my + 0.01, mz + nz * s * (hw + 0.03)), 0xc9c6bd));
-      if ((i / step) % 3 === 0) { const ground = Math.min(yOf(hAtW(mx, mz)), 0) - 0.4, hgt = my - 0.1 - ground; if (hgt > 0.05) concrete.push(C(new THREE.CylinderGeometry(0.09, 0.11, hgt, 8).translate(mx, ground + hgt / 2, mz), 0x8f8d86)); }
+// ---- the road network as one graph (used to join the roads and to drive on them) ----
+const OFF = []; let NN = 0; for (const r of ROADNET) { OFF.push(NN); NN += r.n; }
+const NX = new Float32Array(NN), NZ = new Float32Array(NN), NR = new Int16Array(NN), extra = new Map(), joins = [];
+ROADNET.forEach((r, ri) => { for (let i = 0; i < r.n; i++) { const k = OFF[ri] + i; NX[k] = r.x[i]; NZ[k] = r.z[i]; NR[k] = ri; } });
+const link = (a, b) => { for (const [p, q] of [[a, b], [b, a]]) { let l = extra.get(p); if (!l) extra.set(p, l = []); if (!l.includes(q)) l.push(q); } };
+const cell = new Map(), ck = (x, z) => Math.floor(x / 2) + ',' + Math.floor(z / 2);
+for (let k = 0; k < NN; k++) { const key = ck(NX[k], NZ[k]); let l = cell.get(key); if (!l) cell.set(key, l = []); l.push(k); }
+const near = (x, z, R, fn) => { const m = Math.ceil(R / 2), cx = Math.floor(x / 2), cz = Math.floor(z / 2); for (let j = -m; j <= m; j++) for (let i = -m; i <= m; i++) for (const k of cell.get((cx + i) + ',' + (cz + j)) || []) { const d = Math.hypot(NX[k] - x, NZ[k] - z); if (d <= R) fn(k, d); } };
+// crossings
+for (let k = 0; k < NN; k += 2) { const best = new Map(); near(NX[k], NZ[k], 0.6, (q, d) => { if (NR[q] !== NR[k] && (!best.has(NR[q]) || d < best.get(NR[q])[1])) best.set(NR[q], [q, d]); }); for (const [q] of best.values()) link(k, q); }
+// every road end that stops close to another road is joined to it
+ROADNET.forEach((r, ri) => { for (const e of [OFF[ri], OFF[ri] + r.n - 1]) { let bq = -1, bd = 10; near(NX[e], NZ[e], 10, (q, d) => { if (NR[q] !== ri && d < bd) { bd = d; bq = q; } }); if (bq >= 0) { link(e, bq); if (bd > 0.15) joins.push([e, bq]); } } });
+// anything still apart is joined by the shortest way
+const par = Int32Array.from({ length: NN }, (_, i) => i), find = a => { while (par[a] !== a) a = par[a] = par[par[a]]; return a; };
+const uni = (a, b) => { par[find(a)] = find(b); };
+ROADNET.forEach((r, ri) => { for (let i = 1; i < r.n; i++) uni(OFF[ri] + i - 1, OFF[ri] + i); }); extra.forEach((l, a) => l.forEach(b => uni(a, b)));
+for (let guard = 0; guard < 60; guard++) {
+  const size = new Map(); for (let k = 0; k < NN; k++) { const c = find(k); size.set(c, (size.get(c) || 0) + 1); }
+  if (size.size < 2) break;
+  const main = [...size].sort((a, b) => b[1] - a[1])[0][0]; let best = null, bd = 1e9;
+  for (let a = 0; a < NN; a += 4) if (find(a) !== main) for (let b = 0; b < NN; b += 4) if (find(b) === main) { const d = (NX[a] - NX[b]) ** 2 + (NZ[a] - NZ[b]) ** 2; if (d < bd) { bd = d; best = [a, b]; } }
+  if (!best) break; link(...best); uni(...best); joins.push(best);
+}
+
+// ---- paint: for every texel, the way to the nearest road centre (keeps the lines sharp) ----
+const TW = LITE ? 2560 : 3072, TH = Math.round(TW * WH / WW), RM = 1.6;
+const A = new Uint8Array(TW * TH * 4), B = new Uint8Array(TW * TH * 4), own = new Int16Array(TW * TH);
+const mk = d => { const x = new THREE.DataTexture(d, TW, TH, THREE.RGBAFormat); x.magFilter = x.minFilter = THREE.LinearFilter; return x; };
+const texA = mk(A), texB = mk(B);
+const CLS = { h: 255, n: 170, r: 85 };
+function seg(x0, z0, x1, z1, s0, cls, id) {
+  const dx = x1 - x0, dz = z1 - z0, L2 = dx * dx + dz * dz || 1e-9, L = Math.sqrt(L2);
+  const X0 = Math.max(0, Math.floor((Math.min(x0, x1) - RM) / WW * TW + TW / 2)), X1 = Math.min(TW - 1, Math.ceil((Math.max(x0, x1) + RM) / WW * TW + TW / 2));
+  const Y0 = Math.max(0, Math.floor((Math.min(z0, z1) - RM) / WH * TH + TH / 2)), Y1 = Math.min(TH - 1, Math.ceil((Math.max(z0, z1) + RM) / WH * TH + TH / 2));
+  for (let ty = Y0; ty <= Y1; ty++) for (let tx = X0; tx <= X1; tx++) {
+    const x = ((tx + 0.5) / TW - 0.5) * WW, z = ((ty + 0.5) / TH - 0.5) * WH;
+    const u = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / L2)), vx = x0 + dx * u - x, vz = z0 + dz * u - z, d = Math.hypot(vx, vz);
+    if (d > RM) continue;
+    const j = ty * TW + tx, i = j * 4, nd = d / RM * 255;
+    if (own[j] && own[j] !== id && d < 1.1 && A[i + 2] < 1.1 / RM * 255) B[i + 2] = 255;          // two roads meet: no lines here
+    if (nd >= A[i + 2]) continue;
+    A[i] = 127.5 + vx / RM * 127; A[i + 1] = 127.5 + vz / RM * 127; A[i + 2] = nd; A[i + 3] = cls; own[j] = id;
+    const ph = (s0 + u * L) * Math.PI * 2 / 1.7; B[i] = 127.5 + 127 * Math.sin(ph); B[i + 1] = 127.5 + 127 * Math.cos(ph);
+  }
+}
+function paint() {
+  for (let i = 0; i < A.length; i += 4) { A[i] = A[i + 1] = A[i + 2] = 255; A[i + 3] = 0; B[i] = B[i + 1] = 128; B[i + 2] = 0; B[i + 3] = 255; }
+  own.fill(0);
+  ROADNET.forEach((r, ri) => { if (r.gone) return; for (let i = 0; i < r.n - 1; i++) seg(r.x[i], r.z[i], r.x[i + 1], r.z[i + 1], r.d[i], CLS[r.c] || 85, ri + 1); });
+  joins.forEach(([a, b]) => { const r = ROADNET[NR[a]]; if (!r.gone && !ROADNET[NR[b]].gone) seg(NX[a], NZ[a], NX[b], NZ[b], 0, CLS[r.c] || 85, NR[a] + 1); });
+  texA.needsUpdate = texB.needsUpdate = true;
+}
+paint();
+window.__roadRepaint = paint;
+// called from the ground shader patch of the rivers (which gives vRivW, the world position)
+window.__roadPatch = s => {
+  Object.assign(s.uniforms, { uRoadA: { value: texA }, uRoadB: { value: texB } });
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uRoadA, uRoadB; float gRoad = 0.0;')
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+{ vec2 uv = vec2(vRivW.x / ${WW.toFixed(4)} + .5, vRivW.z / ${WH.toFixed(4)} + .5);
+  vec4 a = texture2D(uRoadA, uv);
+  float far = a.b * ${RM.toFixed(2)};
+  if (far < 1.0 && a.a > .1) {
+    float hi = smoothstep(.75, .95, a.a), mid = smoothstep(.45, .6, a.a) * (1. - hi);
+    float hw = mix(mix(.25, .34, mid), .46, hi);
+    float len = length((a.rg * 255. - 127.5) / 127. * ${RM.toFixed(2)});
+    float d = (far < hw + .35 && far - len < .34) ? len : far;          // where two roads blend, keep the edge clean
+    float px = max(length(fwidth(vRivW.xz)), .004);
+    float wide = max(hw, px * .65);
+    float on = 1. - smoothstep(wide - px * .6, wide + px * .6, d);
+    float shoulder = 1. - smoothstep(wide + .02, wide + .16, d);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.16,.12,.08), shoulder * .55);
+    float grain = fract(sin(dot(floor(vRivW.xz * 34.), vec2(12.99, 78.23))) * 43758.5);
+    float detail = 1. - smoothstep(.03, .14, px);
+    vec3 asf = vec3(.040,.043,.050) * (1. + (grain - .5) * .35 * detail);
+    if (detail > 0.) {
+      vec4 b = texture2D(uRoadB, uv);
+      float line = 1. - b.b; line *= line * line;
+      float dash = mix(1., smoothstep(-.1, .2, b.r - .5), 1.);
+      #define LN(c, w) (1. - smoothstep((w) - px * .5, (w) + px * .5, abs(d - (c))))
+      vec3 white = vec3(.62), yellow = vec3(.72,.45,.04);
+      float edge = LN(hw - .045, .013) * (hi + mid);
+      float lane = LN(hw * .5, .011) * dash * hi;
+      float cy = LN(.026, .011) * hi + LN(0., .014) * dash * mid;
+      float cw = LN(0., .011) * dash * (1. - hi - mid);
+      vec3 m = mix(asf, white, clamp(edge + lane + cw * .8, 0., 1.) * line * detail);
+      asf = mix(m, yellow, clamp(cy, 0., 1.) * line * detail);
     }
+    diffuseColor.rgb = mix(diffuseColor.rgb, asf, on);
+    totalEmissiveRadiance *= 1. - on * .6;
+    gRoad = on;
   }
-  r._i[1] = RI[r.c].length;
-  // tunnel portals where the road goes into a mountain
-  for (let i = 1; i < r.n; i++) if ((r.f[i] === 2) !== (r.f[i - 1] === 2)) {
-    const k = r.f[i] === 2 ? i - 1 : i, tx = r.x[Math.min(r.n - 1, k + 1)] - r.x[Math.max(0, k - 1)], tz = r.z[Math.min(r.n - 1, k + 1)] - r.z[Math.max(0, k - 1)], ang = Math.atan2(-tz, tx);
-    portals.push({ x: r.x[k], z: r.z[k], y: r.y[k], ang, w: r.w });
-  }
-}
-for (const p of portals) {
-  const w = p.w + 0.24, g = [];
-  g.push(C(new THREE.BoxGeometry(0.22, 0.42, 0.1).translate(0, 0.21, w / 2), 0xa8a49a), C(new THREE.BoxGeometry(0.22, 0.42, 0.1).translate(0, 0.21, -w / 2), 0xa8a49a));
-  g.push(C(new THREE.BoxGeometry(0.24, 0.12, w + 0.2).translate(0, 0.48, 0), 0xb5b1a6), C(new THREE.BoxGeometry(0.04, 0.42, w - 0.06).translate(0.08, 0.21, 0), 0x0b0b0d));
-  const m = merge(g); m.rotateY(p.ang); m.translate(p.x, p.y - 0.03, p.z); concrete.push(m);
-}
-for (const k of ['h', 'n', 'r']) {
-  if (!RI[k].length) continue;
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(RP[k], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(RU[k], 2)); g.setIndex(RI[k]); g.computeVertexNormals();
-  (window.__roadGeo = window.__roadGeo || {})[k] = g;
-  const m = new THREE.Mesh(g, roadMat[k]); m.receiveShadow = !LITE; m.renderOrder = 1; roadGroup.add(m);
-}
+}`);
+};
+
 // ---- gas stations and toll plazas ----
 // a calm spot for stations and tolls: no bridge or tunnel nearby, gentle slope
 const calm = (r, i) => { for (let o = 0; o < 80; o += 4) for (const j of [i + o, i - o]) { if (j < 14 || j >= r.n - 14) continue; let ok = true; for (let k = j - 14; k <= j + 14; k++) if (r.f[k]) { ok = false; break; } if (ok && Math.abs(r.y[j + 4] - r.y[j - 4]) < 0.12) return j; } return -1; };
@@ -4868,55 +4905,74 @@ if (concrete.length) { const m = new THREE.Mesh(merge(concrete), vMat); m.castSh
 window.__stops = STOPS;
 refreshObjects();
 
-// ---- traffic: cars and trucks near the camera ----
+// ---- traffic: every vehicle makes a real trip from town to town, over the whole continent ----
 function carGeo() { return merge([C(new THREE.BoxGeometry(0.17, 0.045, 0.08).translate(0, 0.035, 0), 0xffffff), C(new THREE.BoxGeometry(0.09, 0.035, 0.07).translate(-0.01, 0.075, 0), 0xffffff), C(new THREE.BoxGeometry(0.02, 0.028, 0.068).translate(0.036, 0.075, 0), 0x223344),
   ...[[0.05, 0.04], [0.05, -0.04], [-0.05, 0.04], [-0.05, -0.04]].map(([x, z]) => C(new THREE.CylinderGeometry(0.018, 0.018, 0.012, 8).rotateX(Math.PI / 2).translate(x, 0.018, z), 0x111111))]); }
 function truckGeo() { return merge([C(new THREE.BoxGeometry(0.08, 0.09, 0.085).translate(0.15, 0.06, 0), 0xffffff), C(new THREE.BoxGeometry(0.022, 0.035, 0.08).translate(0.19, 0.08, 0), 0x223344), C(new THREE.BoxGeometry(0.27, 0.11, 0.09).translate(-0.04, 0.085, 0), 0xe8e8e8),
   ...[[0.15, 0.045], [0.15, -0.045], [-0.08, 0.045], [-0.08, -0.045], [-0.13, 0.045], [-0.13, -0.045]].map(([x, z]) => C(new THREE.CylinderGeometry(0.02, 0.02, 0.014, 8).rotateX(Math.PI / 2).translate(x, 0.02, z), 0x111111))]); }
-const NV = LITE ? 50 : MOBILE ? 90 : 160, NT = Math.round(NV * 0.25);
+const NV = LITE ? 70 : MOBILE ? 130 : 220;                 // most drawn at once
 const vMatI = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.2 });
-const cars = new THREE.InstancedMesh(carGeo(), vMatI, NV - NT), trucks = new THREE.InstancedMesh(truckGeo(), vMatI, NT);
-const CARC = [0xd63a2f, 0xf4f4f4, 0x1d1d1f, 0x2e6fc4, 0x9aa0a6, 0xe8b830, 0x2f8f4e, 0x7a2b8f, 0xc8c8c8, 0x404a57];
-for (let i = 0; i < cars.count; i++) cars.setColorAt(i, new THREE.Color(CARC[i % CARC.length]));
-for (let i = 0; i < trucks.count; i++) trucks.setColorAt(i, new THREE.Color([0xd63a2f, 0x1d5fbf, 0xf4f4f4, 0x2f8f4e, 0xe8b830][i % 5]));
-[cars, trucks].forEach(m => { m.castShadow = !LITE; m.frustumCulled = false; m.scale.setScalar(1); roadGroup.add(m); });
-const VEH = []; for (let i = 0; i < NV; i++) VEH.push({ m: i < NV - NT ? cars : trucks, idx: i < NV - NT ? i : i - (NV - NT), truck: i >= NV - NT, r: -1, s: 0, dir: 1, v: 1 });
-const _m4 = new THREE.Matrix4(), _q4 = new THREE.Quaternion(), _e4 = new THREE.Euler(0, 0, 0, 'YZX'), _sc = new THREE.Vector3(1, 1, 1), _zero = new THREE.Vector3(0, 0, 0), _pp = new THREE.Vector3();
-function spawn(V, cx, cz, R) {
-  // a random road point near the camera
-  const cxi = Math.floor((cx + WW / 2) / QC), czi = Math.floor((cz + WH / 2) / QC), rr = Math.ceil(R / QC);
-  for (let tries = 0; tries < 12; tries++) {
-    const a = qcell.get(cxi + Math.floor((Math.random() * 2 - 1) * rr) + (czi + Math.floor((Math.random() * 2 - 1) * rr)) * QW); if (!a) continue;
-    const j = Math.floor(Math.random() * a.length / 2) * 2, r = ROADNET[a[j]], i = a[j + 1]; if (r.f[i] === 2) continue;
-    V.r = a[j]; V.s = r.d[i]; V.dir = Math.random() < 0.5 ? 1 : -1; V.v = (V.truck ? 0.8 : 1.1) * (r.c === 'h' ? 1.35 : r.c === 'n' ? 1.1 : 0.85) * (0.85 + Math.random() * 0.3); V.k = i; return true;
-  }
-  V.r = -1; return false;
+const cars = new THREE.InstancedMesh(carGeo(), vMatI, NV), trucks = new THREE.InstancedMesh(truckGeo(), vMatI, NV);
+const CARC = [0xd63a2f, 0xf4f4f4, 0x1d1d1f, 0x2e6fc4, 0x9aa0a6, 0xe8b830, 0x2f8f4e, 0x7a2b8f, 0xc8c8c8, 0x404a57].map(c => new THREE.Color(c));
+[cars, trucks].forEach(m => { m.setColorAt(0, CARC[0]); m.castShadow = !LITE; m.frustumCulled = false; m.count = 0; roadGroup.add(m); });
+const DEST = [];
+for (const [px, py] of ROADS.nodes.concat([0, 2, 3, 4].map(k => capitalPx(k)))) {
+  const [x, z] = px2w(px, py); let best = -1, bd = 12; near(x, z, 12, (k, d) => { if (d < bd) { bd = d; best = k; } });
+  if (best >= 0 && !DEST.some(t => Math.hypot(NX[t.k] - NX[best], NZ[t.k] - NZ[best]) < 4)) DEST.push({ k: best, c: countryAt(px, py), tree: null });
 }
-let vT = 0, vOn = false;
+// shortest ways to a town (Dijkstra), worked out once per town when first needed
+function tree(t) {
+  if (t.tree) return t.tree;
+  const dist = new Float64Array(NN).fill(1e18), nxt = new Int32Array(NN).fill(-1), heap = [[0, t.k]]; dist[t.k] = 0;
+  const push = e => { heap.push(e); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= e[0]) break; heap[i] = heap[p]; i = p; } heap[i] = e; };
+  const pop = () => { const top = heap[0], e = heap.pop(); if (heap.length) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[c][0] >= e[0]) break; heap[i] = heap[c]; i = c; } heap[i] = e; } return top; };
+  const relax = (u, v) => { if (ROADNET[NR[v]].gone) return; const nd = dist[u] + Math.hypot(NX[u] - NX[v], NZ[u] - NZ[v]) * (ROADNET[NR[v]].c === 'h' ? 0.8 : ROADNET[NR[v]].c === 'n' ? 0.9 : 1) + 1e-3; if (nd < dist[v]) { dist[v] = nd; nxt[v] = u; push([nd, v]); } };
+  while (heap.length) { const [d, u] = pop(); if (d > dist[u]) continue; const r = NR[u], i = u - OFF[r]; if (i > 0) relax(u, u - 1); if (i < ROADNET[r].n - 1) relax(u, u + 1); const l = extra.get(u); if (l) for (const v of l) relax(u, v); }
+  return t.tree = nxt;
+}
+const route = (from, t) => { const nxt = tree(t), path = [from]; let u = from; while (u !== t.k && nxt[u] >= 0 && path.length < NN) { u = nxt[u]; path.push(u); } return path; };
+function trip(V, from) {
+  const away = DEST.filter(t => t.c !== V.c && t.k !== from), any = DEST.filter(t => t.k !== from);
+  const list = Math.random() < 0.7 && away.length ? away : any, t = list[(Math.random() * list.length) | 0];
+  V.path = route(from, t); V.c = t.c; V.i = 0; V.f = 0;
+}
+const NC = LITE ? 800 : 1400, VEH = [];
+for (let n = 0; n < NC && DEST.length > 1; n++) {
+  const truck = n % 4 === 0, V = { truck, col: CARC[(n * 7) % CARC.length], v: (truck ? 0.75 : 1.05) * (0.85 + Math.random() * 0.3), c: -1 };
+  trip(V, DEST[n % DEST.length].k); V.i = (Math.random() * Math.max(1, V.path.length - 1)) | 0; VEH.push(V);
+}
+const seglen = (V, i) => Math.hypot(NX[V.path[i + 1]] - NX[V.path[i]], NZ[V.path[i + 1]] - NZ[V.path[i]]);
+// a point some way ahead (or behind) on the route, for smooth turning
+const at = (V, off, out) => { let i = V.i, s = V.f + off; while (s < 0 && i > 0) s += seglen(V, --i); while (i < V.path.length - 2 && s > seglen(V, i)) s -= seglen(V, i++); const L = seglen(V, i) || 1, u = Math.max(0, Math.min(1, s / L)), a = V.path[i], b = V.path[i + 1]; out[0] = NX[a] + (NX[b] - NX[a]) * u; out[1] = NZ[a] + (NZ[b] - NZ[a]) * u; return out; };
+const P0 = [0, 0], P1 = [0, 0], P2 = [0, 0];
+const _m4 = new THREE.Matrix4(), _q4 = new THREE.Quaternion(), _e4 = new THREE.Euler(0, 0, 0, 'YZX'), _sc = new THREE.Vector3(1, 1, 1), _zero = new THREE.Vector3(0, 0, 0), _pp = new THREE.Vector3();
 window.updateTraffic = dt => {
-  const tgt = controls.target, dist = camera.position.distanceTo(tgt);
-  const show = dist < 160;
-  if (!show) { if (vOn) { cars.visible = trucks.visible = false; vOn = false; } return; }
-  if (!vOn) { cars.visible = trucks.visible = true; vOn = true; vT = 0; }
-  const R = Math.max(40, dist * 1.5);
-  vT -= dt; const recheck = vT <= 0; if (recheck) vT = 1.5;
+  dt = Math.min(dt, 0.1);
+  const cam = camera.position, R = LITE ? 38 : 70, show = cam.distanceTo(controls.target) < 110;
+  cars.visible = trucks.visible = show;
+  let nc = 0, nt = 0;
   for (const V of VEH) {
-    if (V.r < 0 || (recheck && (V.x - tgt.x) ** 2 + (V.z - tgt.z) ** 2 > R * R * 1.4)) { if (!spawn(V, tgt.x, tgt.z, R)) { V.m.setMatrixAt(V.idx, _m4.makeScale(0, 0, 0)); continue; } }
-    const r = ROADNET[V.r];
-    V.s += V.v * V.dir * dt;
-    if (V.s < 0 || V.s > r.d[r.n - 1]) { V.dir = -V.dir; V.s = Math.max(0, Math.min(r.d[r.n - 1], V.s)); }
-    let k = V.k; while (k < r.n - 2 && r.d[k + 1] < V.s) k++; while (k > 0 && r.d[k] > V.s) k--; V.k = k;
-    const f = (V.s - r.d[k]) / Math.max(1e-6, r.d[k + 1] - r.d[k]);
-    let tx = r.x[k + 1] - r.x[k], tz = r.z[k + 1] - r.z[k]; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
-    const lane = (r.c === 'h' ? 0.22 : r.c === 'n' ? 0.15 : 0.11) * V.dir;
-    const x = r.x[k] + (r.x[k + 1] - r.x[k]) * f + tz * lane, z = r.z[k] + (r.z[k + 1] - r.z[k]) * f - tx * lane, y = r.y[k] + (r.y[k + 1] - r.y[k]) * f - 0.012;
-    V.x = x; V.z = z;
-    if (r.f[k] === 2 || camera.position.distanceTo(_pp.set(x, y, z)) > (LITE ? 44 : 96)) { V.m.setMatrixAt(V.idx, _m4.makeScale(0, 0, 0)); continue; }   // far vehicles vanish too
-    const yaw = Math.atan2(-tz * V.dir, tx * V.dir), pitch = Math.atan2((r.y[k + 1] - r.y[k]) * V.dir, tl);
-    _e4.set(0, yaw, pitch); _q4.setFromEuler(_e4); _m4.compose(_pp.set(x, y, z), _q4, _sc.setScalar(OBJ * 0.9)); V.m.setMatrixAt(V.idx, _m4);
+    if (V.path.length < 2) { trip(V, V.path[0]); continue; }
+    V.f += V.v * dt;
+    let L = seglen(V, V.i);
+    while (V.f >= L) { V.f -= L; if (++V.i >= V.path.length - 1) { trip(V, V.path[V.path.length - 1]); if (V.path.length < 2) break; } L = seglen(V, V.i); }
+    if (!show || V.path.length < 2) continue;
+    const n0 = V.path[V.i];
+    if ((NX[n0] - cam.x) ** 2 + (NZ[n0] - cam.z) ** 2 > R * R) continue;     // far away: not drawn
+    at(V, 0, P0); at(V, -0.22, P1); at(V, 0.22, P2);
+    let tx = P2[0] - P1[0], tz = P2[1] - P1[1]; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+    const cls = ROADNET[NR[n0]].c, lane = cls === 'h' ? 0.22 : cls === 'n' ? 0.15 : 0.11;
+    const x = P0[0] - tz * lane, z = P0[1] + tx * lane, y = yOf(Math.max(0.004, hMeshW(x, z))) + 0.012;
+    if (cam.distanceToSquared(_pp.set(x, y, z)) > R * R) continue;
+    const m = V.truck ? trucks : cars, slot = V.truck ? nt : nc; if (slot >= NV) continue;
+    const pitch = Math.atan2(yOf(Math.max(0, hMeshW(P2[0], P2[1]))) - yOf(Math.max(0, hMeshW(P1[0], P1[1]))), tl);
+    _e4.set(0, Math.atan2(-tz, tx), pitch); _q4.setFromEuler(_e4); _m4.compose(_pp, _q4, _sc.setScalar(OBJ * 0.9)); m.setMatrixAt(slot, _m4); m.setColorAt(slot, V.col);
+    if (V.truck) nt++; else nc++;
   }
-  cars.instanceMatrix.needsUpdate = true; trucks.instanceMatrix.needsUpdate = true;
+  cars.count = nc; trucks.count = nt;
+  for (const m of [cars, trucks]) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
 };
+window.__traffic = { DEST, VEH, route, NN, parts: () => new Set(Array.from({ length: NN }, (_, k) => find(k))).size };
 window.__roads = ROADNET; window.__hy = (x, z) => yOf(hAtW(x, z));
 }
 
@@ -5463,7 +5519,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797966757').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797966757', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797967423').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797967423', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7745,8 +7801,7 @@ function removeAt(x, z) {
     let best = null, bd = 1.5;
     for (const r of ROADNET) { if (r.gone) continue; for (let i = 0; i < r.n; i += 2) { const d = Math.hypot(r.x[i] - x, r.z[i] - z); if (d < bd) { bd = d; best = r; } } }
     if (!best) { toast('Nenhuma estrada aqui. Toque bem em cima dela.'); return; }
-    const g = window.__roadGeo[best.c]; best.gone = true; best._save = Array.from(g.index.array.slice(best._i[0], best._i[1]));
-    hideRange(g, best._i[0], best._i[1]);
+    best.gone = true; window.__roadRepaint();
     store.rmRoad.push(best.key); history.push({ k: 'road', r: best }); toast('🛣️ Estrada tirada. (Pontes, postos e carros saem quando você disser "Acabei".)');
   }
   save(); count(); markDirty(true);
@@ -7761,8 +7816,7 @@ $e('edUndo').onclick = () => {
   } else if (h.k === 'riv') {
     const r = h.r; r.gone = false; window.__rivRepaint(); store.rmRiv.splice(store.rmRiv.lastIndexOf(r.key), 1);
   } else {
-    const r = h.r, g = window.__roadGeo[r.c]; g.index.array.set(r._save, r._i[0]); g.index.needsUpdate = true;
-    r.gone = false; store.rmRoad.splice(store.rmRoad.lastIndexOf(r.key), 1);
+    const r = h.r; r.gone = false; window.__roadRepaint(); store.rmRoad.splice(store.rmRoad.lastIndexOf(r.key), 1);
   }
   save(); count(); markDirty(true);
 };
@@ -7898,7 +7952,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797966757';
+const BUILD = '1797967423';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
