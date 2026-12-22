@@ -3341,10 +3341,10 @@ function suitMat(G, P) {
           for (float b = 0.; b < 2.; b++) if (length(vec2(p.x + .012, p.y - (uNeck - .34 - b*.09))) < .011) diffuseColor.rgb = vec3(.02);
           if (p.x > .055 && p.x < .11 && abs(p.y - (uNeck - .17)) < .007) diffuseColor.rgb = vec3(.85);
         }
-        if (zn == 0 || zn == 3) {
+        if (zn == 0 && abs(p.x) < .2) {
           vec2 a = vec2(-.135, uNeck - .035), b = vec2(.175, uNeck - .52), d = b - a; float L = length(d); d /= L;
           vec2 q = vec2(p.x, p.y) - a; float t = dot(q, d) / L, o = (q.x*d.y - q.y*d.x);
-          if (abs(o) < .058 && t > -.08 && t < 1.08) diffuseColor.rgb = texture2D(uSash, vec2(.5 + o/.116*(p.z > 0. ? 1. : -1.), 1. - clamp(t,0.,1.))).rgb * (.93 + lum*.12);
+          if (abs(o) < .05 && t > -.08 && t < 1.02) diffuseColor.rgb = texture2D(uSash, vec2(.5 + o/.1*(p.z > 0. ? 1. : -1.), 1. - clamp(t,0.,1.))).rgb * (.93 + lum*.12);
         }
       }`);
   };
@@ -3537,7 +3537,7 @@ function buildOnuScene() {
     const plate2 = plate.clone(); plate2.position.set(0, 0.842, 0.878); plate2.rotation.set(-0.15, Math.PI, 0); g.add(plate2);
     put(black, cyl(0.05, 0.06, 0.02, 20), 0.34, 0.79, 0.6, 0, 0, 0, M); put(steel, cyl(0.006, 0.006, 0.26, 8), 0.325, 0.91, 0.575, -0.3, 0, 0.12, M); put(black, new THREE.CapsuleGeometry(0.02, 0.045, 4, 10), 0.31, 1.045, 0.535, -0.8, 0, 0, M);
     const micL = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), new THREE.MeshBasicMaterial({ color: 0x441111 })); micL.position.set(0.34, 0.81, 0.55); g.add(micL);
-    put(glass, cyl(0.032, 0.027, 0.11, 20, true), -0.36, 0.836, 0.58, 0, 0, 0, M); put(glass, lathe([[0, 0], [0.055, 0], [0.065, 0.11], [0.025, 0.19], [0.032, 0.23]], 24), -0.46, 0.78, 0.68, 0, 0, 0, M);
+    put(glass, cyl(0.032, 0.027, 0.11, 20, true), -0.36, 0.836, 0.58, 0, 0, 0, M); 
     for (let k = 0; k < 3; k++) put(paper, box(0.17, 0.003, 0.23), -0.25, 0.783 + k * 0.004, 0.46, 0, 0.18 - k * 0.07, 0, M); put(gold, cyl(0.006, 0.006, 0.15, 8), -0.22, 0.798, 0.45, Math.PI / 2, 0.5, 0, M);
     put(gold, cyl(0.035, 0.045, 0.015, 16), 0.5, 0.788, 0.72, 0, 0, 0, M); put(gold, cyl(0.005, 0.005, 0.3, 8), 0.5, 0.94, 0.72, 0, 0, 0, M);
     const lf = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.12), new THREE.MeshStandardMaterial({ map: flagTex(FLAG_URI[kOf(c)]), side: THREE.DoubleSide, roughness: 0.7 })); lf.position.set(0.404, 1.02, 0.72); g.add(lf);
@@ -3599,8 +3599,6 @@ function buildOnuScene() {
       // the hand used for gestures, seen by the others
       d.gh = makeHand(P.skin); d.gh.visible = false; d.gh.scale.setScalar(1.12); d.g.add(d.gh);
     });
-    // two officers of the council by the doors
-    [-1, 1].forEach(s => { const p = V.person(s < 0 ? 6 : 0), G = p.n.G; zones(G); p.n.m.material = suitMat(G, { c: 'altamar', suit: 0x14161c, shirt: 0xeeeeee, tie: 0x111111, hair: s < 0 ? 0x2a1b12 : 0x14100c }); const a = (DOOR + s * 12) * Math.PI / 180; p.g.position.set(Math.cos(a) * 7.6, 0, Math.sin(a) * 7.6); p.g.lookAt(0, 0, 0); p.tick(0.1, false, 0, false); p.tick(0.1, false, 0, false); sc.add(p.g); });
     sc.traverse(o => { if (o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = !LITE; } });
   }
   // find the arm angles that bring a wrist to a point in front of the chair
@@ -3638,12 +3636,14 @@ function buildOnuScene() {
   }
   const _v = new THREE.Vector3(), _u = new THREE.Vector3(), _w = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
   const seg = (m, a, b) => { _v.subVectors(b, a); const L = _v.length(); m.position.copy(a); m.quaternion.setFromUnitVectors(Z, _v.divideScalar(L)); m.scale.set(1, 1, L); };
-  function solveArm(A) {   // shoulder → elbow → wrist, the elbow hanging down and out
-    const sh = _u.set(A.s * 0.185, 1.085, -0.05), wr = A.wr, L1 = 0.27, L2 = 0.26;
+  const lookQ = (y, p) => new THREE.Quaternion().setFromEuler(new THREE.Euler(-THREE.MathUtils.clamp(p, -0.8, 0.7), y, 0, 'YXZ'));
+  function solveArm(A, turn = 0) {   // shoulder → elbow → wrist, the elbow hanging down and out
+    const sh = _u.set(A.s * 0.185 * Math.cos(turn) - 0.05 * Math.sin(turn), 1.085, -0.05 * Math.cos(turn) - A.s * 0.185 * Math.sin(turn)), wr = A.wr, L1 = 0.27, L2 = 0.26;
     _v.subVectors(wr, sh); const D = Math.min(_v.length(), L1 + L2 - 0.001); _v.normalize();
     const k = (L1 * L1 - L2 * L2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, L1 * L1 - k * k));
-    _w.set(A.s * 0.8, -0.55, -0.15); _w.addScaledVector(_v, -_w.dot(_v)).normalize();
+    _w.set(A.s * 0.8 * Math.cos(turn) - 0.15 * Math.sin(turn), -0.55, -A.s * 0.8 * Math.sin(turn) - 0.15 * Math.cos(turn)); _w.addScaledVector(_v, -_w.dot(_v)).normalize();
     const el = sh.clone().addScaledVector(_v, k).addScaledVector(_w, h);
+    if (_v.subVectors(wr, el).length() > L2 + 0.002) wr.copy(el).addScaledVector(_v.normalize(), L2);
     seg(A.up, sh, el); seg(A.lo, el, wr); A.el.position.copy(el);
     const dir = wr.clone().sub(el).normalize(); A.cuff.position.copy(wr).addScaledVector(dir, -0.012); A.cuff.quaternion.setFromUnitVectors(Z, dir);
     A.watch.position.copy(wr).addScaledVector(dir, -0.04); A.watch.quaternion.setFromUnitVectors(Z, dir); A.watch.visible = A.s > 0;
@@ -3693,10 +3693,11 @@ function buildOnuScene() {
         const G = oGest[mine], gOn = G && now - G.at < 4000, padOn = oPadOpen();
         arms.forEach(A => {
           const right = A.s < 0; let tx = A.s * 0.19, ty = 0.817, tz = 0.43;
-          if (right && gOn) { tx = -0.1; ty = 1.13; tz = 0.4; }
+          if (right && gOn) {   // out in front of your eyes, wherever they point
+            _v.set(-0.085, -0.13, 0.4).applyQuaternion(lookQ(yaw, pitch)); tx = _v.x; ty = 1.36 + _v.y; tz = 0.1 + _v.z; }
           else if (right && padOn) { tx = -0.07; ty = 0.86 + Math.max(0, Math.sin(t * 6)) * 0.014; tz = 0.37; }
-          A.wr.lerp(_v.set(tx, ty, tz), Math.min(1, dt * 9)); solveArm(A);
-          if (right && gOn) { poseHand(A.hand, G.g); gestureRot(A.hand, G.g, t); A.hand.scale.setScalar(1.08); }
+          A.wr.lerp(_v.set(tx, ty, tz), Math.min(1, dt * (right && gOn ? 18 : 9))); solveArm(A, right && gOn ? yaw * 0.75 : 0);
+          if (right && gOn) { poseHand(A.hand, G.g); gestureRot(A.hand, G.g, t); A.hand.quaternion.premultiply(lookQ(yaw, pitch)); A.hand.scale.setScalar(1.08); }
           else { A.hand.scale.set(A.s > 0 ? -1 : 1, 1, 1); poseHand(A.hand, right && padOn ? 'tap' : 'rest'); A.hand.rotation.set(right && padOn ? 0.3 : 0.02, A.s * -0.2, 0); }
         });
         if (now - sendT > 300 && (Math.abs(yaw - sentY) > 0.04 || Math.abs(pitch - sentP) > 0.04)) { sendT = now; sentY = yaw; sentP = pitch; if (!SANDBOX) oW('PUT', 'olhar/' + mine, { y: Math.round(yaw * 100) / 100, p: Math.round(pitch * 100) / 100 }); }
@@ -3730,8 +3731,12 @@ function buildOnuScene() {
         if (st.sit) {
           n.b.handR.scale.setScalar(gOn ? 0.001 : 1);
           if (!isMe) {
-            d.poses = d.poses || armPoses(d);
-            for (const s of ['L', 'R']) {
+            d.satT = (d.satT || 0) + dt;
+            if (!d.poses && d.satT > 1.6) { d.person.rotation.y = 0; d.person.position.set(0, 0, 0); d.poses = armPoses(d); }
+            // a gesture goes where that president is looking
+            const gy = THREE.MathUtils.clamp(cur.y, -1.3, 1.3), gp = THREE.MathUtils.clamp(cur.p + 0.1, -0.5, 0.6);
+            if (d.poses && gOn && (d.gy === undefined || Math.abs(gy - d.gy) + Math.abs(gp - d.gp) > 0.08)) { d.gy = gy; d.gp = gp; d.poses.R.gest = reach(d, 'R', Math.sin(gy) * 0.36 - Math.cos(gy) * 0.2, 1.14 + Math.sin(gp) * 0.22, Math.cos(gy) * 0.36 + Math.sin(gy) * 0.2); }
+            if (d.poses) for (const s of ['L', 'R']) {
               const P = d.poses[s], v = (gOn && s === 'R' ? P.gest : using ? P.tab : n.talk && s === 'L' ? P.talk : P.rest).slice();
               if (using && s === 'R') v[2] -= Math.max(0, Math.sin(t * 6)) * 0.1;
               if (n.talk && s === 'L' && !using) v[2] += Math.sin(t * 2.6) * 0.18;
@@ -3740,8 +3745,8 @@ function buildOnuScene() {
             }
           }
           d.gh.visible = !!gOn && !isMe;
-          if (d.gh.visible) { d.g.updateMatrixWorld(true); n.b.handR.getWorldPosition(_v); d.g.worldToLocal(_v); d.gh.position.copy(_v); poseHand(d.gh, G.g); gestureRot(d.gh, G.g, t); }
-        } else { n.b.handR.scale.setScalar(1); d.gh.visible = false; }
+          if (d.gh.visible) { d.g.updateMatrixWorld(true); n.b.handR.getWorldPosition(_v); d.g.worldToLocal(_v); d.gh.position.copy(_v); poseHand(d.gh, G.g); gestureRot(d.gh, G.g, t); d.gh.quaternion.premultiply(lookQ(cur.y, cur.p + 0.1)); }
+        } else { n.b.handR.scale.setScalar(1); d.gh.visible = false; d.satT = 0; }
         // your own body: you see your suit and sash, not your head and not the simple arms
         for (const bn of ['neck', 'armL', 'armR']) n.b[bn].scale.setScalar(isMe ? 0.001 : 1);
       });
@@ -5942,7 +5947,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797976460').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797976460', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797976993').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797976993', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -9155,7 +9160,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797976460';
+const BUILD = '1797976993';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
