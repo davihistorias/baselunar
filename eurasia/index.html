@@ -1440,20 +1440,16 @@ function startTrip(s, pts) {
   s.curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.5); s.len = s.curve.getLength(); s.u = 0; s.state = 'sail'; s.g.visible = true;
 }
 function depart(s) {
-  const P = portById(s.port), r = Math.random();
-  const others = PORTS.filter(q => q.k !== P.k);
-  let pts, dest = null;
-  if (s.type !== 'cruise' && r < (s.type === 'cargo' ? 0.3 : 0.15) && others.length) {        // to another country's port
-    const Q = others[Math.floor(Math.random() * others.length)];
+  const P = portById(s.port), r = Math.random(), fishing = s.type === 'fish' || s.type === 'sail';
+  const dests = fishing ? [] : PORTS.filter(q => q.id !== P.id && pathPts(P.id + '>' + q.id));
+  let pts, dest;
+  if (dests.length) {                                                                          // cargo and cruise: port to port
+    const Q = dests[Math.floor(Math.random() * dests.length)];
     s.nextSlot = pickSlot(Q.id, s); pts = toW(pathPts(P.id + '>' + Q.id)); pts.push(berth(Q, s.nextSlot)); dest = Q.id;
-  } else if ((s.type === 'fish' || s.type === 'sail') && r < 0.75) {                          // fishing / leisure loop
+  } else {                                                                                     // fishing / leisure: out to a spot and back home
     const ex = nearExits(P.id), path = toW(pathPts(P.id + '>' + ex[Math.floor(Math.random() * ex.length)]));
     const cut = path.slice(0, Math.max(2, Math.floor(path.length * (0.25 + Math.random() * 0.25))));
-    const far = cut[cut.length - 1].clone().add(new THREE.Vector3((Math.random() - 0.5) * 3, 0, (Math.random() - 0.5) * 3));
-    s.nextSlot = s.slot; pts = [...cut, far, ...cut.slice().reverse()]; pts.push(berth(P, s.slot)); dest = P.id;
-  } else {                                                                                    // out into the fog
-    const ex = nearExits(P.id); const path = toW(pathPts(P.id + '>' + ex[Math.floor(Math.random() * ex.length)]));
-    pts = [...path, fogPoint(path[path.length - 1])];
+    s.nextSlot = s.slot; pts = [...cut, ...cut.slice(0, -1).reverse()]; pts.push(berth(P, s.slot)); dest = P.id;
   }
   pts.unshift(berth(P, s.slot)); s.dest = dest; startTrip(s, pts);
 }
@@ -1898,10 +1894,17 @@ const dealKey = (a, b) => [a, b].sort().join('_');
 const dealOn = (a, b) => { const d = E.deals[dealKey(a, b)] || {}; return !!(d[a] && d[b]); };
 const dealBonus = c => ECON_C.filter(o => o !== c && dealOn(c, o)).length * 0.5 + (window.geoBonus ? window.geoBonus(c) : 0);
 async function loadEcon() {
-  const [econ, sim, ratings, comments, deals] = await Promise.all(['econ', 'sim', 'ratings', 'comments', 'deals'].map(p => getJ(p).catch(() => ({}))));
+  const R = await Promise.all(['econ', 'sim', 'ratings', 'comments', 'deals'].map(p => getJ(p).catch(() => null)));
+  if (R[0] === null || R[1] === null) throw new Error('sem leitura dos dados');   // a failed read must never look like an empty database
+  const [econ, sim, ratings, comments, deals] = R.map(x => x || {});
   Object.assign(E, { econ, sim, ratings, comments, deals, loaded: true });
   ECON_C.forEach(c => { const k = kOf(c), v = ((econ[c] || {}).info || {}).capital; if (v && STATES.some(x => x[3] === k && x[2] === v)) CAP_OVR[k] = v; });
   updateStateLabels();
+}
+// read + close the past months before an action; false (and nothing saved) when the data could not be read
+async function syncEcon(b) {
+  try { await loadEcon(); await advanceAll(); return true; }
+  catch (e) { toast('Sem conexão para ler os dados. Nada foi alterado, tente de novo.'); if (b) b.disabled = false; return false; }
 }
 // bring every country up to today's game month and save it
 async function advanceAll() {
@@ -2234,7 +2237,7 @@ panel.addEventListener('click', async e => {
   if (window.geoClick && await window.geoClick(b, c)) return;
   if (b.id === 'savePol' && myCountry() === c) {
     b.disabled = true; b.textContent = 'Salvando…';
-    await loadEcon(); await advanceAll();          // close the past months with the old decisions first
+    if (!(await syncEcon(b))) return;          // close the past months with the old decisions first
     const pol = Object.assign({}, policyOf(c), { tax: +document.getElementById('p_tax').value, print: +document.getElementById('p_print').value, juros: +document.getElementById('p_juros').value, salario: +document.getElementById('p_salario').value });
     SECTORS.forEach(([id]) => pol[id] = +document.getElementById('p_' + id).value);
     const ok = await putJ('econ/' + c + '/policy', pol).catch(() => false);
@@ -2251,14 +2254,14 @@ panel.addEventListener('click', async e => {
   const decree = (text, kind = 'gov') => postJ('comments/' + c, { text: text.slice(0, 200), kind, name: (leaderTitle(c) + ' ' + dn(myCode)).trim(), from: c, t: Date.now(), gm: gm() }).catch(() => false);
   if (b.dataset.law && myCountry() === c) {
     const L = LAWS.find(x => x.id === b.dataset.law), on = !!policyOf(c)[L.id];
-    b.disabled = true; await loadEcon(); await advanceAll();
+    b.disabled = true; if (!(await syncEcon(b))) return;
     const ok = await patchJ('econ/' + c + '/policy', { [L.id]: on ? 0 : 1 }).catch(() => false);
     if (ok) await decree(`${on ? '❌ Lei revogada' : '📜 Lei sancionada'}: ${L.t.replace(/^\S+ /, '')}`);
     toast(ok ? (on ? 'Lei revogada.' : '📜 Lei aprovada! Já está em vigor.') : 'Não consegui salvar.'); await refreshEcon(); return;
   }
   if (b.dataset.proj && myCountry() === c) {
     const P = PROJECTS.find(x => x.id === b.dataset.proj); b.disabled = true;
-    await loadEcon(); await advanceAll();
+    if (!(await syncEcon(b))) return;
     const pj = projOf(c); if (pj[P.id] != null) { await refreshEcon(); return; }
     const s = E.sim[c], cost = P.cost / 100 * s.pib;
     s.caixa -= cost; if (s.caixa < 0) { s.divida += -s.caixa; s.caixa = 0; }
@@ -2271,7 +2274,7 @@ panel.addEventListener('click', async e => {
     const k = kOf(c), to = document.getElementById('capSel').value;
     if (!STATES.some(x => x[3] === k && x[2] === to)) return;
     if (to === capName(k)) { toast('Essa já é a capital.'); return; }
-    b.disabled = true; await loadEcon(); await advanceAll();
+    b.disabled = true; if (!(await syncEcon(b))) return;
     const s = E.sim[c], cost = 1.5 / 100 * s.pib, from = capName(k);
     s.caixa -= cost; if (s.caixa < 0) { s.divida += -s.caixa; s.caixa = 0; } s.shA -= 3;
     const ok = (await putJ('sim/' + c, s).catch(() => false)) && (await patchJ('econ/' + c + '/info', { capital: to }).catch(() => false));
@@ -2286,7 +2289,7 @@ panel.addEventListener('click', async e => {
   }
   if (b.id === 'sendFala' && myCountry() === c) {
     const t = document.getElementById('fala').value.trim(); if (!t) return; b.disabled = true;
-    await loadEcon(); await advanceAll();
+    if (!(await syncEcon(b))) return;
     const s = E.sim[c], first = infoOf(c).lastSpeech !== String(s.month);
     if (first) { s.shA += s.aprov < 40 ? 4 : 2; await putJ('sim/' + c, s).catch(() => {}); await patchJ('econ/' + c + '/info', { lastSpeech: String(s.month) }).catch(() => {}); }
     const ok = await decree(t, 'fala');
@@ -2294,7 +2297,7 @@ panel.addEventListener('click', async e => {
   }
   if (b.id === 'sendAid' && myCountry() === c) {
     const to = document.getElementById('aidTo').value, amt = parseFloat((document.getElementById('aidAmt').value || '').replace(',', '.'));
-    await loadEcon(); await advanceAll();
+    if (!(await syncEcon(b))) return;
     const s = E.sim[c], t = E.sim[to];
     if (!(amt > 0)) { toast('Digite um valor.'); return; }
     if (!t || amt > s.caixa) { toast('Não tem esse dinheiro no cofre.'); return; }
@@ -3642,7 +3645,7 @@ const timeLeft = m => { const ms = GAME_START + m * MONTH_MS - Date.now(); if (m
 const waitTxt = until => { const s = Math.ceil((until - Date.now()) / 1000); return s >= 60 ? `${Math.ceil(s / 60)} min` : `${s} s`; };
 const gw = (m, p, v) => wr(m, 'onu/geo/' + p, v).catch(() => false);
 async function simEdit(list, fn) {
-  await loadEcon(); await advanceAll();
+  try { await loadEcon(); await advanceAll(); } catch (e) { toast('Sem conexão. Nada foi alterado.'); return false; }
   const S = list.map(c => E.sim[c] || (E.sim[c] = newSim()));
   if (fn(...S) === false) return false;
   const ok = await Promise.all(list.map(c => putJ('sim/' + c, E.sim[c]).catch(() => false)));
@@ -4933,13 +4936,11 @@ function landing(A, from, gate) {
 const freeGate = A => { const n = A.ile ? 2 : A.type === 'cap' ? 3 : 2; for (let i = 0; i < n; i++) if (!planes.some(P => P.dest === A && P.gate === i) && !planes.some(P => P.state === 'park' && P.at === A && P.gate === i)) return i; return null; };
 function depart(P) {
   const segs = takeoff(P), top = segs[segs.length - 1].c.getPoint(1);
-  const pool = P.ile ? illegal.filter(A => A !== P.at) : majors.filter(A => A !== P.at && A.k !== P.at.k);
-  const r = Math.random();
+  const pool = P.ile ? illegal.filter(A => A !== P.at) : majors.filter(A => A !== P.at);
   let dest = null;
-  if (pool.length && r < (P.ile ? 0.35 : 0.45)) { const A = pool[Math.floor(Math.random() * pool.length)], g = freeGate(A); if (g != null) { dest = A; P.gate = g; } }
-  if (!dest && !P.ile && r < 0.6) { const A = majors.filter(A => A !== P.at && A.k === P.at.k)[0]; const g = A && freeGate(A); if (A && g != null) { dest = A; P.gate = g; } }
-  if (dest) { P.dest = dest; segs.push(...landing(dest, top, P.gate)); }
-  else { P.dest = null; const f = fogFrom(top); f.y = top.y; const m = new THREE.Vector3().addVectors(top, f).multiplyScalar(0.5); m.y = top.y; segs.push(seg([top, m, f], P.ile ? 3.5 : 6.5, P.ile ? 4 : 9.5)); }
+  for (const A of [...pool].sort(() => Math.random() - 0.5)) { const g = freeGate(A); if (g != null) { dest = A; P.gate = g; break; } }
+  if (!dest) { P.timer = 10; return; }          // every gate taken: wait on the ground
+  P.dest = dest; segs.push(...landing(dest, top, P.gate));
   P.segs = segs; P.si = 0; P.d = 0; P.state = 'fly';
 }
 function comeBack(P) {
@@ -4983,57 +4984,175 @@ window.airTapInfo = (x, z) => {
 };
 window.__air = AIR; window.__planes = planes;
 
-// ---- busy sky: airliners, jets and hot-air balloons around wherever the player is looking (one draw call per kind) ----
+// ---- airline traffic: every airliner flies from one airport to another (one draw call per livery) ----
 {
   const flatIM = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.userData.flat = true; scene.add(m); return m; };
-  const jetGeo = () => merge([
-    C(new THREE.CylinderGeometry(0.035, 0.035, 0.42, 8).rotateZ(Math.PI / 2).translate(0, 0.06, 0), 0x8b96a3),
-    C(new THREE.ConeGeometry(0.035, 0.2, 8).rotateZ(-Math.PI / 2).translate(0.31, 0.06, 0), 0x6d7785),
-    C(new THREE.SphereGeometry(0.028, 8, 6).scale(2.2, 1, 1).translate(0.12, 0.088, 0), 0x22313f),
-    ...[-1, 1].flatMap(e => [C(new THREE.BoxGeometry(0.11, 0.01, 0.24).rotateY(e * 0.8).translate(-0.07, 0.055, e * 0.1), 0x7c8794),
-      C(new THREE.BoxGeometry(0.08, 0.1, 0.01).translate(-0.18, 0.11, e * 0.035), 0xc0392b)])]);
-  const balloonGeo = () => { const p = [];
-    for (let j = 0; j < 8; j++) p.push(C(new THREE.SphereGeometry(0.34, 6, 8, j * Math.PI / 4, Math.PI / 4).scale(1, 1.2, 1).translate(0, 0.62, 0), j % 2 ? 0xffffff : 0x8c8c8c));
-    p.push(C(new THREE.BoxGeometry(0.12, 0.09, 0.12).translate(0, 0.05, 0), 0x8a5a2b));
-    for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) p.push(C(new THREE.BoxGeometry(0.008, 0.2, 0.008).translate(x * 0.055, 0.18, z * 0.055), 0x444444));
-    return merge(p); };
-  const liv = [0, 2, 3, 4], PER = LITE ? 7 : 10, NJ = LITE ? 12 : 16, NB = LITE ? 26 : 36;
-  const liners = liv.map(k => flatIM(geoFor(k), vMat, PER)), jets = flatIM(jetGeo(), vMat, NJ), balloons = flatIM(balloonGeo(), vMat, NB);
-  const BC = [0xff4d4d, 0xffc733, 0x3f9bff, 0xb45cff, 0x35c46a, 0xff6fae, 0x2ad1d1, 0xff8a1f];
-  for (let i = 0; i < NB; i++) balloons.setColorAt(i, new THREE.Color(BC[i % BC.length]));
+  const liv = [0, 2, 3, 4], PER = LITE ? 6 : 9;
+  const liners = liv.map(k => flatIM(geoFor(k), vMat, PER));
   const trailGeo = new THREE.BufferGeometry(); trailGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.025, -1, 0, 0, 0, 0, 0.025], 3));
-  const trails = flatIM(trailGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide }), PER * 4 + NJ);
-  const ground = (x, z) => yOf(Math.max(0, hAtW(x, z)));
-  const crafts = [];
-  liners.forEach(m => { for (let i = 0; i < PER; i++) crafts.push({ m, i, kind: 'a', alt: 6 + Math.random() * 7, v: 3.2 + Math.random() * 1.6 }); });
-  for (let i = 0; i < NJ; i++) crafts.push({ m: jets, i, kind: 'j', alt: 9 + Math.random() * 9, v: 9 + Math.random() * 5 });
-  for (let i = 0; i < NB; i++) crafts.push({ m: balloons, i, kind: 'b', alt: 1.6 + Math.random() * 4.5, v: 0.12 + Math.random() * 0.25, ph: Math.random() * 6 });
+  const trails = flatIM(trailGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide }), PER * 4);
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YZX'), S = new THREE.Vector3(), P = new THREE.Vector3();
-  const spawn = (c, tx, tz, R, inside) => {
-    const a = Math.random() * Math.PI * 2, r = inside || c.kind === 'b' ? Math.sqrt(Math.random()) * R : R * (0.8 + Math.random() * 0.2);
-    c.x = tx + Math.cos(a) * r; c.z = tz + Math.sin(a) * r;
-    c.h = c.kind === 'b' || inside ? Math.random() * Math.PI * 2 : Math.atan2(tz - c.z, tx - c.x) + (Math.random() - 0.5) * 2.8;
-    c.y = ground(c.x, c.z) + c.alt;
+  const end = (A, side) => toWorld(A, side * (A.L / 2 - 0.3), 0, 0.05);
+  const route = (c, from) => {
+    const pool = majors.filter(A => A !== from), to = pool[Math.floor(Math.random() * pool.length)];
+    c.from = from; c.to = to; c.a = end(from, 1); c.b = end(to, -1); c.L = Math.max(1, Math.hypot(c.b.x - c.a.x, c.b.z - c.a.z)); c.d = 0;
+    c.H = 9 + Math.random() * 9;
   };
-  let first = true;
-  const sky = (dt, t) => {
-    const tg = controls.target, R = 90;
+  const crafts = [];
+  if (majors.length > 1) liners.forEach((m, li) => { for (let i = 0; i < PER; i++) {
+    const c = { m, i, v: 3.2 + Math.random() * 1.6, wait: 0 }, own = majors.filter(A => A.k === liv[li]);
+    route(c, (own.length ? own : majors)[i % (own.length || majors.length)]); c.d = Math.random() * c.L; crafts.push(c); } });
+  const height = (c, d) => {
+    const u = d / c.L, climb = Math.min(1, d / 30, (c.L - d) / 30), x = c.a.x + (c.b.x - c.a.x) * u, z = c.a.z + (c.b.z - c.a.z) * u;
+    const base = c.a.y + (c.b.y - c.a.y) * u + c.H * Math.max(0, climb);
+    return Math.max(base, yOf(Math.max(0, hAtW(x, z))) + 3 * Math.max(0, climb));
+  };
+  const fly = dt => {
     let tr = 0;
     for (const c of crafts) {
-      if (first || Math.hypot(c.x - tg.x, c.z - tg.z) > R * 1.25) spawn(c, tg.x, tg.z, R, first || Math.random() < 0.3);
-      c.x += Math.cos(c.h) * c.v * dt; c.z += Math.sin(c.h) * c.v * dt;
-      c.y += (ground(c.x, c.z) + c.alt - c.y) * Math.min(1, dt * 0.6);
-      P.set(c.x, c.y + (c.kind === 'b' ? Math.sin(t * 0.5 + c.ph) * 0.25 : 0), c.z);
-      const k = c.kind === 'b' ? 1 : OBJ * 0.95;   // same size as the planes of the airports and the old balloons
-      E.set(0, c.kind === 'b' ? 0 : -c.h, 0); Q.setFromEuler(E); c.m.setMatrixAt(c.i, M.compose(P, Q, S.setScalar(k)));
-      if (c.kind !== 'b') { const L = c.kind === 'j' ? 3.2 : 1.8;
-        P.x -= Math.cos(c.h) * 0.32 * k; P.z -= Math.sin(c.h) * 0.32 * k; P.y += 0.06 * k;
-        trails.setMatrixAt(tr++, M.compose(P, Q, S.set(L * k, 1, k))); }
+      if (c.wait > 0) { c.wait -= dt; c.m.setMatrixAt(c.i, M.makeScale(0, 0, 0)); continue; }
+      c.d += c.v * dt * Math.max(0.25, Math.min(1, c.d / 20, (c.L - c.d) / 20));
+      if (c.d >= c.L) { route(c, c.to); c.wait = 8 + Math.random() * 25; c.m.setMatrixAt(c.i, M.makeScale(0, 0, 0)); continue; }
+      const u = c.d / c.L, y = height(c, c.d);
+      P.set(c.a.x + (c.b.x - c.a.x) * u, y, c.a.z + (c.b.z - c.a.z) * u);
+      const yaw = Math.atan2(-(c.b.z - c.a.z), c.b.x - c.a.x), pitch = Math.atan2(height(c, Math.min(c.L, c.d + 1)) - y, 1);
+      E.set(0, yaw, THREE.MathUtils.clamp(pitch, -0.5, 0.5)); Q.setFromEuler(E); const k = OBJ * 0.95; c.m.setMatrixAt(c.i, M.compose(P, Q, S.setScalar(k)));
+      if (c.d > 30 && c.L - c.d > 30) { P.x -= Math.cos(yaw) * 0.32 * k; P.z += Math.sin(yaw) * 0.32 * k; P.y += 0.06 * k; E.set(0, yaw, 0); trails.setMatrixAt(tr++, M.compose(P, Q.setFromEuler(E), S.set(1.8 * k, 1, k))); }
     }
-    first = false; trails.count = tr;
-    for (const m of [...liners, jets, balloons, trails]) m.instanceMatrix.needsUpdate = true;
+    trails.count = tr;
+    for (const m of [...liners, trails]) m.instanceMatrix.needsUpdate = true;
   };
-  const base = window.updateAir; window.updateAir = (dt, t) => { if (base) base(dt, t); sky(dt, t); };
+  const base = window.updateAir; window.updateAir = (dt, t) => { if (base) base(dt, t); fly(dt); };
+}
+
+// ---- military: hidden bases (1 to 3 per country); jets take off from them; in a war tanks, trucks, cars and soldiers march out ----
+{
+  const NBASE = { 0: 2, 2: 2, 3: 3, 4: 2 }, ML = 4.2, bases = [];
+  RL.mil = ML;
+  const towns = STATES.map(s => [s[0], s[1]]).concat(AIR.map(A => w2px(A.cx, A.cz)));
+  // how built-up the land around a pixel is (0 = empty countryside)
+  const urbanAround = (px, py, r = 36) => { let m = 0; for (let dy = -r; dy <= r; dy += 9) for (let dx = -r; dx <= r; dx += 9) { const x = Math.round(px + dx), y = Math.round(py + dy); if (x >= 0 && y >= 0 && x < HW && y < HH) m = Math.max(m, urbanHere(y * HW + x, x, y)[0]); } return m; };
+  for (const k of [0, 2, 3, 4]) {
+    let cand = [];
+    for (let y = 16; y < IMG_H - 16; y += 18) for (let x = 16; x < IMG_W - 16; x += 18)
+      if (countryAt(x, y) === k && countryAt(x + 14, y) === k && countryAt(x - 14, y) === k && hAtPx(x, y) > 0.02) cand.push([x, y]);
+    const urb = cand.map(c => [c, urbanAround(c[0], c[1])]).sort((p, q) => p[1] - q[1]);
+    const empty = urb.filter(p => p[1] < 0.06); cand = (empty.length >= 12 ? empty : urb.slice(0, Math.max(12, urb.length >> 3))).map(p => p[0]);
+    const limit = Math.max(0.06, urb.length > 11 ? urb[11][1] : 1);
+    const taken = towns.slice(); let got = 0;
+    while (got < NBASE[k] && cand.length) {          // the spot farthest from towns, airports and other bases
+      let bi = 0, bd = -1;
+      cand.forEach((c, i) => { let d = 1e9; for (const t of taken) d = Math.min(d, Math.hypot(c[0] - t[0], c[1] - t[1])); if (d > bd) { bd = d; bi = i; } });
+      const [px, py] = cand.splice(bi, 1)[0], s = findSite(k, px, py, 'mil');
+      if (!s) continue;
+      const at = w2px(s.cx, s.cz);
+      if (urbanAround(at[0], at[1], 27) > limit) continue;
+      if (bases.some(B => Math.hypot(B.cx - s.cx, B.cz - s.cz) < 12)) continue;
+      taken.push(at); got++;
+      bases.push(Object.assign({ k, L: ML, y0: yOf(s.mx) + 0.012, px: at[0], py: at[1] }, s));
+    }
+  }
+  // only the base itself is cleared, so the woods stay around it
+  for (const B of bases) AIRZ.push({ cx: B.cx, cz: B.cz, c: B.c, s: B.s, hx: ML / 2 + 0.2, z0: -0.3, z1: 1.35 });
+  refreshObjects();
+  const tank = col => [bx(0.13, 0.035, 0.08, 0, 0.03, 0, col), bx(0.14, 0.022, 0.022, 0, 0.012, 0.048, 0x22251c), bx(0.14, 0.022, 0.022, 0, 0.012, -0.048, 0x22251c), bx(0.06, 0.028, 0.05, -0.01, 0.062, 0, col), bx(0.09, 0.01, 0.01, 0.06, 0.064, 0, 0x2b2f22)];
+  for (const B of bases) {
+    const p = [], depth = yOf(B.mx) - yOf(B.mn) + 0.4, NC = parseInt(NCOL[B.k].slice(1), 16);
+    p.push(plat(ML + 1.3, depth, 2.2, 0, -depth / 2, 0.55, 0x3d4a2b));
+    p.push(bx(ML, 0.012, 0.24, 0, 0.006, 0, 0x3b3d36));                                     // short dark runway
+    for (let x = -ML / 2 + 0.4; x < ML / 2 - 0.3; x += 0.5) p.push(bx(0.16, 0.014, 0.012, x, 0.007, 0, 0x8c8f7a));
+    for (const x of [-1.35, -0.65, 0.05]) {                                                  // camouflaged arched hangars
+      p.push(C(new THREE.CylinderGeometry(0.24, 0.24, 0.42, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).translate(x, 0.0, 0.66), 0x4b5a32));
+      p.push(bx(0.3, 0.13, 0.01, x, 0.065, 0.45, 0x1d2116)); }
+    p.push(bx(0.5, 0.09, 0.3, 0.75, 0.045, 0.75, 0x6a6650), bx(0.54, 0.02, 0.34, 0.75, 0.1, 0.75, 0x39452a));   // barracks
+    p.push(bx(0.2, 0.07, 0.2, 1.35, 0.035, 0.85, 0x77725c));                                 // bunker
+    p.push(cy(0.012, 0.012, 0.34, 1.75, 0.17, 0.95, 0x55503c, 5), bx(0.11, 0.08, 0.11, 1.75, 0.37, 0.95, 0x4b5a32), bx(0.13, 0.02, 0.13, 1.75, 0.42, 0.95, 0x2b331d));   // watchtower
+    p.push(cy(0.004, 0.004, 0.4, -1.85, 0.2, 0.9, 0x888888, 4), bx(0.12, 0.07, 0.006, -1.79, 0.36, 0.9, NC));    // flag
+    for (let i = 0; i < 4; i++) for (const q of tank(0x55603a)) p.push(q.translate(-0.9 + i * 0.22, 0, 1.1));
+    for (let x = -ML / 2 - 0.1; x <= ML / 2 + 0.1; x += 0.22) p.push(bx(0.012, 0.05, 0.012, x, 0.025, 1.3, 0x5a5440));     // fence
+    for (let i = 0; i < 90; i++) {                                                          // a belt of pines hides it
+      const r = (n => (Math.sin(n * 127.1 + B.k * 31.7) * 43758.5453) % 1), u = Math.abs(r(i)), v = Math.abs(r(i + 200)), side = i % 3;
+      const x = side === 0 ? (u - 0.5) * (ML + 0.6) : (side === 1 ? -1 : 1) * (ML / 2 + 0.25 + v * 0.35), z = side === 0 ? 1.38 + v * 0.4 : -0.1 + u * 1.5, h = 0.22 + Math.abs(r(i + 400)) * 0.16;
+      p.push(C(new THREE.ConeGeometry(h * 0.34, h, 6).translate(x, h / 2, z), i % 2 ? 0x1f3a22 : 0x2a4a28)); }
+    const g = new THREE.Group(); g.position.set(B.cx, B.y0, B.cz); g.rotation.y = B.th;
+    const m = new THREE.Mesh(merge(p), vMat); m.receiveShadow = m.castShadow = !LITE; g.add(m); airGroup.add(g);
+  }
+  // ---- jets and troops ----
+  const flatIM = (geo, n) => { const m = new THREE.InstancedMesh(geo, vMat, n); m.frustumCulled = false; m.userData.flat = true; m.count = 0; scene.add(m); return m; };
+  const jetGeo = merge([C(new THREE.CylinderGeometry(0.035, 0.035, 0.42, 8).rotateZ(Math.PI / 2).translate(0, 0.06, 0), 0x6f7a86),
+    C(new THREE.ConeGeometry(0.035, 0.2, 8).rotateZ(-Math.PI / 2).translate(0.31, 0.06, 0), 0x565f6b),
+    ...[-1, 1].flatMap(e => [C(new THREE.BoxGeometry(0.11, 0.01, 0.24).rotateY(e * 0.8).translate(-0.07, 0.055, e * 0.1), 0x66717d), bx(0.08, 0.1, 0.01, -0.18, 0.11, e * 0.035, 0x4b5a32)])]);
+  const jets = flatIM(jetGeo, bases.length);
+  const tanks = flatIM(merge(tank(0x56613a)), 80);
+  const trucks = flatIM(merge([bx(0.05, 0.06, 0.07, 0.075, 0.045, 0, 0x4d5732), bx(0.13, 0.07, 0.075, -0.025, 0.055, 0, 0x7a7452), bx(0.19, 0.012, 0.07, 0.01, 0.018, 0, 0x1d1f18)]), 80);
+  const cars = flatIM(merge([bx(0.11, 0.03, 0.06, 0, 0.028, 0, 0x5d6b3c), bx(0.055, 0.028, 0.055, -0.012, 0.055, 0, 0x333a24), bx(0.1, 0.012, 0.066, 0, 0.012, 0, 0x14150f)]), 80);
+  const soldiers = flatIM(merge([bx(0.018, 0.035, 0.024, 0, 0.038, 0, 0x4f5b33), bx(0.016, 0.02, 0.022, 0, 0.012, 0, 0x2f3520), bx(0.018, 0.016, 0.018, 0, 0.064, 0, 0xc99a74), bx(0.022, 0.008, 0.022, 0, 0.075, 0, 0x3c4627)]), 260);
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YZX'), S = new THREE.Vector3(), P = new THREE.Vector3();
+  // land path between two bases (coarse grid, breadth-first)
+  const ST = 8, GW = Math.floor(IMG_W / ST), GH = Math.floor(IMG_H / ST), land = new Uint8Array(GW * GH);
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) land[y * GW + x] = hAtPx(x * ST + 4, y * ST + 4) > 0.004 ? 1 : 0;
+  const cell = B => Math.min(GH - 1, Math.floor(B.py / ST)) * GW + Math.min(GW - 1, Math.floor(B.px / ST));
+  const path = (A, B) => {
+    const s = cell(A), e = cell(B), prev = new Int32Array(GW * GH).fill(-1), q = [s]; prev[s] = s;
+    for (let h = 0; h < q.length && prev[e] < 0; h++) { const c = q[h], x = c % GW;
+      for (const n of [x > 0 ? c - 1 : -1, x < GW - 1 ? c + 1 : -1, c - GW, c + GW]) if (n >= 0 && n < GW * GH && prev[n] < 0 && (land[n] || n === e)) { prev[n] = c; q.push(n); } }
+    let pts = [[A.cx, A.cz]];
+    if (prev[e] >= 0) { const r = []; for (let c = e; c !== s; c = prev[c]) r.push(px2w((c % GW) * ST + 4, Math.floor(c / GW) * ST + 4)); r.reverse();
+      for (let i = 2; i < r.length - 1; i += 3) pts.push(r[i]); }
+    pts.push([B.cx, B.cz]);
+    const d = [0]; for (let i = 1; i < pts.length; i++) d.push(d[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    return { pts, d, len: d[d.length - 1] };
+  };
+  let marches = [], wars = [], warKey = '';
+  const setWars = list => {
+    const key = JSON.stringify(list); if (key === warKey) return; warKey = key; wars = list; marches = [];
+    for (const [a, b] of list) for (const [from, to] of [[a, b], [b, a]]) {
+      const mine = bases.filter(B => B.k === kOf(from)), foe = bases.filter(B => B.k === kOf(to));
+      for (const B of mine) { if (!foe.length) continue; const T = foe.reduce((m, x) => Math.hypot(x.cx - B.cx, x.cz - B.cz) < Math.hypot(m.cx - B.cx, m.cz - B.cz) ? x : m); marches.push(Object.assign(path(B, T), { s: 0 })); }
+    }
+    jetsS.forEach(j => j.wait = Math.min(j.wait, 2 + Math.random() * 12));
+  };
+  const enemiesOf = k => wars.flatMap(([a, b]) => kOf(a) === k ? [kOf(b)] : kOf(b) === k ? [kOf(a)] : []);
+  const jetsS = bases.map((B, i) => ({ B, i, state: 'park', wait: i === 1 ? 5 : 120 + Math.random() * 420, t: 0 }));
+  const launch = j => {
+    const B = j.B, foes = bases.filter(x => enemiesOf(B.k).includes(x.k)), T = foes.length ? foes[Math.floor(Math.random() * foes.length)] : null;
+    const a = Math.random() * Math.PI * 2, far = T ? new THREE.Vector3(T.cx, T.y0 + 7, T.cz) : new THREE.Vector3(B.cx + Math.cos(a) * 55, B.y0 + 12, B.cz + Math.sin(a) * 55);
+    const out = toWorld(B, ML / 2 + 7, 0, 4), side = new THREE.Vector3(-(far.z - B.cz), 0, far.x - B.cx).normalize().multiplyScalar(10);
+    j.curve = new THREE.CatmullRomCurve3([toWorld(B, -ML / 2 + 0.2, 0, 0.03), toWorld(B, ML / 2 - 0.4, 0, 0.1), out, far.clone().add(side), far, far.clone().sub(side), toWorld(B, -ML / 2 - 9, 0, 3.5), toWorld(B, -ML / 2 + 0.2, 0, 0.03)], false, 'centripetal', 0.5);
+    j.len = j.curve.getLength(); j.u = 0; j.state = 'fly';
+  };
+  const at = (m, s) => { let i = 1; while (i < m.pts.length - 1 && m.d[i] < s) i++; const f = THREE.MathUtils.clamp((s - m.d[i - 1]) / Math.max(1e-6, m.d[i] - m.d[i - 1]), 0, 1), a = m.pts[i - 1], b = m.pts[i];
+    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, b[0] - a[0], b[1] - a[1]]; };
+  const military = dt => {
+    let nj = 0;
+    for (const j of jetsS) {
+      if (j.state === 'park') { j.wait -= dt; if (j.wait <= 0) launch(j); continue; }
+      j.u += (6 + 6 * Math.min(1, Math.min(j.u, 1 - j.u) * 8)) * dt / j.len;
+      if (j.u >= 1) { j.state = 'park'; j.wait = enemiesOf(j.B.k).length ? 8 + Math.random() * 25 : 240 + Math.random() * 480; continue; }
+      j.curve.getPointAt(j.u, P); const tg = j.curve.getTangentAt(j.u);
+      E.set(0, Math.atan2(-tg.z, tg.x), Math.asin(THREE.MathUtils.clamp(tg.y, -1, 1))); Q.setFromEuler(E);
+      jets.setMatrixAt(nj++, M.compose(P, Q, S.setScalar(OBJ * 0.9)));
+    }
+    jets.count = nj; jets.instanceMatrix.needsUpdate = true;
+    const n = [0, 0, 0, 0], sets = [tanks, trucks, cars, soldiers], maxD = LITE ? 60 : 110;
+    const put = (kind, m, s, lat) => {
+      if (s < 0 || s > m.len || n[kind] >= sets[kind].instanceMatrix.count) return;
+      const [x0, z0, dx, dz] = at(m, s), l = Math.hypot(dx, dz) || 1, x = x0 - dz / l * lat, z = z0 + dx / l * lat, h = hAtW(x, z);
+      if (h <= 0.002) return;
+      P.set(x, yOf(h), z); if (camera.position.distanceTo(P) > maxD) return;
+      E.set(0, Math.atan2(-dz, dx), 0); Q.setFromEuler(E); sets[kind].setMatrixAt(n[kind]++, M.compose(P, Q, S.setScalar(OBJ * 0.9)));
+    };
+    for (const m of marches) {
+      m.s = (m.s + 0.6 * dt) % (m.len + 8);
+      for (let i = 0; i < 4; i++) { put(0, m, m.s - i * 0.34, 0); put(1, m, m.s - 1.5 - i * 0.34, 0); put(2, m, m.s - 3 - i * 0.26, 0); }
+      for (let i = 0; i < 24; i++) put(3, m, m.s - 4.2 - Math.floor(i / 2) * 0.12, i % 2 ? 0.09 : -0.09);
+    }
+    sets.forEach((im, i) => { im.count = n[i]; im.instanceMatrix.needsUpdate = true; });
+  };
+  const readWars = () => { if (SANDBOX) return; fetch(DB + '/onu/geo/guerra.json').then(r => r.ok ? r.json() : null).then(G => { if (G !== null) setWars(Object.values(G).filter(w => w && w.on).map(w => [w.a, w.b]).sort()); else setWars([]); }).catch(() => {}); };
+  setTimeout(readWars, 2500); setInterval(readWars, 45000);
+  window.__mil = { bases, marches: () => marches, setWars, jets: jetsS };
+  const base = window.updateAir; window.updateAir = (dt, t) => { if (base) base(dt, t); military(dt); };
 }
 
 }
@@ -5178,7 +5297,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797958428').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797958428', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797958991').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797958991', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7305,7 +7424,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797958428';
+const BUILD = '1797958991';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
