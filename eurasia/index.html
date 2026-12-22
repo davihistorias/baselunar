@@ -6123,7 +6123,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797979100').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797979100', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797979692').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797979692', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7523,8 +7523,37 @@ function topicsOf(text, P) {
   return out.sort((a, b) => b.s - a.s).map(x => x.T);
 }
 const postText = P => [P.t, P.meme && P.meme.cap, P.ev && P.ev.name, P.prop && P.prop.t].filter(Boolean).join(' · ');
+// ---- understanding what the post ASKS or CLAIMS comes before looking at the photo ----
+const PAISES = [[/solarius/, 2, 'Solarius', ['as praias', 'o sol', 'Hórus', 'o calçadão']], [/asteria/, 3, 'Astéria', ['a Baía Rosada', 'o céu à noite', 'as feiras', 'os bailes']], [/altamar/, 0, 'Altamar', ['a neve', 'as montanhas', 'a lagoa', 'o chocolate quente']], [/zelkovia/, 4, 'Zelkovia', ['a Praça da Bandeira', 'as festas', 'o centro', 'o povo']], [/floresta/, 1, 'a Floresta', ['as trilhas', 'o ar puro', 'os rios', 'o silêncio']]];
+const paisDe = k => PAISES.find(p => p[1] === k);
+function subjectOf(t, P) {
+  const x = PAISES.find(p => p[0].test(t)); if (x) return x;
+  return /meu pais|nosso pais|aqui no pais|nosso povo/.test(t) && P && P.a ? paisDe(P.a.k) : null;
+}
+// k = the country of whoever is commenting; returns '' when the text is not a question or an opinion
+function onText(r, P, text, k) {
+  const t = norm(text), S = subjectOf(t, P), mine = paisDe(k), P1 = a => PK(r, a);
+  const asks = /\?|o que (voces |vcs )?ach|qual |quem |concordam|sim ou nao|me (digam|indiquem|falem)|opini/.test(t), claims = /melhor|pior|mais (lind|bonit|forte|rico|legal)|amo |odeio|orgulho|nao troco/.test(t);
+  if (!asks && !claims) return '';
+  const ou = t.includes(' ou ') && String(text).match(/(?:prefer\w*|qual[^:?,]*[:,]|:)\s*([^?!.,:]{2,30}?)\s+ou\s+([^?!.,]{2,30})/i);
+  if (ou) { const o = P1([ou[1], ou[2]]).trim(); return P1([`${o}, sem pensar duas vezes`, `voto em ${o} 🙋`, `${o}! o outro nem se compara`, `difícil... mas fico com ${o}`]); }
+  if (S) {
+    const [, sk, nome, coisas] = S, c = P1(coisas);
+    if (/pior|odei|ruim|nao gost/.test(t)) return sk === k ? P1([`pior nada! ${nome} tem ${c} 😤`, `fala assim do meu país não kkkk`]) : P1([`pesado hein, eu até gosto de ${c} de lá`, `concordo em partes kkkk`, `já fui e não achei tão ruim assim`]);
+    if (sk === k) return P1([`${nome} é o melhor mesmo, e olha ${c} pra provar`, `sou daqui e não troco ${nome} por nada ❤️`, `concordo 100%! ${c} daqui não tem igual`, `orgulho demais de ser de ${nome}`, `é o melhor, só faltava baixar o imposto kkkk`]);
+    return P1([`melhor? já visitou ${mine ? mine[2] : 'o resto do continente'}? 👀`, `${nome} é top, mas ${mine ? mine[2] : 'o meu'} ainda ganha kkkk`, `fui a ${nome} e amei ${c}`, `acho que tá entre os melhores, ${c} é demais`, `discordo com respeito: ${mine ? mine[3][0] : 'aqui'} ${mine && /^(as|os) /.test(mine[3][0]) ? 'são' : 'é'} bem melhor`, `pra passear é ótimo, pra morar eu fico em ${mine ? mine[2] : 'casa'}`, `quero conhecer ${nome} só por causa de ${c}`]);
+  }
+  if (/onde (ir|comer|passear)|o que (fazer|visitar)|indiqu|recomend|melhor lugar|qual lugar/.test(t)) return P1(['vai na Praia de Hórus no fim da tarde 🌅', 'a Baía Rosada de Astéria é imperdível', 'eu iria na lagoa de Altamar', 'Praça da Bandeira, em Zelkovia, vale a visita', 'uma trilha na Floresta, com guia 🌳']);
+  if (/tudo bem|como (voces |vcs )?(estao|tao)/.test(t)) return P1(['tudo certo e você?', 'indo bem, graças!', 'cansado mas feliz kkkk', 'tudo ótimo por aqui 👋']);
+  const m = String(text).match(/o que (?:voc[eê]s |vcs )?acham? (?:de |do |da |dos |das )?([^?!.,]{3,40})/i);
+  if (m) { const a = m[1].trim(); return P1([`sobre ${a}: eu apoio!`, `acho que ${a} tem tudo pra dar certo`, `tenho minhas dúvidas sobre ${a} 🤔`, `${a}? sou contra, desculpa`, `depende de como for feito`, `gostei da ideia, conta mais`]); }
+  if (/quem /.test(t)) return P1(['meu voto é no povo de casa kkkk', 'essa é polêmica, não vou nem falar 👀', 'eu sei mas não conto 😂', 'o Caramelo, óbvio kkkk']);
+  if (/qual /.test(t)) return P1(['difícil escolher, gosto de vários', 'o primeiro que vier na cabeça é o certo kkkk', 'o da minha terra, sempre', 'ainda tô decidindo 🤔']);
+  return asks ? P1(['pra mim sim!', 'acho que não, hein', 'com certeza', 'depende... explica melhor?', 'nunca tinha pensado nisso 🤔']) : P1(['concordo!', 'será? tenho minhas dúvidas', 'falou e disse 👏', 'aí já é exagero kkkk']);
+}
 // a comment about this very post
-function think(r, P, fallback) {
+function think(r, P, fallback, k) {
+  if (!P.ev && !P.prop) { const said = onText(r, P, P.t || '', k); if (said) return said; }
   if (P.meme) { const T = topicsOf(P.meme.cap, P); return T.length && r() < 0.3 ? PK(r, T[0][3]) : PK(r, MEME_SAY); }
   const T = topicsOf(postText(P), P);
   if (T.length) return PK(r, (T[1] && r() < 0.25 && T[0][0] !== 'protesto' ? T[1] : T[0])[3]);
@@ -7534,6 +7563,7 @@ function think(r, P, fallback) {
 // what kind of thing did the player write?
 function answerText(r, P, said) {
   const t = norm(said), P1 = s => PK(r, s);
+  if (/o que (voce |vc )?ach|qual |concordo nao|melhor|pior/.test(t)) { const q = onText(r, P, said, P.a && P.a.k); if (q) return q; }
   if (/\b(onde|que lugar|localiza)/.test(t)) { const w = String(P.place || '').split(' · ')[0]; return w && !/perfil|memes|nao revelado/.test(norm(w)) ? P1([`foi em ${w} 📍`, `é em ${w}, vai lá!`]) : P1(['segredo por enquanto 🤫', 'pelas bandas da Eurásia mesmo 📍']); }
   if (/\b(quando|que dia|que horas)\b/.test(t)) return P1(['foi hoje mesmo!', 'essa semana ainda', 'quando der a gente marca de novo']);
   if (/\b(quanto|preco)\b/.test(t)) return P1(['nem foi caro, acredita', 'baratinho, vale a pena', 'melhor nem contar kkkk 💸']);
@@ -7552,7 +7582,7 @@ function answerText(r, P, said) {
 }
 function npcComment(r, P, ts) {
   const ck = r() < 0.7 ? PK(r, [0, 2, 3, 4]) : (P.a.k >= 0 ? P.a.k : 2);
-  return { a: author(r, ck), t: think(r, P), ts };
+  return { a: author(r, ck), t: think(r, P, null, ck), ts };
 }
 // a player's post: likes and comments from the people of Eurásia keep coming in the first hours
 function npcEngage(P) {
@@ -7563,7 +7593,7 @@ function npcEngage(P) {
   const n = 3 + Math.floor(r() * (kind === 'daily' ? 4 : 7));
   for (let i = 0; i < n; i++) {
     const at = i === 0 ? 0.6 + r() * 1.5 : Math.pow(r(), 1.6) * 150;   // the first one in a minute or two, the others in the next hours
-    const ck = PK(r, [0, 2, 3, 4]), c = { a: author(r, ck), t: think(r, P), ts: P.ts + at * 60000 };
+    const ck = PK(r, [0, 2, 3, 4]), c = { a: author(r, ck), t: think(r, P, null, ck), ts: P.ts + at * 60000 };
     if (c.ts <= Date.now() && !P.cm.some(x => x.t === c.t)) P.cm.push(c);
   }
 }
@@ -9450,7 +9480,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797979100';
+const BUILD = '1797979692';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
