@@ -1862,7 +1862,7 @@ function renderFicha(c) {
   ${(() => { const mins = MINISTRIES.filter(([id]) => info[id]); return mins.length ? `<div class="card"><h3>👔 Gabinete</h3>${mins.map(([id, t]) => `<div class="rk"><span class="n">${t}</span><b style="font-size:13px">${esc(info[id])}</b></div>`).join('')}</div>` : ''; })()}
   ${(() => { const L = LAWS.filter(x => p[x.id]); return `<div class="card"><h3>📜 Leis em vigor</h3>${L.length ? L.map(x => `<div>${x.t}</div>`).join('') : '<span class="note">Nenhuma lei especial.</span>'}</div>`; })()}
   ${(() => { const pj = projOf(c), items = Object.entries(pj).map(([id, st]) => { const P = PROJECTS.find(x => x.id === id); return P ? `<div>${P.e} ${P.t} ${s.month >= st + P.months ? '<span class="up">✅</span>' : '🚧 até ' + monthLabel(st + P.months)}</div>` : ''; }).join(''); return items ? `<div class="card"><h3>🏗️ Obras nacionais</h3>${items}</div>` : ''; })()}
-  ${(() => { const bc = window.buildCounts ? window.buildCounts(c) : {}, tot = Object.values(bc).reduce((a, b) => a + b, 0); return tot ? `<div class="card"><h3>🏗️ Construções do governo (${fmt(tot)})</h3><div>${(window.BTYPES || []).filter(T => bc[T.id]).map(T => `${T.e} ${fmt(bc[T.id])} ${T.n.toLowerCase()}${bc[T.id] > 1 ? 's' : ''}`).join(' · ')}</div></div>` : ''; })()}
+  ${(() => { const bc = window.buildCounts ? window.buildCounts(c) : {}, tot = Object.values(bc).reduce((a, b) => a + b, 0); return tot ? `<div class="card"><h3>🏗️ Construções do governo (${fmt(tot)})</h3><div>${(window.BTYPES || []).filter(T => bc[T.id]).map(T => `${T.e} ${fmt(bc[T.id])} ${bc[T.id] > 1 ? (T.pl || T.n.toLowerCase() + 's') : T.n.toLowerCase()}`).join(' · ')}</div></div>` : ''; })()}
   <div class="card"><h3>🗺️ Estados (${states.length})</h3><div>${states.map(esc).join(' · ')}</div></div>`;
 }
 let govSec = 'eco';
@@ -2292,24 +2292,87 @@ function groundHit(cx, cy) {
 }
 
 // ---- the building models (vertex colours, one geometry per type) ----
+const BCATS = [
+  { id: 'casa', e: '🏠', n: 'Moradia' }, { id: 'predio', e: '🏢', n: 'Prédios' }, { id: 'serv', e: '🏛️', n: 'Serviços' },
+  { id: 'com', e: '🛒', n: 'Comércio' }, { id: 'ind', e: '🏭', n: 'Indústria' }, { id: 'lazer', e: '🎡', n: 'Lazer' },
+  { id: 'nat', e: '🌳', n: 'Natureza' }, { id: 'chao', e: '⬜', n: 'Chão' },
+];
 const BTYPES = [
-  { id: 'casa', e: '🏠', n: 'Casa' },
-  { id: 'sobrado', e: '🏡', n: 'Sobrado' },
-  { id: 'predio', e: '🏢', n: 'Prédio' },
-  { id: 'arranha', e: '🏙️', n: 'Arranha-céu' },
-  { id: 'fabrica', e: '🏭', n: 'Fábrica' },
-  { id: 'hospital', e: '🏥', n: 'Hospital' },
-  { id: 'escola', e: '🏫', n: 'Escola' },
-  { id: 'estadio', e: '🏟️', n: 'Estádio' },
-  { id: 'arvore', e: '🌳', n: 'Árvore' },
+  { id: 'casa', e: '🏠', n: 'Casa', g: 'casa' },
+  { id: 'sobrado', e: '🏡', n: 'Sobrado', g: 'casa' },
+  { id: 'cabana', e: '🛖', n: 'Cabana', g: 'casa' },
+  { id: 'mansao', e: '🏰', n: 'Mansão', g: 'casa', pl: 'mansões' },
+  { id: 'barraco', e: '🏚️', n: 'Barraco', g: 'casa' },
+  { id: 'fazenda', e: '🐄', n: 'Fazenda', g: 'casa' },
+  { id: 'predio', e: '🏢', n: 'Prédio', g: 'predio' },
+  { id: 'arranha', e: '🏙️', n: 'Arranha-céu', g: 'predio', pl: 'arranha-céus' },
+  { id: 'torre', e: '🗼', n: 'Torre de vidro', g: 'predio', pl: 'torres de vidro' },
+  { id: 'hotel', e: '🏨', n: 'Hotel', g: 'predio', pl: 'hotéis' },
+  { id: 'condominio', e: '🏘️', n: 'Condomínio', g: 'predio' },
+  { id: 'escritorio', e: '🏬', n: 'Escritório', g: 'predio' },
+  { id: 'hospital', e: '🏥', n: 'Hospital', g: 'serv', pl: 'hospitais' },
+  { id: 'escola', e: '🏫', n: 'Escola', g: 'serv' },
+  { id: 'universid', e: '🎓', n: 'Universidade', g: 'serv' },
+  { id: 'prefeitura', e: '🏛️', n: 'Prefeitura', g: 'serv' },
+  { id: 'policia', e: '🚓', n: 'Delegacia', g: 'serv' },
+  { id: 'bombeiros', e: '🚒', n: 'Bombeiros', g: 'serv', pl: 'quartéis de bombeiros' },
+  { id: 'igreja', e: '⛪', n: 'Igreja', g: 'serv' },
+  { id: 'presidio', e: '🔒', n: 'Presídio', g: 'serv' },
+  { id: 'quartel', e: '🪖', n: 'Quartel', g: 'serv', pl: 'quartéis' },
+  { id: 'mercado', e: '🛒', n: 'Mercado', g: 'com' },
+  { id: 'shopping', e: '🛍️', n: 'Shopping', g: 'com' },
+  { id: 'posto', e: '⛽', n: 'Posto', g: 'com' },
+  { id: 'banco', e: '🏦', n: 'Banco', g: 'com' },
+  { id: 'restaurant', e: '🍔', n: 'Restaurante', g: 'com' },
+  { id: 'lojas', e: '🏪', n: 'Lojinhas', g: 'com', pl: 'blocos de lojas' },
+  { id: 'fabrica', e: '🏭', n: 'Fábrica', g: 'ind' },
+  { id: 'armazem', e: '📦', n: 'Armazém', g: 'ind', pl: 'armazéns' },
+  { id: 'usina', e: '☢️', n: 'Usina', g: 'ind' },
+  { id: 'eolica', e: '🌬️', n: 'Eólica', g: 'ind' },
+  { id: 'solar', e: '☀️', n: 'Painel solar', g: 'ind', pl: 'painéis solares' },
+  { id: 'silo', e: '🌾', n: 'Silos', g: 'ind', pl: 'silos' },
+  { id: 'caixadagua', e: '🚰', n: "Caixa d'água", g: 'ind', pl: "caixas d'água" },
+  { id: 'antena', e: '📡', n: 'Antena', g: 'ind' },
+  { id: 'estadio', e: '🏟️', n: 'Estádio', g: 'lazer' },
+  { id: 'praca', e: '⛲', n: 'Praça', g: 'lazer' },
+  { id: 'parquinho', e: '🛝', n: 'Parquinho', g: 'lazer' },
+  { id: 'quadra', e: '🏀', n: 'Quadra', g: 'lazer' },
+  { id: 'piscina', e: '🏊', n: 'Piscina', g: 'lazer' },
+  { id: 'estatua', e: '🗽', n: 'Estátua', g: 'lazer' },
+  { id: 'castelo', e: '🏯', n: 'Castelo', g: 'lazer' },
+  { id: 'farol', e: '🚨', n: 'Farol', g: 'lazer', pl: 'faróis' },
+  { id: 'rodagig', e: '🎡', n: 'Roda-gigante', g: 'lazer', pl: 'rodas-gigantes' },
+  { id: 'arvore', e: '🌳', n: 'Árvore', g: 'nat' },
+  { id: 'pinheiro', e: '🌲', n: 'Pinheiro', g: 'nat' },
+  { id: 'palmeira', e: '🌴', n: 'Palmeira', g: 'nat' },
+  { id: 'arbusto', e: '🌿', n: 'Arbusto', g: 'nat' },
+  { id: 'flores', e: '🌷', n: 'Canteiro', g: 'nat' },
+  { id: 'pedra', e: '🪨', n: 'Pedra', g: 'nat' },
+  { id: 'concreto', e: '⬜', n: 'Concreto', g: 'chao', chao: true },
 ];
 const roofG = (w, d, h, y, col) => vcol(new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1).rotateY(Math.PI / 4).scale(w, h, d).translate(0, y + h / 2, 0), col);
+const gab = (w, d, h, x, y, z, col, ry = 0) => vcol(gableGeo.clone().scale(w, h, d).rotateY(ry).translate(x, y, z), col);
+const sph = (r, x, y, z, col, sx = 1, sy = 1, sz = 1) => vcol(new THREE.IcosahedronGeometry(r, 0).scale(sx, sy, sz).translate(x, y, z), col);
 function windows(p, w, d, h, y0, step, col) { for (let y = y0 + step * 0.6; y < h - step * 0.3; y += step) p.push(box(w * 1.01, step * 0.28, d * 1.01, 0, y, 0, col)); }
+function winAt(p, w, d, h, x, z, y0, step, col) { for (let y = y0 + step * 0.6; y < h - step * 0.3; y += step) p.push(box(w * 1.01, step * 0.28, d * 1.01, x, y, z, col)); }
+const CTILE = 0.2;                                    // concrete tile, model units (× OBJ in the world)
 const BGEO = {
   casa: () => merge([box(0.1, 0.07, 0.08, 0, 0.035, 0, 0xf0e2c4), roofG(0.12, 0.1, 0.06, 0.07, 0xb5462e), box(0.022, 0.04, 0.004, 0.02, 0.02, 0.041, 0x6b4a2b), box(0.02, 0.018, 0.004, -0.025, 0.04, 0.041, 0x8fc6e8)]),
   sobrado: () => merge([box(0.12, 0.13, 0.1, 0, 0.065, 0, 0xe7d3b0), box(0.121, 0.012, 0.101, 0, 0.068, 0, 0xcbb38c), roofG(0.14, 0.12, 0.07, 0.13, 0x8e3b25), box(0.03, 0.045, 0.004, 0, 0.022, 0.051, 0x5a3c22), box(0.025, 0.022, 0.004, -0.035, 0.1, 0.051, 0x8fc6e8), box(0.025, 0.022, 0.004, 0.035, 0.1, 0.051, 0x8fc6e8)]),
+  cabana: () => merge([box(0.09, 0.055, 0.07, 0, 0.0275, 0, 0x8a5a33), gab(0.1, 0.085, 0.05, 0, 0.055, 0, 0x5b3a20), box(0.02, 0.035, 0.004, 0, 0.0175, 0.036, 0x3d2614), cyl(0.006, 0.006, 0.04, 0.03, 0.09, -0.015, 0x6b6b6b, 5)]),
+  mansao: () => merge([box(0.26, 0.11, 0.14, 0, 0.055, 0, 0xf6f1e6), gab(0.28, 0.16, 0.07, 0, 0.11, 0, 0x4a4f5a), box(0.08, 0.15, 0.06, 0, 0.075, 0.09, 0xf6f1e6), gab(0.09, 0.07, 0.05, 0, 0.15, 0.09, 0x4a4f5a, Math.PI / 2),
+    ...[-0.03, 0.03].map(x => cyl(0.006, 0.006, 0.12, x, 0.06, 0.122, 0xffffff, 6)), box(0.03, 0.05, 0.004, 0, 0.025, 0.121, 0x5a3c22),
+    ...[-0.1, -0.06, 0.06, 0.1].map(x => box(0.022, 0.03, 0.004, x, 0.06, 0.071, 0x8fc6e8)), box(0.12, 0.004, 0.06, 0, 0.002, 0.16, 0xd8d2c4), box(0.06, 0.006, 0.04, -0.17, 0.003, 0.1, 0x3fa7d6)]),
+  barraco: () => merge([box(0.07, 0.05, 0.06, 0, 0.025, 0, 0xc98a5a), box(0.075, 0.006, 0.065, 0, 0.053, 0, 0x9aa0a6, 0.06), box(0.016, 0.03, 0.004, 0.015, 0.015, 0.031, 0x3c5a7a), box(0.014, 0.014, 0.004, -0.018, 0.032, 0.031, 0x222222), cyl(0.012, 0.012, 0.016, -0.02, 0.064, -0.01, 0x2a5fa8, 8)]),
+  fazenda: () => merge([box(0.14, 0.08, 0.1, -0.03, 0.04, 0, 0xb03a2e), gab(0.15, 0.11, 0.06, -0.03, 0.08, 0, 0x5a5a5a, Math.PI / 2), box(0.04, 0.05, 0.004, -0.03, 0.025, 0.051, 0xf2f2f2), box(0.03, 0.04, 0.004, -0.03, 0.025, 0.053, 0x7a2a20),
+    cyl(0.025, 0.025, 0.14, 0.09, 0.07, -0.02, 0xd8d4cc, 10), sph(0.025, 0.09, 0.14, -0.02, 0x9aa0a6, 1, 0.6, 1), ...[[-0.12, 0.09], [0.12, 0.09], [-0.12, -0.08], [0.12, -0.08]].map(([x, z]) => cyl(0.002, 0.002, 0.02, x, 0.01, z, 0x6b4a2b, 4)),
+    box(0.24, 0.003, 0.003, 0, 0.014, 0.09, 0x8a6a45), box(0.24, 0.003, 0.003, 0, 0.014, -0.08, 0x8a6a45)]),
   predio: () => { const p = [box(0.14, 0.36, 0.14, 0, 0.18, 0, 0xd9d4c8)]; windows(p, 0.14, 0.14, 0.36, 0, 0.045, 0x3d5a73); p.push(box(0.15, 0.015, 0.15, 0, 0.365, 0, 0x8a8a85), box(0.04, 0.03, 0.04, 0.03, 0.385, 0.02, 0x9a9a95)); return merge(p); },
-  arranha: () => { const p = [box(0.16, 0.85, 0.16, 0, 0.425, 0, 0x7fa6c4)]; windows(p, 0.16, 0.16, 0.85, 0, 0.05, 0x3b5f7d); p.push(box(0.12, 0.08, 0.12, 0, 0.89, 0, 0x9cc0d8), box(0.08, 0.05, 0.08, 0, 0.955, 0, 0xb8d4e6), cyl(0.004, 0.006, 0.16, 0, 1.06, 0, 0xdddddd, 5)); return merge(p); },
+  arranha: () => { const p = [box(0.16, 0.85, 0.16, 0, 0.425, 0, 0x7fa6c4)]; windows(p, 0.16, 0.16, 0.85, 0, 0.05, 0x3b5f7d); p.push(box(0.12, 0.08, 0.12, 0, 0.89, 0, 0x9cc0d8), box(0.08, 0.05, 0.08, 0, 0.955, 0, 0xb8d4e6), cyl(0.004, 0.006, 0.16, 0, 1.06, 0, 0xcccccc, 5)); return merge(p); },
+  torre: () => { const p = [cyl(0.07, 0.09, 1.2, 0, 0.6, 0, 0x5f8fae, 8)]; for (let y = 0.05; y < 1.18; y += 0.045) p.push(cyl(0.0905 - y * 0.0167, 0.0905 - y * 0.0167, 0.008, 0, y, 0, 0x2f4f66, 8)); p.push(cyl(0.004, 0.012, 0.3, 0, 1.35, 0, 0xdddddd, 6), sph(0.008, 0, 1.5, 0, 0xff3030)); return merge(p); },
+  hotel: () => { const p = [box(0.22, 0.42, 0.1, 0, 0.21, 0, 0xf2e2c8)]; for (let y = 0.06; y < 0.4; y += 0.045) p.push(box(0.22, 0.006, 0.112, 0, y, 0, 0xffffff), box(0.21, 0.02, 0.102, 0, y + 0.018, 0, 0x4a7896)); p.push(box(0.26, 0.05, 0.16, 0, 0.025, 0.02, 0xd9c7a8), box(0.1, 0.012, 0.03, 0, 0.05, 0.11, 0xc23b3b), box(0.16, 0.03, 0.004, 0, 0.45, 0.04, 0xffd166)); return merge(p); },
+  condominio: () => { const p = []; for (const x of [-0.08, 0.08]) { p.push(box(0.11, 0.26, 0.11, x, 0.13, 0, 0xe8dcc8)); winAt(p, 0.11, 0.11, 0.26, x, 0, 0, 0.04, 0x55708a); p.push(box(0.115, 0.01, 0.115, x, 0.265, 0, 0x9a6b4a)); } p.push(box(0.32, 0.003, 0.2, 0, 0.0015, 0.02, 0x8fb86a), box(0.06, 0.006, 0.04, 0, 0.003, 0.08, 0x3fa7d6), box(0.3, 0.025, 0.004, 0, 0.0125, 0.12, 0xb0a898)); return merge(p); },
+  escritorio: () => { const p = [box(0.2, 0.5, 0.14, 0, 0.25, 0, 0x2d4a5e)]; for (let x = -0.09; x <= 0.091; x += 0.03) p.push(box(0.006, 0.5, 0.142, x, 0.25, 0, 0xb8c4cc)); p.push(box(0.21, 0.06, 0.15, 0, 0.03, 0, 0xcfcfcf), box(0.12, 0.04, 0.08, 0, 0.52, 0, 0x8a9aa5), cyl(0.03, 0.03, 0.004, 0.05, 0.501, 0.03, 0xf2f2f2, 12)); return merge(p); },
   fabrica: () => {
     const p = [box(0.3, 0.09, 0.2, 0, 0.045, 0, 0x9b9b95)];
     for (let i = 0; i < 3; i++) p.push(vcol(new THREE.CylinderGeometry(0.05, 0.05, 0.2, 3, 1).rotateX(Math.PI / 2).rotateZ(Math.PI / 6).scale(1, 0.7, 1).translate(-0.1 + i * 0.1, 0.105, 0), 0x6f7d86));
@@ -2321,8 +2384,61 @@ const BGEO = {
     box(0.08, 0.004, 0.022, 0, 0.142, 0, 0xd0201a), box(0.022, 0.004, 0.08, 0, 0.142, 0, 0xd0201a), box(0.04, 0.03, 0.004, 0, 0.015, 0.141, 0x5b8fb0)]),
   escola: () => merge([box(0.26, 0.09, 0.14, 0, 0.045, 0, 0xc8763f), box(0.262, 0.015, 0.142, 0, 0.095, 0, 0xf0e6d2), box(0.04, 0.05, 0.004, 0, 0.025, 0.071, 0x5a3c22),
     cyl(0.003, 0.003, 0.18, 0.11, 0.18, 0.1, 0xdddddd, 4), box(0.05, 0.03, 0.002, 0.136, 0.255, 0.1, 0x2e86c1), box(0.25, 0.004, 0.06, 0, 0.002, 0.13, 0x6e6e6a)]),
+  universid: () => merge([box(0.34, 0.12, 0.14, 0, 0.06, -0.03, 0xd9cdb5), box(0.1, 0.17, 0.1, 0, 0.085, 0.03, 0xe8dcc4), gab(0.11, 0.1, 0.05, 0, 0.17, 0.03, 0x7a3b2a, Math.PI / 2), cyl(0.035, 0.035, 0.04, 0, 0.215, -0.03, 0xe8dcc4, 12), sph(0.035, 0, 0.235, -0.03, 0x5e8f7a, 1, 0.8, 1),
+    ...[-0.035, -0.012, 0.012, 0.035].map(x => cyl(0.005, 0.005, 0.12, x, 0.06, 0.085, 0xffffff, 6)), ...[-0.14, -0.1, -0.06, 0.06, 0.1, 0.14].map(x => box(0.02, 0.035, 0.004, x, 0.07, 0.041, 0x3d5a73)), box(0.34, 0.003, 0.08, 0, 0.0015, 0.14, 0x8fb86a)]),
+  prefeitura: () => merge([box(0.28, 0.12, 0.14, 0, 0.06, 0, 0xf3ecdc), box(0.29, 0.014, 0.15, 0, 0.127, 0, 0xcfc4ae), ...[-0.08, -0.04, 0, 0.04, 0.08].map(x => cyl(0.007, 0.007, 0.1, x, 0.05, 0.08, 0xffffff, 6)),
+    gab(0.2, 0.04, 0.04, 0, 0.1, 0.08, 0xe8e0cc, 0), box(0.06, 0.06, 0.06, 0, 0.16, 0, 0xf3ecdc), sph(0.04, 0, 0.2, 0, 0x5e8f7a, 1, 0.9, 1), cyl(0.002, 0.002, 0.08, 0, 0.27, 0, 0xcccccc, 4), box(0.035, 0.02, 0.002, 0.018, 0.3, 0, 0x2e86c1), box(0.12, 0.01, 0.06, 0, 0.005, 0.12, 0xd8d2c4)]),
+  policia: () => merge([box(0.2, 0.09, 0.14, 0, 0.045, 0, 0xdfe5ea), box(0.201, 0.022, 0.141, 0, 0.06, 0, 0x1f3f8a), box(0.08, 0.02, 0.004, 0, 0.08, 0.072, 0x1f3f8a), box(0.03, 0.045, 0.004, 0, 0.022, 0.071, 0x2a2a2a),
+    box(0.06, 0.025, 0.03, -0.12, 0.0125, 0.06, 0xf2f2f2), box(0.06, 0.008, 0.031, -0.12, 0.018, 0.06, 0x111111), box(0.012, 0.006, 0.01, -0.12, 0.028, 0.06, 0x2244ff), cyl(0.002, 0.002, 0.14, 0.08, 0.07, 0.06, 0xdddddd, 4)]),
+  bombeiros: () => merge([box(0.22, 0.1, 0.14, 0, 0.05, 0, 0xb83224), box(0.221, 0.012, 0.141, 0, 0.1, 0, 0xf2f2f2), ...[-0.06, 0.06].map(x => box(0.07, 0.07, 0.004, x, 0.035, 0.071, 0xdedede)), ...[-0.06, 0.06].map(x => box(0.068, 0.004, 0.005, x, 0.05, 0.072, 0x9a9a9a)),
+    box(0.04, 0.2, 0.04, 0.14, 0.1, -0.04, 0xb83224), box(0.044, 0.01, 0.044, 0.14, 0.2, -0.04, 0xf2f2f2), box(0.08, 0.03, 0.035, -0.05, 0.015, 0.12, 0xd8261a), box(0.07, 0.004, 0.01, -0.05, 0.034, 0.12, 0xcccccc)]),
+  igreja: () => merge([box(0.12, 0.1, 0.2, 0, 0.05, 0, 0xf4efe4), gab(0.13, 0.21, 0.06, 0, 0.1, 0, 0x8e3b25, Math.PI / 2), box(0.05, 0.2, 0.05, 0, 0.1, 0.11, 0xf4efe4), roofG(0.06, 0.06, 0.08, 0.2, 0x8e3b25),
+    box(0.004, 0.04, 0.004, 0, 0.3, 0.11, 0xd4af37), box(0.024, 0.004, 0.004, 0, 0.31, 0.11, 0xd4af37), box(0.025, 0.045, 0.004, 0, 0.022, 0.136, 0x5a3c22), cyl(0.012, 0.012, 0.004, 0, 0.15, 0.136, 0x6fa8dc, 10)]),
+  presidio: () => { const p = [box(0.3, 0.004, 0.3, 0, 0.002, 0, 0x8a8a80)]; for (const [x, z, w, d] of [[0, 0.15, 0.3, 0.01], [0, -0.15, 0.3, 0.01], [0.15, 0, 0.01, 0.3], [-0.15, 0, 0.01, 0.3]]) p.push(box(w, 0.05, d, x, 0.025, z, 0xb8b4aa)); for (const [x, z] of [[0.15, 0.15], [-0.15, 0.15], [0.15, -0.15], [-0.15, -0.15]]) p.push(box(0.03, 0.1, 0.03, x, 0.05, z, 0x9a968c), box(0.04, 0.02, 0.04, x, 0.11, z, 0x5a5a55)); p.push(box(0.16, 0.08, 0.08, 0, 0.04, -0.04, 0xa8a49a)); winAt(p, 0.16, 0.08, 0.08, 0, -0.04, 0, 0.03, 0x333333); p.push(box(0.06, 0.003, 0.06, 0.05, 0.005, 0.07, 0xb05a3a)); return merge(p); },
+  quartel: () => merge([box(0.32, 0.004, 0.26, 0, 0.002, 0, 0x7d8a5a), box(0.24, 0.06, 0.07, 0, 0.03, -0.07, 0x6b7350), gab(0.25, 0.08, 0.03, 0, 0.06, -0.07, 0x4c5238, Math.PI / 2), box(0.1, 0.05, 0.06, -0.08, 0.025, 0.06, 0x6b7350),
+    box(0.07, 0.03, 0.04, 0.07, 0.02, 0.07, 0x55603e), cyl(0.012, 0.012, 0.012, 0.07, 0.042, 0.07, 0x4c5238, 8), box(0.05, 0.005, 0.005, 0.1, 0.044, 0.07, 0x4c5238), cyl(0.002, 0.002, 0.16, 0.14, 0.08, -0.1, 0xdddddd, 4)]),
+  mercado: () => merge([box(0.26, 0.08, 0.16, 0, 0.04, 0, 0xeeeeea), box(0.262, 0.025, 0.004, 0, 0.068, 0.081, 0xe03b2a), box(0.16, 0.04, 0.004, 0, 0.02, 0.081, 0x7fb8d8), box(0.3, 0.003, 0.12, 0, 0.0015, 0.14, 0x555552),
+    ...[-0.1, -0.05, 0, 0.05, 0.1].map(x => box(0.035, 0.016, 0.02, x, 0.011, 0.14, [0xd03030, 0x2e6fd0, 0xf2f2f2, 0x2f9e44, 0xf0b020][Math.round(x * 20 + 2)]))]),
+  shopping: () => merge([box(0.4, 0.12, 0.26, 0, 0.06, 0, 0xe4ddd2), box(0.2, 0.05, 0.12, 0.05, 0.145, -0.03, 0xd2c8b8), box(0.14, 0.09, 0.004, 0, 0.05, 0.131, 0x7fb8d8), box(0.405, 0.015, 0.265, 0, 0.12, 0, 0xb8aa96), box(0.12, 0.02, 0.004, 0, 0.105, 0.133, 0x2f6fd0),
+    box(0.44, 0.003, 0.16, 0, 0.0015, 0.22, 0x4a4a48), ...[-0.15, -0.05, 0.05, 0.15].map(x => box(0.003, 0.0035, 0.14, x, 0.002, 0.22, 0xf2f2f2))]),
+  posto: () => merge([box(0.22, 0.004, 0.16, 0, 0.002, 0, 0x6a6a66), box(0.2, 0.012, 0.1, 0, 0.08, 0.02, 0xf2f2f2), box(0.201, 0.008, 0.101, 0, 0.072, 0.02, 0x1d8a3a), ...[[-0.07, -0.01], [0.07, -0.01], [-0.07, 0.05], [0.07, 0.05]].map(([x, z]) => cyl(0.004, 0.004, 0.075, x, 0.0375, z, 0xdddddd, 5)),
+    ...[-0.04, 0.04].map(x => box(0.012, 0.03, 0.008, x, 0.015, 0.02, 0xd8261a)), box(0.08, 0.05, 0.05, 0.06, 0.025, -0.06, 0xf2f0e8), box(0.004, 0.12, 0.004, -0.1, 0.06, 0.07, 0xcccccc), box(0.04, 0.04, 0.004, -0.1, 0.13, 0.07, 0x1d8a3a)]),
+  banco: () => merge([box(0.18, 0.14, 0.12, 0, 0.07, 0, 0xe6e0d0), ...[-0.06, -0.02, 0.02, 0.06].map(x => cyl(0.007, 0.008, 0.11, x, 0.065, 0.068, 0xf6f2e8, 8)), gab(0.17, 0.03, 0.035, 0, 0.12, 0.068, 0xece6d6, 0), box(0.185, 0.012, 0.125, 0, 0.145, 0, 0xc9bfa8), box(0.03, 0.05, 0.004, 0, 0.025, 0.061, 0x3a3020), box(0.05, 0.012, 0.004, 0, 0.13, 0.087, 0xd4af37)]),
+  restaurant: () => merge([box(0.14, 0.06, 0.1, 0, 0.03, 0, 0xf2d9a8), box(0.145, 0.012, 0.105, 0, 0.066, 0, 0xd8261a), box(0.08, 0.03, 0.004, 0, 0.025, 0.051, 0x7fb8d8), cyl(0.002, 0.002, 0.12, 0.08, 0.06, 0.06, 0xcccccc, 4), cyl(0.025, 0.025, 0.006, 0.08, 0.13, 0.06, 0xffc61a, 12),
+    ...[-0.04, 0.04].map(x => cyl(0.012, 0.012, 0.002, x, 0.016, 0.085, 0xf2f2f2, 8)), ...[-0.04, 0.04].map(x => cyl(0.002, 0.008, 0.025, x, 0.03, 0.085, 0xd8261a, 6))]),
+  lojas: () => { const p = []; const C = [0xe8a0a0, 0xa0c8e8, 0xf0d890, 0xb0e0a8]; for (let i = 0; i < 4; i++) { const x = -0.105 + i * 0.07; p.push(box(0.068, 0.07, 0.09, x, 0.035, 0, C[i]), box(0.05, 0.03, 0.004, x, 0.02, 0.046, 0x7fb8d8), box(0.068, 0.006, 0.02, x, 0.045, 0.054, [0xd8261a, 0x2e6fd0, 0x2f9e44, 0xf08020][i])); } p.push(box(0.29, 0.01, 0.1, 0, 0.075, 0, 0x8a8a85)); return merge(p); },
+  armazem: () => merge([box(0.32, 0.08, 0.18, 0, 0.04, 0, 0xb8bcc0), vcol(new THREE.CylinderGeometry(0.09, 0.09, 0.32, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(Math.PI / 2).scale(1, 0.4, 1).translate(0, 0.08, 0), 0x8a9096),
+    ...[-0.1, 0, 0.1].map(x => box(0.06, 0.06, 0.004, x, 0.03, 0.091, 0x6a6e72)), box(0.06, 0.03, 0.03, -0.08, 0.015, 0.14, 0xe6e6e6), box(0.025, 0.025, 0.03, -0.035, 0.0125, 0.14, 0x2e6fd0)]),
+  usina: () => { const p = []; for (const x of [-0.08, 0.08]) { const g = new THREE.LatheGeometry([[0.07, 0], [0.055, 0.1], [0.048, 0.16], [0.052, 0.22]].map(([r, y]) => new THREE.Vector2(r, y)), 14); p.push(vcol(g.translate(x, 0, -0.03), 0xd8d6d0)); } p.push(box(0.12, 0.08, 0.08, 0, 0.04, 0.09, 0x9aa0a6), cyl(0.04, 0.04, 0.06, 0.1, 0.03, 0.1, 0xe8e8e8, 12), sph(0.04, 0.1, 0.06, 0.1, 0xe8e8e8, 1, 0.7, 1), cyl(0.01, 0.01, 0.14, -0.05, 0.07, 0.1, 0xb23a2a, 6)); return merge(p); },
+  eolica: () => { const p = [cyl(0.006, 0.01, 0.5, 0, 0.25, 0, 0xf2f2f2, 8), box(0.02, 0.02, 0.045, 0, 0.5, 0, 0xf2f2f2)]; for (let j = 0; j < 3; j++) p.push(vcol(new THREE.BoxGeometry(0.012, 0.22, 0.004).translate(0, 0.11, 0).rotateZ(j * Math.PI * 2 / 3 + 0.3).translate(0, 0.5, 0.026), 0xf6f6f6)); return merge(p); },
+  solar: () => { const p = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const x = -0.09 + i * 0.09, z = -0.04 + j * 0.08; p.push(vcol(new THREE.BoxGeometry(0.08, 0.004, 0.06).rotateX(-0.45).translate(x, 0.03, z), 0x1f3a6e), cyl(0.003, 0.003, 0.03, x, 0.015, z, 0x9a9a9a, 4)); } p.push(box(0.3, 0.002, 0.2, 0, 0.001, 0, 0x9aa088)); return merge(p); },
+  silo: () => merge([...[-0.05, 0.05].map(x => cyl(0.04, 0.04, 0.22, x, 0.11, 0, 0xcfd2d4, 12)), ...[-0.05, 0.05].map(x => vcol(new THREE.ConeGeometry(0.042, 0.04, 12).translate(x, 0.24, 0), 0xa8acb0)), box(0.012, 0.25, 0.012, 0, 0.125, 0.03, 0x8a8a85), box(0.1, 0.004, 0.004, 0, 0.25, 0.03, 0x8a8a85), box(0.06, 0.05, 0.06, 0.12, 0.025, 0.02, 0xb03a2e)]),
+  caixadagua: () => merge([...[[-0.03, -0.03], [0.03, -0.03], [-0.03, 0.03], [0.03, 0.03]].map(([x, z]) => cyl(0.004, 0.005, 0.24, x, 0.12, z, 0x8a8a85, 5)), box(0.06, 0.004, 0.004, 0, 0.12, 0.03, 0x8a8a85), box(0.004, 0.004, 0.06, 0.03, 0.12, 0, 0x8a8a85), cyl(0.055, 0.05, 0.07, 0, 0.275, 0, 0x5b9bd5, 14), vcol(new THREE.ConeGeometry(0.058, 0.03, 14).translate(0, 0.325, 0), 0x3d7ab8)]),
+  antena: () => { const p = []; const H = 0.7; for (const [x, z] of [[-0.025, -0.025], [0.025, -0.025], [-0.025, 0.025], [0.025, 0.025]]) p.push(vcol(new THREE.CylinderGeometry(0.002, 0.003, H, 4).translate(0, H / 2, 0).applyMatrix4(new THREE.Matrix4().makeShear(0, 0, -x * 1.3, -z * 1.3, 0, 0)).translate(x, 0, z), 0xd23a2a)); for (let y = 0.05; y < H - 0.05; y += 0.08) { const r = 0.025 * (1 - y / H) + 0.004; p.push(box(r * 2, 0.004, 0.003, 0, y, r, (Math.round(y / 0.08) % 2) ? 0xf2f2f2 : 0xd23a2a), box(r * 2, 0.004, 0.003, 0, y, -r, 0xf2f2f2), box(0.003, 0.004, r * 2, r, y, 0, 0xf2f2f2), box(0.003, 0.004, r * 2, -r, y, 0, 0xf2f2f2)); } p.push(sph(0.006, 0, H + 0.005, 0, 0xff2020), vcol(new THREE.CylinderGeometry(0.025, 0.002, 0.012, 10).rotateX(Math.PI / 2).translate(0, H * 0.7, 0.012), 0xeeeeee)); return merge(p); },
   estadio: () => merge([cyl(0.3, 0.32, 0.08, 0, 0.04, 0, 0xeaeaea, 28), cyl(0.255, 0.255, 0.004, 0, 0.081, 0, 0x7a2e2e, 28), box(0.3, 0.005, 0.19, 0, 0.083, 0, 0x2f9e44), box(0.004, 0.006, 0.19, 0, 0.084, 0, 0xffffff)]),
+  praca: () => merge([cyl(0.13, 0.13, 0.006, 0, 0.003, 0, 0xd8cdb8, 20), cyl(0.04, 0.045, 0.02, 0, 0.012, 0, 0xc8c0b0, 14), cyl(0.034, 0.034, 0.003, 0, 0.022, 0, 0x4aa8d8, 14), cyl(0.006, 0.008, 0.04, 0, 0.035, 0, 0xc8c0b0, 6), cyl(0.012, 0.004, 0.006, 0, 0.056, 0, 0x7ac8e8, 8),
+    ...[0, 1, 2, 3].flatMap(i => { const a = i * Math.PI / 2 + Math.PI / 4, x = Math.cos(a) * 0.095, z = Math.sin(a) * 0.095; return [cyl(0.004, 0.006, 0.05, x, 0.025, z, 0x6b4a2b, 5), sph(0.028, x, 0.065, z, 0x3f8f3a, 1, 0.9, 1)]; }),
+    ...[0, 1, 2, 3].map(i => { const a = i * Math.PI / 2; return box(0.03, 0.008, 0.008, Math.cos(a) * 0.075, 0.01, Math.sin(a) * 0.075, 0x8a5a33, -a + Math.PI / 2); })]),
+  parquinho: () => merge([box(0.24, 0.003, 0.18, 0, 0.0015, 0, 0xe8d8a8), ...[[-0.08, -0.03], [-0.02, -0.03]].map(([x, z]) => cyl(0.003, 0.003, 0.06, x, 0.03, z, 0xd8261a, 4)), box(0.064, 0.004, 0.004, -0.05, 0.06, -0.03, 0xd8261a),
+    ...[-0.065, -0.035].map(x => box(0.012, 0.003, 0.008, x, 0.02, -0.03, 0x2e6fd0)), box(0.03, 0.05, 0.03, 0.06, 0.025, -0.04, 0xf0b020), vcol(new THREE.BoxGeometry(0.02, 0.004, 0.07).rotateX(0.6).translate(0.06, 0.026, 0.01), 0x2f9e44),
+    box(0.07, 0.003, 0.006, -0.04, 0.012, 0.05, 0x2e6fd0), cyl(0.003, 0.003, 0.012, -0.04, 0.006, 0.05, 0x666666, 4), box(0.05, 0.004, 0.05, 0.06, 0.004, 0.06, 0xd8c080)]),
+  quadra: () => merge([box(0.24, 0.004, 0.14, 0, 0.002, 0, 0x2e7d5b), box(0.2, 0.0045, 0.1, 0, 0.0022, 0, 0xc0603a), box(0.002, 0.005, 0.1, 0, 0.0025, 0, 0xffffff), cyl(0.02, 0.02, 0.005, 0, 0.0025, 0, 0xffffff, 12), cyl(0.017, 0.017, 0.0055, 0, 0.0027, 0, 0xc0603a, 12),
+    ...[-0.105, 0.105].flatMap(x => [cyl(0.002, 0.002, 0.05, x, 0.025, 0, 0x888888, 4), box(0.003, 0.02, 0.03, x, 0.05, 0, 0xffffff), cyl(0.006, 0.006, 0.002, x - Math.sign(x) * 0.008, 0.042, 0, 0xff6020, 8)])]),
+  piscina: () => merge([box(0.24, 0.008, 0.16, 0, 0.004, 0, 0xe8e2d6), box(0.18, 0.009, 0.1, 0, 0.0045, 0, 0x3fb8e8), box(0.18, 0.0095, 0.004, 0, 0.0047, 0, 0xffffff), ...[-0.06, 0, 0.06].map(x => box(0.02, 0.006, 0.04, x, 0.01, 0.065, 0xf2f2f2)),
+    ...[-0.08, 0.08].flatMap(x => [cyl(0.002, 0.002, 0.04, x, 0.02, -0.065, 0xcccccc, 4), vcol(new THREE.ConeGeometry(0.025, 0.012, 8).translate(x, 0.046, -0.065), x < 0 ? 0xd8261a : 0x2e6fd0)])]),
+  estatua: () => merge([box(0.07, 0.05, 0.07, 0, 0.025, 0, 0xb8b0a0), box(0.05, 0.02, 0.05, 0, 0.06, 0, 0xc8c0b0), cyl(0.014, 0.02, 0.09, 0, 0.115, 0, 0x5f9e8a, 8), sph(0.013, 0, 0.17, 0, 0x5f9e8a),
+    vcol(new THREE.CylinderGeometry(0.004, 0.004, 0.07, 5).rotateZ(-0.35).translate(0.018, 0.19, 0), 0x5f9e8a), vcol(new THREE.ConeGeometry(0.01, 0.02, 6).translate(0.03, 0.235, 0), 0xf0c040), vcol(new THREE.ConeGeometry(0.016, 0.012, 7).translate(0, 0.185, 0), 0x5f9e8a)]),
+  castelo: () => { const p = [box(0.22, 0.09, 0.22, 0, 0.045, 0, 0xa8a090)]; for (const [x, z] of [[0.11, 0.11], [-0.11, 0.11], [0.11, -0.11], [-0.11, -0.11]]) p.push(cyl(0.035, 0.035, 0.15, x, 0.075, z, 0x9a9282, 10), vcol(new THREE.ConeGeometry(0.042, 0.07, 10).translate(x, 0.185, z), 0x3b4f8a)); for (let i = -2; i <= 2; i++) p.push(box(0.022, 0.018, 0.022, i * 0.045, 0.099, 0.11, 0xa8a090), box(0.022, 0.018, 0.022, i * 0.045, 0.099, -0.11, 0xa8a090)); p.push(box(0.08, 0.17, 0.08, 0, 0.085, 0, 0xb4ac9c), vcol(new THREE.ConeGeometry(0.06, 0.09, 4).rotateY(Math.PI / 4).translate(0, 0.215, 0), 0x3b4f8a), box(0.04, 0.06, 0.004, 0, 0.03, 0.111, 0x3d2614), cyl(0.0015, 0.0015, 0.06, 0, 0.29, 0, 0x888888, 4), box(0.025, 0.014, 0.002, 0.013, 0.31, 0, 0xd8261a)); return merge(p); },
+  farol: () => { const p = [cyl(0.05, 0.06, 0.02, 0, 0.01, 0, 0x8a8a80, 12)]; for (let i = 0; i < 6; i++) { const y = 0.02 + i * 0.045, r0 = 0.04 - i * 0.0035; p.push(cyl(r0 - 0.0035, r0, 0.045, 0, y + 0.0225, 0, i % 2 ? 0xd8261a : 0xf6f6f6, 12)); } p.push(cyl(0.024, 0.024, 0.008, 0, 0.294, 0, 0x2a2a2a, 12), cyl(0.018, 0.018, 0.03, 0, 0.313, 0, 0xffe066, 10), vcol(new THREE.ConeGeometry(0.024, 0.025, 10).translate(0, 0.34, 0), 0xd8261a)); return merge(p); },
+  rodagig: () => { const p = []; const R = 0.16, cy = 0.2; const ring = (r, col) => vcol(new THREE.TorusGeometry(r, 0.004, 4, 28).translate(0, cy, 0), col); p.push(ring(R, 0xe8e8e8), vcol(new THREE.TorusGeometry(R, 0.004, 4, 28).translate(0, cy, 0.03), 0xe8e8e8)); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, x = Math.cos(a) * R, y = cy + Math.sin(a) * R; p.push(vcol(new THREE.BoxGeometry(0.003, R, 0.003).translate(0, R / 2, 0).rotateZ(a - Math.PI / 2).translate(0, cy, 0.015), 0xcccccc), box(0.025, 0.022, 0.03, x, y - 0.014, 0.015, [0xd8261a, 0x2e6fd0, 0xf0b020, 0x2f9e44][i % 4])); } for (const s of [-1, 1]) for (const z of [-0.01, 0.04]) p.push(vcol(new THREE.CylinderGeometry(0.005, 0.006, cy * 1.08, 5).translate(0, cy * 0.54, 0).rotateZ(s * 0.38).translate(s * cy * 0.2, 0, z), 0x9a9aa0)); p.push(cyl(0.012, 0.012, 0.05, 0, cy, 0.015, 0x666666, 8), box(0.2, 0.005, 0.08, 0, 0.0025, 0.015, 0xb8aa90)); return merge(p); },
   arvore: () => merge([cyl(0.008, 0.012, 0.07, 0, 0.035, 0, 0x6b4a2b, 5), vcol(new THREE.IcosahedronGeometry(0.05, 0).scale(1, 1.15, 1).translate(0, 0.1, 0), 0x3f8f3a)]),
+  pinheiro: () => merge([cyl(0.007, 0.01, 0.05, 0, 0.025, 0, 0x5a3a20, 5), vcol(new THREE.ConeGeometry(0.045, 0.09, 7).translate(0, 0.08, 0), 0x2b6a3a), vcol(new THREE.ConeGeometry(0.035, 0.075, 7).translate(0, 0.125, 0), 0x2f7440), vcol(new THREE.ConeGeometry(0.024, 0.06, 7).translate(0, 0.165, 0), 0x358048)]),
+  palmeira: () => { const p = []; for (let i = 0; i < 6; i++) { const t = i / 6; p.push(cyl(0.007, 0.008, 0.03, Math.sin(t * 1.4) * 0.012, 0.015 + i * 0.028, 0, 0x8a6a45, 6)); } for (let j = 0; j < 7; j++) { const a = j / 7 * Math.PI * 2; p.push(vcol(new THREE.BoxGeometry(0.075, 0.003, 0.02).translate(0.037, 0, 0).rotateZ(-0.45).rotateY(a).translate(0.012, 0.172, 0), 0x3f9a3a)); } p.push(sph(0.008, 0.012, 0.165, 0.006, 0x6b4a2b)); return merge(p); },
+  arbusto: () => merge([sph(0.03, 0, 0.022, 0, 0x4a8f3a, 1.2, 0.8, 1), sph(0.024, 0.025, 0.018, 0.01, 0x3f7f32, 1, 0.8, 1), sph(0.022, -0.022, 0.016, -0.01, 0x559a40, 1, 0.8, 1)]),
+  flores: () => { const p = [box(0.12, 0.012, 0.05, 0, 0.006, 0, 0x8a5a33), box(0.11, 0.004, 0.04, 0, 0.013, 0, 0x5a3a22)]; const C = [0xff4d6d, 0xffd166, 0xf2f2f2, 0xb36bff, 0xff8c42]; for (let i = 0; i < 10; i++) { const x = -0.045 + (i % 5) * 0.0225, z = i < 5 ? -0.01 : 0.01; p.push(cyl(0.001, 0.001, 0.016, x, 0.021, z, 0x3f8f3a, 3), sph(0.0065, x, 0.03, z, C[i % 5])); } return merge(p); },
+  pedra: () => merge([vcol(new THREE.DodecahedronGeometry(0.05, 0).scale(1.2, 0.7, 1).rotateY(0.4).translate(0, 0.025, 0), 0x8a8580), vcol(new THREE.DodecahedronGeometry(0.025, 0).scale(1, 0.8, 1.1).translate(0.05, 0.012, 0.03), 0x9a958e)]),
+  // one concrete tile: flat top, with a skirt going down so it never floats on slopes
+  concreto: () => { const c = CTILE, j = 0.0025, p = [box(c, 0.1, c, 0, -0.044, 0, 0xa9a7a0)]; p.push(box(c, 0.0012, j, 0, 0.0066, c / 2 - j / 2, 0x7d7b75), box(j, 0.0012, c, c / 2 - j / 2, 0.0066, 0, 0x7d7b75)); return merge(p); },
 };
 const bGeo = {}; BTYPES.forEach(T => bGeo[T.id] = BGEO[T.id]());
 const bMesh = {};
@@ -2331,21 +2447,32 @@ const clearRing = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 48).rotateX(-Ma
 clearRing.visible = false; clearRing.renderOrder = 5; scene.add(clearRing);
 
 let BUILDS = {};   // { país: { id: item } }
+const CPX = CTILE * OBJ * IMG_W / WW;                  // concrete tile size in map pixels
+const CSIZES = [1, 3, 6], CSIZE_N = ['1 placa', '3×3', '6×6'];
+// the tiles one concrete item covers: [i, j] cell indices
+function concCells(it) { const s = it.s || 1, i0 = Math.floor(it.x / CPX) - Math.floor((s - 1) / 2), j0 = Math.floor(it.y / CPX) - Math.floor((s - 1) / 2), out = []; for (let a = 0; a < s; a++) for (let b = 0; b < s; b++) out.push([i0 + a, j0 + b]); return out; }
+let CONC = new Map();                                // "i,j" -> top y of the tile
 function placeBuilds() {
   const by = {}; BTYPES.forEach(T => by[T.id] = []);
-  for (const [c, items] of Object.entries(BUILDS)) for (const [id, it] of Object.entries(items || {})) if (it && by[it.t] && !(it.t !== 'limpa' && it.t !== 'arvore' && window.__favelaHide && window.__favelaHide(it.x, it.y))) by[it.t].push(it);
+  for (const [c, items] of Object.entries(BUILDS)) for (const [id, it] of Object.entries(items || {})) if (it && by[it.t] && !(it.t !== 'limpa' && it.t !== 'arvore' && it.t !== 'concreto' && window.__favelaHide && window.__favelaHide(it.x, it.y))) by[it.t].push(it);
+  // concrete: one instance per tile, each tile flat at the ground height of its centre
+  CONC = new Map(); const tiles = [];
+  for (const it of by.concreto) for (const [i, j] of concCells(it)) { const k = i + ',' + j; if (CONC.has(k)) continue; const [x, z] = px2w((i + 0.5) * CPX, (j + 0.5) * CPX); const g = Math.max(0, hMeshW(x, z)); if (g < 0.004) continue; const y = yOf(g); CONC.set(k, y + 0.0072 * OBJ); tiles.push([x, y, z]); }
+  by.concreto = tiles;
   for (const T of BTYPES) {
     const arr = by[T.id]; let m = bMesh[T.id];
     if (!m || m.userData.cap < arr.length) {
       if (m) { buildGroup.remove(m); m.dispose(); }
       const cap = Math.max(16, 1 << Math.ceil(Math.log2(arr.length + 1)));
-      m = new THREE.InstancedMesh(bGeo[T.id], vMat, cap); m.userData.cap = cap; m.castShadow = m.receiveShadow = !LITE; m.frustumCulled = false;
+      m = new THREE.InstancedMesh(bGeo[T.id], vMat, cap); m.userData.cap = cap; m.castShadow = !LITE && !T.chao; m.receiveShadow = !LITE; m.frustumCulled = false;
       bMesh[T.id] = m; buildGroup.add(m);
     }
-    arr.forEach((it, i) => {
+    if (T.chao) arr.forEach(([x, y, z], i) => { _m.compose(_p.set(x, y, z), _q.identity(), _s.set(OBJ, OBJ, OBJ)); m.setMatrixAt(i, _m); });
+    else arr.forEach((it, i) => {
       const [x, z] = px2w(it.x, it.y);
+      const top = CONC.get(Math.floor(it.x / CPX) + ',' + Math.floor(it.y / CPX));
       _q.setFromAxisAngle(_up, (it.r || 0) * Math.PI / 4);
-      _m.compose(_p.set(x, yOf(Math.max(0, hMeshW(x, z))) - 0.01, z), _q, _s.set(OBJ, OBJ, OBJ));
+      _m.compose(_p.set(x, top !== undefined ? top : yOf(Math.max(0, hMeshW(x, z))) - 0.01, z), _q, _s.set(OBJ, OBJ, OBJ));
       m.setMatrixAt(i, _m);
     });
     m.count = arr.length; m.instanceMatrix.needsUpdate = true;
@@ -2355,15 +2482,15 @@ function placeBuilds() {
 function applyBuilds(data) {
   BUILDS = data || {};
   const cl = [];
-  for (const items of Object.values(BUILDS)) for (const it of Object.values(items || {})) if (it && it.t === 'limpa') cl.push([it.x, it.y, it.s || 4]);
+  for (const items of Object.values(BUILDS)) for (const it of Object.values(items || {})) if (it && it.t === 'limpa') cl.push([it.x, it.y, it.s || 4]); else if (it && it.t === 'concreto') { const s = it.s || 1, o = (s % 2 ? 0 : 0.5) * CPX; cl.push([Math.floor(it.x / CPX) * CPX + CPX / 2 + o, Math.floor(it.y / CPX) * CPX + CPX / 2 + o, Math.round(s * CPX * 0.72 * 10) / 10]); }
   const changed = JSON.stringify(cl) !== JSON.stringify(CLEARS);
   CLEARS = cl;
   if (changed) { placeHouses(); placeTrees(); }
   placeBuilds();
   renderBuildBar();
 }
-window.buildCounts = c => { const out = {}; for (const it of Object.values(BUILDS[c] || {})) if (it && it.t !== 'limpa') out[it.t] = (out[it.t] || 0) + 1; return out; };
-window.BTYPES = BTYPES;
+window.buildCounts = c => { const out = {}; for (const it of Object.values(BUILDS[c] || {})) if (it && it.t !== 'limpa' && it.t !== 'concreto') out[it.t] = (out[it.t] || 0) + 1; return out; };
+window.BTYPES = BTYPES; window.__applyBuilds = d => applyBuilds(d); window.__bdbg = () => ({ n: Object.fromEntries(Object.entries(bMesh).map(([k, m]) => [k, m.count])), conc: CONC.size });
 
 // ---- the build bar ----
 const bcss = document.createElement('style');
@@ -2372,21 +2499,23 @@ bcss.textContent = `
 #build .tp{display:flex;gap:5px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
 #build .tp button{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 7px;min-width:58px;font-size:10px}
 #build .tp button span{font-size:20px;line-height:1.1}
+#build .cats{display:flex;gap:4px;overflow-x:auto;margin-bottom:5px;-webkit-overflow-scrolling:touch}
+#build .cats button{flex:none;padding:4px 8px;font-size:11px;border-radius:14px}
 #build .tools{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap;justify-content:center}
 #build .tools button{padding:7px 9px}
 #build .hint{font-size:11px;opacity:.8;text-align:center;margin-top:5px}
 body.building #panel,body.building #legend{display:none}`;
 document.head.appendChild(bcss);
 const bbar = document.createElement('div'); bbar.id = 'build'; document.body.appendChild(bbar);
-let bOn = false, bTool = "casa", buildRot = 0, clearSize = 1, myLast = [];
+let bOn = false, bTool = "casa", bCat = "casa", buildRot = 0, clearSize = 1, concSize = 0, myLast = [];
 const CLEAR_R = [0.35 * OBJ, 0.9 * OBJ, 2.2 * OBJ], CLEAR_N = ['pequena', 'média', 'grande'];
 function renderBuildBar() {
   if (!bOn) return;
   const c = myCountry(), k = CID.indexOf(c), n = Object.values(window.buildCounts(c)).reduce((a, b) => a + b, 0);
-  bbar.innerHTML = `<div class="tp">${BTYPES.map(T => `<button data-bt="${T.id}" class="${bTool === T.id ? 'on' : ''}"><span>${T.e}</span>${T.n}</button>`).join('')}</div>
+  bbar.innerHTML = `<div class="cats">${BCATS.map(C => `<button data-cat="${C.id}" class="${bCat === C.id ? 'on' : ''}">${C.e} ${C.n}</button>`).join('')}</div><div class="tp">${BTYPES.filter(T => T.g === bCat).map(T => `<button data-bt="${T.id}" class="${bTool === T.id ? 'on' : ''}"><span>${T.e}</span>${T.chao ? T.n + ' · ' + CSIZE_N[concSize] : T.n}</button>`).join('')}</div>
   <div class="tools"><button data-bt="limpa" class="${bTool === 'limpa' ? 'on' : ''}">🧹 Limpar área (${CLEAR_N[clearSize]})</button><button data-bt="remover" class="${bTool === 'remover' ? 'on' : ''}">❌ Remover</button>
   <button id="bbRot">↻ Girar ${buildRot * 45}°</button><button id="bbUndo" ${myLast.length ? '' : 'disabled style="opacity:.4"'}>↶ Desfazer</button><button id="bbX">✕ Sair</button></div>
-  <div class="hint">${bTool === 'limpa' ? 'Toque no mapa para apagar as casas e árvores automáticas dessa área' : bTool === 'remover' ? 'Toque numa construção sua para removê-la' : 'Toque no mapa dentro de ' + escH(NATIONS[k].name) + ' para construir'} · ${n} construções</div>`;
+  <div class="hint">${bTool === 'concreto' ? 'Toque no chão para pôr concreto. Toque no botão de novo para mudar o tamanho' : bTool === 'limpa' ? 'Toque no mapa para apagar as casas e árvores automáticas dessa área' : bTool === 'remover' ? 'Toque numa construção sua para removê-la' : 'Toque no mapa dentro de ' + escH(NATIONS[k].name) + ' para construir'} · ${n} construções</div>`;
 }
 function setBuild(on) {
   bOn = on; document.body.classList.toggle('building', on); bbar.style.display = on ? 'block' : 'none'; clearRing.visible = false;
@@ -2399,7 +2528,8 @@ bbar.addEventListener('click', e => {
   if (b.id === 'bbX') return setBuild(false);
   if (b.id === 'bbRot') { buildRot = (buildRot + 1) % 8; return renderBuildBar(); }
   if (b.id === 'bbUndo') { const last = myLast.pop(); if (last) delBuild(last[0], last[1]); return renderBuildBar(); }
-  if (b.dataset.bt) { if (b.dataset.bt === 'limpa' && bTool === 'limpa') clearSize = (clearSize + 1) % 3; bTool = b.dataset.bt; renderBuildBar(); }
+  if (b.dataset.cat) { bCat = b.dataset.cat; const f = BTYPES.find(T => T.g === bCat); if (f && !['limpa', 'remover'].includes(bTool)) bTool = f.id; return renderBuildBar(); }
+  if (b.dataset.bt) { if (b.dataset.bt === 'limpa' && bTool === 'limpa') clearSize = (clearSize + 1) % 3; if (b.dataset.bt === 'concreto' && bTool === 'concreto') concSize = (concSize + 1) % 3; bTool = b.dataset.bt; renderBuildBar(); }
 });
 function openBuild() {
   if (SANDBOX) { toast('Construir só funciona pelo site ou pelo app Eurásia 3D'); return; }
@@ -2427,7 +2557,7 @@ function buildTap(cx, cy) {
   const [px, py] = w2px(hit[0], hit[1]), k = CID.indexOf(c);
   if (bTool === 'remover') {
     let best = null, bd = 0.3 * OBJ;
-    for (const [id, it] of Object.entries(BUILDS[c] || {})) { if (!it) continue; const [x, z] = px2w(it.x, it.y); const d = Math.hypot(x - hit[0], z - hit[1]) - (it.t === 'limpa' ? 0 : 0); if (d < bd) { bd = d; best = id; } }
+    for (const [id, it] of Object.entries(BUILDS[c] || {})) { if (!it) continue; const [x, z] = px2w(it.x, it.y); const d0 = Math.hypot(x - hit[0], z - hit[1]), d = it.t === 'concreto' ? Math.max(0, d0 - (it.s || 1) * CTILE * OBJ * 0.5) + 0.15 * OBJ : d0; if (d < bd) { bd = d; best = id; } }
     if (best) { delBuild(c, best); toast('🗑️ Removido'); } else toast('Nenhuma construção sua aqui');
     return true;
   }
@@ -2440,6 +2570,9 @@ function buildTap(cx, cy) {
     clearRing.position.set(hit[0], yOf(Math.max(0, hMeshW(hit[0], hit[1]))) + 0.01, hit[1]); clearRing.scale.setScalar(CLEAR_R[clearSize]); clearRing.visible = true;
     setTimeout(() => { clearRing.visible = false; markDirty(); }, 900);
     addBuild(c, { t: 'limpa', x, y, s });
+  } else if (bTool === 'concreto') {
+    const sz = CSIZES[concSize], cx0 = (Math.floor(px / CPX) + 0.5) * CPX, cy0 = (Math.floor(py / CPX) + 0.5) * CPX;
+    addBuild(c, { t: 'concreto', x: Math.round(cx0 * 100) / 100, y: Math.round(cy0 * 100) / 100, s: sz });
   } else addBuild(c, { t: bTool, x, y, r: buildRot });
   return true;
 }
@@ -6558,7 +6691,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797902729';
+const BUILD = '1797903733';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
