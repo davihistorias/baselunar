@@ -92,11 +92,11 @@ uniform float uTime,uClip,uTone,uFireI;
 vec3 sky(vec3 d){
   float h=max(d.y,0.),s=max(dot(normalize(d.xz+1e-5),normalize(uSunV.xz)),0.);
   float a=max(dot(d,uSunV),0.);
-  vec3 hor=mix(vec3(.62,.40,.47),vec3(1.25,.60,.20),pow(s,2.5));
-  vec3 mid=mix(vec3(.30,.31,.58),vec3(.80,.50,.42),pow(s,4.));
+  vec3 hor=mix(vec3(.62,.74,.88),vec3(.85,.88,.92),pow(s,2.5));
+  vec3 mid=mix(vec3(.30,.48,.80),vec3(.45,.58,.82),pow(s,4.));
   vec3 c=mix(hor,mid,smoothstep(0.,.24,h));
-  c=mix(c,vec3(.055,.115,.36),smoothstep(.14,.72,h));
-  return c+vec3(1.,.48,.14)*(pow(a,10.)*.32+pow(a,70.)*.55);
+  c=mix(c,vec3(.08,.22,.62),smoothstep(.14,.72,h));
+  return c+vec3(1.,.95,.8)*(pow(a,10.)*.15+pow(a,70.)*.4);
 }
 float shadow(vec3 p,float b){
   vec4 q=uShM*vec4(p,1.);vec3 u=q.xyz*.5+.5;
@@ -109,9 +109,9 @@ vec3 light(vec3 n,vec3 p,float b){
   float f=smoothstep(190.,400.,length(p.xz));
   vec3 L=normalize(mix(uSunL,uSunF,f));
   float d=max(dot(n,L),0.)*shadow(p,b);
-  vec3 c=vec3(3.0,1.7,.82)*d;
-  c+=mix(vec3(.15,.12,.13),vec3(.33,.38,.66),n.y*.5+.5);
-  c+=vec3(.55,.26,.10)*pow(max(dot(n,normalize(vec3(uSunV.x,.15,uSunV.z)))*.5+.5,0.),2.)*.6;
+  vec3 c=vec3(2.15,2.0,1.78)*d;
+  c+=mix(vec3(.17,.16,.15),vec3(.33,.40,.58),n.y*.5+.5);
+  c+=vec3(.12,.11,.10)*pow(max(dot(n,normalize(vec3(uSunV.x,.15,uSunV.z)))*.5+.5,0.),2.)*.6;
   vec3 q=uFire-p;float l=length(q);
   c+=vec3(3.4,1.35,.35)*uFireI*(.35+.65*max(dot(n,q/l),0.))/(1.+l*l*.14);
   return c;
@@ -119,9 +119,9 @@ vec3 light(vec3 n,vec3 p,float b){
 vec3 fog(vec3 c,vec3 p){
   vec3 v=p-uCam;float l=length(v);vec3 d=v/l;
   float s=max(dot(d,uSunV),0.);
-  float a=1.-exp(-l*(.00042+.0007*pow(s,6.)));
+  float a=1.-exp(-l*(.00020+.0002*pow(s,6.)));
   float low=exp(-max(p.y,0.)*.045)*(1.-exp(-max(l-70.,0.)*.0021));
-  a=clamp(a+low*.30,0.,.94);
+  a=clamp(a+low*.12,0.,.8);
   return mix(c,sky(normalize(vec3(d.x,max(d.y,0.)*.4+.03,d.z)))*.92,a);
 }
 vec4 outc(vec3 c,float a){
@@ -182,7 +182,7 @@ ren.outputColorSpace=T.LinearSRGBColorSpace;ren.info.autoReset=false;
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(62,1,.08,3000),vcam=new T.PerspectiveCamera();
 cam.rotation.order=vcam.rotation.order='YXZ';cam.layers.enable(1);
 const dir=(az,el)=>new V3(Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el));
-const U={uSunV:{value:dir(-.275,.15)},uSunL:{value:dir(-1.0,.30)},uSunF:{value:dir(-1.25,.5)},uFire:{value:new V3()},uFireI:{value:1},uCam:{value:new V3()},uNoise:{value:null},uShD:{value:null},uShM:{value:new T.Matrix4()},uTime:{value:0},uClip:{value:0},uTone:{value:1},uLod:{value:new V3(0,0,0)}};
+const U={uSunV:{value:dir(-.55,.92)},uSunL:{value:dir(-.55,.92)},uSunF:{value:dir(-.55,.92)},uFire:{value:new V3()},uFireI:{value:1},uCam:{value:new V3()},uNoise:{value:null},uShD:{value:null},uShM:{value:new T.Matrix4()},uTime:{value:0},uClip:{value:0},uTone:{value:1},uLod:{value:new V3(0,0,0)}};
 const mat=(vs,fs,o={},u={})=>{const m=new T.ShaderMaterial({vertexShader:COMMON.split('vec3 bump')[0]+vs,fragmentShader:COMMON+fs,...o});m.uniforms={...U,...u};return m};
 {const n=256,d=new Uint8Array(n*n*4),h=new Float32Array(n*n);
  const tile=(x,y,f,o)=>{let s=0,a=.5;for(let k=0;k<6;k++){const X=x/n*f,Y=y/n*f,i=Math.floor(X),j=Math.floor(Y);let u=X-i,v=Y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);const g=(p,q)=>hs((p%f)+o+k*31,(q%f)+o);s+=a*mix(mix(g(i,j),g(i+1,j),u),mix(g(i,j+1),g(i+1,j+1),u),v);f*=2;a*=.55}return s/1.05};
@@ -200,12 +200,12 @@ async function build(){
 skyM=new T.Mesh(new T.SphereGeometry(2500,32,20),mat(`varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+uCam,1.);gl_Position.z=gl_Position.w*.99999;}`,`varying vec3 d;
 float cl(vec2 p){float a=texture2D(uNoise,p).r*.62+texture2D(uNoise,p*2.7+.3).g*.26+texture2D(uNoise,p*7.1+.1).r*.16;return a;}
 void main(){vec3 v=normalize(d);vec3 c=sky(v);float a=max(dot(v,uSunV),0.);
- c+=vec3(6.,4.2,2.)*smoothstep(.99978,.99992,a)+vec3(1.6,.95,.4)*pow(a,900.);
+ c+=vec3(6.,5.6,5.)*smoothstep(.99978,.99992,a)+vec3(1.4,1.3,1.1)*pow(a,600.);
  if(v.y>.015){vec2 p=v.xz/(v.y+.13)*.085+vec2(uTime*.00035,.17);vec2 l=normalize(uSunV.xz)*.012;
   float cov=texture2D(uNoise,p*.32+.41).g;float e=cl(p),f=cl(p+l);float t=mix(.60,.43,smoothstep(.36,.58,cov));
   float m=smoothstep(t,t+.13,e)*smoothstep(.015,.10,v.y);
   float lit=clamp(.55+(e-f)*5.,0.,1.);float s=pow(max(dot(normalize(v.xz),normalize(uSunV.xz)),0.),2.);
-  vec3 dark=mix(vec3(.24,.20,.38),vec3(.62,.30,.25),s),br=mix(vec3(1.05,.56,.46),vec3(1.6,.86,.38),s);
+  vec3 dark=vec3(.66,.70,.78),br=vec3(1.45,1.45,1.48);
   c=mix(c,mix(dark,br,lit),m*.93);}
  gl_FragColor=outc(c,1.);}`,{side:T.BackSide,depthWrite:false}));
 skyM.renderOrder=5;skyM.frustumCulled=false;scene.add(skyM);
@@ -214,7 +214,7 @@ const n1=N+1,pos=new Float32Array(n1*n1*3),qa=new Float32Array(n1*n1),idx=new Ui
 for(let j=0;j<n1;j++){const z=gf(j*2/N-1);for(let i=0;i<n1;i++){const x=gf(i*2/N-1),k=j*n1+i;hg[k]=H(x,z);pos[k*3]=x;pos[k*3+1]=hg[k];pos[k*3+2]=z;qa[k]=Q(x,z)}if(j%80==79)await step()}
 for(let j=0,o=0;j<N;j++)for(let i=0;i<N;i++){const k=j*n1+i;idx[o++]=k;idx[o++]=k+n1;idx[o++]=k+1;idx[o++]=k+1;idx[o++]=k+n1;idx[o++]=k+n1+1}
 const tg=new T.BufferGeometry();tg.setAttribute('position',new T.BufferAttribute(pos,3));tg.setAttribute('aQ',new T.BufferAttribute(qa,1));tg.setIndex(new T.BufferAttribute(idx,1));tg.computeVertexNormals();
-const CITYGL=`vec4 cityC(vec3 p,float c,float b){float x=p.x,z=p.z,ax=abs(x);float w=(1.-smoothstep(626.,652.,ax))*step(0.,z);vec3 col;
+const CITYGL=`vec4 cityC(vec3 p,float c,float b){float x=p.x,z=p.z,ax=abs(x);float w=(1.-smoothstep(626.,652.,ax))*step(0.,z)*(1.-smoothstep(245.,262.,z));vec3 col;
  if(z<56.){vec3 dry=mix(vec3(.36,.30,.21),vec3(.44,.37,.27),c*.7+b*.3);col=mix(dry*.6,dry,smoothstep(2.,15.,z+(b-.5)*5.));}
  else if(z<58.)col=vec3(.36,.35,.33);
  else if(z<80.){float v=sin((z-56.)*1.9+sin(x*.62)*2.6+sin(x*.11)*.8);col=v>0.?vec3(.50,.49,.46):vec3(.035,.035,.04);}
@@ -231,7 +231,7 @@ void main(){if(uClip>.5&&p.y<-.15)discard;vec3 N=normalize(n);float D=length(p-u
  float det=mix(b*1.6+c*.34+(1.-smoothstep(.5,.75,N.y))*(texture2D(uNoise,vec2(p.x*.05-p.z*.03,p.y*.008)).r*7.+b*5.)+e*.06*smoothstep(40.,8.,D),a*24.+b*13.,far);
  vec3 M=uClip>.5?N:bump(N,p,det);
  float str=texture2D(uNoise,vec2(p.x*.01+p.z*.008,p.y*.05)).g;
- vec3 rock=mix(vec3(.055,.052,.062),vec3(.33,.30,.29),clamp((a*.4+b*.7+c*.5+str*.6-1.02)*2.2+.45,0.,1.));
+ vec3 rock=mix(vec3(.04,.04,.045),vec3(.17,.16,.15),clamp((a*.4+b*.7+c*.5+str*.6-1.02)*2.2+.45,0.,1.));
  float g=clamp(c*.7+b*.6-.2,0.,1.);
  rock=mix(rock,rock*vec3(.50,.53,.66),far);
  vec3 gr=mix(vec3(.03,.07,.016),vec3(.11,.19,.045),g);
@@ -242,8 +242,8 @@ void main(){if(uClip>.5&&p.y<-.15)discard;vec3 N=normalize(n);float D=length(p-u
  al=mix(al,dirt,tr*.9);
  al=mix(mix(dirt*.6,rock,.5),al,smoothstep(.15,1.3,p.y+(c-.5)*1.6));al*=mix(.5,1.,smoothstep(-.1,.45,p.y));
  vec3 fo=mix(vec3(.012,.026,.016),vec3(.05,.075,.032),c*.5+b*.5);
- al=mix(al,fo,far*smoothstep(.42,.6,N.y+(b-.5)*.4)*smoothstep(120.,70.,p.y+(a-.5)*90.));
- float sn=smoothstep(300.,420.,p.y+(a-.5)*130.+(b-.5)*70.)*smoothstep(.56,.70,N.y+(b-.5)*.55+(c-.5)*.15+smoothstep(140.,300.,p.y)*.1);
+ al=mix(al,fo,far*smoothstep(.42,.6,N.y+(b-.5)*.4)*smoothstep(340.,220.,p.y+(a-.5)*90.));
+ float sn=smoothstep(900.,1000.,p.y+(a-.5)*130.+(b-.5)*70.)*smoothstep(.56,.70,N.y+(b-.5)*.55+(c-.5)*.15+smoothstep(140.,300.,p.y)*.1);
  al=mix(al,vec3(.86,.88,.95),sn);M=normalize(mix(M,N,sn*.55));
  vec4 cc=cityC(p,c,b);al=mix(al,cc.rgb,cc.a);M=normalize(mix(M,N,cc.a*.85));
  gl_FragColor=outc(fog(al*light(M,p+N*.15,.0009),p),1.);}`);
@@ -310,7 +310,7 @@ function buildCity(){const C=new Bag,S=new Bag;
   if(rnd()<.5)S.box(.9,.02,1.8,x-1.3,y+.03,z+.4,UC[rnd()*6|0],.4)}
  /* carros parados na avenida e na rua lateral */
  const CC=['#d62828','#1d3557','#f1faee','#2a9d8f','#e9c46a','#444','#9aa0a6'];
- for(let x=-600;x<600;x+=9+rnd()*30){if(rnd()<.45)continue;const z=rnd()<.5?92.5:99.5,c=CC[rnd()*CC.length|0],ry=z<96?Math.PI/2:-Math.PI/2;S.at(x,1.35,z,ry,b=>{b.box(1.8,.7,4.2,0,.55,0,c);b.box(1.6,.6,2.2,0,1.15,-.2,c);b.box(1.62,.42,2.0,0,1.15,-.2,'#223040');for(const s of[-1,1])for(const t of[-1.3,1.3])b.bar([s*.9,.32,t],[s*.75,.32,t],.32,'#111',.32,10)});solids.push([x,z,1.8])}
+ for(let x=-600;x<600;x+=9+rnd()*30){if(rnd()<.45)continue;const z=rnd()<.5?86.5:105.5,c=CC[rnd()*CC.length|0],ry=z<96?Math.PI/2:-Math.PI/2;S.at(x,1.35,z,ry,b=>{b.box(1.8,.7,4.2,0,.55,0,c);b.box(1.6,.6,2.2,0,1.15,-.2,c);b.box(1.62,.42,2.0,0,1.15,-.2,'#223040');for(const s of[-1,1])for(const t of[-1.3,1.3])b.bar([s*.9,.32,t],[s*.75,.32,t],.32,'#111',.32,10)});solids.push([x,z,1.8])}
 
  /* orelha */{const ox=624,oz=20,oy=ground(ox,oz),K=1.7,BR='#7a5530',DK='#2a1d10',ry=Math.PI*.85;const D=new Bag;
   const sp=(r,c,x,y,z,rx=0,ryy=0,rz=0,sx=1,sy=1,sz=1)=>D.add(new T.SphereGeometry(r*K,16,12).scale(sx,sy,sz),c,M(x*K,y*K+1.2,z*K,rx,ryy,rz));
@@ -319,6 +319,7 @@ function buildCity(){const C=new Bag,S=new Bag;
   sp(.27,BR,0,.5,0,-.35,0,0,.9,1.3,.95);sp(.2,BR,0,.72,.16);cy(.12,.15,.36,BR,0,.95,.2,.32);sp(.035,'#d9b04a',0,.86,.32);sp(.17,BR,0,1.18,.26,0,0,0,1,.95,1.08);cy(.065,.095,.2,BR,0,1.13,.43,Math.PI/2-.12);sp(.038,DK,0,1.15,.535);
   D.box(1.6,1.2,1.6,0,.6,0,'#8a857b');D.box(1.8,.16,1.8,0,1.22,0,'#77747a');D.box(.7,.25,.04,0,.75,.82,'#d9b04a');
   const dm=D.mesh();dm.position.set(ox,oy-.05,oz);dm.rotation.y=ry;scene.add(dm);solids.push([ox,oz,1.4])}/* fim orelha */
+ for(let k=0;k<16;k++){const e=k%2,z=e?92.5:99.5,v=(e?1:-1)*(9+rnd()*6),c=CC[rnd()*CC.length|0],x=-650+rnd()*1300;const b=new Bag;b.at(0,0,0,e?Math.PI/2:-Math.PI/2,q=>{q.box(1.8,.7,4.2,0,.55,0,c);q.box(1.6,.6,2.2,0,1.15,-.2,c);q.box(1.62,.42,2.0,0,1.15,-.2,'#223040');for(const s of[-1,1]){q.box(.3,.16,.05,s*.6,.6,2.11,'#fff4d0',0,.9);q.box(.3,.14,.05,s*.6,.6,-2.11,'#c01010',0,.7)}for(const s of[-1,1])for(const t of[-1.3,1.3])q.bar([s*.9,.32,t],[s*.75,.32,t],.32,'#111',.32,10)});const m=b.mesh();m.position.set(x,1.35,z);scene.add(m);CARS.push({m,x,z,v})}
  const cm=C.mesh();cm.material=bmat;scene.add(cm);scene.add(S.mesh())}
 scene.add(B.mesh());await step();
 buildCity();await step();
@@ -364,7 +365,7 @@ const TF=`uniform sampler2D map;uniform float uImp,uRaw;varying vec2 u;varying v
  if(a<0.)t=vec4(.30,.24,.17,1.);float cut=uImp>.5?.36:.42;if(t.a<cut)discard;vec3 c=t.rgb;if(uImp<.5&&a>0.)c=c*c*1.15*mix(.35,1.1,clamp(rr,0.,1.));
  if(uRaw>.5){gl_FragColor=vec4(c,1.);return;}
  c*=mix(vec3(.55,.52,.66),vec3(1.05,.80,.62),v);vec3 N=normalize(n);float s=max(dot(normalize(p-uCam),uSunL),0.);
- vec3 l=light(N,p+uSunL*2.6,.001);l+=vec3(1.5,.85,.3)*pow(s,3.)*.5*(a>0.?1.:0.);gl_FragColor=outc(fog(c*l,p),1.);}`;
+ vec3 l=light(N,p+uSunL*2.6,.001);l+=vec3(.6,.6,.45)*pow(s,3.)*.3*(a>0.?1.:0.);gl_FragColor=outc(fog(c*l,p),1.);}`;
 const tmat=mat(TV,TF,{side:T.DoubleSide},{map:{value:btex},uImp:{value:0},uRaw:{value:0}});
 const tgeo=mk(tp,tn,tu,ta);
 const irt=new T.WebGLRenderTarget(256,512,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,type:T.HalfFloatType});
@@ -457,7 +458,7 @@ void main(){vec3 v=uCam-p;float D=length(v);v/=D;float h=texture2D(uH,p.xz/${(HR
  vec2 g=a*.35+b*.4*smoothstep(260.,30.,D)+c*.35*smoothstep(70.,4.,D);g*=.30+fw*1.6;
  vec3 N=normalize(vec3(-g.x,1.,-g.y));vec2 uv=r.xy/r.w*.5+.5;uv+=vec2(g.x*.10,g.y*.24+abs(g.x)*.03)*mix(.5,1.,smoothstep(2.,40.,D));uv=clamp(uv,.002,.998);
  vec3 R=texture2D(uR,uv).rgb;float f=.05+.95*pow(1.-max(dot(N,v),0.),4.);f=clamp(f*1.05+.08,0.,.95);
- vec3 deep=mix(vec3(.06,.20,.20),vec3(.004,.05,.10),smoothstep(.0,5.,dep));vec3 col=mix(deep,R*vec3(.74,.80,.9),f*.9);
+ vec3 deep=mix(vec3(.05,.30,.30),vec3(.006,.10,.20),smoothstep(.0,6.,dep));vec3 col=mix(deep,R*vec3(.74,.80,.9),f*.9);
  vec3 H=reflect(-v,N);H.y=abs(H.y);float s=max(dot(normalize(H),uSunV),0.);col+=vec3(3.2,1.7,.6)*(pow(s,900.)*1.3+pow(s,140.)*.10);
  float no=texture2D(uNoise,p.xz*.22+uTime*.012).r;float br=sin(p.z*.55+uTime*1.3+sin(p.x*.03)*2.)*.5+.5;float fo=smoothstep(.45,.0,dep+(no-.5)*.35-br*.25)*.45+smoothstep(.9,1.,br)*smoothstep(1.6,.4,dep)*.4;
  fo+=fw*smoothstep(.40,.72,no+fw*.35)*.75;col=mix(col,vec3(.78,.76,.86),clamp(fo,0.,.85));
@@ -473,7 +474,7 @@ glare.frustumCulled=false;glare.layers.set(1);glare.renderOrder=20;scene.add(gla
  U.uShM.value.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);U.uShD.value=rt.depthTexture}
 lod(true)}
 
-const BOX=[];let glare,lcd,fbt;const LCD={t:{value:null}};const PIER={},SCOPE=[],PX={value:600};
+const BOX=[];const CARS=[];let glare,lcd,fbt;const LCD={t:{value:null}};const PIER={},SCOPE=[],PX={value:600};
 /* ===== jogador ===== */
 const P={x:START[0],z:START[1],y:0,vy:0,yaw:-.03,pitch:.035,bob:0,boat:false,v:0,zoom:false,sway:0};
 const floor=(x,z)=>{let h=ground(x,z);if(Math.abs(x-14)<1.35&&z>PIER.z1-.1&&z<PIER.z0)h=Math.max(h,PIER.y);const d=Math.hypot(x-mir[0],z-mir[1]);if(d<3)h=Math.max(h,ground(...mir)+.28);return h};
@@ -631,11 +632,12 @@ function acts(){act=null;if(P.zoom)act=['Sair da luneta',()=>{P.zoom=false}];
 const snd={talk(){},step(){},click(){},chime(){},upd(){}};
 function audio(){try{const A=new(window.AudioContext||webkitAudioContext)(),o=A.createGain();o.gain.value=.55;o.connect(A.destination);const nb=A.createBuffer(1,A.sampleRate*3,A.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  const loop=(f,q,type)=>{const s=A.createBufferSource(),b=A.createBiquadFilter(),g=A.createGain();s.buffer=nb;s.loop=true;b.type=type;b.frequency.value=f;b.Q.value=q;g.gain.value=0;s.connect(b).connect(g).connect(o);s.start();return g};
- const fall=loop(900,.3,'lowpass'),wind=loop(320,.8,'bandpass'),fire=loop(2400,.6,'bandpass');
+ const fall=loop(700,.4,'lowpass'),wind=loop(320,.8,'bandpass'),fire=loop(2400,.6,'bandpass'),road=loop(140,.9,'lowpass'),surf=loop(2600,.5,'bandpass');
+ snd.car=d=>{const s=A.createBufferSource(),b=A.createBiquadFilter(),v=A.createGain(),n=A.currentTime;s.buffer=nb;b.type='bandpass';b.frequency.setValueAtTime(500,n);b.frequency.linearRampToValueAtTime(260,n+1.4);v.gain.setValueAtTime(0,n);v.gain.linearRampToValueAtTime(.35/(1+d*.08),n+.5);v.gain.linearRampToValueAtTime(0,n+1.6);s.connect(b).connect(v).connect(o);s.start(n,Math.random()*1.4,1.6);if(Math.random()<.12)tone(420,420,.35,.05,.3)};
  const burst=(f,g,t,type='bandpass')=>{const s=A.createBufferSource(),b=A.createBiquadFilter(),v=A.createGain(),n=A.currentTime;s.buffer=nb;b.type=type;b.frequency.value=f;v.gain.setValueAtTime(g,n);v.gain.exponentialRampToValueAtTime(.001,n+t);s.connect(b).connect(v).connect(o);s.start(n,Math.random()*2,t)};
  const tone=(f,f2,t,g,at=0)=>{const s=A.createOscillator(),v=A.createGain(),n=A.currentTime+at;s.frequency.setValueAtTime(f,n);s.frequency.exponentialRampToValueAtTime(f2,n+t);v.gain.setValueAtTime(0,n);v.gain.linearRampToValueAtTime(g,n+t*.2);v.gain.linearRampToValueAtTime(0,n+t);s.connect(v).connect(o);s.start(n);s.stop(n+t)};
  snd.talk=()=>{for(let i=0;i<7;i++){const f=150+Math.random()*70;tone(f,f*(.85+Math.random()*.3),.11,.05,i*.13)}};snd.step=()=>burst(Math.abs(P.x-14)<1.5&&P.z<PIER.z0?260:700+Math.random()*400,.16,.11);snd.click=()=>{burst(3200,.3,.04);setTimeout(()=>burst(2200,.25,.05),70)};snd.chime=()=>[523,659,784,1047].forEach((f,i)=>tone(f,f,.7,.12,i*.11));
- let nx=2;snd.upd=()=>{const D=Math.hypot(P.x-W.x,P.z-W.z),F=Math.hypot(P.x-camp[0],P.z-camp[1]),n=A.currentTime;fall.gain.setTargetAtTime(paused?0:clamp(1.1/(1+(D/42)**2),.03,1),n,.3);wind.gain.setTargetAtTime(paused?0:.05+.03*Math.sin(n*.3),n,.5);fire.gain.setTargetAtTime(paused?0:.10/(1+F*F*.06)*(.5+Math.random()),n,.06);
+ let nx=2;snd.upd=()=>{const D=Math.hypot(P.x-W.x,P.z-W.z),F=Math.hypot(P.x-camp[0],P.z-camp[1]),n=A.currentTime;const Dz=Math.max(0,P.z),sw2=.55+.45*Math.sin(n*.55)*Math.sin(n*.23+1);fall.gain.setTargetAtTime(paused?0:clamp(.9/(1+(Dz/45)**2),.04,.9)*sw2,n,.4);surf.gain.setTargetAtTime(paused?0:.12/(1+(Dz/30)**2)*sw2*sw2,n,.3);const Dr=Math.abs(P.z-96);road.gain.setTargetAtTime(paused?0:clamp(.5/(1+(Dr/25)**2),.02,.5),n,.4);wind.gain.setTargetAtTime(paused?0:.05+.03*Math.sin(n*.3),n,.5);fire.gain.setTargetAtTime(paused?0:.10/(1+F*F*.06)*(.5+Math.random()),n,.06);
   if(n>nx&&!paused){nx=n+2.5+Math.random()*6;const f=2300+Math.random()*1500,k=2+Math.random()*4|0;for(let i=0;i<k;i++)tone(f,f*(1.12+Math.random()*.25),.1,.018,i*.15)}}}catch(e){}}
 
 /* ===== quadro ===== */
@@ -643,7 +645,7 @@ let q=coarse?1.15:1.5,sw=0;
 function size(){const w=innerWidth,h=innerHeight;ren.setPixelRatio(Math.min(devicePixelRatio,q));ren.setSize(w,h,false);cam.aspect=w/h;fbt?.dispose();const fw=Math.min(480,canvas.width)&~3,fh=Math.min(canvas.height,fw*.72|0);fbt=new T.FramebufferTexture(fw,fh);fbt.magFilter=fbt.minFilter=T.LinearFilter;LCD.t.value=fbt;if(refl){const s=.55;refl.setSize(Math.max(256,canvas.width*s|0),Math.max(256,canvas.height*s|0))}}
 addEventListener('resize',size);
 function frame(dt){
- U.uTime.value+=dt;const t=U.uTime.value;U.uFireI.value=.85+.25*Math.sin(t*11)*Math.sin(t*7.3)+.1*Math.sin(t*23);
+ U.uTime.value+=dt;const t=U.uTime.value;for(const c of CARS){c.x+=c.v*dt;if(c.x>660)c.x=-660;if(c.x<-660)c.x=660;c.m.position.x=c.x;const d=Math.hypot(P.x-c.x,P.z-c.z);if(d<14&&!c.near){c.near=1;snd.car&&snd.car(d)}else if(d>20)c.near=0}U.uFireI.value=.85+.25*Math.sin(t*11)*Math.sin(t*7.3)+.1*Math.sin(t*23);
  const por=cam.aspect<1,fov=(por?72:60)*(P.zoom?.28:1)+(P.v>7&&!P.boat?4:0);cam.fov+=(fov-cam.fov)*Math.min(1,dt*7);cam.updateProjectionMatrix();
  const by=Math.abs(Math.sin(P.bob))*.055*Math.min(1,P.v/4);cam.position.set(P.x+Math.cos(P.yaw)*Math.cos(P.bob)*.02,P.y+1.68+by,P.z);cam.rotation.set(P.pitch,P.yaw,P.boat?boat.rotation.z:0);cam.updateMatrixWorld();
  vm.visible=vm.visible&&!P.zoom||(!P.zoom&&dt>0);
@@ -652,7 +654,7 @@ function frame(dt){
  PX.value=canvas.height*cam.projectionMatrix.elements[5]*.5;
  U.uCam.value.copy(cam.position);
  /* sol escondido pelo relevo? */
- let k=1;for(let d=20;d<900&&k;d+=d<200?12:35){const s=U.uSunV.value;if(ground(cam.position.x+s.x*d,cam.position.z+s.z*d)>cam.position.y+s.y*d)k=0}sw+=(k-sw)*(dt?Math.min(1,dt*5):1);glare.material.uniforms.uK.value=sw*.8;
+ let k=1;for(let d=20;d<900&&k;d+=d<200?12:35){const s=U.uSunV.value;if(ground(cam.position.x+s.x*d,cam.position.z+s.z*d)>cam.position.y+s.y*d)k=0}sw+=(k-sw)*(dt?Math.min(1,dt*5):1);glare.material.uniforms.uK.value=sw*.25;
  /* reflexo */
  if(!dt||dt<.002||(rf=(rf+1)%(skip+1))==0){vcam.fov=cam.fov;vcam.aspect=cam.aspect;vcam.near=.3;vcam.far=3000;vcam.updateProjectionMatrix();vcam.position.set(cam.position.x,-cam.position.y,cam.position.z);vcam.rotation.set(-cam.rotation.x,cam.rotation.y,-cam.rotation.z);vcam.updateMatrixWorld();
  water.material.uniforms.uRM.value.multiplyMatrices(vcam.projectionMatrix,vcam.matrixWorldInverse);const px=PX.value;PX.value*=.55;U.uClip.value=1;U.uTone.value=0;U.uCam.value.copy(vcam.position);ren.setRenderTarget(refl);ren.render(scene,vcam);ren.setRenderTarget(null);U.uClip.value=0;U.uTone.value=1;U.uCam.value.copy(cam.position);PX.value=px}
