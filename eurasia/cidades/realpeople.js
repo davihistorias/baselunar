@@ -114,3 +114,33 @@ V.water=(mesh,o={})=>{const U=V.U,fog=mesh.parent&&mesh.parent.fog||null;
  mesh.material=m;mesh.renderOrder=2;return m};
 V.tick=(dt,cam)=>{if(!V.U)return;V.U.uTime.value+=dt;if(V.sky&&cam){V.sky.position.copy(cam.position);V.sky.scale.setScalar(cam.far*.92)}};
 })();
+/* ===== objetos no capricho do Aurora: cilindros e pedras redondinhos, textura de detalhe e relevo em tudo ===== */
+(function(){'use strict';const T=THREE,V=window.VISUAL;
+const DET=`uniform sampler2D uNz;uniform float uK,uA,uB;varying vec3 vWp,vWn;
+float triN(vec3 p,vec3 n,float sc){vec3 w=abs(n);w*=w;w/=w.x+w.y+w.z;return texture2D(uNz,p.zy*sc).r*w.x+texture2D(uNz,p.xz*sc).r*w.y+texture2D(uNz,p.xy*sc).r*w.z;}
+float detH(){return triN(vWp,vWn,.06*uK)*.55+triN(vWp,vWn,.33*uK)*.3+triN(vWp,vWn,1.4*uK)*.15;}`;
+V.detail=(m,k=1,amt=.3,bump=.6)=>{if(m.__det)return m;m.__det=1;const prev=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{if(prev)prev(s,r);
+  s.uniforms.uNz=V.U.uNoise;s.uniforms.uK={value:k};s.uniforms.uA={value:amt};s.uniforms.uB={value:bump};
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp,vWn;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n{vec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvWp=(modelMatrix*wq).xyz;vWn=normalize(mat3(modelMatrix)*objectNormal);}');
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+DET)
+   .replace('#include <color_fragment>','#include <color_fragment>\n{float a=detH();diffuseColor.rgb*=mix(1.-uA,1.+uA*.6,a);}')
+   .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n{float h=detH()*uB*.35;vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition);vec3 r1=cross(py,normal),r2=cross(normal,px);float det=dot(px,r1);vec3 gg=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);normal=normalize(abs(det)*normal-gg);}')
+   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor*mix(.8,1.15,detH()),.04,1.);');};
+ m.customProgramCacheKey=()=>'det'+k+amt+bump;m.needsUpdate=true;return m};
+const geoCache=new Map();
+function smoothGeo(g){const p=g.parameters;if(!p)return g;const key=g.type+JSON.stringify(p);if(geoCache.has(key))return geoCache.get(key);let n=g;
+ if(g.type==='CylinderGeometry'&&p.radialSegments<14)n=new T.CylinderGeometry(p.radiusTop,p.radiusBottom,p.height,Math.max(16,p.radialSegments*3),Math.max(1,p.heightSegments),p.openEnded,p.thetaStart,p.thetaLength);
+ else if(g.type==='ConeGeometry'&&p.radialSegments<14)n=new T.ConeGeometry(p.radius,p.height,Math.max(16,p.radialSegments*3),Math.max(1,p.heightSegments),p.openEnded,p.thetaStart,p.thetaLength);
+ else if(g.type==='SphereGeometry'&&p.widthSegments<16)n=new T.SphereGeometry(p.radius,24,16,p.phiStart,p.phiLength,p.thetaStart,p.thetaLength);
+ else if((g.type==='DodecahedronGeometry'||g.type==='IcosahedronGeometry')&&p.detail<1){n=new T.IcosahedronGeometry(p.radius,3);const a=n.attributes.position,v=new T.Vector3();let s=key.length*7;const rr=()=>(s=(s*16807)%2147483647)/2147483647;const fl=[...Array(7)].map(()=>[new T.Vector3(rr()-.5,rr()-.4,rr()-.5).normalize(),.72+rr()*.2]);
+  for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i);let l=1;for(const[d,h]of fl){const t=v.dot(d)/p.radius;if(t>h)l=Math.min(l,h/t)}v.multiplyScalar(l);a.setXYZ(i,v.x,v.y,v.z)}n.computeVertexNormals();}
+ geoCache.set(key,n);return n}
+/* passa por toda a cena: arredonda o que é quadradão e dá textura aos materiais (não mexe em letreiros, gente, céu e água) */
+V.upgrade=(scene,o={})=>{const seen=new Set();scene.traverse(m=>{if(!(m.isMesh||m.isInstancedMesh)||m.userData.human||m.isSkinnedMesh)return;const mats=Array.isArray(m.material)?m.material:[m.material];
+  if(mats.some(x=>!x||x.isShaderMaterial||x.transparent||x.map))return;
+  if(o.smooth!==false&&m.geometry&&m.geometry.parameters){const n=smoothGeo(m.geometry);if(n!==m.geometry)m.geometry=n;}
+  for(const x of mats){if(seen.has(x)||!(x.isMeshStandardMaterial||x.isMeshLambertMaterial||x.isMeshPhongMaterial))continue;seen.add(x);
+   const sz=(m.geometry.boundingSphere||(m.geometry.computeBoundingSphere(),m.geometry.boundingSphere)).radius*(m.scale?Math.max(m.scale.x,m.scale.y,m.scale.z):1);
+   V.detail(x,sz<2?2.2:sz<8?1.2:.7,o.amt||.3,o.bump||.7);}
+  if(o.shadows!==false){m.castShadow=m.castShadow||!!o.cast;m.receiveShadow=true}});};
+})();

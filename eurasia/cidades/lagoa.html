@@ -150,7 +150,7 @@ const lambert=o=>new T.MeshStandardMaterial(Object.assign({roughness:.88,metalne
 // ===== gráfico no estilo do Lago Aurora: detalhe de textura no chão e nas pedras, copas de folhas, grama =====
 const LOOK = {};
 // ruído em coordenadas do mundo (3 projeções) que escurece e clareia a cor, como no Aurora
-LOOK.detail = (m, k = 1, amt = 0.32) => { m.onBeforeCompile = s => {
+LOOK.detail = (m, k = 1, amt = 0.32) => { m.__det = 1; m.onBeforeCompile = s => {
   s.uniforms.uNz = VISUAL.U.uNoise; s.uniforms.uK = { value: k }; s.uniforms.uA = { value: amt };
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp,vWn;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;vWn=normalize(mat3(modelMatrix)*objectNormal);');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uNz;uniform float uK,uA;varying vec3 vWp,vWn;float triN(vec3 p,vec3 n,float sc){vec3 w=abs(n);w*=w;w/=w.x+w.y+w.z;return texture2D(uNz,p.zy*sc).r*w.x+texture2D(uNz,p.xz*sc).r*w.y+texture2D(uNz,p.xy*sc).r*w.z;}')
@@ -662,6 +662,7 @@ window.__ldbg = { pos: () => [px, pz, yaw], tp: (x, z, y, p) => { px = x; pz = z
 
 }
 
+VISUAL.upgrade(scene);
 draw();
 })();
 </script>
