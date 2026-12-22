@@ -2610,11 +2610,55 @@ function buildTap(cx, cy) {
   return true;
 }
 liveStream('builds', applyBuilds);
+const MON_M = 0.03;   // world units per metre for the monuments (a 25 m statue ≈ 0.75)
+
+// ---- Monumento fixo: estátua de 25 m no topo da colina de Altamar (ninguém remove) ----
+{
+  const ST = 0xdedbd4, ST2 = 0xc6c2ba, SKIN = 0xe4e0d8, P = [];
+  const B = (w, h, d, x, y, z, c, rx = 0, ry = 0, rz = 0) => vcol(new THREE.BoxGeometry(w, h, d).applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz))).translate(x, y, z), c);
+  const C = (r0, r1, h, x, y, z, c, seg = 14, rx = 0, rz = 0) => vcol(new THREE.CylinderGeometry(r1, r0, h, seg).applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, 0, rz))).translate(x, y, z), c);
+  const S = (sx, sy, sz, x, y, z, c) => vcol(new THREE.SphereGeometry(1, 18, 12).scale(sx, sy, sz).translate(x, y, z), c);
+  // pedestal em degraus (0 a 7 m) com placa
+  P.push(B(13, 0.8, 11, 0, 0.4, 0, ST2), B(11.4, 0.8, 9.4, 0, 1.2, 0, ST), B(9.6, 4.4, 7.6, 0, 3.8, 0, ST), B(10.2, 0.6, 8.2, 0, 6.3, 0, ST2), B(8.6, 0.5, 6.8, 0, 6.85, 0, ST));
+  P.push(B(5, 1.8, 0.2, 0, 3.8, 3.85, 0xb89c5e), B(4.4, 1.3, 0.1, 0, 3.8, 3.97, 0x8a7240));
+  const y0 = 7.1;   // a figura: 17.9 m, de terno, faixa no peito
+  for (const s of [-1, 1]) {
+    P.push(B(1.5, 0.75, 2.9, s * 1.05, y0 + 0.38, 0.35, 0x8f8b84));                              // sapatos
+    P.push(C(0.78, 0.86, 7.4, s * 1.0, y0 + 4.4, 0, ST, 14));                                     // calças
+    P.push(B(0.12, 7.2, 0.05, s * 1.0, y0 + 4.4, 0.83, ST2));                                     // vinco
+  }
+  P.push(B(3.6, 1.4, 2.0, 0, y0 + 8.4, 0, ST));                                                   // quadril
+  P.push(vcol(new THREE.CylinderGeometry(2.15, 1.8, 5.2, 4, 1).rotateY(Math.PI / 4).scale(1, 1, 0.62).translate(0, y0 + 11.2, 0), ST));   // paletó
+  P.push(B(4.5, 0.9, 1.75, 0, y0 + 13.5, 0, ST));                                                 // ombros
+  P.push(B(0.1, 4.6, 0.1, 0.25, y0 + 10.9, 1.13, ST2), ...[0, 1].map(i => S(0.12, 0.12, 0.06, 0.4, y0 + 10 + i * 1.1, 1.14, 0x9a968e)));
+  P.push(B(0.8, 0.06, 0.08, -0.95, y0 + 12.6, 1.12, ST2));                                         // bolsinho
+  for (const s of [-1, 1]) {
+    P.push(C(0.62, 0.55, 5.6, s * 2.45, y0 + 10.7, 0, ST, 12, 0, s * 0.06));                       // braços caídos
+    P.push(C(0.6, 0.6, 0.35, s * 2.6, y0 + 7.95, 0, ST2, 12));                                     // punho
+    P.push(S(0.48, 0.75, 0.42, s * 2.62, y0 + 7.2, 0.05, SKIN));                                   // mãos
+  }
+  P.push(C(0.7, 0.62, 0.9, 0, y0 + 14.25, 0, ST2, 12), C(0.55, 0.55, 0.9, 0, y0 + 14.5, 0, SKIN, 12));   // gola e pescoço
+  P.push(S(1.05, 1.35, 1.15, 0, y0 + 15.9, 0.05, SKIN));                                           // cabeça
+  P.push(S(1.12, 0.85, 1.22, 0, y0 + 16.65, -0.12, 0xcfcbc3), S(1.0, 0.5, 0.9, 0.3, y0 + 17.05, 0.35, 0xcfcbc3));   // cabelo com topete
+  P.push(S(0.16, 0.24, 0.18, 0, y0 + 15.75, 1.17, SKIN), B(0.75, 0.08, 0.06, 0, y0 + 15.25, 1.12, 0xb8b4ac));        // nariz e boca
+  for (const s of [-1, 1]) P.push(S(0.12, 0.08, 0.05, s * 0.4, y0 + 16.15, 1.08, 0x8a867e), S(0.16, 0.32, 0.22, s * 1.05, y0 + 15.9, 0, SKIN));
+  // faixa presidencial de Altamar: azul com listra branca e brasão, do ombro direito ao quadril esquerdo
+  const tilt = -0.72;
+  P.push(B(1.25, 7.2, 0.12, 0.05, y0 + 11.3, 1.18, 0x2b8fe0, 0, 0, tilt), B(0.32, 7.2, 0.13, 0.05, y0 + 11.3, 1.2, 0xf6f6f6, 0, 0, tilt), B(1.25, 7.2, 0.12, 0.05, y0 + 11.3, -1.18, 0x2b8fe0, 0, 0, -tilt));
+  P.push(vcol(new THREE.TorusGeometry(0.62, 0.1, 6, 18).translate(0.05, y0 + 11.3, 1.27), 0x26364a), vcol(new THREE.CircleGeometry(0.5, 16).translate(0.05, y0 + 11.3, 1.28), 0x1c5fa0));
+  P.push(B(0.9, 1.6, 0.14, -2.05, y0 + 8.4, 0.9, 0x2b8fe0, 0, 0, 0.25));                           // ponta da faixa
+  const g = merge(P); g.computeBoundingBox(); const SC = 25 / g.boundingBox.max.y;
+  const M = new THREE.Mesh(g, vMat); M.castShadow = !LITE; M.receiveShadow = !LITE;
+  const PX = [733, 241], [x, z] = px2w(PX[0], PX[1]);
+  M.position.set(x, yOf(Math.max(0, hMeshW(x, z))) - 0.02, z); M.scale.setScalar(SC * MON_M); M.rotation.y = 0.5; scene.add(M);
+  addLabel('🗿 Estátua do Presidente', 'state', x, z, 0.9, () => { flyTo(x, z, 3); showInfo('<b>🗿 Estátua do Presidente de Altamar</b><br>25 metros de pedra no topo da colina, de terno e com a faixa presidencial azul de Altamar.'); });
+  window.__estatua = M;
+}
 // debug hook for tests
 window.__gtest = { tap: (sx, sy) => buildTap(sx, sy), tool: t => { bTool = t; }, open: () => setBuild(true), cap: k => px2w(...capitalPx(k)),
   scr: (wx, wz) => { const v = new THREE.Vector3(wx, yOf(Math.max(0, hMeshW(wx, wz))), wz).project(camera); const r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; },
-  fly: (x, z, d) => flyTo(x, z, d), builds: () => BUILDS,
-  look: (x, z, d) => { if (x === 'gov') { const it = Object.values(BUILDS.solarius || {}).find(i => i.t === 'gov'); [x, z] = px2w(it.x, it.y); } fly = null; const y = yOf(Math.max(0, hMeshW(x, z))); controls.target.set(x, y, z); camera.position.set(x + d * 0.5, y + d * 0.7, z + d * 0.6); controls.update(); markDirty(true); } };
+  fly: (x, z, d) => flyTo(x, z, d), builds: () => BUILDS, h: (px, py) => hAtPx(px, py), cAt: (px, py) => countryAt(px, py), p2w: (px, py) => px2w(px, py),
+  look: (x, z, d) => { if (x === 'gov') { const it = Object.values(BUILDS.solarius || {}).find(i => i.t === 'gov'); [x, z] = px2w(it.x, it.y); } fly = null; const y = yOf(Math.max(0, hMeshW(x, z))); controls.target.set(x, y, z); camera.position.set(x + d * 0.55, y + d * 0.42, z + d * 0.75); controls.target.y += d * 0.2; controls.update(); markDirty(true); } };
 
 // =====================================================================
 // ---------- LIVE STATUS: the panel and the map chip update by themselves ----------
@@ -6784,7 +6828,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797919279';
+const BUILD = '1797920892';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
