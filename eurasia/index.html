@@ -962,15 +962,32 @@ const roofGeo = new THREE.ConeGeometry(0.75, 1, 4, 1).rotateY(Math.PI / 4).trans
 const gableGeo = (() => { const g = new THREE.BufferGeometry(), A = [-0.5, 0, -0.5], B = [0.5, 0, -0.5], Cc = [0.5, 0, 0.5], D = [-0.5, 0, 0.5], E2 = [-0.5, 1, 0], F = [0.5, 1, 0];
   const tri = [A, E2, B, B, E2, F, D, Cc, E2, Cc, F, E2, A, D, E2, B, F, Cc, A, B, Cc, A, Cc, D].flat(); g.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3)); g.computeVertexNormals(); return g; })();
 const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 });
+// at night the city streets get warm pools of lamp light
+groundMat.onBeforeCompile = s => {
+  s.uniforms.uNight = NIGHTU;
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vLamp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLamp = (modelMatrix * vec4(transformed, 1.0)).xz;');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; varying vec2 vLamp;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+{ vec2 g = fract(vLamp / 0.62) - 0.5; float far = clamp(max(fwidth(vLamp.x), fwidth(vLamp.y)) * 4.0, 0.0, 1.0);
+  totalEmissiveRadiance += vec3(1.0, 0.62, 0.26) * uNight * (0.035 + mix(0.42 * pow(max(0.0, 1.0 - length(g) * 2.4), 2.0), 0.05, far)); }`);
+};
+// and some roofs catch the light of the house below
+function roofMat_night(s) {
+  s.uniforms.uNight = NIGHTU;
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vHouse;').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\nvHouse = instanceMatrix[3].xz;\n#else\nvHouse = vec2(0.0);\n#endif');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; varying vec2 vHouse;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+totalEmissiveRadiance += vec3(1.0, 0.66, 0.3) * uNight * 0.2 * step(0.55, fract(sin(dot(vHouse, vec2(12.9898, 78.233))) * 43758.5453));`);
+}
 const pineGeo = mergeGeometries([new THREE.ConeGeometry(0.056, 0.12, 5, 1, true).translate(0, 0.075, 0), new THREE.ConeGeometry(0.038, 0.11, 5, 1, true).translate(0, 0.14, 0)]).scale(OBJ, OBJ, OBJ);
 const roundGeo = new THREE.IcosahedronGeometry(0.062, LITE ? 0 : 1);
 { const P = roundGeo.attributes.position, N = roundGeo.attributes.normal, v = new THREE.Vector3();   // ragged, soft crown
   for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).normalize(); N.setXYZ(i, v.x, v.y, v.z); const k = 0.062 * (1 + 0.24 * Math.sin(v.x * 9.1 + v.y * 5.3) * Math.cos(v.z * 7.7 - v.y * 3.1)); P.setXYZ(i, v.x * k, v.y * k, v.z * k); } }
 roundGeo.scale(1.08, 0.95, 1.08).translate(0, 0.068, 0).scale(OBJ, OBJ, OBJ);
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _c = new THREE.Color(), _up = new THREE.Vector3(0, 1, 0);
+const NIGHTU = { value: 0 };   // 0 = day, 1 = night (set by the day and night cycle)
 const towerMat = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.0 });
 // windows drawn by the shader on every wall (floors and columns in world units), fading far away
 towerMat.onBeforeCompile = s => {
+  s.uniforms.uNight = NIGHTU;
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBW; varying vec3 vBN;')
     .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
 vec4 bw = vec4(transformed, 1.0);
@@ -980,7 +997,8 @@ bw = instanceMatrix * bw; vBN = normalize(mat3(modelMatrix) * mat3(instanceMatri
 vBN = normalize(mat3(modelMatrix) * objectNormal);
 #endif
 vBW = (modelMatrix * bw).xyz;`);
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBW; varying vec3 vBN;')
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBW; varying vec3 vBN; uniform float uNight; vec3 gGlow = vec3(0.);')
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gGlow * uNight;')
     .replace('#include <color_fragment>', `#include <color_fragment>
 { float vert = 1.0 - smoothstep(0.4, 0.6, abs(vBN.y));
   vec2 tg = normalize(vec2(-vBN.z, vBN.x) + 1e-5);
@@ -993,10 +1011,13 @@ vBW = (modelMatrix * bw).xyz;`);
   float lit = step(0.86, fract(sin(dot(floor(q), vec2(12.9898, 78.233))) * 43758.5453));
   vec3 glass = mix(vec3(0.17, 0.23, 0.31), vec3(0.98, 0.88, 0.6), lit * 0.35);
   diffuseColor.rgb = mix(diffuseColor.rgb, glass, win * 0.82);
-  diffuseColor.rgb *= mix(1.0, 0.7, smoothstep(0.6, 0.9, vBN.y)); }`);
+  diffuseColor.rgb *= mix(1.0, 0.7, smoothstep(0.6, 0.9, vBN.y));
+  float on = step(0.55, fract(sin(dot(floor(q), vec2(41.3, 17.9))) * 24634.6345));
+  gGlow = vec3(1.0, 0.68, 0.32) * (mix(wx * wy * on, 0.11, far) * vert * 0.95 + vert * 0.025); }`);
 };
 const lowMat = new THREE.MeshStandardMaterial({ roughness: 0.75, metalness: 0.05 });
 const roofMat = new THREE.MeshStandardMaterial({ roughness: 0.7 });
+roofMat.onBeforeCompile = roofMat_night;
 seasonize(roofMat, false);
 const treeMat = new THREE.MeshStandardMaterial({ roughness: 0.95, emissive: 0x17240f });
 // winter: snow settles on tree crowns and roofs in the cold south; autumn turns some crowns orange
@@ -4534,7 +4555,22 @@ pcss.textContent = `#protUI{position:fixed;inset:0;z-index:30;background:#0b1118
 #protUI .card.sel{border-color:#ffd166}#protUI .tag{display:inline-block;border-radius:9px;padding:3px 8px;font-weight:700;font-size:12px}
 #protUI .opt{display:block;width:100%;text-align:left;margin-top:8px}#protUI .opt small{display:block;opacity:.8;font-weight:400}#protUI .res{margin-top:8px;padding:8px;border-radius:10px;background:rgba(255,255,255,.08)}`;
 document.head.appendChild(pcss); document.body.appendChild(pel);
-const pRead = async () => { if (SANDBOX) return; try { const r = await getJ('onu/geo/prot'); PALL = r || {}; if (window.__prot) window.__prot.set(PALL); } catch (e) {} };
+const polSeen = t => { try { const l = JSON.parse(localStorage.getItem('eu_pol') || '[]'); if (t && !l.includes(t)) localStorage.setItem('eu_pol', JSON.stringify([...l, t].slice(-30))); return l.includes(t); } catch (e) { return false; } };
+// a police operation someone else just ordered: offer to watch it
+const note = document.createElement('button');
+note.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 62px);z-index:26;display:none;background:#14213d;color:#fff;border:1px solid #6f9bff;border-radius:14px;padding:12px;font:700 14px system-ui,sans-serif';
+let noteT = 0;
+document.body.appendChild(note);
+function watch(id) {
+  const x = PALL[id], p = window.__prot && window.__prot.list().find(q => q.id === id); if (!x || !x.pol || !p) { toast('Essa ação já passou.'); return; }
+  note.style.display = 'none'; pel.style.display = 'none'; polSeen(x.pol.t); window.__prot.police(id, x.pol.tier, x.pol.good, x.pol.txt);
+}
+function announce() {
+  if (!window.__prot) return;
+  for (const p of window.__prot.list()) { const pol = (PALL[p.id] || {}).pol; if (!pol || Date.now() - pol.t > 10 * 60000 || polSeen(pol.t)) continue;
+    polSeen(pol.t); note.textContent = `🚓 ${cShort(CID[p.k])} mandou a polícia em ${p.town}. ▶️ Toque para assistir`; note.onclick = () => watch(p.id); note.style.display = 'block'; clearTimeout(noteT); noteT = setTimeout(() => note.style.display = 'none', 20000); break; }
+}
+const pRead = async () => { if (SANDBOX) return; try { const r = await getJ('onu/geo/prot'); PALL = r || {}; if (window.__prot) { window.__prot.set(PALL); announce(); } } catch (e) {} };
 const pCost = (c, a) => PCOST[a] / 100 * simOf(c).pib;
 function pRender() {
   const list = window.__prot ? window.__prot.list() : [], me = myCountry();
@@ -4556,11 +4592,12 @@ function pRender() {
     else if (!p.ended) acts = `<div style="opacity:.7;margin-top:8px;font-size:12px">Só quem joga com ${escH(cShort(c))} decide.</div>`;
     return `<div class="card${pOpen && pOpen.endsWith(p.id) ? ' sel' : ''}" data-card="${p.id}"><div>${cFlag(c)} <b>${escH(cShort(c))}</b> · ${escH(p.town)}</div><h3 style="margin:6px 0">${escH(p.name)}</h3>${tag}<div style="margin-top:6px">${how}</div>
       <div style="opacity:.75;font-size:12px;margin-top:4px">Cartazes: ${p.signs.map(s => '“' + escH(s) + '”').join(' ')}</div>${x.txt ? `<div class="res">${escH(x.txt)}</div>` : ''}${acts}
-      <button class="opt" data-a="ver" data-id="${p.id}">📍 Ver no mapa</button></div>`;
+      ${x.pol ? `<button class="opt" data-a="replay" data-id="${p.id}">▶️ Assistir a ação da polícia</button>` : ''}<button class="opt" data-a="ver" data-id="${p.id}">📍 Ver no mapa</button></div>`;
   }).join('') + '</main>';
 }
 async function pAct(id, a) {
   const p = window.__prot.list().find(q => q.id === id); if (!p) { toast('Esse protesto já acabou.'); pRender(); return; }
+  if (a === 'replay') { watch(id); return; }
   if (a === 'ver') { pel.style.display = 'none'; p.fly(); return; }
   if (a === 'police') { pOpen = pOpen === 'pol_' + id ? id : 'pol_' + id; pRender(); return; }
   const c = CID[p.k]; if (pBusy || SANDBOX || c !== myCountry()) return;
@@ -4587,8 +4624,10 @@ async function pAct(id, a) {
       s.aprov = Math.max(0, Math.min(100, s.aprov + s.shA - before));   // shows right away, and stays
     });
     if (!ok) { toast(why || 'Não consegui salvar. Confira no Painel antes de tentar de novo.'); return; }
+    if (PODDS[a]) rec.pol = { tier: +a.slice(3), good, t: Date.now(), txt: rec.txt };
     if (PODDS[a]) { pel.style.display = 'none'; window.__prot.police(id, +a.slice(3), good, rec.txt); }   // watch it happen
     PALL[id] = rec; window.__prot.set(PALL);
+    if (rec.pol) polSeen(rec.pol.t);
     if (!(await gw('PUT', 'prot/' + id, rec))) toast('O dinheiro foi gasto, mas o resultado não foi salvo para os outros.');
     else window.feedPut && feedPut(p.m, `prot_${id}_${rec.n}`, { k: 'evento', c, t: `✊ ${p.name} (${p.town})`, x: rec.txt });
   } finally { pBusy = false; pOpen = id; pRender(); }
@@ -4600,7 +4639,7 @@ window.openProtestos = async id => {
   pRender(); const card = id && pel.querySelector(`[data-card="${id}"]`); if (card) card.scrollIntoView({ block: 'start' });
 };
 document.getElementById('bProt').onclick = () => window.openProtestos();
-if (!SANDBOX) { setTimeout(pRead, 6000); setInterval(pRead, 45000); }
+if (!SANDBOX) { setTimeout(pRead, 6000); setInterval(() => { if (!document.hidden) pRead(); }, 8000); }
 }
 
 // =====================================================================
@@ -4795,6 +4834,7 @@ ROADS.tolls.forEach(([px, py]) => {
   STOPS.push([r.x[i], r.z[i], 1.6]);
 });
 if (concrete.length) { const m = new THREE.Mesh(merge(concrete), vMat); m.castShadow = m.receiveShadow = !LITE; roadGroup.add(m); }
+window.__stops = STOPS;
 refreshObjects();
 
 // ---- traffic: cars and trucks near the camera ----
@@ -5107,9 +5147,15 @@ window.__air = AIR; window.__planes = planes;
     trails.count = tr;
     for (const m of [...liners, trails]) m.instanceMatrix.needsUpdate = true;
   };
+  window.__airLights = () => AIR.filter(A => !A.ile).flatMap(A => { const out = [], at = (x, z, y, col, s, pool) => { const w = toWorld(A, x, z, y); out.push([w.x, w.y, w.z, col, s, pool]); };
+    for (let x = -A.L / 2; x <= A.L / 2 + 0.01; x += 0.5) for (const z of [-0.2, 0.2]) at(x, z, 0.04, 0xf2f6ff, 0.09);
+    for (const z of [-0.2, -0.07, 0.07, 0.2]) { at(-A.L / 2 - 0.12, z, 0.04, 0x40ff70, 0.11); at(A.L / 2 + 0.12, z, 0.04, 0xff4040, 0.11); }
+    for (let x = -1.6; x <= 1.6; x += 0.4) at(x, 0.95, 0.25, 0xfff0d0, 0.13);
+    for (let x = -A.L / 2 + 1; x < A.L / 2; x += 2) at(x, 0, 0.1, 0x9fc0ff, 0.05, 1.3);
+    at(0, 0.8, 0.4, 0xdbe8ff, 0.1, 3.5); return out; });
   window.__airMap = () => ({ airports: majors.map(A => ({ x: A.cx, z: A.cz, k: A.k, name: A.name })),
-    planes: crafts.filter(c => c.wait <= 0).map(c => { const u = c.d / c.L; return { x: c.a.x + (c.b.x - c.a.x) * u, z: c.a.z + (c.b.z - c.a.z) * u, dx: c.b.x - c.a.x, dz: c.b.z - c.a.z, from: c.from, to: c.to }; })
-      .concat(planes.filter(p => !p.ile && p.state === 'fly').map(p => ({ x: p.g.position.x, z: p.g.position.z, dx: Math.cos(p.yaw), dz: -Math.sin(p.yaw), from: p.at, to: p.dest }))) });
+    planes: crafts.filter(c => c.wait <= 0).map(c => { const u = c.d / c.L; return { y: height(c, c.d), x: c.a.x + (c.b.x - c.a.x) * u, z: c.a.z + (c.b.z - c.a.z) * u, dx: c.b.x - c.a.x, dz: c.b.z - c.a.z, from: c.from, to: c.to }; })
+      .concat(planes.filter(p => !p.ile && p.state === 'fly').map(p => ({ y: p.g.position.y, x: p.g.position.x, z: p.g.position.z, dx: Math.cos(p.yaw), dz: -Math.sin(p.yaw), from: p.at, to: p.dest }))) });
   const base = window.updateAir; window.updateAir = (dt, t) => { if (base) base(dt, t); fly(dt); };
 }
 
@@ -5239,7 +5285,7 @@ window.__air = AIR; window.__planes = planes;
   };
   const readWars = () => { if (SANDBOX) return; fetch(DB + '/onu/geo/guerra.json').then(r => r.ok ? r.json() : null).then(G => { if (G !== null) setWars(Object.values(G).filter(w => w && w.on).map(w => [w.a, w.b]).sort()); else setWars([]); }).catch(() => {}); };
   setTimeout(readWars, 2500); setInterval(readWars, 45000);
-  window.__jetMap = () => ({ bases, jets: jetsS.filter(j => j.state === 'fly').map(j => { const p = j.curve.getPointAt(j.u), t = j.curve.getTangentAt(j.u); return { x: p.x, z: p.z, dx: t.x, dz: t.z, k: j.B.k, pts: j.curve.getPoints(60) }; }) });
+  window.__jetMap = () => ({ bases, jets: jetsS.filter(j => j.state === 'fly').map(j => { const p = j.curve.getPointAt(j.u), t = j.curve.getTangentAt(j.u); return { y: p.y, x: p.x, z: p.z, dx: t.x, dz: t.z, k: j.B.k, pts: j.curve.getPoints(60) }; }) });
   window.__mil = { bases, marches: () => marches, setWars, jets: jetsS };
   const base = window.updateAir; window.updateAir = (dt, t) => { if (base) base(dt, t); military(dt); };
 }
@@ -5386,7 +5432,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797962735').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797962735', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797964865').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797964865', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7415,6 +7461,114 @@ function tapAt(sx, sy) {
 const bt = document.getElementById('bMapas'); if (bt) bt.onclick = () => window.openMapas();
 }
 
+// ---------- DAY AND NIGHT: 5 minutes each, by the clock, so every player sees the same sky ----------
+{
+const CYCLE = 600, HALF = 300, FADE = 15;          // seconds; dusk and dawn take 30 s, centred on the change
+const nightAt = s => { const sm = u => u * u * (3 - 2 * u);
+  if (s < FADE) return sm(0.5 - s / (2 * FADE)); if (s > CYCLE - FADE) return sm((s - (CYCLE - FADE)) / (2 * FADE));
+  return sm(THREE.MathUtils.clamp((s - (HALF - FADE)) / (2 * FADE), 0, 1)); };
+const DAY = { hemi: new THREE.Color(0xcfe3ff), ground: new THREE.Color(0x3a3020), sun: new THREE.Color(0xfff1dc), fog: fogColor.clone() };
+const NIG = { hemi: new THREE.Color(0x8aa0e0), ground: new THREE.Color(0x222436), sun: new THREE.Color(0x9fb6ff), fog: new THREE.Color(0x111b33) };
+
+// sky and sea have their own shaders: give them a night factor
+const uNight = NIGHTU;
+const patch = (mat, line) => { const i = mat.fragmentShader.lastIndexOf('}'); mat.fragmentShader = 'uniform float uNight;\n' + mat.fragmentShader.slice(0, i) + line + '\n}'; mat.uniforms.uNight = uNight; mat.needsUpdate = true; };
+patch(sky.material, 'gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.025,.045,.11), uNight * .96);');
+patch(waterMat, 'gl_FragColor.rgb *= mix(vec3(1.), vec3(.26,.32,.5), uNight);');
+
+// ---- soft lights: one draw call for each kind ----
+const lightMat = (scale, minPx, maxPx, strength) => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { uNight, uPx: { value: 1 } },
+  vertexShader: `attribute float aSize; attribute vec3 aCol; uniform float uPx; varying vec3 vC; varying float vF;
+    void main(){ vC=aCol; vec4 mv=modelViewMatrix*vec4(position,1.); float px=aSize*${scale.toFixed(2)}*uPx/-mv.z;
+      mv.xyz*=max(.5,1.-min(aSize*.8+.12,1.4)/max(length(mv.xyz),.01)); gl_Position=projectionMatrix*mv; gl_PointSize=clamp(px,${minPx.toFixed(1)},${maxPx.toFixed(1)}); vF=clamp(px/${minPx.toFixed(1)},.75,1.)*(1.-smoothstep(260.,620.,-mv.z)*.6); }`,
+  fragmentShader: `uniform float uNight; varying vec3 vC; varying float vF;
+    void main(){ float d=length(gl_PointCoord-.5)*2.; if(d>1.) discard; float a=pow(1.-d,1.6); gl_FragColor=vec4(vC, a*uNight*vF*${strength.toFixed(2)}); }` });
+const dotMat = lightMat(1.0, 2.6, 14, 1.0), poolMat = lightMat(1.0, 1.0, 260, 0.42);
+const mats = [dotMat, poolMat];
+const cloud = (list, mat) => { const n = list.length, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), size = new Float32Array(n), c = new THREE.Color();
+  list.forEach((l, i) => { pos.set([l[0], l[1], l[2]], i * 3); c.set(l[3]); col.set([c.r, c.g, c.b], i * 3); size[i] = l[4]; });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aCol', new THREE.BufferAttribute(col, 3)); g.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+  const p = new THREE.Points(g, mat); p.frustumCulled = false; p.userData.flat = true; p.renderOrder = 6; scene.add(p); return p; };
+
+const ground = (x, z) => yOf(Math.max(0, hAtW(x, z)));
+let fixed = null;
+function buildFixed() {
+  const dots = [], pools = [], R = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const WARM = [0xffd9a0, 0xffc46b, 0xfff1d0, 0xffb75a];
+  const urbanPx = (px, py) => { const x = Math.round(px / IMG_W * HW - 0.5), y = Math.round(py / IMG_H * HH - 0.5); return x < 0 || y < 0 || x >= HW || y >= HH ? 0 : urbanHere(y * HW + x, x, y)[0]; };
+  // street lamps along the roads inside towns
+  for (const r of ROADNET) { let acc = 0, last = 0; for (let i = 0; i < r.n; i++) { if (i) acc += Math.hypot(r.x[i] - r.x[i - 1], r.z[i] - r.z[i - 1]);
+    if (acc - last < (LITE ? 1.0 : 0.65)) continue; last = acc; if (r.f[i] === 2 || urbanPx(r.px[i], r.py[i]) < 0.22) continue;
+    dots.push([r.x[i], r.y[i] + 0.16, r.z[i], 0xffc870, 0.19]); pools.push([r.x[i], r.y[i] + 0.1, r.z[i], 0xffaa48, 1.4]); } }
+  // lit windows spread over the built-up areas
+  const step = LITE ? 4 : 3;
+  for (let y = 0; y < HH; y += step) for (let x = 0; x < HW; x += step) {
+    const u = urbanHere(y * HW + x, x, y); if (u[0] < 0.3 || R(x, y) > u[0] * 0.85) continue;
+    const wx = ((x + R(y, x) * step) / HW - 0.5) * WW, wz = ((y + R(x + 9, y) * step) / HH - 0.5) * WH; if (hAtW(wx, wz) <= 0.004) continue;
+    const gy = ground(wx, wz);
+    dots.push([wx, gy + 0.3 + R(x, y + 3) * (0.2 + u[1] * 0.8), wz, WARM[(x + y) % 4], 0.11]);
+    if (R(y + 3, x) < 0.16) pools.push([wx, gy + 0.25, wz, 0xffa858, 1.3]);
+  }
+  // a glow over the middle of each town
+  for (const t of TOWNS) { const [x, z] = px2w(t[0], t[1]); pools.push([x, ground(x, z) + 0.5, z, 0xffb560, 4.5]); dots.push([x, ground(x, z) + 1.2, z, 0xffc070, 1.1]); }
+  // gas stations and toll plazas
+  for (const [x, z] of window.__stops || []) { const y = ground(x, z); for (let i = 0; i < 6; i++) dots.push([x + Math.cos(i * 1.05) * 0.55, y + 0.42, z + Math.sin(i * 1.05) * 0.4, 0xfff6e0, 0.13]); pools.push([x, y + 0.35, z, 0xfff0c8, 3.2]); }
+  // airports: white runway edges, green and red ends, lit terminal
+  for (const L of (window.__airLights ? window.__airLights() : [])) { dots.push([L[0], L[1], L[2], L[3], L[4]]); if (L[5]) pools.push([L[0], L[1], L[2], 0xdbe8ff, L[5]]); }
+  // tourist spots
+  for (const C of (window.__cities ? window.__cities.CITY_SPOTS : [])) { const x = C.ox, z = C.oz, y = ground(x, z);
+    for (let i = 0; i < 60; i++) { const a = R(i, x) * 6.283, d = Math.sqrt(R(x, i)) * 1.9; dots.push([x + Math.cos(a) * d, y + 0.16 + R(i, z) * 0.14, z + Math.sin(a) * d, WARM[i % 4], 0.09]); }
+    pools.push([x, y + 0.6, z, 0xffcf8a, 5.5]); }
+  // ports
+  for (const q of PORTS) { const y = ground(q.cx, q.cz); dots.push([q.cx, y + 0.3, q.cz, 0xfff0c0, 0.22]); pools.push([q.cx, y + 0.25, q.cz, 0xffd090, 2]); }
+  fixed = [cloud(dots, dotMat), cloud(pools, poolMat)];
+  window.__nightN = { dots: dots.length, pools: pools.length };
+}
+
+// ships, planes and jets carry their own small lights
+const MOVE = 400, mv = new THREE.BufferGeometry(), mPos = new Float32Array(MOVE * 3), mCol = new Float32Array(MOVE * 3), mSize = new Float32Array(MOVE);
+for (const [n, a, k] of [['position', mPos, 3], ['aCol', mCol, 3], ['aSize', mSize, 1]]) mv.setAttribute(n, new THREE.BufferAttribute(a, k).setUsage(THREE.DynamicDrawUsage));
+const moving = new THREE.Points(mv, dotMat); moving.frustumCulled = false; moving.userData.flat = true; moving.renderOrder = 6; scene.add(moving);
+const _c = new THREE.Color();
+function movers(t) {
+  let n = 0; const put = (x, y, z, col, s) => { if (n >= MOVE) return; mPos.set([x, y, z], n * 3); _c.set(col); mCol.set([_c.r, _c.g, _c.b], n * 3); mSize[n++] = s; };
+  for (const s of ships) if (s.g.visible) { const p = s.g.position, big = s.type === 'cruise' || s.type === 'cargo', a = -s.g.rotation.y, dx = Math.cos(a) * (big ? 0.2 : 0), dz = Math.sin(a) * (big ? 0.2 : 0);
+    put(p.x, p.y + 0.14, p.z, s.type === 'cruise' ? 0xffd9a0 : 0xfff3d8, big ? 0.3 : 0.14); if (big) { put(p.x + dx, p.y + 0.09, p.z + dz, 0x60ff90, 0.13); put(p.x - dx, p.y + 0.09, p.z - dz, 0xff5050, 0.13); } }
+  const air = window.__airMap ? window.__airMap().planes : [], jets = window.__jetMap ? window.__jetMap().jets : [], blink = Math.floor(t * 2) % 2;
+  for (const p of air.concat(jets)) { if (p.y == null) continue; const l = Math.hypot(p.dx, p.dz) || 1, sx = -p.dz / l * 0.3, sz = p.dx / l * 0.3;
+    put(p.x, p.y + 0.05, p.z, 0xffffff, blink ? 0.4 : 0.22); put(p.x + sx, p.y, p.z + sz, 0x40ff70, 0.2); put(p.x - sx, p.y, p.z - sz, 0xff4040, 0.2); }
+  mv.setDrawRange(0, n); for (const k of ['position', 'aCol', 'aSize']) mv.attributes[k].needsUpdate = true;
+}
+
+// stars
+const stars = (() => { const n = 500, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const a = i * 2.39996, y = 0.06 + ((i * 0.618034) % 1) * 0.92, r = Math.sqrt(1 - y * y); pos.set([Math.cos(a) * r * 600, y * 600, Math.sin(a) * r * 600], i * 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false })); p.frustumCulled = false; p.userData.flat = true; scene.add(p); return p; })();
+
+const chip = document.createElement('div');
+chip.style.cssText = 'position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 112px);z-index:5;background:rgba(10,16,26,.72);color:#fff;border-radius:11px;padding:3px 9px;font:700 11px system-ui,sans-serif;pointer-events:none';
+document.body.appendChild(chip);
+let last = -1, chipT = '';
+window.__nightTick = (dt, t) => {
+  const s = window.__clockS != null ? window.__clockS : (Date.now() / 1000) % CYCLE, n = nightAt(s);
+  const isNight = s >= HALF, left = Math.ceil((isNight ? CYCLE : HALF) - s), txt = `${isNight ? '🌙 Noite' : '☀️ Dia'} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+  if (txt !== chipT) chip.textContent = chipT = txt;
+  if (!fixed && n > 0) buildFixed();
+  if (Math.abs(n - last) > 0.002 || (n === 0 && last !== 0)) {
+    last = n; uNight.value = n;
+    hemi.color.lerpColors(DAY.hemi, NIG.hemi, n); hemi.groundColor.lerpColors(DAY.ground, NIG.ground, n); hemi.intensity = 0.9 - 0.25 * n;
+    sunL.color.lerpColors(DAY.sun, NIG.sun, n); sunL.intensity = 3.2 - 2.55 * n;
+    fogColor.lerpColors(DAY.fog, NIG.fog, n); clouds.children.forEach(c => c.material && c.material.color.setScalar(1 - 0.75 * n));
+    stars.material.opacity = n * 0.9; stars.visible = n > 0.05;
+  }
+  if (fixed) fixed.forEach(p => p.visible = n > 0.02);
+  moving.visible = n > 0.02;
+  if (n > 0.02) { movers(t); const px = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360)); for (const m of mats) m.uniforms.uPx.value = px; stars.position.copy(camera.position); }
+};
+}
+
 // =====================================================================
 // ---------- MAP EDITOR: raise / lower / flatten / smooth the ground, remove rivers and roads ----------
 // everything stays on this device (a preview); "Acabei" makes a file to send to Claude, who makes it official
@@ -7663,6 +7817,7 @@ function tick(now) {
   if (window.__walkOn) window.__walkTick(dt, t); else controls.update();
   if (window.__cityTick) window.__cityTick(dt, t);
   if (window.__vidaTick) window.__vidaTick(dt, t);
+  if (window.__nightTick) window.__nightTick(dt, t);
   const camMoved = dirty || moving;
   waterMat.uniforms.uTime.value = t; flagT.value = t; mistMat.uniforms.uTime.value = t; mist2.material.uniforms.uTime.value = t;
   updateShips(dt, t); if (window.updateAir) window.updateAir(dt, t); if (window.updateTraffic) window.updateTraffic(dt); if (window.updateRivers) window.updateRivers(dt);
@@ -7714,7 +7869,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797962735';
+const BUILD = '1797964865';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
