@@ -5022,6 +5022,9 @@ window.__air = AIR; window.__planes = planes;
     trails.count = tr;
     for (const m of [...liners, trails]) m.instanceMatrix.needsUpdate = true;
   };
+  window.__airMap = () => ({ airports: majors.map(A => ({ x: A.cx, z: A.cz, k: A.k, name: A.name })),
+    planes: crafts.filter(c => c.wait <= 0).map(c => { const u = c.d / c.L; return { x: c.a.x + (c.b.x - c.a.x) * u, z: c.a.z + (c.b.z - c.a.z) * u, dx: c.b.x - c.a.x, dz: c.b.z - c.a.z, from: c.from, to: c.to }; })
+      .concat(planes.filter(p => !p.ile && p.state === 'fly').map(p => ({ x: p.g.position.x, z: p.g.position.z, dx: Math.cos(p.yaw), dz: -Math.sin(p.yaw), from: p.at, to: p.dest }))) });
   const base = window.updateAir; window.updateAir = (dt, t) => { if (base) base(dt, t); fly(dt); };
 }
 
@@ -5151,6 +5154,7 @@ window.__air = AIR; window.__planes = planes;
   };
   const readWars = () => { if (SANDBOX) return; fetch(DB + '/onu/geo/guerra.json').then(r => r.ok ? r.json() : null).then(G => { if (G !== null) setWars(Object.values(G).filter(w => w && w.on).map(w => [w.a, w.b]).sort()); else setWars([]); }).catch(() => {}); };
   setTimeout(readWars, 2500); setInterval(readWars, 45000);
+  window.__jetMap = () => ({ bases, jets: jetsS.filter(j => j.state === 'fly').map(j => { const p = j.curve.getPointAt(j.u), t = j.curve.getTangentAt(j.u); return { x: p.x, z: p.z, dx: t.x, dz: t.z, k: j.B.k, pts: j.curve.getPoints(60) }; }) });
   window.__mil = { bases, marches: () => marches, setWars, jets: jetsS };
   const base = window.updateAir; window.updateAir = (dt, t) => { if (base) base(dt, t); military(dt); };
 }
@@ -5297,7 +5301,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797959630').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797959630', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797959912').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797959912', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -6969,14 +6973,18 @@ const LAYERS = [
   { id: 'pop', ico: '👥', name: 'População', unit: 'hab/km²' },
   { id: 'pib', ico: '💰', name: 'PIB' },
   { id: 'apr', ico: '🗳️', name: 'Popularidade', unit: '%' },
-  { id: 'crime', ico: '🔪', name: 'Criminalidade', unit: 'índice' }
+  { id: 'crime', ico: '🔪', name: 'Criminalidade', unit: 'índice' },
+  { id: 'voos', ico: '✈️', name: 'Voos' },
+  { id: 'navios', ico: '🚢', name: 'Navios' },
+  { id: 'amizade', ico: '🤝', name: 'Alianças' }
 ];
+const FLAT = ['estradas', 'voos', 'navios', 'amizade'];   // layers painted on plain country colours
 let layer = 'calor', SS = null;
 const off = document.createElement('canvas'); off.width = MW; off.height = MH; const og = off.getContext('2d');
 function paint() {
   baseData(); const img = og.createImageData(MW, MH), p = img.data;
   const month = Math.floor(gameFrac()) % 12, season = Math.cos((month - 0.5) / 12 * Math.PI * 2) * 6;   // warm in Dec–Feb, cold in Jun–Aug
-  if (layer !== 'estradas' && layer !== 'calor') SS = stateStats();
+  if (!FLAT.includes(layer) && layer !== 'calor') SS = stateStats();
   let lo = 0, hi = 1;
   if (layer === 'pib') { const v = SS.filter(s => s.pop > 0).map(s => s.pc); lo = Math.min(...v); hi = Math.max(...v); }
   const D = layer === 'pop' || layer === 'crime' ? density() : null;
@@ -6988,7 +6996,7 @@ function paint() {
       p[o] = c[0]; p[o + 1] = c[1]; p[o + 2] = c[2]; p[o + 3] = 255; continue;
     }
     if (layer === 'calor') c = lerpC(P_TEMP, (tempAt(i, x, y, season) + 5) / 45);
-    else if (layer === 'estradas') { const sh = 1 - Math.min(0.35, HT[i] * 0.5); c = NC[k].map(v => (v * 0.25 + 70) * sh); }
+    else if (FLAT.includes(layer)) { const sh = 1 - Math.min(0.35, HT[i] * 0.5), mix = layer === 'amizade' ? 0.55 : 0.25; c = NC[k].map(v => (v * mix + (layer === 'amizade' ? 40 : 70)) * sh); }
     else if (layer === 'pop') c = lerpC(P_POP, Math.log10(1 + D[i]) / 3.6);
     else {
       const s = ST[i] >= 0 ? SS[ST[i]] : null;
@@ -7009,7 +7017,7 @@ function paint() {
     const i = y * MW + x, o = i * 4; if (K[i] < 0) continue;
     const cb = K[i] !== K[i + 1] || K[i] !== K[i + MW], sb = !cb && (ST[i] !== ST[i + 1] || ST[i] !== ST[i + MW]);
     if (cb) { b[o] = b[o + 1] = b[o + 2] = 250; }
-    else if (sb && layer !== 'estradas') { b[o] = b[o] * 0.55 + 110; b[o + 1] = b[o + 1] * 0.55 + 110; b[o + 2] = b[o + 2] * 0.55 + 110; }
+    else if (sb && !FLAT.includes(layer)) { b[o] = b[o] * 0.55 + 110; b[o + 1] = b[o + 1] * 0.55 + 110; b[o + 2] = b[o + 2] * 0.55 + 110; }
   }
   og.putImageData(bimg, 0, 0); og.restore();
   if (layer === 'estradas') {
@@ -7054,13 +7062,14 @@ function draw() {
   cg.textAlign = 'center'; cg.textBaseline = 'middle';
   // country names
   cg.font = `800 ${Math.max(11, Math.min(18, 9 * view.s / fitS))}px system-ui`;
-  NATIONS.forEach((n, k) => { const [x, y] = P(n.cx, n.cy); cg.lineWidth = 3; cg.strokeStyle = 'rgba(0,0,0,.65)'; cg.strokeText(n.name.replace('República de ', ''), x, y); cg.fillStyle = '#fff'; cg.fillText(n.name.replace('República de ', ''), x, y); });
+  if (layer !== 'amizade') NATIONS.forEach((n, k) => { const [x, y] = P(n.cx, n.cy); cg.lineWidth = 3; cg.strokeStyle = 'rgba(0,0,0,.65)'; cg.strokeText(n.name.replace('República de ', ''), x, y); cg.fillStyle = '#fff'; cg.fillText(n.name.replace('República de ', ''), x, y); });
   // cities (and state values when zoomed in)
   const z = view.s / fitS;
+  if (layer === 'voos' || layer === 'navios' || layer === 'amizade') { overlay(P, z); return; }
   if (layer === 'estradas' || z > 1.6) for (const c of cities()) { if (c.k < 0 || (!c.cap && c.size < 9 && z < 2.4)) continue; const [x, y] = P(c.px, c.py); if (x < -20 || y < -20 || x > cv.clientWidth + 20 || y > cv.clientHeight + 20) continue;
     cg.fillStyle = c.cap ? '#ffd166' : '#fff'; cg.beginPath(); cg.arc(x, y, c.cap ? 4 : 2.6, 0, 7); cg.fill(); cg.strokeStyle = '#111'; cg.lineWidth = 1; cg.stroke();
     if (z > 1.3 || c.cap) { cg.font = `${c.cap ? 800 : 600} ${c.cap ? 12 : 10.5}px system-ui`; cg.lineWidth = 3; cg.strokeStyle = 'rgba(0,0,0,.7)'; cg.strokeText((c.cap ? '★ ' : '') + c.name, x, y - 10); cg.fillStyle = '#fff'; cg.fillText((c.cap ? '★ ' : '') + c.name, x, y - 10); } }
-  if (SS && layer !== 'estradas' && layer !== 'calor' && z > 2.2) { cg.font = '700 10.5px system-ui'; for (const s of SS) { const t = STATES[s.j], [x, y] = P(t[0], t[1] + 14); const v = valTxt(s); cg.lineWidth = 3; cg.strokeStyle = 'rgba(0,0,0,.7)'; cg.strokeText(v, x, y); cg.fillStyle = '#ffd166'; cg.fillText(v, x, y); } }
+  if (SS && !FLAT.includes(layer) && layer !== 'calor' && z > 2.2) { cg.font = '700 10.5px system-ui'; for (const s of SS) { const t = STATES[s.j], [x, y] = P(t[0], t[1] + 14); const v = valTxt(s); cg.lineWidth = 3; cg.strokeStyle = 'rgba(0,0,0,.7)'; cg.strokeText(v, x, y); cg.fillStyle = '#ffd166'; cg.fillText(v, x, y); } }
 }
 const fmtN = (v, d = 0) => v.toLocaleString('pt-BR', { maximumFractionDigits: d, minimumFractionDigits: d });
 const valTxt = s => layer === 'pop' ? fmtN(s.pop / 1e6, 1) + ' mi' : layer === 'pib' ? '$ ' + fmtN(s.pib, 1) + ' bi' : layer === 'apr' ? fmtN(s.aprov) + '%' : fmtN(s.crime);
@@ -7074,11 +7083,15 @@ function legend() {
     apr: [P_APR, '20% (rejeitado)', '80% (adorado)', 'Aprovação do governo em cada estado. Protestos fazem cair.'],
     crime: [P_CRI, 'tranquilo', 'perigoso', 'Índice de criminalidade: cidades cheias e governos impopulares têm mais crimes.']
   };
-  if (layer === 'estradas') leg.innerHTML = `<div><b>🛣️ Estradas</b> &nbsp;<span style="color:#ff8a3d">━ rodovia</span> &nbsp;<span style="color:#ffd166">━ nacional</span> &nbsp;<span style="color:#e9e4d6">━ regional</span> &nbsp;<span style="color:#5aaaeb">━ rio</span> &nbsp;<span style="color:#ffd166">● capital</span></div><div style="color:#9aa7b6;margin-top:3px">${ROADNET.length} estradas · ${fmtN(ROADNET.reduce((a, r) => a + r.n, 0) * 0.5 * WW / IMG_W * 4.9)} km no total</div>`;
+  const me = myCountry();
+  if (layer === 'voos') leg.innerHTML = `<div><b>✈️ Rotas de voo</b> &nbsp;<span style="color:#fff">▲ avião</span> &nbsp;<span style="color:#ff5a5a">▲ jato</span></div><div style="color:#9aa7b6">Linhas tracejadas ligam os aeroportos; as amarelas têm avião voando agora. ${me ? 'As bases e rotas militares do seu país aparecem em vermelho (só você vê).' : 'Entre com seu país para ver suas bases militares.'}</div>`;
+  else if (layer === 'navios') leg.innerHTML = `<div><b>🚢 Rotas marítimas</b> &nbsp;<span style="color:#ffd166">▲ cargueiro</span> &nbsp;<span style="color:#ff8fc7">▲ cruzeiro</span> &nbsp;<span style="color:#fff">▲ pesca e veleiro</span></div><div style="color:#9aa7b6">⚓ portos. A linha mostra o caminho que cada navio está fazendo. Toque num porto para ver quem está indo para lá.</div>`;
+  else if (layer === 'amizade') leg.innerHTML = `<div><b>🤝 Força das alianças</b> &nbsp;<span style="color:#4be38a">━ aliados</span> &nbsp;<span style="color:#ffd166">━ neutros</span> &nbsp;<span style="color:#ff5a5a">━ rivais ou guerra</span></div><div style="color:#9aa7b6">A nota vai de 0 a 100 e sobe com acordo comercial, votos iguais na OPCE, comércio e ajuda. Toque num país para ver os detalhes.</div>`;
+  else if (layer === 'estradas') leg.innerHTML = `<div><b>🛣️ Estradas</b> &nbsp;<span style="color:#ff8a3d">━ rodovia</span> &nbsp;<span style="color:#ffd166">━ nacional</span> &nbsp;<span style="color:#e9e4d6">━ regional</span> &nbsp;<span style="color:#5aaaeb">━ rio</span> &nbsp;<span style="color:#ffd166">● capital</span></div><div style="color:#9aa7b6;margin-top:3px">${ROADNET.length} estradas · ${fmtN(ROADNET.reduce((a, r) => a + r.n, 0) * 0.5 * WW / IMG_W * 4.9)} km no total</div>`;
   else { const [pal, a, b, txt] = parts[layer]; leg.innerHTML = `<div><b>${L.ico} ${L.name}</b></div><div class="bar" style="background:${grad(pal)}"></div><div class="ends"><span>${a}</span><span>${b}</span></div><div style="color:#9aa7b6;margin-top:3px">${txt}</div>`; }
   // a little ranking of the countries
   const rk = el.querySelector('#mpRank');
-  if (layer === 'estradas' || layer === 'calor') { rk.style.display = 'none'; return; }
+  if (FLAT.includes(layer) || layer === 'calor') { rk.style.display = 'none'; return; }
   rk.style.display = '';
   const by = [0, 2, 3, 4].map(k => { const L2 = SS.filter(s => s.k === k), pop = L2.reduce((a, s) => a + s.pop, 0) || 1; return { k, pop, pib: L2.reduce((a, s) => a + s.pib, 0), apr: L2.reduce((a, s) => a + s.aprov * s.pop, 0) / pop, cri: L2.reduce((a, s) => a + s.crime * s.pop, 0) / pop }; });
   const key = { pop: 'pop', pib: 'pib', apr: 'apr', crime: 'cri' }[layer];
@@ -7088,8 +7101,73 @@ function legend() {
 function setLayer(id) {
   layer = id; el.querySelectorAll('#mpTabs button').forEach(b => b.classList.toggle('on', b.dataset.l === id));
   el.querySelector('#mpInfo').style.display = 'none';
-  paint(); legend(); draw();
+  paint(); legend(); draw(); live(); if (id === 'amizade') loadFriends();
 }
+// ---- routes and alliances ----
+let liveT = null, FR = null;
+function live() {   // the 3D world is paused behind the maps, so keep planes and ships moving from here
+  clearInterval(liveT); liveT = null;
+  if (layer !== 'voos' && layer !== 'navios') return;
+  liveT = setInterval(() => {
+    if (el.style.display !== 'flex') { clearInterval(liveT); return; }
+    const t = performance.now() / 1000; if (window.updateAir) window.updateAir(0.4, t); updateShips(0.4, t); draw();
+  }, 400);
+}
+const W2P = (x, z, P) => P(...w2px(x, z));
+function arrow(x, y, ang, col, r) {
+  cg.save(); cg.translate(x, y); cg.rotate(ang); cg.beginPath(); cg.moveTo(r, 0); cg.lineTo(-r * 0.7, r * 0.65); cg.lineTo(-r * 0.7, -r * 0.65); cg.closePath();
+  cg.fillStyle = col; cg.strokeStyle = '#111'; cg.lineWidth = 1.2; cg.fill(); cg.stroke(); cg.restore();
+}
+function line(pts, col, w, dash = []) { cg.setLineDash(dash); cg.strokeStyle = col; cg.lineWidth = w; cg.beginPath(); pts.forEach(([x, y], i) => cg[i ? 'lineTo' : 'moveTo'](x, y)); cg.stroke(); cg.setLineDash([]); }
+function label(t, x, y, size = 11, col = '#fff') { cg.font = `700 ${size}px system-ui`; cg.lineWidth = 3; cg.strokeStyle = 'rgba(0,0,0,.75)'; cg.strokeText(t, x, y); cg.fillStyle = col; cg.fillText(t, x, y); }
+const shortN = k => NATIONS[k].name.replace('República de ', '');
+function overlay(P, z) {
+  if (layer === 'voos') {
+    const D = window.__airMap ? window.__airMap() : { airports: [], planes: [] }, J = window.__jetMap ? window.__jetMap() : { bases: [], jets: [] };
+    const me = myCountry(), mk = me ? kOf(me) : -1, A = D.airports;
+    for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) line([W2P(A[i].x, A[i].z, P), W2P(A[j].x, A[j].z, P)], 'rgba(255,255,255,.14)', 1, [4, 5]);
+    for (const p of D.planes) if (p.from && p.to) line([W2P(p.from.cx, p.from.cz, P), W2P(p.to.cx, p.to.cz, P)], 'rgba(255,209,102,.55)', 1.4);
+    for (const j of J.jets) if (j.k === mk) line(j.pts.map(v => W2P(v.x, v.z, P)), 'rgba(255,90,90,.75)', 1.4, [5, 4]);
+    for (const a of A) { const [x, y] = W2P(a.x, a.z, P); cg.fillStyle = NCOL[a.k]; cg.beginPath(); cg.arc(x, y, 6, 0, 7); cg.fill(); cg.strokeStyle = '#fff'; cg.lineWidth = 2; cg.stroke(); if (z > 1.4) label(a.name.replace('Aeroporto ', '').replace('Internacional ', 'Int. '), x, y - 13, 10.5); }
+    for (const b of J.bases) if (b.k === mk) { const [x, y] = W2P(b.cx, b.cz, P); cg.fillStyle = '#c0392b'; cg.fillRect(x - 5, y - 5, 10, 10); cg.strokeStyle = '#fff'; cg.lineWidth = 1.5; cg.strokeRect(x - 5, y - 5, 10, 10); label('Base', x, y + 14, 10); }
+    for (const p of D.planes) { const [x, y] = W2P(p.x, p.z, P); arrow(x, y, Math.atan2(p.dz, p.dx), '#fff', 7); }
+    for (const j of J.jets) { const [x, y] = W2P(j.x, j.z, P); arrow(x, y, Math.atan2(j.dz, j.dx), '#ff5a5a', 8); }
+  } else if (layer === 'navios') {
+    const col = { cargo: '#ffd166', cruise: '#ff8fc7', fish: '#fff', sail: '#fff' };
+    for (const s of ships) if (s.state === 'sail' && s.curve) line(s.curve.getPoints(48).map(v => W2P(v.x, v.z, P)), s.type === 'cargo' ? 'rgba(255,209,102,.5)' : s.type === 'cruise' ? 'rgba(255,143,199,.55)' : 'rgba(255,255,255,.28)', s.type === 'cargo' || s.type === 'cruise' ? 1.6 : 1, [5, 4]);
+    for (const q of PORTS) { const [x, y] = W2P(q.cx, q.cz, P); cg.font = '15px system-ui'; cg.fillText('⚓', x, y); }
+    for (const s of ships) if (s.g.visible) { const [x, y] = W2P(s.g.position.x, s.g.position.z, P); arrow(x, y, -s.g.rotation.y, col[s.type], s.type === 'cruise' || s.type === 'cargo' ? 7 : 5); }
+    for (const k of [0, 2, 3, 4]) { const [x, y] = P(NATIONS[k].cx, NATIONS[k].cy); label(shortN(k), x, y, 12); }
+  } else {
+    if (!FR) { label('Carregando…', cv.clientWidth / 2, 24, 13); return; }
+    if (FR.err) { label('Sem conexão para ler as alianças.', cv.clientWidth / 2, 24, 13); return; }
+    const pos = c => P(NATIONS[kOf(c)].cx, NATIONS[kOf(c)].cy), colOf = p => p.war || p.score < 40 ? '#ff5a5a' : p.score >= 65 ? '#4be38a' : '#ffd166';
+    for (const p of FR.pairs) line([pos(p.a), pos(p.b)], colOf(p), 2 + Math.abs(p.score - 45) / 9, p.war ? [8, 6] : []);
+    FR.pairs.forEach((p, i) => { const [a, b] = [pos(p.a), pos(p.b)], t = [0.5, 0.34, 0.5, 0.66, 0.34, 0.5][i % 6], x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
+      cg.fillStyle = 'rgba(8,14,22,.92)'; cg.beginPath(); cg.arc(x, y, 13, 0, 7); cg.fill(); cg.strokeStyle = colOf(p); cg.lineWidth = 2; cg.stroke(); label(p.war ? '⚔' : String(p.score), x, y, 12); });
+    for (const c of ECON_C) { const [x, y] = pos(c); cg.fillStyle = NCOL[kOf(c)]; cg.beginPath(); cg.arc(x, y, 17, 0, 7); cg.fill(); cg.strokeStyle = '#fff'; cg.lineWidth = 2.5; cg.stroke(); label(shortN(kOf(c)), x, y + 29, 12.5); }
+  }
+}
+async function loadFriends() {
+  FR = null; draw();
+  try {
+    const [deals, res, com, war] = await Promise.all(['deals', 'onu/res', 'onu/geo/com', 'onu/geo/guerra'].map(getJ));
+    const list = o => Object.values(o || {}).filter(Boolean), pairs = [];
+    const power = c => { const s = E.sim[c] || newSim(); return { pib: s.pib, mil: s.mil * Math.sqrt(s.pib) / 10 }; };
+    for (let i = 0; i < ECON_C.length; i++) for (let j = i + 1; j < ECON_C.length; j++) {
+      const a = ECON_C[i], b = ECON_C[j], same = (x, y) => (x === a && y === b) || (x === b && y === a);
+      const d = (deals || {})[dealKey(a, b)] || {}, deal = !!(d[a] && d[b]);
+      let agree = 0, differ = 0; for (const r of list(res)) { const va = (r.v || {})[a], vb = (r.v || {})[b]; if (va && vb) va === vb ? agree++ : differ++; }
+      const trades = list(com.ofertas).filter(o => o.st === 'feita' && same(o.a, o.ac || o.b)).length, aid = list(com.ajuda).filter(x => same(x.a, x.b)).length;
+      const atW = list(war).some(w => w.on && same(w.a, w.b));
+      const score = atW ? 5 : Math.max(0, Math.min(100, Math.round(45 + (deal ? 20 : 0) + Math.max(-20, Math.min(20, (agree - differ) * 8)) + Math.min(15, trades * 5) + Math.min(15, aid * 6))));
+      pairs.push({ a, b, score, deal, agree, differ, trades, aid, war: atW, pib: power(a).pib + power(b).pib, mil: power(a).mil + power(b).mil });
+    }
+    FR = { pairs };
+  } catch (e) { FR = { err: true }; }
+  if (layer === 'amizade' && el.style.display === 'flex') draw();
+}
+const friendWord = p => p.war ? '⚔️ em guerra' : p.score >= 80 ? '💚 aliança forte' : p.score >= 65 ? '🤝 aliados' : p.score >= 40 ? '😐 neutros' : '😠 rivais';
 el.querySelector('#mpZ').onclick = e => { const b = e.target.closest('button'); if (!b) return; const z = +b.dataset.z, W = cv.clientWidth / 2, H = cv.clientHeight / 2; if (!z) { fit(); draw(); return; } const s2 = Math.max(fitS * 0.8, Math.min(fitS * 14, view.s * z)); view.x = W - (W - view.x) * s2 / view.s; view.y = H - (H - view.y) * s2 / view.s; view.s = s2; draw(); };
 el.querySelector('#mpTabs').onclick = e => { const b = e.target.closest('button'); if (b) setLayer(b.dataset.l); };
 el.querySelector('#mpX').onclick = () => { el.style.display = 'none'; window.__pauseMain = false; markDirty(); };
@@ -7112,6 +7190,19 @@ function tapAt(sx, sy) {
   const x = Math.floor((sx - view.x) / view.s), y = Math.floor((sy - view.y) / view.s), box = el.querySelector('#mpInfo');
   if (x < 0 || y < 0 || x >= MW || y >= MH) { box.style.display = 'none'; return; }
   const i = y * MW + x, k = K[i];
+  if (layer === 'voos' || layer === 'navios') {
+    const P = (px, py) => [view.x + px / SC * view.s, view.y + py / SC * view.s], near = (wx, wz) => { const [a, b] = P(...w2px(wx, wz)); return Math.hypot(a - sx, b - sy) < 24; };
+    let html = '';
+    if (layer === 'voos') { const D = window.__airMap(), A = D.airports.find(a => near(a.x, a.z)); if (A) { const inbound = D.planes.filter(p => p.to && Math.hypot(p.to.cx - A.x, p.to.cz - A.z) < 0.1).length; html = `✈️ <b>${escH(A.name)}</b><br><span style="color:${NCOL[A.k]}">${escH(NATIONS[A.k].name)}</span><br>${inbound} avião(ões) a caminho`; } }
+    else { const q = PORTS.find(q => near(q.cx, q.cz)); if (q) { const to = ships.filter(s => s.state === 'sail' && s.dest === q.id), docked = ships.filter(s => s.state === 'dock' && s.port === q.id).length; html = `⚓ <b>Porto</b> · <span style="color:${NCOL[q.k]}">${escH(NATIONS[q.k].name)}</span><br>${docked} atracado(s) · ${to.length} a caminho`; } }
+    box.innerHTML = html; box.style.display = html ? 'block' : 'none'; return;
+  }
+  if (layer === 'amizade') {
+    const c = ECON_C.find(c => kOf(c) === k); if (!c || !FR || !FR.pairs) { box.style.display = 'none'; return; }
+    box.innerHTML = `<b style="color:${NCOL[k]}">${escH(NATIONS[k].name)}</b>` + FR.pairs.filter(p => p.a === c || p.b === c).sort((a, b) => b.score - a.score).map(p => { const o = p.a === c ? p.b : p.a;
+      return `<div style="margin-top:6px"><b>${escH(shortN(kOf(o)))}</b>: ${p.score}/100 · ${friendWord(p)}<br><small>${p.deal ? '✅' : '✖️'} acordo · ${p.agree} voto(s) igual(is), ${p.differ} diferente(s) · ${p.trades} negócio(s) · ${p.aid} ajuda(s)<br>Juntos: PIB $ ${fmtN(p.pib, 0)} bi · poder militar ${fmtN(p.mil, 0)}</small></div>`; }).join('');
+    box.style.display = 'block'; return;
+  }
   if (k < 0) { box.innerHTML = `🌊 <b>Mar</b>${layer === 'calor' ? '' : ''}`; box.style.display = 'block'; return; }
   const s = ST[i] >= 0 && SS ? SS[ST[i]] : null, st = ST[i] >= 0 ? STATES[ST[i]][2].replace(' ★', '') : null;
   let line = '';
@@ -7424,7 +7515,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797959630';
+const BUILD = '1797959912';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
