@@ -1473,7 +1473,7 @@ function drawShips() {
   const n = {}; let w = 0;
   for (const s of ships) {
     const im = shipIM[s.type]; if (!im || !s.g.visible) continue;
-    const k = s.state === 'sail' ? THREE.MathUtils.clamp(camera.position.distanceTo(s.g.position) / 18, 1.5, 4.5) : 1;
+    const k = 1;   // real size, near or far
     s.g.scale.setScalar(k); s.g.updateMatrix();
     n[s.type] = n[s.type] || 0; im.setMatrixAt(n[s.type]++, _sm.copy(s.g.matrix).scale(_tan.setScalar(OBJ)));
     if (s.wake.visible) { s.wake.updateMatrix(); wakeIM.setMatrixAt(w++, _wm.multiplyMatrices(s.g.matrix, s.wake.matrix)); }
@@ -4997,7 +4997,7 @@ window.__air = AIR; window.__planes = planes;
     p.push(C(new THREE.BoxGeometry(0.12, 0.09, 0.12).translate(0, 0.05, 0), 0x8a5a2b));
     for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) p.push(C(new THREE.BoxGeometry(0.008, 0.2, 0.008).translate(x * 0.055, 0.18, z * 0.055), 0x444444));
     return merge(p); };
-  const liv = [0, 2, 3, 4], PER = LITE ? 7 : 11, NJ = LITE ? 12 : 18, NB = LITE ? 28 : 45;
+  const liv = [0, 2, 3, 4], PER = LITE ? 7 : 10, NJ = LITE ? 12 : 16, NB = LITE ? 26 : 36;
   const liners = liv.map(k => flatIM(geoFor(k), vMat, PER)), jets = flatIM(jetGeo(), vMat, NJ), balloons = flatIM(balloonGeo(), vMat, NB);
   const BC = [0xff4d4d, 0xffc733, 0x3f9bff, 0xb45cff, 0x35c46a, 0xff6fae, 0x2ad1d1, 0xff8a1f];
   for (let i = 0; i < NB; i++) balloons.setColorAt(i, new THREE.Color(BC[i % BC.length]));
@@ -5010,21 +5010,21 @@ window.__air = AIR; window.__planes = planes;
   for (let i = 0; i < NB; i++) crafts.push({ m: balloons, i, kind: 'b', alt: 1.6 + Math.random() * 4.5, v: 0.12 + Math.random() * 0.25, ph: Math.random() * 6 });
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YZX'), S = new THREE.Vector3(), P = new THREE.Vector3();
   const spawn = (c, tx, tz, R, inside) => {
-    const a = Math.random() * Math.PI * 2, r = inside || c.kind === 'b' ? Math.sqrt(Math.random()) * R : R;
+    const a = Math.random() * Math.PI * 2, r = inside || c.kind === 'b' ? Math.sqrt(Math.random()) * R : R * (0.8 + Math.random() * 0.2);
     c.x = tx + Math.cos(a) * r; c.z = tz + Math.sin(a) * r;
-    c.h = c.kind === 'b' ? Math.random() * Math.PI * 2 : Math.atan2(tz - c.z, tx - c.x) + (Math.random() - 0.5) * 1.6;
+    c.h = c.kind === 'b' || inside ? Math.random() * Math.PI * 2 : Math.atan2(tz - c.z, tx - c.x) + (Math.random() - 0.5) * 2.8;
     c.y = ground(c.x, c.z) + c.alt;
   };
   let first = true;
   const sky = (dt, t) => {
-    const tg = controls.target, R = THREE.MathUtils.clamp(camera.position.distanceTo(tg) * 1.1, 55, 260);
+    const tg = controls.target, R = 90;
     let tr = 0;
     for (const c of crafts) {
       if (first || Math.hypot(c.x - tg.x, c.z - tg.z) > R * 1.25) spawn(c, tg.x, tg.z, R, first || Math.random() < 0.3);
       c.x += Math.cos(c.h) * c.v * dt; c.z += Math.sin(c.h) * c.v * dt;
       c.y += (ground(c.x, c.z) + c.alt - c.y) * Math.min(1, dt * 0.6);
       P.set(c.x, c.y + (c.kind === 'b' ? Math.sin(t * 0.5 + c.ph) * 0.25 : 0), c.z);
-      const d = camera.position.distanceTo(P), k = c.kind === 'b' ? OBJ * THREE.MathUtils.clamp(d / 30, 0.9, 4.5) : OBJ * THREE.MathUtils.clamp(d / 22, 1.2, 6.5);
+      const k = c.kind === 'b' ? 1 : OBJ * 0.95;   // same size as the planes of the airports and the old balloons
       E.set(0, c.kind === 'b' ? 0 : -c.h, 0); Q.setFromEuler(E); c.m.setMatrixAt(c.i, M.compose(P, Q, S.setScalar(k)));
       if (c.kind !== 'b') { const L = c.kind === 'j' ? 3.2 : 1.8;
         P.x -= Math.cos(c.h) * 0.32 * k; P.z -= Math.sin(c.h) * 0.32 * k; P.y += 0.06 * k;
@@ -5178,7 +5178,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797957763').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797957763', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797958428').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797958428', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7305,7 +7305,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797957763';
+const BUILD = '1797958428';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
