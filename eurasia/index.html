@@ -1252,9 +1252,10 @@ function splitFar(m) {   // one mesh covering the whole continent -> one piece p
   for (const o of out) m.parent.add(o);
   m.parent.remove(m);
 }
+function farLeaves(o, out) { if (o.userData.flat) return; if ((o.isMesh || o.isSprite) && o.geometry) out.push(o); for (const c of o.children) farLeaves(c, out); }
 function cullFar() {
   const R = LITE ? 44 : 96, now = performance.now(), leaves = [];
-  for (const root of scene.children) if (root.isGroup && root !== terrain && root !== objGroup && root !== clouds && root !== flags && !root.userData.flat) root.traverse(o => { if ((o.isMesh || o.isSprite) && o.geometry) leaves.push(o); });
+  for (const root of scene.children) if (root.isGroup && root !== terrain && root !== objGroup && root !== clouds && root !== flags && !root.userData.flat) farLeaves(root, leaves);
   for (const o of leaves) {
     const u = o.userData;
     if (o.renderOrder === 2 && o.parent && o.receiveShadow && !o.castShadow) continue;   // the flat ground of the tourist spots (it replaces the map's lake)
@@ -1409,6 +1410,10 @@ const add = (type, home) => FLEET.push({ type, home });
 ['alt', 'ast1', 'ast1', 'ast2', 'sol', 'sol2', 'frio'].forEach(h => add('cargo', h));
 ['alt', 'ast1', 'sol'].forEach(h => add('cruise', h));
 PORTS.forEach(P => { add('fish', P.id); if (!LITE) add('sail', P.id); });
+const FLEET0 = FLEET.length;
+for (let i = 0; i < 14; i++) add('cargo', PORTS[i % PORTS.length].id);
+for (let i = 0; i < 7; i++) add('cruise', ['alt', 'ast1', 'sol'][i % 3]);
+for (let i = 0; i < 16; i++) add(i % 2 ? 'sail' : 'fish', PORTS[(i * 3) % PORTS.length].id);
 const wakeGeo = new THREE.BufferGeometry(); wakeGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.5, 0, 0, 0.5, -1, 0, 0], 3));
 const MAKERS = { cargo: cargoShip, cruise: cruiseShip, fish: fishBoat, sail: sailBoat };
 const portById = id => PORTS.find(p => p.id === id);
@@ -1429,7 +1434,6 @@ const ships = FLEET.map((f, i) => {
   const g = new THREE.Group(); g.add(mesh); mesh.scale.setScalar(OBJ);
   const wake = new THREE.Mesh(wakeGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide }));
   wake.position.set(-m.L / 2 * OBJ, 0.006, 0); wake.scale.set(m.L * 1.4 * OBJ, 1, m.L * 0.35 * OBJ); g.add(wake);
-  scene.add(g);
   return { ...f, ...m, g, wake, id: i, port: f.home, state: 'dock', t: 0, timer: 3 + Math.random() * 40, ph: Math.random() * 6 };
 });
 function startTrip(s, pts) {
@@ -1460,7 +1464,23 @@ function comeBack(s) {
 }
 const _tan = new THREE.Vector3();
 function placeDocked(s) { const P = portById(s.port), b = berth(P, s.slot); s.g.position.set(b.x, 0, b.z); s.g.rotation.set(0, P.ang + (s.id % 2 ? Math.PI / 2 : -Math.PI / 2), 0); s.wake.visible = false; s.g.visible = true; }
-ships.forEach((s, i) => { s.slot = pickSlot(s.port, s); if (i % 2) { depart(s); s.u = Math.random() * 0.8; } else placeDocked(s); });
+ships.forEach((s, i) => { s.slot = pickSlot(s.port, s); if (i % 2 || i >= FLEET0) { depart(s); s.u = Math.random() * 0.8; } else placeDocked(s); });
+// all ships of one kind are a single draw call; far ships are drawn a bit bigger so the traffic can be seen
+const shipIM = {}; for (const k in MAKERS) { const l = ships.filter(s => s.type === k); if (!l.length) continue; const m = new THREE.InstancedMesh(l[0].geo, vMat, l.length); m.frustumCulled = false; scene.add(m); shipIM[k] = m; }
+const wakeIM = new THREE.InstancedMesh(wakeGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }), ships.length); wakeIM.frustumCulled = false; scene.add(wakeIM);
+const _sm = new THREE.Matrix4(), _wm = new THREE.Matrix4();
+function drawShips() {
+  const n = {}; let w = 0;
+  for (const s of ships) {
+    const im = shipIM[s.type]; if (!im || !s.g.visible) continue;
+    const k = s.state === 'sail' ? THREE.MathUtils.clamp(camera.position.distanceTo(s.g.position) / 18, 1.5, 4.5) : 1;
+    s.g.scale.setScalar(k); s.g.updateMatrix();
+    n[s.type] = n[s.type] || 0; im.setMatrixAt(n[s.type]++, _sm.copy(s.g.matrix).scale(_tan.setScalar(OBJ)));
+    if (s.wake.visible) { s.wake.updateMatrix(); wakeIM.setMatrixAt(w++, _wm.multiplyMatrices(s.g.matrix, s.wake.matrix)); }
+  }
+  for (const k in shipIM) { shipIM[k].count = n[k] || 0; shipIM[k].instanceMatrix.needsUpdate = true; }
+  wakeIM.count = w; wakeIM.instanceMatrix.needsUpdate = true;
+}
 window.__flyTo = (x, z, d) => flyTo(x, z, d);
 window.__cam = (px, py, d, az, el) => { const [x, z] = px2w(px, py); const y = yOf(Math.max(0, hAtW(x, z))); fly = null; controls.target.set(x, y, z); const a = az * Math.PI / 180, e = el * Math.PI / 180; camera.position.set(x + Math.sin(a) * Math.cos(e) * d, y + Math.sin(e) * d, z + Math.cos(a) * Math.cos(e) * d); controls.update(); markDirty(true); };
 window.__flyPort = (i, d = 5) => flyTo(PORTS[i].cx + PORTS[i].dir.x * 0.6, PORTS[i].cz + PORTS[i].dir.y * 0.6, d);
@@ -1482,6 +1502,7 @@ function updateShips(dt, t) {
     s.g.rotation.set(Math.sin(t * 1.1 + s.ph) * 0.03, Math.atan2(-_tan.z, _tan.x), 0);
     s.wake.visible = true; s.wake.material.opacity = 0.3 * slow;
   }
+  drawShips();
 }
 
 
@@ -4874,7 +4895,7 @@ AIR.forEach(A => {
   const n = A.ile ? 1 : A.type === 'cap' ? 2 : 1;
   for (let i = 0; i < n; i++) {
     const mesh = new THREE.Mesh(geoFor(A.ile ? 'ile' : A.k), vMat); mesh.castShadow = !LITE;
-    const g = new THREE.Group(); g.add(mesh); g.rotation.order = 'YZX'; g.scale.setScalar(OBJ * (A.ile ? 1 : 0.95)); airGroup.add(g);
+    const g = new THREE.Group(); g.userData.flat = true; g.add(mesh); g.rotation.order = 'YZX'; g.scale.setScalar(OBJ * (A.ile ? 1 : 0.95)); airGroup.add(g);
     planes.push({ g, home: A, at: A, gate: i, ile: A.ile, segs: null, si: 0, d: 0, timer: 4 + Math.random() * 40 + i * 20, state: 'park', bank: 0, yaw: 0 });
   }
 });
@@ -4961,6 +4982,60 @@ window.airTapInfo = (x, z) => {
   return '';
 };
 window.__air = AIR; window.__planes = planes;
+
+// ---- busy sky: airliners, jets and hot-air balloons around wherever the player is looking (one draw call per kind) ----
+{
+  const flatIM = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.userData.flat = true; scene.add(m); return m; };
+  const jetGeo = () => merge([
+    C(new THREE.CylinderGeometry(0.035, 0.035, 0.42, 8).rotateZ(Math.PI / 2).translate(0, 0.06, 0), 0x8b96a3),
+    C(new THREE.ConeGeometry(0.035, 0.2, 8).rotateZ(-Math.PI / 2).translate(0.31, 0.06, 0), 0x6d7785),
+    C(new THREE.SphereGeometry(0.028, 8, 6).scale(2.2, 1, 1).translate(0.12, 0.088, 0), 0x22313f),
+    ...[-1, 1].flatMap(e => [C(new THREE.BoxGeometry(0.11, 0.01, 0.24).rotateY(e * 0.8).translate(-0.07, 0.055, e * 0.1), 0x7c8794),
+      C(new THREE.BoxGeometry(0.08, 0.1, 0.01).translate(-0.18, 0.11, e * 0.035), 0xc0392b)])]);
+  const balloonGeo = () => { const p = [];
+    for (let j = 0; j < 8; j++) p.push(C(new THREE.SphereGeometry(0.34, 6, 8, j * Math.PI / 4, Math.PI / 4).scale(1, 1.2, 1).translate(0, 0.62, 0), j % 2 ? 0xffffff : 0x8c8c8c));
+    p.push(C(new THREE.BoxGeometry(0.12, 0.09, 0.12).translate(0, 0.05, 0), 0x8a5a2b));
+    for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) p.push(C(new THREE.BoxGeometry(0.008, 0.2, 0.008).translate(x * 0.055, 0.18, z * 0.055), 0x444444));
+    return merge(p); };
+  const liv = [0, 2, 3, 4], PER = LITE ? 7 : 11, NJ = LITE ? 12 : 18, NB = LITE ? 28 : 45;
+  const liners = liv.map(k => flatIM(geoFor(k), vMat, PER)), jets = flatIM(jetGeo(), vMat, NJ), balloons = flatIM(balloonGeo(), vMat, NB);
+  const BC = [0xff4d4d, 0xffc733, 0x3f9bff, 0xb45cff, 0x35c46a, 0xff6fae, 0x2ad1d1, 0xff8a1f];
+  for (let i = 0; i < NB; i++) balloons.setColorAt(i, new THREE.Color(BC[i % BC.length]));
+  const trailGeo = new THREE.BufferGeometry(); trailGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.025, -1, 0, 0, 0, 0, 0.025], 3));
+  const trails = flatIM(trailGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide }), PER * 4 + NJ);
+  const ground = (x, z) => yOf(Math.max(0, hAtW(x, z)));
+  const crafts = [];
+  liners.forEach(m => { for (let i = 0; i < PER; i++) crafts.push({ m, i, kind: 'a', alt: 6 + Math.random() * 7, v: 3.2 + Math.random() * 1.6 }); });
+  for (let i = 0; i < NJ; i++) crafts.push({ m: jets, i, kind: 'j', alt: 9 + Math.random() * 9, v: 9 + Math.random() * 5 });
+  for (let i = 0; i < NB; i++) crafts.push({ m: balloons, i, kind: 'b', alt: 1.6 + Math.random() * 4.5, v: 0.12 + Math.random() * 0.25, ph: Math.random() * 6 });
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YZX'), S = new THREE.Vector3(), P = new THREE.Vector3();
+  const spawn = (c, tx, tz, R, inside) => {
+    const a = Math.random() * Math.PI * 2, r = inside || c.kind === 'b' ? Math.sqrt(Math.random()) * R : R;
+    c.x = tx + Math.cos(a) * r; c.z = tz + Math.sin(a) * r;
+    c.h = c.kind === 'b' ? Math.random() * Math.PI * 2 : Math.atan2(tz - c.z, tx - c.x) + (Math.random() - 0.5) * 1.6;
+    c.y = ground(c.x, c.z) + c.alt;
+  };
+  let first = true;
+  const sky = (dt, t) => {
+    const tg = controls.target, R = THREE.MathUtils.clamp(camera.position.distanceTo(tg) * 1.1, 55, 260);
+    let tr = 0;
+    for (const c of crafts) {
+      if (first || Math.hypot(c.x - tg.x, c.z - tg.z) > R * 1.25) spawn(c, tg.x, tg.z, R, first || Math.random() < 0.3);
+      c.x += Math.cos(c.h) * c.v * dt; c.z += Math.sin(c.h) * c.v * dt;
+      c.y += (ground(c.x, c.z) + c.alt - c.y) * Math.min(1, dt * 0.6);
+      P.set(c.x, c.y + (c.kind === 'b' ? Math.sin(t * 0.5 + c.ph) * 0.25 : 0), c.z);
+      const d = camera.position.distanceTo(P), k = c.kind === 'b' ? OBJ * THREE.MathUtils.clamp(d / 30, 0.9, 4.5) : OBJ * THREE.MathUtils.clamp(d / 22, 1.2, 6.5);
+      E.set(0, c.kind === 'b' ? 0 : -c.h, 0); Q.setFromEuler(E); c.m.setMatrixAt(c.i, M.compose(P, Q, S.setScalar(k)));
+      if (c.kind !== 'b') { const L = c.kind === 'j' ? 3.2 : 1.8;
+        P.x -= Math.cos(c.h) * 0.32 * k; P.z -= Math.sin(c.h) * 0.32 * k; P.y += 0.06 * k;
+        trails.setMatrixAt(tr++, M.compose(P, Q, S.set(L * k, 1, k))); }
+    }
+    first = false; trails.count = tr;
+    for (const m of [...liners, jets, balloons, trails]) m.instanceMatrix.needsUpdate = true;
+  };
+  const base = window.updateAir; window.updateAir = (dt, t) => { if (base) base(dt, t); sky(dt, t); };
+}
+
 }
 
 // =====================================================================
@@ -5103,7 +5178,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797957264').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797957264', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797957763').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797957763', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -5783,7 +5858,7 @@ for (let i = 0; i < 6; i++) {
   const g = new THREE.Group(), cols = [[0xe74c3c, 0xf1c40f], [0x3498db, 0xffffff], [0x8e44ad, 0xf39c12], [0x27ae60, 0xffffff], [0xff6b9d, 0x5ad1ff], [0xf5cd28, 0x2846dc]][i];
   for (let j = 0; j < 8; j++) { const m = new THREE.Mesh(new THREE.SphereGeometry(5, 12, 8, j * Math.PI / 4, Math.PI / 4), new THREE.MeshStandardMaterial({ color: cols[j % 2], roughness: 0.6 })); m.scale.y = 1.2; g.add(m); }
   const bk = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.2, 1.6), new THREE.MeshStandardMaterial({ color: 0x8a5a2b })); bk.position.y = -7.6; g.add(bk);
-  g.scale.setScalar(VS * 1.3); const y0 = vH(s.x, s.z); g.position.set(s.x, y0 + 1.5, s.z); VG.add(g);
+  g.scale.setScalar(VS * 1.3); const y0 = vH(s.x, s.z); g.position.set(s.x, y0 + 1.5, s.z); VG.add(g); g.userData.flat = true;
   ANIM.push({ balloon: g, x: s.x, z: s.z, y0, ph: i * 1.7 });
   addProp(s.x, s.z, '🎈', 'Balão de ar quente', `Um balão ${['vermelho e amarelo', 'azul e branco', 'roxo e laranja', 'verde e branco', 'rosa e azul', 'amarelo e azul'][i]} sobrevoa ${nearState(s.x, s.z)}. Passeio de manhã cedinho, com café lá em cima.`, 1.2);
 }
@@ -7230,7 +7305,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797957264';
+const BUILD = '1797957763';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
