@@ -6124,7 +6124,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797982250').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797982250', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797982880').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797982880', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -9339,6 +9339,61 @@ function build() {
   for (let i = 0; i < 3000 && boatP.length < 8; i++) { const x = hx + rr(-12, 12), z = hz + rr(-12, 12); if (hAtW(x, z) < -.02 && !inCity(x, z, .5) && boatP.every(q => Math.hypot(q[0] - x, q[2] - z) > 1.2) && shore.some(q => Math.hypot(q[0] - x, q[1] - z) < 3.5)) boatP.push([x, .012, z, rr(0, 6), rr(1.3, 2.3), pk([0xffffff, 0xff8a70, 0x8fc4ff, 0xffd870])]); }
   boats = inst(boatG, boatP);
 }
+// ---- tourist-spot vegetation on the whole map: nicer trees in every tile + grass, rocks and palms around where you look ----
+const part = (g, trunk) => { g = g.index ? g.toNonIndexed() : g; g.setAttribute('aTrunk', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(trunk), 1)); g.deleteAttribute('uv'); return g; };
+const leafBlob = (rad, x, y, z) => new THREE.IcosahedronGeometry(rad, 0).translate(x, y, z);
+const niceRound = mergeGeometries([part(new THREE.CylinderGeometry(.009, .016, .12, 3, 1, true).translate(0, .05, 0), 1),
+  part(leafBlob(.072, 0, .165, 0), 0), part(leafBlob(.052, .062, .128, .022), 0), part(leafBlob(.05, -.05, .135, -.035), 0)]).scale(OBJ * .72, OBJ * .72, OBJ * .72);
+const niceP = mergeGeometries([part(new THREE.CylinderGeometry(.008, .012, .08, 3, 1, true).translate(0, .035, 0), 1),
+  ...[0, 1, 2].map(i => part(new THREE.ConeGeometry(.062 - i * .012, .085, 6, 1, true).translate(0, .095 + i * .052, 0), 0))]).scale(OBJ, OBJ, OBJ);
+chain(treeMat, sh => {
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aTrunk; varying float vTr;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTr = aTrunk;');
+  sh.fragmentShader = 'varying float vTr;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', 'if (vTr > .5) diffuseColor.rgb = vec3(.16, .085, .035);\n#include <emissivemap_fragment>');
+});
+function swapTrees() {
+  for (const g of objTiles.values()) { if (g.userData.nice === on) continue; g.userData.nice = on;
+    for (const m of g.children) { const k = m.userData.kind; if (k === 'round') m.geometry = on ? niceRound : roundGeo; else if (k === 'pine') m.geometry = on ? niceP : pineGeo; } }
+}
+const tuftG = paint([0, 1, 2, 3, 4].map(i => [new THREE.ConeGeometry(.005, .05, 3, 1, true).translate(0, .025, 0).rotateZ((i - 2) * .26).rotateY(i * 1.9).translate(Math.cos(i * 2.4) * .014, 0, Math.sin(i * 2.4) * .014), i % 2 ? 0x8fc43c : 0x5f9e2e]));
+const NEAR = new THREE.Group(); NEAR.userData.flat = true; NEAR.visible = false; scene.add(NEAR);
+const pool = (geo, cap) => { const m = new THREE.InstancedMesh(geo, mat, cap); m.count = 0; m.frustumCulled = false; NEAR.add(m); return m; };
+const Q = LITE ? { r: 6, tuft: 1100, palm: 90, rock: 90 } : { r: 10, tuft: 2600, palm: 220, rock: 220 };
+const nTuft = pool(tuftG, Q.tuft), nPalm = pool(palmG, Q.palm), nRock = pool(rockG, Q.rock);
+let roadCells = null;
+const nearRoad = (x, z) => {
+  if (!roadCells) { if (!window.__roads) return false; roadCells = new Set(); for (const q of window.__roads) for (let i = 0; i < q.n; i++) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) roadCells.add((Math.round(q.x[i] * 6) + a) + ',' + (Math.round(q.z[i] * 6) + b)); }
+  return roadCells.has(Math.round(x * 6) + ',' + Math.round(z * 6));
+};
+const hh = (i, j, k) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
+const _o = new THREE.Object3D(); let lastX = 1e9, lastZ = 1e9, lastSig = '';
+function scatter(cx, cz) {
+  lastX = cx; lastZ = cz;
+  const put = (m, x, y, z, a, k) => { if (m.count >= m.instanceMatrix.count) return; _o.position.set(x, y, z); _o.rotation.set(0, a, 0); _o.scale.setScalar(k); _o.updateMatrix(); m.setMatrixAt(m.count++, _o.matrix); };
+  nTuft.count = nPalm.count = nRock.count = 0;
+  const step = .24, i0 = Math.round(cx / step), j0 = Math.round(cz / step), n = Math.ceil(Q.r / step), cells = [];
+  for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) if (a * a + b * b <= n * n) cells.push([a * a + b * b, i0 + a, j0 + b]);
+  cells.sort((p, q) => p[0] - q[0]);        // the closest get theirs first
+  for (const [, i, j] of cells) {
+    const x = (i + hh(i, j, 1) - .5) * step, z = (j + hh(i, j, 2) - .5) * step, h = hAtW(x, z);
+    if (h < .0015 || h > .9) continue;
+    const gx = Math.floor((x / WW + .5) * HW), gz = Math.floor((z / WH + .5) * HH); if (gx < 0 || gz < 0 || gx >= HW || gz >= HH) continue;
+    const at = gz * HW + gx; if (urbanHere(at, gx, gz)[0] > .2 || !free(x, z) || nearRoad(x, z) || (built && Math.hypot(x - hx, z - hz) < 14)) continue;
+    const y = gy(x, z), v = hh(i, j, 3), ang = hh(i, j, 4) * 6.28, sl = slope(x, z);
+    const green = (bd1[at * 4] + bd1[at * 4 + 1]) / 255;
+    if (h < .014) { if (v < .2) put(nPalm, x, y - .01, z, ang, .65 + hh(i, j, 5) * .45); }
+    else if (sl > .9) { if (v < .12) put(nRock, x, y - .02, z, ang, .5 + hh(i, j, 5)); }
+    else if (green > .35) { if (v < .75) put(nTuft, x, y - .004, z, ang, .9 + hh(i, j, 5) * .9); if (v > .985) put(nRock, x, y - .015, z, ang, .35 + hh(i, j, 5) * .5); }
+  }
+  nTuft.instanceMatrix.needsUpdate = nPalm.instanceMatrix.needsUpdate = nRock.instanceMatrix.needsUpdate = true;
+}
+function tickScatter() {
+  swapTrees();
+  const walk = window.__walkOn, far = walk ? 0 : camera.position.distanceTo(controls.target), show = on && far < 24;
+  NEAR.visible = show; if (!show) return;
+  const c = walk ? camera.position : controls.target, sig = objTiles.size + ':' + (built ? 1 : 0);
+  if (Math.hypot(c.x - lastX, c.z - lastZ) > 1.6 || sig !== lastSig) { lastSig = sig; scatter(c.x, c.z); }
+}
+window.__veg = () => ({ tuft: nTuft.count, palm: nPalm.count, rock: nRock.count });
 // ---- light, visibility, button ----
 const C = v => new THREE.Color(v), hemiD = C(0xcfe3ff), hemiN = C(0x8aa0e0), grD = C(0x3a3020), grN = C(0x222436), sunD = C(0xfff1dc), sunN = C(0x9fb6ff);
 let w = 0, lit = false; const dummy = new THREE.Object3D();
@@ -9353,6 +9408,7 @@ function tickB(dt, t) {
   G.visible = show; for (const o of found) o.visible = !(on && swapped);
   if (LITE) { const cap = on ? 1 : 0; if ((window.__dprCap || 0) !== cap) { window.__dprCap = cap || undefined; dpr = cap ? Math.min(dpr, cap) : Math.min(devicePixelRatio || 1, 1.25); renderer.setPixelRatio(dpr); } }
   if (show && boats) { boatP.forEach((b, i) => { dummy.position.set(b[0], b[1] + Math.sin(t * 1.4 + i) * .006, b[2]); dummy.rotation.set(Math.sin(t * 1.1 + i) * .04, b[3], 0); dummy.scale.setScalar(b[4]); dummy.updateMatrix(); boats.setMatrixAt(i, dummy.matrix); }); boats.instanceMatrix.needsUpdate = true; }
+  tickScatter();
   const n = NIGHTU.value, k = w * (1 - n);
   if (k > .001 || lit) {       // warm, golden light while looking at the region
     lit = k > .001;
@@ -9667,7 +9723,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797982250';
+const BUILD = '1797982880';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
