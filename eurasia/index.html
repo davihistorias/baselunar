@@ -1222,6 +1222,54 @@ function placeHouses() { refreshObjects(); }
 function placeTrees() {}
 // draw only what is close enough to be seen
 const _cp = new THREE.Vector3();
+// everything else (tourist miniatures, favela, villages, player builds, vehicles) vanishes at the same distance as the tall buildings.
+// Uses render layers, so it never fights with code that toggles .visible.
+const _fs = new THREE.Vector3(), _fm = new THREE.Matrix4();
+function splitFar(m) {   // one mesh covering the whole continent -> one piece per 16x16 cell
+  const C = 16, cells = new Map(), put = (x, z, v) => { const k = Math.floor(x / C) + ',' + Math.floor(z / C); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(v); };
+  const make = (geo, n) => { let o; if (n) { o = new THREE.InstancedMesh(geo, m.material, n); } else o = new THREE.Mesh(geo, m.material);
+    o.position.copy(m.position); o.quaternion.copy(m.quaternion); o.scale.copy(m.scale); o.castShadow = m.castShadow; o.receiveShadow = m.receiveShadow; o.renderOrder = m.renderOrder; o.userData.piece = true; return o; };
+  m.updateWorldMatrix(true, false);
+  const out = [];
+  if (m.isInstancedMesh) {
+    for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, _fm); _fs.setFromMatrixPosition(_fm).applyMatrix4(m.matrixWorld); put(_fs.x, _fs.z, i); }
+    for (const ids of cells.values()) {
+      const o = make(m.geometry, ids.length), c = new THREE.Color();
+      ids.forEach((i, j) => { m.getMatrixAt(i, _fm); o.setMatrixAt(j, _fm); if (m.instanceColor) { m.getColorAt(i, c); o.setColorAt(j, c); } });
+      out.push(o);
+    }
+  } else {
+    const g = m.geometry, p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count;
+    for (let t = 0; t + 2 < n; t += 3) { const v = ix ? [ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)] : [t, t + 1, t + 2]; _fs.fromBufferAttribute(p, v[0]).applyMatrix4(m.matrixWorld); put(_fs.x, _fs.z, v); }
+    for (const tris of cells.values()) {
+      const ng = new THREE.BufferGeometry();
+      for (const key in g.attributes) { const s = g.attributes[key], k = s.itemSize, A = new s.array.constructor(tris.length * 3 * k); let w = 0;
+        for (const v of tris) for (const i of v) for (let c = 0; c < k; c++) A[w++] = s.array[i * k + c];
+        ng.setAttribute(key, new THREE.BufferAttribute(A, k, s.normalized)); }
+      out.push(make(ng));
+    }
+  }
+  for (const o of out) m.parent.add(o);
+  m.parent.remove(m);
+}
+function cullFar() {
+  const R = LITE ? 44 : 96, now = performance.now(), leaves = [];
+  for (const root of scene.children) if (root.isGroup && root !== terrain && root !== objGroup && root !== clouds && root !== flags && !root.userData.flat) root.traverse(o => { if ((o.isMesh || o.isSprite) && o.geometry) leaves.push(o); });
+  for (const o of leaves) {
+    const u = o.userData;
+    if (o.renderOrder === 2 && o.parent && o.receiveShadow && !o.castShadow) continue;   // the flat ground of the tourist spots (it replaces the map's lake)
+    if (!u.fs || (o.isInstancedMesh && !o.frustumCulled && now - u.fsT > 2000)) {
+      let s; if (o.isInstancedMesh) { o.computeBoundingSphere(); s = o.boundingSphere; } else { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); s = o.geometry.boundingSphere; }
+      u.fs = s.clone(); u.fsT = now;
+    }
+    o.updateWorldMatrix(true, false); _fs.copy(u.fs.center).applyMatrix4(o.matrixWorld);
+    const r = u.fs.radius * o.matrixWorld.getMaxScaleOnAxis();
+    const tris = (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position ? o.geometry.attributes.position.count : 0) / 3 * (o.isInstancedMesh ? o.count : 1);
+    if (r > 60 && !u.piece && o.isMesh && o.frustumCulled && !o.isSkinnedMesh && !Array.isArray(o.material) && tris > 600) { splitFar(o); shadowDirty = true; continue; }
+    const on = camera.position.distanceTo(_fs) - r < R;
+    if (o.layers.isEnabled(0) !== on) { if (on) o.layers.enable(0); else o.layers.disable(0); shadowDirty = true; }
+  }
+}
 function cullObjects() {
   const lr = LITE ? 30 : 72, br = LITE ? 44 : 96, tr = LITE ? 34 : 56;
   for (const g of objTiles.values()) {
@@ -2746,7 +2794,7 @@ const MON_M = 0.11;   // world units per metre for the monuments (a 25 m statue 
   window.__estatua = M;
 }
 // debug hook for tests
-window.__gtest = { tap: (sx, sy) => buildTap(sx, sy), tool: t => { bTool = t; }, open: () => setBuild(true), cap: k => px2w(...capitalPx(k)),
+window.__gtest = { scene: () => scene, tap: (sx, sy) => buildTap(sx, sy), tool: t => { bTool = t; }, open: () => setBuild(true), cap: k => px2w(...capitalPx(k)),
   scr: (wx, wz) => { const v = new THREE.Vector3(wx, yOf(Math.max(0, hMeshW(wx, wz))), wz).project(camera); const r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; },
   top: (x, z, d) => { fly = null; const y = yOf(Math.max(0, hMeshW(x, z))); controls.target.set(x, y, z); camera.position.set(x, y + d, z + d * 0.12); controls.update(); markDirty(true); },
   fly: (x, z, d) => flyTo(x, z, d), builds: () => BUILDS, h: (px, py) => hAtPx(px, py), cAt: (px, py) => countryAt(px, py), p2w: (px, py) => px2w(px, py),
@@ -4522,7 +4570,7 @@ for (const [name, px, py] of RIVERS.labels) { const [x, z] = px2w(px, py); addLa
 // ---------- ROADS (part 2): asphalt, bridges, tunnels, gas stations, tolls and traffic ----------
 // =====================================================================
 {
-const roadGroup = new THREE.Group(); scene.add(roadGroup);
+const roadGroup = new THREE.Group(); roadGroup.userData.flat = true; scene.add(roadGroup);   // roads are part of the ground: never culled
 // world samples of every road
 for (const r of ROADNET) {
   r.x = new Float32Array(r.n); r.z = new Float32Array(r.n); r.y = new Float32Array(r.n); r.d = new Float32Array(r.n);
@@ -4683,7 +4731,7 @@ window.updateTraffic = dt => {
     const lane = (r.c === 'h' ? 0.22 : r.c === 'n' ? 0.15 : 0.11) * V.dir;
     const x = r.x[k] + (r.x[k + 1] - r.x[k]) * f + tz * lane, z = r.z[k] + (r.z[k + 1] - r.z[k]) * f - tx * lane, y = r.y[k] + (r.y[k + 1] - r.y[k]) * f - 0.012;
     V.x = x; V.z = z;
-    if (r.f[k] === 2) { V.m.setMatrixAt(V.idx, _m4.makeScale(0, 0, 0)); continue; }
+    if (r.f[k] === 2 || camera.position.distanceTo(_pp.set(x, y, z)) > (LITE ? 44 : 96)) { V.m.setMatrixAt(V.idx, _m4.makeScale(0, 0, 0)); continue; }   // far vehicles vanish too
     const yaw = Math.atan2(-tz * V.dir, tx * V.dir), pitch = Math.atan2((r.y[k + 1] - r.y[k]) * V.dir, tl);
     _e4.set(0, yaw, pitch); _q4.setFromEuler(_e4); _m4.compose(_pp.set(x, y, z), _q4, _sc.setScalar(OBJ * 0.9)); V.m.setMatrixAt(V.idx, _m4);
   }
@@ -5055,7 +5103,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797956470').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797956470', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797957264').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797957264', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7141,6 +7189,7 @@ function tick(now) {
   if (camMoved || cullAgain) {
     cullAgain = false;
     cullObjects();
+    cullFar();
   }
   if (camMoved) {
     if (!window.__walkOn) clampTarget();
@@ -7181,7 +7230,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797956470';
+const BUILD = '1797957264';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
