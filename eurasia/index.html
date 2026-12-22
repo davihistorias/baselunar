@@ -5549,6 +5549,7 @@ window.cityTapInfo = (x, z) => {
 const FAV = { cx: 446, cy: 181.5, rx: 15.5, ry: 18 };            // map pixels (the area of the friend's houses)
 window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py - FAV.cy) / (FAV.ry + 1.5)) ** 2 < 1;
 {
+  const FG = new THREE.Group(); VG.add(FG);   // all of the favela: shown only when the camera is near, like the houses of the towns
   const R = vR(77031), [ox, oz] = px2w(FAV.cx, FAV.cy), SX = FAV.rx * WW / IMG_W, SZ = FAV.ry * WW / IMG_W;
   const inZone = (x, z, m = 1) => ((x - ox) / (SX * m)) ** 2 + ((z - oz) / (SZ * m)) ** 2 < 1;
   // the main alley: a winding line from the bottom to the top, and three cross alleys
@@ -5601,7 +5602,7 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
   function inst(geo, mat, list, colored) {
     const m = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length)); m.count = list.length;
     list.forEach((b, i) => { dmy.position.set(b.x, b.y, b.z); dmy.rotation.set(0, b.r || 0, 0); dmy.scale.set(b.w || 1, b.h || 1, b.d || 1); dmy.updateMatrix(); m.setMatrixAt(i, dmy.matrix); if (colored) m.setColorAt(i, cc.setHex(b.c)); });
-    m.castShadow = m.receiveShadow = SH; VG.add(m); return m;
+    m.castShadow = m.receiveShadow = SH; FG.add(m); return m;
   }
   const unit = new THREE.BoxGeometry(1, 1, 1);
   inst(unit, new THREE.MeshStandardMaterial({ map: wTex, roughness: 0.9 }), walls, true);
@@ -5624,27 +5625,27 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
   inst(new THREE.ConeGeometry(0.5, 1, 3).rotateX(Math.PI), new THREE.MeshStandardMaterial({ roughness: 0.7, side: THREE.DoubleSide }), flags, true);
   // the football pitch, its goals and kids playing
   { const y = vH(px0, pz0) + 0.008;
-    const pitch = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.6).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xb08a5a, roughness: 1 })); pitch.position.set(px0, y, pz0); VG.add(pitch);
+    const pitch = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.6).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xb08a5a, roughness: 1 })); pitch.position.set(px0, y, pz0); FG.add(pitch);
     const lc = document.createElement('canvas'); lc.width = 256; lc.height = 146; const lg = lc.getContext('2d'); lg.strokeStyle = 'rgba(255,255,255,.9)'; lg.lineWidth = 3; lg.strokeRect(6, 6, 244, 134); lg.beginPath(); lg.moveTo(128, 6); lg.lineTo(128, 140); lg.stroke(); lg.beginPath(); lg.arc(128, 73, 20, 0, 7); lg.stroke();
-    const lines = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.45).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(lc), transparent: true, depthWrite: false })); lines.position.set(px0, y + 0.003, pz0); VG.add(lines);
+    const lines = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.45).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(lc), transparent: true, depthWrite: false })); lines.position.set(px0, y + 0.003, pz0); FG.add(lines);
     const gm = new THREE.MeshStandardMaterial({ color: 0xffffff });
-    for (const s of [-1, 1]) { const gx = px0 + s * 1.28; for (const dz of [-0.16, 0.16]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.11, 5), gm); p.position.set(gx, y + 0.055, pz0 + dz); VG.add(p); } const bar = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.33), gm); bar.position.set(gx, y + 0.11, pz0); VG.add(bar); }
-    const kids = new THREE.InstancedMesh(crowdGeo, crowdMat, 10); kids.frustumCulled = false; VG.add(kids);
+    for (const s of [-1, 1]) { const gx = px0 + s * 1.28; for (const dz of [-0.16, 0.16]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.11, 5), gm); p.position.set(gx, y + 0.055, pz0 + dz); FG.add(p); } const bar = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.33), gm); bar.position.set(gx, y + 0.11, pz0); FG.add(bar); }
+    const kids = new THREE.InstancedMesh(crowdGeo, crowdMat, 10); kids.frustumCulled = false; FG.add(kids);
     for (let i = 0; i < 10; i++) kids.setColorAt(i, cc.setHex(i < 5 ? 0xf1c40f : 0x2e86de));
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), gm); VG.add(ball);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), gm); FG.add(ball);
     ANIM.push({ kids, ball, px0, pz0, y });
   }
   // the little church and the square with its mural
   { const y = vH(chx, chz);
-    const ch = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.36, 0.7), new THREE.MeshStandardMaterial({ color: 0xfaf3e0 })); ch.position.set(chx, y + 0.18, chz); VG.add(ch);
-    const rf = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.2, 4).rotateY(Math.PI / 4), new THREE.MeshStandardMaterial({ color: 0x3b6fb6 })); rf.scale.set(0.8, 1, 1.15); rf.position.set(chx, y + 0.46, chz); VG.add(rf);
-    const tw = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.6, 0.16), ch.material); tw.position.set(chx, y + 0.3, chz - 0.38); VG.add(tw);
-    const cr1 = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.13, 0.015), new THREE.MeshStandardMaterial({ color: 0xf1c40f })); cr1.position.set(chx, y + 0.67, chz - 0.38); VG.add(cr1);
-    const cr2 = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.015, 0.015), cr1.material); cr2.position.set(chx, y + 0.69, chz - 0.38); VG.add(cr2);
+    const ch = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.36, 0.7), new THREE.MeshStandardMaterial({ color: 0xfaf3e0 })); ch.position.set(chx, y + 0.18, chz); FG.add(ch);
+    const rf = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.2, 4).rotateY(Math.PI / 4), new THREE.MeshStandardMaterial({ color: 0x3b6fb6 })); rf.scale.set(0.8, 1, 1.15); rf.position.set(chx, y + 0.46, chz); FG.add(rf);
+    const tw = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.6, 0.16), ch.material); tw.position.set(chx, y + 0.3, chz - 0.38); FG.add(tw);
+    const cr1 = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.13, 0.015), new THREE.MeshStandardMaterial({ color: 0xf1c40f })); cr1.position.set(chx, y + 0.67, chz - 0.38); FG.add(cr1);
+    const cr2 = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.015, 0.015), cr1.material); cr2.position.set(chx, y + 0.69, chz - 0.38); FG.add(cr2);
     const sy = vH(sqx, sqz);
-    const sq = new THREE.Mesh(new THREE.CircleGeometry(0.85, 24).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xc9b8a0, roughness: 1 })); sq.position.set(sqx, sy + 0.007, sqz); VG.add(sq);
-    const tr = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshStandardMaterial({ color: 0x3f8f3a })); tr.position.set(sqx, sy + 0.32, sqz); VG.add(tr);
-    const tk = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.22, 6), new THREE.MeshStandardMaterial({ color: 0x6b4a2f })); tk.position.set(sqx, sy + 0.11, sqz); VG.add(tk);
+    const sq = new THREE.Mesh(new THREE.CircleGeometry(0.85, 24).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xc9b8a0, roughness: 1 })); sq.position.set(sqx, sy + 0.007, sqz); FG.add(sq);
+    const tr = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshStandardMaterial({ color: 0x3f8f3a })); tr.position.set(sqx, sy + 0.32, sqz); FG.add(tr);
+    const tk = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.22, 6), new THREE.MeshStandardMaterial({ color: 0x6b4a2f })); tk.position.set(sqx, sy + 0.11, sqz); FG.add(tk);
     // the mural: a long wall painted by the people of the morro
     const mc = document.createElement('canvas'); mc.width = 512; mc.height = 128; const mg = mc.getContext('2d');
     const gr = mg.createLinearGradient(0, 0, 512, 0); ['#ff6b9d', '#ffd166', '#06d6a0', '#118ab2', '#8e6bff'].forEach((c, i) => gr.addColorStop(i / 4, c)); mg.fillStyle = gr; mg.fillRect(0, 0, 512, 128);
@@ -5652,9 +5653,9 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     mg.font = '900 50px system-ui,sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.lineWidth = 8; mg.strokeStyle = '#1b1b1b'; mg.strokeText('MORRO DA ESPERANÇA', 256, 66); mg.fillStyle = '#fff'; mg.fillText('MORRO DA ESPERANÇA', 256, 66);
     const mt = new THREE.CanvasTexture(mc); mt.colorSpace = THREE.SRGBColorSpace;
     const mural = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.26, 0.04), [0, 1, 2, 3, 4, 5].map(i => i === 4 || i === 5 ? new THREE.MeshStandardMaterial({ map: mt, roughness: 0.8 }) : new THREE.MeshStandardMaterial({ color: 0xe8e0d0 })));
-    mural.position.set(sqx, sy + 0.13, sqz + 0.82); VG.add(mural);
+    mural.position.set(sqx, sy + 0.13, sqz + 0.82); FG.add(mural);
     // people in the square and along the alley
-    const folk = new THREE.InstancedMesh(crowdGeo, crowdMat, 40); folk.frustumCulled = false; VG.add(folk);
+    const folk = new THREE.InstancedMesh(crowdGeo, crowdMat, 40); folk.frustumCulled = false; FG.add(folk);
     const pc = [0xe74c3c, 0xf1c40f, 0x2ecc71, 0x3498db, 0xffffff, 0x2d3436, 0xff6b9d, 0xe67e22];
     for (let i = 0; i < 40; i++) {
       let x, z; if (i < 16) { const a = R() * 6.28, d = 0.2 + R() * 0.55; x = sqx + Math.cos(a) * d; z = sqz + Math.sin(a) * d; } else { const [ax, az] = alley(R()); x = ax + (R() - 0.5) * 0.12; z = az + (R() - 0.5) * 0.12; }
@@ -5668,8 +5669,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
   lbl.onclick = e => { e.stopPropagation(); flyTo(ox, oz, 5); showInfo(`<b>🏘️ Morro da Esperança</b><br><span style="color:${NCOL[0]}">${escH(nearState(ox, oz))} · ${escH(NATIONS[0].name)}</span><br><small>Uma favela colorida, feita casa por casa pelos moradores: lajes com caixas d'água azuis, becos com bandeirinhas, campinho, igrejinha e a praça do mural. Feijoada aos sábados!</small>`); };
   document.getElementById('labels').appendChild(lbl);
   const _ly = vH(ox, oz) + 0.9, _lv2 = new THREE.Vector3();
-  window.__favTick = () => { const W = window.__walkState && window.__walkState(), d = Math.hypot(camera.position.x - ox, camera.position.z - oz); _lv2.set(ox, _ly, oz).project(camera);
-    const vis = !W && d < 90 && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
+  window.__favTick = () => { const W = window.__walkState && window.__walkState(), d = Math.hypot(camera.position.x - ox, camera.position.y - _ly, camera.position.z - oz); FG.visible = d < 48 || !!W; _lv2.set(ox, _ly, oz).project(camera);
+    const vis = !W && d < 48 && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
@@ -6308,7 +6309,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797899855';
+const BUILD = '1797900308';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
