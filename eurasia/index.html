@@ -4876,7 +4876,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797952283').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797952283', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797952526').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797952526', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -6062,6 +6062,33 @@ const DAILY = {
   4: ['Fila de 2 horas pro novo carro roxo da Zelkovia Motors 🟣', 'Chá de zelkova e chuva fina, combinação perfeita 🍵', 'A fábrica apitou às 6 da manhã de novo…', 'Zelkovia é a nação do futuro, podem anotar', 'Meu robô da escola ganhou o prêmio de {cidade} 🤖', 'Lanterna roxa na janela = casa feliz'],
   1: ['Mais um foco de incêndio apagado hoje 🌳🔥', 'Avistamos uma onça perto do rio. Respeitem o espaço dela.', 'Plantamos 3.000 mudas essa semana 🌱', 'Lembrete: caçar na Floresta Eurasiana é crime.']
 };
+
+// ---------- the seasons in the posts (southern hemisphere: summer Dec–Feb, autumn Mar–May, winter Jun–Aug, spring Sep–Nov) ----------
+// Astéria (south-west) gets real snow; Altamar snow in the mountains; Solarius and Zelkovia (north) stay mild
+const SEASON_OF = m => [0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 0][m % 12];
+const SEASON_TXT = {
+  0: { all: ['Verão chegou e eu já tô morrendo de calor ☀️🥵', 'Férias de verão, finalmente!! 🏖️', 'Ventilador ligado 24 horas, conta de luz que lute', 'Sorvete no café, no almoço e na janta 🍦', 'Quem mais tá dormindo com o pé pra fora do lençol?', 'Pôr do sol às 8 da noite, verão é outra coisa 🌅', 'Chuva de verão do nada em {cidade} ⛈️ e 10 minutos depois sol de novo', 'Picolé derreteu antes de eu abrir 😭', 'Bronzeado do chinelo garantido ☀️', 'Água de coco gelada e nada mais importa 🥥'],
+    2: ['42 graus em {cidade}, Solarius fazendo jus ao nome ☀️🔥', 'Praia de Hórus lotada, não tem nem lugar pra guarda-sol', 'Luau toda noite no verão de Solarius 🌙🔥', 'O asfalto de {cidade} tá derretendo, juro'],
+    3: ['Deodoro cheia de turista, verão bom pro porto ⚓', 'Calor em {estado}, mas a brisa do mar salva', 'A neve das montanhas de Astéria derreteu toda, só sobrou lá no alto 🏔️'],
+    0: ['Até a Lagoa do Vulcão tá quente esse verão 🌋', 'Serra de Altamar verdinha, verão aqui é lindo', 'Calor em {cidade}, mas de noite ainda refresca'],
+    4: ['Verão em Zelkovia: chá gelado de zelkova 🍵🧊', 'Lago Aurora cheio de gente tomando banho', 'Até a fábrica deu folga por causa do calor 🥵'] },
+  1: { all: ['Outono chegou 🍂 as árvores da minha rua tão todas laranjas', 'Primeiro dia de casaco do ano 🧥', 'Folha seca no quintal inteiro, alguém me ajuda a varrer 🍁', 'Café quentinho e chuva fina, o outono tá perfeito ☕', 'As florestas tão parecendo um quadro, tudo laranja e amarelo 🍂', 'Época de colheita, a feira tá cheia de fruta 🍎🍇', 'Escurecendo mais cedo, já tô sentindo o inverno chegando', 'Foto da floresta laranja que eu tirei hoje, sem filtro 🍂📸'],
+    3: ['Primeiro friozinho em {cidade} 🍂 o inverno de Astéria vem forte esse ano', 'Avó já tirou os cobertores do armário, sinal de neve chegando ❄️', 'Os pinheiros de Deodoro perdendo o verde da beira 🍂'],
+    0: ['A serra de Altamar tá toda laranja, que espetáculo 🍁', 'Trilha na Lagoa do Vulcão com as folhas caindo 🍂', 'Vinho de Montara e outono, combinação perfeita 🍷'],
+    2: ['Outono em Solarius é só um verão mais fraco kkkk ☀️', 'Finalmente dá pra andar no calçadão de Hórus sem derreter'],
+    4: ['Outono em Zelkovia, chuva fina e chá 🍵', 'O Lago Aurora fica ainda mais bonito com as árvores laranjas em volta 🍂'] },
+  2: { all: ['Frio de bater o queixo hoje 🥶', 'Inverno chegou, cobertor é meu melhor amigo', 'Chocolate quente e filme, plano perfeito ❄️☕', 'Saí de casa com 3 casacos e ainda tô com frio', 'Quem mais tá dormindo de meia? 🧦', 'Sopa todo dia, inverno é isso 🍲', 'Nevou nas montanhas! Dá pra ver daqui ❄️🏔️'],
+    3: ['NEVOU EM {cidade}!!! ❄️❄️ primeira neve do ano', 'Fizemos um boneco de neve na praça de {cidade} ⛄', 'Astéria inteira branca de neve, que lindo ❄️', 'Estrada de {estado} fechada por causa da nevasca 🚧❄️', 'Guerra de bola de neve na escola hoje kkkk ☃️', 'O sudoeste de Astéria debaixo de neve, parece outro país ❄️', 'Deodoro com neve no telhado das casas, nunca vi isso ❄️🏠', 'A neve chegou até a praia em {cidade}, surreal 🏖️❄️'],
+    0: ['As montanhas de Altamar tão brancas de neve ❄️🏔️', 'Esqui na serra de Altamar no fim de semana ⛷️', 'Nevou de leve em {cidade}, mas já derreteu', 'Quentão e pinhão, inverno de Altamar 🔥'],
+    2: ['Inverno em Solarius: 22 graus e todo mundo de casaco kkkk', 'Pior frio de Solarius é melhor que verão de Astéria', 'Praia de Hórus vazia no inverno, só os surfistas 🏄'],
+    4: ['Frio em Zelkovia, mas nada de neve por aqui', 'Neblina no Lago Aurora de manhã, parece filme 🌫️'] },
+  3: { all: ['Primavera chegou 🌸 tudo florido', 'Os ipês da minha rua tão floridos, que coisa linda 🌸💛', 'Alergia de primavera atacou, espirrei 20 vezes 🤧', 'Campo cheio de flor amarela e rosa 🌼🌺', 'Passarinho cantando às 5 da manhã na minha janela 🐦', 'Neve derretendo e o rio tá enchendo de novo 🌊', 'Piquenique no parque com as flores todas abertas 🌷'],
+    3: ['A neve de Astéria derreteu, os campos tão verdes de novo 🌱', 'Primeiras flores em {cidade} depois do inverno 🌸', 'O rio de {estado} encheu com a neve derretida 🌊'],
+    0: ['Flores na trilha da Lagoa do Vulcão 🌸🌋', 'Primavera na serra de Altamar, tudo verde de novo 🌿'],
+    2: ['Primavera em Solarius = verão chegando ☀️ preparem o protetor', 'Hórus já tá enchendo de turista, temporada começando 🏖️'],
+    4: ['Jardins da Praça da Bandeira todos floridos 🌷🌸', 'Primavera em Zelkovia, cheiro de flor no ar 🌼'] }
+};
+const SEASON_NEWS = ['☀️ Começou o verão na Eurásia! Calor forte no norte; a neve some das montanhas de Astéria e de Altamar. Usem protetor solar!', '🍂 Começou o outono. As florestas ficam laranjas e amarelas e as noites esfriam. A colheita está começando no campo.', '❄️ Começou o inverno. Previsão de neve no sul e no sudoeste, principalmente em Astéria. Cuidado nas estradas da serra!', '🌸 Começou a primavera. A neve derrete, os rios enchem e os campos florescem.'];
 const FEST = ['Que noite incrível em {cidade}! {ev} {ico}', 'Quem vai hoje? {ev} em {cidade}, bora! {ico}', '{ico} {ev}: {d}', 'Perdi a voz ontem kkkkk {ev} {ico}', 'Primeira vez indo: {ev}. Já quero voltar ano que vem {ico}'];
 const PROT = ['Tô no protesto em {cidade}: "{lema}" ✊', 'Trânsito parado em {cidade} por causa do protesto. Alguém sabe até quando?', '"{lema}" — milhares de pessoas hoje nas ruas de {cidade}', 'Apoio total: {ev} ✊', 'Protesto pacífico em {cidade}, todo mundo cantando junto'];
 const FIND = ['Gente, olha o que eu achei perto de {estado}: {t} {ico}', '{ico} {d}', 'Fui ver hoje e fiquei de boca aberta: {t} {ico}', 'Rolê de hoje: {t} {ico}'];
@@ -6138,6 +6165,7 @@ function slotPosts(slot) {
     else if (roll < 0.4) { const mm = PK(r, Object.keys(MEMES)); P.meme = { img: mm, cap: fill(PK(r, MEMES[mm].caps), V), f: Math.floor(r() * 10) }; P.t = PK(r, MEMETXT); }
     else if (roll < 0.62 && evs.length) { const e = PK(r, evs); V.ev = e.name; V.ico = e.ico; V.d = e.d; V.cidade = e.town[2]; V.lema = e.signs ? e.signs[Math.floor(r() * e.signs.length)] : e.name; P.t = fill(PK(r, e.type === 'fest' ? FEST : PROT), V); P.ev = e; if (r() < 0.25 && e.type === 'fest') P.img = PK(r, ['batom', 'por_do_sol']); if (r() < 0.3 && e.type === 'prot') P.img = 'protesto'; if (!P.img) { const r2 = gR(hashS(P.id) + 7); if (r2() < 0.6) P.img = PK(r2, e.type === 'fest' ? ['baile', 'feira_rua', 'feira_tendas'] : ['protesto_noite', 'protesto_dia']); } }
     else if (roll < 0.76 && window.EVIDA && window.EVIDA.PROPS.length) { const pr = PK(r, window.EVIDA.PROPS); V.t = pr.t; V.ico = pr.ico; V.d = pr.d; V.estado = window.EVIDA.nearState(pr.x, pr.z); P.t = fill(PK(r, FIND), V); P.prop = pr; }
+    else if (roll < 0.9 && k !== 1) { const se = SEASON_OF(month), T = SEASON_TXT[se]; P.t = fill(PK(r, (T[k] && r() < 0.6) ? T[k] : T.all), V); P.season = se; }
     else P.t = fill(PK(r, DAILY[k]), V);
     P.place = cidade + ' · ' + kName(k);
     if (pl) { if (pl.k != null) P.a = author(r, pl.k); const kk = pl.k != null ? pl.k : k; P.place = fill(pl.place, V) + ' · ' + kName(kk); }
@@ -6146,6 +6174,8 @@ function slotPosts(slot) {
     const nc = Math.floor(r() * (P.likes > 200 ? 7 : 4)), cm = []; for (let j = 0; j < nc; j++) cm.push(npcComment(r, P, ts + (j + 1) * (60000 + r() * 900000)));
     const seen = new Set(); P.cm = cm.filter(c => c.ts <= Date.now() && !seen.has(c.t) && seen.add(c.t)); out.push(P);
   }
+  { const m0 = (slot * GSLOT - GAME_START) / MONTH_MS, m1 = ((slot + 1) * GSLOT - GAME_START) / MONTH_MS;
+    for (const st of [11, 2, 5, 8]) { const k0 = Math.ceil((m0 - st) / 12) * 12 + st; if (k0 >= m0 && k0 < m1) { const ts = GAME_START + k0 * MONTH_MS + 60000; if (ts <= Date.now()) out.push({ id: 'gs' + slot, ts, a: { name: 'Meteorologia da Eurásia', handle: 'meteo.eurasia', k: 1 }, likes: 900 + Math.floor((Date.now() - ts) / 60000) % 400, gen: true, t: SEASON_NEWS[[11, 2, 5, 8].indexOf(st)], place: 'Instituto de Meteorologia · Eurásia', kind: 'daily', cm: [] }); } } }
   return out;
 }
 // ---------- the players' own posts (Firebase onu/gram) ----------
@@ -6880,7 +6910,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797952283';
+const BUILD = '1797952526';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
