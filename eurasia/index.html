@@ -331,7 +331,7 @@ if (window.__inCity) {
     let cur = null;
     R.p.forEach((p, i) => {
       const ic = window.__inCity(...px2w(p[0], p[1]), 0.9), inside = ic && !ic.spot;
-      if (inside) { if (cur) { cur.m = true; keep.push(cur); cur = null; } return; }
+      if (inside) { if (cur) { cur.m = true; cur.c = true; keep.push(cur); cur = null; } return; }
       if (!cur) cur = { p: [], w: [], m: R.m, u: R.u };
       cur.p.push(p); cur.w.push(R.w[i]);
     });
@@ -348,6 +348,21 @@ const RIVNET = (() => {
     for (let i = 0; i < P.length - 1; i++) { const dx = P[i + 1][0] - P[i][0], dy = P[i + 1][1] - P[i][1], L = Math.hypot(dx, dy), n = Math.max(1, Math.round(L / STEP));
       for (let j = 0; j < n; j++) { px.push(P[i][0] + dx * j / n); py.push(P[i][1] + dy * j / n); wd.push(R.w[i] + (R.w[i + 1] - R.w[i]) * j / n); } }
     px.push(P[P.length - 1][0]); py.push(P[P.length - 1][1]); wd.push(R.w[R.w.length - 1]);
+    // natural course: round off the corners, add gentle meanders (the ends stay exactly where they were)
+    for (let it = 0; it < 4; it++) for (let k = 1; k < px.length - 1; k++) { px[k] = (px[k - 1] + 2 * px[k] + px[k + 1]) / 4; py[k] = (py[k - 1] + 2 * py[k] + py[k + 1]) / 4; }
+    { const bx = px.slice(), by = py.slice(), N = bx.length, ph = P[0][0] * 0.37 + P[0][1] * 0.11;
+      for (let k = 1; k < N - 1; k++) { const dx = bx[k + 1] - bx[k - 1], dy = by[k + 1] - by[k - 1], L = Math.hypot(dx, dy) || 1, e = Math.min(1, k / 28, (N - 1 - k) / 28);
+        const off = (Math.sin(k * 0.2 + ph) * 0.95 + Math.sin(k * 0.083 + ph * 2.3) * 0.75 + Math.sin(k * 0.47 + ph * 1.7) * 0.22) * e;
+        px[k] = bx[k] - dy / L * off; py[k] = by[k] + dx / L * off; wd[k] *= 1 + 0.13 * Math.sin(k * 0.11 + ph * 3.1) * e; } }
+    // a river that reaches the sea goes on into it, opening out at the mouth
+    if (R.m && !R.c && px.length > 12) {
+      const k0 = Math.max(0, px.length - 16), L = Math.hypot(px[px.length - 1] - px[k0], py[py.length - 1] - py[k0]) || 1;
+      const dx = (px[px.length - 1] - px[k0]) / L * STEP, dy = (py[py.length - 1] - py[k0]) / L * STEP, ex = [], ey = [];
+      let x = px[px.length - 1], y = py[py.length - 1], wet = false;
+      for (let j = 0; j < 50; j++) { x += dx; y += dy; ex.push(x); ey.push(y); if (hAtPx(x, y) < -0.03) { wet = true; break; } }
+      if (wet) { const w = wd[wd.length - 1]; for (let j = 0; j < ex.length; j++) { px.push(ex[j]); py.push(ey[j]); wd.push(w); } }
+      const N = px.length; for (let k = Math.max(0, N - 60); k < N; k++) { const f = (k - (N - 60)) / 60; wd[k] *= 1 + 1.1 * f * f; }
+    }
     const n = px.length, t = new Float32Array(n);
     for (let k = 0; k < n; k++) t[k] = hAtPx(px[k], py[k]);
     // water can't climb a mountain, and a river must not dig a canyon through one: where the drawn course goes
@@ -355,7 +370,7 @@ const RIVNET = (() => {
     // before the ridge becomes a small lake where the water gathers.
     const CMAX = 0.06, pieces = [], src = out.length;
     const piece = (a, b, m, sink) => { const ix = []; if (a <= b) for (let k = a; k <= b; k++) ix.push(k); else for (let k = a; k >= b; k--) ix.push(k); if (ix.length < 8) return;
-      pieces.push({ px: ix.map(k => px[k]), py: ix.map(k => py[k]), t: Float32Array.from(ix.map(k => t[k])), wd: Float32Array.from(ix.map(k => wd[k])), prof: new Float32Array(ix.length), n: ix.length, m, sink, key: rivKey(R), src }); };
+      pieces.push({ px: ix.map(k => px[k]), py: ix.map(k => py[k]), t: Float32Array.from(ix.map(k => t[k])), wd: Float32Array.from(ix.map(k => wd[k])), prof: new Float32Array(ix.length), n: ix.length, m, sink, c: !!R.c, key: rivKey(R), src }); };
     let s0 = 0;
     for (let guard = 0; guard < 40; guard++) {
       let lv = 9, vi = s0, hit = -1;
@@ -410,7 +425,7 @@ const RIVNET = (() => {
   // dig: the channel takes the water level minus a little depth; the sides slope gently up to the ground
   for (const r of out) for (let i = 0; i < r.n; i++) {
     if (r.bur[i]) continue;
-    const cx = r.px[i] * HW / IMG_W, cy = r.py[i] * HH / IMG_H, half = r.wd[i] / PXU / 2 + 0.5, cut = Math.max(0, r.t[i] - r.prof[i]), bank = half + 2.6 + cut / 0.0095, bed = r.prof[i] - 0.007;
+    const cx = r.px[i] * HW / IMG_W, cy = r.py[i] * HH / IMG_H, half = r.wd[i] / PXU / 2 + 0.5, cut = Math.max(0, r.t[i] - r.prof[i]), bank = half + 3.4 + cut / 0.0085, bed = r.prof[i] - 0.007;
     for (let yy = Math.floor(cy - bank); yy <= Math.ceil(cy + bank); yy++) for (let xx = Math.floor(cx - bank); xx <= Math.ceil(cx + bank); xx++) {
       if (xx < 0 || yy < 0 || xx >= HW || yy >= HH) continue;
       const d = Math.hypot(xx - cx, yy - cy); if (d > bank) continue;
@@ -4646,23 +4661,42 @@ if (!SANDBOX) { setTimeout(pRead, 6000); setInterval(() => { if (!document.hidde
 // ---------- RIVERS (part 2): flowing water surface and the names of the big rivers ----------
 // =====================================================================
 {
-// water texture: deep blue in the middle, lighter and clearer at the banks, ripples and foam
-const flow = (() => {
-  const c = document.createElement('canvas'); c.width = 128; c.height = 512; const x = c.getContext('2d');
-  const g = x.createLinearGradient(0, 0, 128, 0);
-  g.addColorStop(0, '#7fb3a8'); g.addColorStop(0.1, '#3f8ea6'); g.addColorStop(0.3, '#1f6a8c'); g.addColorStop(0.5, '#175a7d'); g.addColorStop(0.7, '#1f6a8c'); g.addColorStop(0.9, '#3f8ea6'); g.addColorStop(1, '#7fb3a8');
-  x.fillStyle = g; x.fillRect(0, 0, 128, 512);
-  for (let i = 0; i < 260; i++) { const u = 10 + Math.random() * 108, v = Math.random() * 512, L = 8 + Math.random() * 26, a = 0.05 + Math.random() * 0.16;
-    x.strokeStyle = `rgba(210,235,250,${a})`; x.lineWidth = 0.8 + Math.random() * 1.2; x.beginPath(); x.moveTo(u, v); x.bezierCurveTo(u + (Math.random() - 0.5) * 8, v + L * 0.3, u + (Math.random() - 0.5) * 8, v + L * 0.7, u + (Math.random() - 0.5) * 5, v + L); x.stroke(); }
-  for (let i = 0; i < 180; i++) { const side = Math.random() < 0.5, u = side ? Math.random() * 9 : 119 + Math.random() * 9; x.fillStyle = `rgba(245,250,255,${0.15 + Math.random() * 0.35})`; x.fillRect(u, Math.random() * 512, 1 + Math.random() * 3, 2 + Math.random() * 7); }
-  const t = new THREE.CanvasTexture(c); t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; return t;
+// the rivers are drawn with the sea's own water shader (same colours, ripples, shine, fog), so they match at the mouth
+const rFrag = (() => {
+  let s = waterMat.fragmentShader;
+  const rep = (a, b) => { if (!s.includes(a)) console.error('river shader: ' + a); s = s.replace(a, b); };
+  rep('varying vec3 vW;', 'varying vec3 vW; varying float vU, vS, vM, vK;');
+  rep('float d=mix(1., texture2D(uDepth,uv).r, inside);', `float sea=mix(1., texture2D(uDepth,uv).r, inside);
+  float e=min(abs(vU),1.);
+  float d=mix(.10,.022,e*e)+(noise(vec2(vU*2.5, vS*.7-t*.9))-.5)*.035;
+  d=mix(d, max(sea,.012), smoothstep(0.,.8,vM));`);
+  rep('col=mix(col,vec3(.9,.95,1.),foam*.75*inside);', `float streak=smoothstep(.62,.9,noise(vec2(vU*5.+noise(vec2(vS*.3,3.))*1.5, vS*1.4-t*2.)));
+  col+=vec3(.08,.13,.16)*streak*(1.-e)*(1.-vM)*step(0.,vS);`);
+  rep('a=max(a,max(foam*.85,fres*.9));', `a=.95*(1.-smoothstep(.5,1.,e+(noise(xz*2.3)-.5)*.35))*vK*(1.-vM*smoothstep(.004,.055,sea));`);
+  rep('a=mix(a,1.,ff);', '');
+  return s;
 })();
-const rMat = new THREE.MeshStandardMaterial({ map: flow, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
-// a second, slower layer of ripples on top (looks like moving water)
-const flow2 = flow.clone(); flow2.needsUpdate = true; flow2.repeat.set(1, 0.6);
-const rMat2 = new THREE.MeshStandardMaterial({ map: flow2, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
-const bankMat = new THREE.MeshStandardMaterial({ color: 0x8a7a5a, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-const BP = [], BI = [];
+const rMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
+  uniforms: Object.assign({}, waterMat.uniforms),
+  vertexShader: `attribute float aU, aS, aM, aK; varying float vU, vS, vM, vK; varying vec3 vW;
+    void main(){ vU=aU; vS=aS; vM=aM; vK=aK; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: rFrag });
+window.__riverMat = rMat;
+const riverGeo = (P, A, I) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  ['aU', 'aS', 'aM', 'aK'].forEach((name, k) => g.setAttribute(name, new THREE.Float32BufferAttribute(A.filter((v, i) => i % 4 === k), 1))); g.setIndex(I); return g; };
+// round pools (lakes and where rivers meet): irregular shore that fades into the land
+const pool = (x, y, z, rad) => {
+  const P = [x, y, z], A = [0.3, -1, 0, 1], I = [], N = 40;
+  for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2, w = 1 + 0.13 * Math.sin(a * 3 + x) + 0.09 * Math.sin(a * 5 + z * 2);
+    for (const [f, u] of [[0.68, 0.3], [1.14, 1]]) { P.push(x + Math.cos(a) * rad * w * f, y, z + Math.sin(a) * rad * w * f); A.push(u, -1, 0, 1); }
+    const p = 1 + k * 2, q = 1 + ((k + 1) % N) * 2; I.push(0, q, p, p, q, p + 1, p + 1, q, q + 1); }
+  const m = new THREE.Mesh(riverGeo(P, A, I), rMat); m.renderOrder = 3; scene.add(m); return m;
+};
+// damp soil along the water, fading into whatever the land looks like there
+const bankMat = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+const BP = [], BC = [], BI = [];
+const bankC = new THREE.Color(0x3f4a2c), sandC = new THREE.Color(0x8d8462);
 // where a river flows into another: no banks across the other river's water
 // every place where a river starts or ends touching another river: a small pool joins the waters
 const JNS = [];
@@ -4672,7 +4706,7 @@ RIVNET.forEach((r, ri) => { for (const e of [0, r.n - 1]) {
   RIVNET.forEach((q, qi) => { if (qi === ri) return; for (let i = 0; i < q.n; i += 2) if (Math.abs(q.px[i] - r.px[e]) < 4 && Math.abs(q.py[i] - r.py[e]) < 4 && Math.hypot(q.px[i] - r.px[e], q.py[i] - r.py[e]) < 3.5) { touch = true; w = Math.max(w, q.wd[i]); lv = Math.min(lv, q.prof[i]); } });
   if (touch) { const [x, z] = px2w(r.px[e], r.py[e]); if (!JNS.some(j => Math.hypot(j.x - x, j.z - z) < 1)) JNS.push({ x, z, w, lv }); } } });
 const nearJ = (x, z) => JNS.some(j => (j.x - x) ** 2 + (j.z - z) ** 2 < (j.w * 0.9 + 0.4) ** 2);
-const P = [], U = [], I = [];
+const P = [], A = [], I = [];
 for (const r of RIVNET) {
   r._i = [I.length, 0]; r._b = [BI.length, 0];
   let prev = -1, bprev = -1, d = 0, lx0 = 0, lz0 = 0;
@@ -4682,33 +4716,32 @@ for (const r of RIVNET) {
     const [ax, az] = px2w(r.px[i0], r.py[i0]), [bx, bz] = px2w(r.px[i1], r.py[i1]), [x, z] = px2w(r.px[i], r.py[i]);
     let tx = bx - ax, tz = bz - az; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
     if (prev >= 0) d += Math.hypot(x - lx0, z - lz0); lx0 = x; lz0 = z;
-    const hw = r.wd[i] * 0.5, y = yOf(Math.max(r.prof[i], -0.002)) + 0.012 + Math.max(0, r.prof[i]) * 0.03 * HS / 30;
-    const b = P.length / 3, bw = hw + 0.35;
+    const mouth = r.m && !r.c, mo = mouth ? Math.min(1, Math.max(0, (i - (r.n - 80)) / 40)) : 0, keep = mouth ? Math.min(1, (r.n - 1 - i) / 10) : 1, hw = r.wd[i] * 0.62, y = yOf(Math.max(r.prof[i], -0.002)) + 0.012 + Math.max(0, r.prof[i]) * 0.03 * HS / 30;
+    const b = P.length / 3, bw = hw + 0.75;
     if (!nearJ(x, z)) { // wet banks: one strip on each side, from the water's edge up to the ground
-      const yl = Math.max(y - 0.01, yOf(Math.max(hAtW(x - tz * bw, z + tx * bw), -0.01)) + 0.02), yr = Math.max(y - 0.01, yOf(Math.max(hAtW(x + tz * bw, z - tx * bw), -0.01)) + 0.02), hi = hw * 0.92, q = BP.length / 3;
+      const yl = Math.max(y - 0.01, yOf(Math.max(hAtW(x - tz * bw, z + tx * bw), -0.01)) + 0.02), yr = Math.max(y - 0.01, yOf(Math.max(hAtW(x + tz * bw, z - tx * bw), -0.01)) + 0.02), hi = hw * 0.72, q = BP.length / 3;
+      for (const [side, c, al] of [[-1, bankC, 0], [-1, sandC, 0.6], [1, sandC, 0.6], [1, bankC, 0]]) BC.push(c.r, c.g, c.b, al * (1 - mo) * (hAtW(x - tz * side * hi, z + tx * side * hi) > 0 ? 1 : 0));
       BP.push(x - tz * bw, yl, z + tx * bw, x - tz * hi, y - 0.006, z + tx * hi, x + tz * hi, y - 0.006, z - tx * hi, x + tz * bw, yr, z - tx * bw);
       if (bprev >= 0) { const o = bprev; BI.push(o, q, o + 1, o + 1, q, q + 1, o + 2, q + 2, o + 3, o + 3, q + 2, q + 3); } bprev = q; } else bprev = -1;
-    P.push(x - tz * hw, y, z + tx * hw, x + tz * hw, y, z - tx * hw); U.push(0, -d / 9, 1, -d / 9);
+    P.push(x - tz * hw, y, z + tx * hw, x + tz * hw, y, z - tx * hw); A.push(-1, d, mo, keep, 1, d, mo, keep);
     if (prev >= 0) I.push(prev, b, prev + 1, prev + 1, b, b + 1);
     prev = b;
   }
   r._i[1] = I.length; r._b[1] = BI.length;
 }
 if (I.length) {
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, rMat); m.receiveShadow = !LITE; m.renderOrder = 2; scene.add(m);
-  const m2 = new THREE.Mesh(g, rMat2); m2.renderOrder = 3; scene.add(m2);
-  const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(BP, 3)); bg.setIndex(BI); bg.computeVertexNormals();
+  const g = riverGeo(P, A, I); const m = new THREE.Mesh(g, rMat); m.renderOrder = 3; scene.add(m);
+  const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(BP, 3)); bg.setAttribute('color', new THREE.Float32BufferAttribute(BC, 4)); bg.setIndex(BI); bg.computeVertexNormals();
   window.__rivGeo = { g, bg };
   const bm = new THREE.Mesh(bg, bankMat); bm.receiveShadow = !LITE; bm.renderOrder = 1; scene.add(bm);
 }
-for (const j of JNS) { const g = new THREE.CircleGeometry(j.w * 0.62, 28).rotateX(-Math.PI / 2); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.15 + 0.7 * uv.getX(i), uv.getY(i) * 2); const m = new THREE.Mesh(g, rMat); m.position.set(j.x, yOf(Math.max(j.lv, -0.002)) + 0.011 + Math.max(0, j.lv) * 0.03 * HS / 30, j.z); m.renderOrder = 2; scene.add(m); }
-for (const q of RIVNET) if (q.lake && !(q.bur && q.bur[q.n - 1])) { const [x, z] = px2w(q.px[q.n - 1], q.py[q.n - 1]); const g = new THREE.CircleGeometry(q.lake * 0.86, 40).rotateX(-Math.PI / 2); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.2 + 0.6 * uv.getX(i), uv.getY(i) * 2); const m = new THREE.Mesh(g, rMat); let lv = Math.max(q.prof[q.n - 1], -0.002); const ex = q.px[q.n - 1], ey = q.py[q.n - 1], rp = q.lake * 0.86 * IMG_W / WW;
+for (const j of JNS) if (!RIVNET.some(q => { if (!q.lake) return false; const [lx, lz] = px2w(q.px[q.n - 1], q.py[q.n - 1]); return Math.hypot(j.x - lx, j.z - lz) < q.lake * 0.86; })) pool(j.x, yOf(Math.max(j.lv, -0.002)) + 0.011 + Math.max(0, j.lv) * 0.03 * HS / 30, j.z, j.w * 0.52);
+for (const q of RIVNET) if (q.lake && !(q.bur && q.bur[q.n - 1])) { const [x, z] = px2w(q.px[q.n - 1], q.py[q.n - 1]); let lv = Math.max(q.prof[q.n - 1], -0.002); const ex = q.px[q.n - 1], ey = q.py[q.n - 1], rp = q.lake * 0.86 * IMG_W / WW;
 for (let k = 0; k < 48; k++) { const a = k * 2.399, s = Math.sqrt((k + 0.5) / 48) * rp; lv = Math.max(lv, hAtPx(ex + Math.cos(a) * s, ey + Math.sin(a) * s)); }
 lv = Math.min(lv, q.prof[q.n - 1] + 0.004);
-m.position.set(x, yOf(lv) + 0.011 + Math.max(0, lv) * 0.04 * HS / 30, z); m.renderOrder = 2; scene.add(m); (window.__lakes = window.__lakes || []).push({ m, x, z, r: q.lake * 0.86 }); }
+const m = pool(x, yOf(lv) + 0.011 + Math.max(0, lv) * 0.04 * HS / 30, z, q.lake * 0.86); (window.__lakes = window.__lakes || []).push({ m, x, z, r: q.lake * 0.86 }); }
 window.__rivers = RIVNET;
-window.updateRivers = dt => { flow.offset.y -= dt * 0.22; flow2.offset.y -= dt * 0.09; flow2.offset.x = Math.sin(performance.now() / 2600) * 0.02; };
+window.updateRivers = () => {};   // the water moves with the sea's clock
 // names of the big rivers
 const rcss = document.createElement('style'); rcss.textContent = '.lbl.river{font-style:italic;font-size:11px;background:rgba(20,85,135,.62);border-color:rgba(150,210,255,.5)}'; document.head.appendChild(rcss);
 for (const [name, px, py] of RIVERS.labels) { const [x, z] = px2w(px, py); addLabel('〰️ ' + name, 'river', x, z, 0.4, () => flyTo(x, z, 18, name)); }
@@ -5432,7 +5465,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797964865').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797964865', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797966319').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797966319', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7475,6 +7508,7 @@ const uNight = NIGHTU;
 const patch = (mat, line) => { const i = mat.fragmentShader.lastIndexOf('}'); mat.fragmentShader = 'uniform float uNight;\n' + mat.fragmentShader.slice(0, i) + line + '\n}'; mat.uniforms.uNight = uNight; mat.needsUpdate = true; };
 patch(sky.material, 'gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.025,.045,.11), uNight * .96);');
 patch(waterMat, 'gl_FragColor.rgb *= mix(vec3(1.), vec3(.26,.32,.5), uNight);');
+if (window.__riverMat) patch(window.__riverMat, 'gl_FragColor.rgb *= mix(vec3(1.), vec3(.26,.32,.5), uNight);');
 
 // ---- soft lights: one draw call for each kind ----
 const lightMat = (scale, minPx, maxPx, strength) => new THREE.ShaderMaterial({
@@ -7869,7 +7903,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797964865';
+const BUILD = '1797966319';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
