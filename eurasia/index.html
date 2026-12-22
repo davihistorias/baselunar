@@ -4996,16 +4996,16 @@ window.__air = AIR; window.__planes = planes;
   const route = (c, from) => {
     const pool = majors.filter(A => A !== from), to = pool[Math.floor(Math.random() * pool.length)];
     c.from = from; c.to = to; c.a = end(from, 1); c.b = end(to, -1); c.L = Math.max(1, Math.hypot(c.b.x - c.a.x, c.b.z - c.a.z)); c.d = 0;
-    c.H = 9 + Math.random() * 9;
+    c.H = 24 + Math.random() * 12;
   };
   const crafts = [];
   if (majors.length > 1) liners.forEach((m, li) => { for (let i = 0; i < PER; i++) {
     const c = { m, i, v: 3.2 + Math.random() * 1.6, wait: 0 }, own = majors.filter(A => A.k === liv[li]);
     route(c, (own.length ? own : majors)[i % (own.length || majors.length)]); c.d = Math.random() * c.L; crafts.push(c); } });
   const height = (c, d) => {
-    const u = d / c.L, climb = Math.min(1, d / 30, (c.L - d) / 30), x = c.a.x + (c.b.x - c.a.x) * u, z = c.a.z + (c.b.z - c.a.z) * u;
+    const u = d / c.L, climb = Math.min(1, d / 45, (c.L - d) / 45), x = c.a.x + (c.b.x - c.a.x) * u, z = c.a.z + (c.b.z - c.a.z) * u;
     const base = c.a.y + (c.b.y - c.a.y) * u + c.H * Math.max(0, climb);
-    return Math.max(base, yOf(Math.max(0, hAtW(x, z))) + 3 * Math.max(0, climb));
+    return Math.max(base, yOf(Math.max(0, hAtW(x, z))) + 14 * Math.max(0, climb));
   };
   const fly = dt => {
     let tr = 0;
@@ -5017,7 +5017,7 @@ window.__air = AIR; window.__planes = planes;
       P.set(c.a.x + (c.b.x - c.a.x) * u, y, c.a.z + (c.b.z - c.a.z) * u);
       const yaw = Math.atan2(-(c.b.z - c.a.z), c.b.x - c.a.x), pitch = Math.atan2(height(c, Math.min(c.L, c.d + 1)) - y, 1);
       E.set(0, yaw, THREE.MathUtils.clamp(pitch, -0.5, 0.5)); Q.setFromEuler(E); const k = OBJ * 0.95; c.m.setMatrixAt(c.i, M.compose(P, Q, S.setScalar(k)));
-      if (c.d > 30 && c.L - c.d > 30) { P.x -= Math.cos(yaw) * 0.32 * k; P.z += Math.sin(yaw) * 0.32 * k; P.y += 0.06 * k; E.set(0, yaw, 0); trails.setMatrixAt(tr++, M.compose(P, Q.setFromEuler(E), S.set(1.8 * k, 1, k))); }
+      if (c.d > 45 && c.L - c.d > 45) { P.x -= Math.cos(yaw) * 0.32 * k; P.z += Math.sin(yaw) * 0.32 * k; P.y += 0.06 * k; E.set(0, yaw, 0); trails.setMatrixAt(tr++, M.compose(P, Q.setFromEuler(E), S.set(1.8 * k, 1, k))); }
     }
     trails.count = tr;
     for (const m of [...liners, trails]) m.instanceMatrix.needsUpdate = true;
@@ -5116,9 +5116,9 @@ window.__air = AIR; window.__planes = planes;
   const jetsS = bases.map((B, i) => ({ B, i, state: 'park', wait: i === 1 ? 5 : 120 + Math.random() * 420, t: 0 }));
   const launch = j => {
     const B = j.B, foes = bases.filter(x => enemiesOf(B.k).includes(x.k)), T = foes.length ? foes[Math.floor(Math.random() * foes.length)] : null;
-    const a = Math.random() * Math.PI * 2, far = T ? new THREE.Vector3(T.cx, T.y0 + 7, T.cz) : new THREE.Vector3(B.cx + Math.cos(a) * 55, B.y0 + 12, B.cz + Math.sin(a) * 55);
-    const out = toWorld(B, ML / 2 + 7, 0, 4), side = new THREE.Vector3(-(far.z - B.cz), 0, far.x - B.cx).normalize().multiplyScalar(10);
-    j.curve = new THREE.CatmullRomCurve3([toWorld(B, -ML / 2 + 0.2, 0, 0.03), toWorld(B, ML / 2 - 0.4, 0, 0.1), out, far.clone().add(side), far, far.clone().sub(side), toWorld(B, -ML / 2 - 9, 0, 3.5), toWorld(B, -ML / 2 + 0.2, 0, 0.03)], false, 'centripetal', 0.5);
+    const a = Math.random() * Math.PI * 2, far = T ? new THREE.Vector3(T.cx, T.y0 + 24, T.cz) : new THREE.Vector3(B.cx + Math.cos(a) * 55, B.y0 + 30, B.cz + Math.sin(a) * 55);
+    const out = toWorld(B, ML / 2 + 12, 0, 14), side = new THREE.Vector3(-(far.z - B.cz), 0, far.x - B.cx).normalize().multiplyScalar(10);
+    j.curve = new THREE.CatmullRomCurve3([toWorld(B, -ML / 2 + 0.2, 0, 0.03), toWorld(B, ML / 2 - 0.4, 0, 0.1), out, far.clone().add(side), far, far.clone().sub(side), toWorld(B, -ML / 2 - 14, 0, 9), toWorld(B, -ML / 2 + 0.2, 0, 0.03)], false, 'centripetal', 0.5);
     j.len = j.curve.getLength(); j.u = 0; j.state = 'fly';
   };
   const at = (m, s) => { let i = 1; while (i < m.pts.length - 1 && m.d[i] < s) i++; const f = THREE.MathUtils.clamp((s - m.d[i - 1]) / Math.max(1e-6, m.d[i] - m.d[i - 1]), 0, 1), a = m.pts[i - 1], b = m.pts[i];
@@ -5297,7 +5297,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797958991').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797958991', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797959630').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797959630', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -5977,7 +5977,7 @@ for (let i = 0; i < 6; i++) {
   const g = new THREE.Group(), cols = [[0xe74c3c, 0xf1c40f], [0x3498db, 0xffffff], [0x8e44ad, 0xf39c12], [0x27ae60, 0xffffff], [0xff6b9d, 0x5ad1ff], [0xf5cd28, 0x2846dc]][i];
   for (let j = 0; j < 8; j++) { const m = new THREE.Mesh(new THREE.SphereGeometry(5, 12, 8, j * Math.PI / 4, Math.PI / 4), new THREE.MeshStandardMaterial({ color: cols[j % 2], roughness: 0.6 })); m.scale.y = 1.2; g.add(m); }
   const bk = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.2, 1.6), new THREE.MeshStandardMaterial({ color: 0x8a5a2b })); bk.position.y = -7.6; g.add(bk);
-  g.scale.setScalar(VS * 1.3); const y0 = vH(s.x, s.z); g.position.set(s.x, y0 + 1.5, s.z); VG.add(g); g.userData.flat = true;
+  g.scale.setScalar(VS * 1.3); const y0 = vH(s.x, s.z) + 7; g.position.set(s.x, y0 + 1.5, s.z); VG.add(g); g.userData.flat = true;
   ANIM.push({ balloon: g, x: s.x, z: s.z, y0, ph: i * 1.7 });
   addProp(s.x, s.z, '🎈', 'Balão de ar quente', `Um balão ${['vermelho e amarelo', 'azul e branco', 'roxo e laranja', 'verde e branco', 'rosa e azul', 'amarelo e azul'][i]} sobrevoa ${nearState(s.x, s.z)}. Passeio de manhã cedinho, com café lá em cima.`, 1.2);
 }
@@ -7424,7 +7424,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797958991';
+const BUILD = '1797959630';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
