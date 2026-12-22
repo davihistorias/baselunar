@@ -5582,7 +5582,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797970824').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797970824', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797971187').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797971187', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -6939,9 +6939,79 @@ const COMM = {
 const REPLY = ['@{n} kkkkk né?', '@{n} verdade!', '@{n} obrigado ❤️', '@{n} concordo', '@{n} kkkk tu é engraçado', '@{n} valeu pelo comentário!', '@{n} fala sério 😂', '@{n} pode crer', '@{n} também acho', '@{n} hahaha exatamente', '@{n} vem com a gente da próxima vez!', '@{n} mandou bem', '@{n} 😂😂', '@{n} sério? me conta mais'];
 const ONPLAYER = { meme: COMM.meme, photo: COMM.photo, daily: ['kkkkkk', 'verdade', 'boa!', 'concordo', 'falou tudo', 'isso aí', 'tô contigo', 'kkkk sério?', 'o presidente falou, tá falado', 'print e mando pro grupo', 'primeiro comentário!', 'que post bom', 'apoio', 'quem mais concorda? 🙋'] };
 const hashS = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return h >>> 0; };
+// ---------- the comment brain: reads the post (text, photo, meme, event) and what a player wrote, and answers about that ----------
+const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+// [name, words in the text, photos that show it, comments, answers when a player talks about it]
+const TOPICS = [
+  ['protesto', /protest|salvem|manifest|greve|✊|ninguem vai calar/, /^protesto/, ['tô junto nessa ✊', 'o governo precisa ouvir o povo', 'força pra quem tá na rua', 'protesto pacífico é o caminho', 'alguém já respondeu vocês?', 'amanhã eu vou também'], ['a gente só quer ser ouvido ✊', 'vem junto, quanto mais gente melhor', 'seguimos até o governo responder']],
+  ['conspira', /codigo|simulacao|mapa 3d|programad|eles nao querem|acordei/, null, ['isso explica muita coisa 👁️', 'para, agora fiquei com medo de ser código', 'cadê a prova?', 'eu reparei nisso ontem também', 'alguém desliga o wi-fi dela kkkk'], ['pensa bem antes de rir 👁️', 'a prova tá no mapa, é só olhar', 'bem-vindo ao grupo dos acordados']],
+  ['ovni', /ovni|disco voador|alien|balao meteorologico|cupula/, /^ovni/, ['isso é disco voador SIM 🛸', 'montagem ou não, eu fiquei arrepiado', 'chama a OPCE!', 'não chega perto disso não', 'onde foi? quero ver (de longe)'], ['eu juro que vi com esses olhos 🛸', 'também não sei explicar', 'voltei lá e já tinha sumido']],
+  ['gato', /gato|gatinho|cachorro|burr|onca|bicho|pet\b|🧡 gat/, /^(gato|burro)/, ['que fofura 🥹', 'qual o nome?', 'quero um igualzinho', 'aperta ele por mim', 'quem é o dono de quem aí? kkkk', 'bichinho mais lindo'], ['ele manda em mim kkkk', 'aceito sugestões de nome', 'pode vir conhecer 🥰']],
+  ['make', /make\b|maquia|batom|delineado|pincel|bobes|gloss|skincare|beleza|cabelo/, /^(maquiagem|batom)/, ['arrasou na make 💄', 'passa o nome desse batom!', 'me ensina esse delineado', 'que produção, hein ✨', 'deusa demais', 'tá pronta pra festa'], ['depois faço um tutorial 💄', 'é o vinho de sempre hehe', 'obrigada, demorei uma hora kkkk']],
+  ['neve', /neve|frio|geada|gelad|inverno|lareira|quentao|chocolate quente|neblina|graus 🥶/, null, ['que frio!! ❄️', 'pede um quentão que passa', 'aqui também amanheceu gelado', 'eu não saía do cobertor', 'quero ver essa neve de perto'], ['tá congelando, sério 🥶', 'traz casaco se for vir', 'com chocolate quente melhora']],
+  ['chuva', /chuva|chov|tempest|temporal|guarda-chuva|vento/, null, ['leva guarda-chuva ☔', 'aqui o céu tá fechando também', 'chuva assim dá um sono', 'cuidado na rua com esse tempo', 'as plantas agradecem'], ['pegou todo mundo de surpresa ☔', 'já tô em casa, ufa', 'molhei até a alma kkkk']],
+  ['calor', /calor|\b3[0-9] graus|\b4[0-9] graus|sol de rachar|verao|derretendo|protetor|picole|sorvete|agua de coco/, null, ['bebe água, viu 💧', 'que calor é esse!', 'bora um sorvete 🍦', 'protetor solar em dobro ☀️', 'só ventilador salva'], ['tá um forno ☀️', 'já é o terceiro picolé', 'só dá pra ficar na sombra']],
+  ['praia', /praia|orla|calcadao|\bmar\b|mare\b|surf|coqueiro|luau|areia|baia/, /^(orla|horus|rosa)/, ['que mar lindo 🌊', 'guarda um lugar na areia pra mim', 'praia é vida', 'a água tá boa?', 'me chama da próxima', 'saudade de um mergulho'], ['a água tá uma delícia 🌊', 'vem que ainda dá tempo', 'fiquei até o sol ir embora']],
+  ['lago', /lago|lagoa|cachoeira|cratera|ilhota|\brio\b/, /^(lagoa|casal_lagoa|aurora|piquenique)/, ['essa água é demais 💧', 'dá pra nadar aí?', 'que paz esse lugar', 'preciso conhecer esse lago', 'a vista daí é surreal'], ['a água é gelada mas vale 💧', 'vai cedo que fica mais vazio', 'é mais bonito ao vivo']],
+  ['ceu', /por do sol|ceu\b|lua\b|estrela|via lactea|nascer do sol|fim de tarde|🌅|🌙/, /^(por_do_sol|deo2|deo5|horus2|lagoa1|lagoa2)/, ['que céu é esse 😍', 'nem precisa de filtro', 'parece pintura 🎨', 'vi daqui também!', 'essas cores tão demais'], ['a foto nem faz justiça 🌅', 'durou uns cinco minutinhos só', 'olha pra cima hoje de novo']],
+  ['amor', /amor|casal|nos dois|namor|💜😘|🌙💙|companhia/, /^(casal|aurora3|deo5|lagoa2)/, ['casal mais lindo 🥰', 'que fofos vocês', 'quando é o casamento? kkkk', 'shippo demais', 'felicidades pros dois 💕'], ['é o meu lugar favorito com a pessoa favorita 💕', 'obrigado, a gente tá feliz demais', 'solta o convite de casamento não que eu te conheço kkkk']],
+  ['familia', /familia|irma|irmao|\bmae\b|\bpai\b|\bavo\b|tia\b|filho|pequeno|parquinho/, /^(praca3|horus4)/, ['família linda ❤️', 'momento pra guardar', 'manda um abraço pra todo mundo aí', 'que domingo gostoso', 'o pequeno deve ter amado'], ['ninguém queria voltar pra casa ❤️', 'vou mandar o abraço!', 'família é tudo, né']],
+  ['montanha', /cume|montanha|serra|trilha|mirante|escal|🏔/, /^(cume|burro)/, ['que coragem subir aí 🏔️', 'quantas horas de trilha?', 'a vista compensa o cansaço', 'minhas pernas doeram só de ver', 'me chama na próxima trilha'], ['foram umas três horas subindo 🥵', 'leva água e um bom tênis', 'lá em cima a gente esquece o cansaço']],
+  ['ponto', /estatua|globo|praca|bandeira|fonte|monumento|turist|cidade velha/, /^(globo|deo|bandeira|praca)/, ['preciso tirar uma foto aí 📸', 'esse lugar é cartão-postal', 'fui aí ano passado!', 'fica lindo à noite', 'bom demais turistar'], ['vai no fim da tarde que é o melhor 📸', 'tava cheio mas valeu', 'é de graça, só chegar']],
+  ['festa', /festa|festival|show\b|baile|dan[cç]|violao|musica|role\b|desfile|regata|vindima|fogueira/, /^(baile|chapeleiro)/, ['bora dançar 💃', 'queria muito ter ido', 'o som tava bom?', 'guarda ingresso pra mim', 'essa festa promete', 'depois conta como foi'], ['tava lotado e perfeito 🎶', 'amanhã tem mais, aparece', 'voltei sem voz kkkk']],
+  ['comida', /comida|pastel|peixe|queijo|uva|salgad|almoco|jantar|cafe\b|cha\b|sopa|pao\b|vinho|bolo|fome|piquenique|feira de queijo|☕|🧀|🍷/, /^(piquenique|feira)/, ['me deu fome agora 😋', 'guarda um pedaço pra mim', 'onde compra?', 'isso com um café fica perfeito ☕', 'passa a receita!', 'que delícia'], ['tava bom demais 😋', 'comprei na feira, corre lá', 'sobrou um pouquinho, vem logo']],
+  ['feira', /feira|mercado|compr|promoc|loja|salario|\btenis\b|preco|barato|caro/, /^feira/, ['quanto tá custando?', 'se tiver promoção eu vou', 'meu bolso chorou só de ver 💸', 'compra um pra mim', 'amo uma feirinha'], ['o preço tava bom, acredita', 'corre que tá acabando', 'gastei mais do que devia kkkk']],
+  ['barco', /barco|navio|cruzeiro|porto|cais|pesc|bota|farol|⚓|🚢/, null, ['bom vento pra vocês ⚓', 'pegou peixe grande?', 'adoro ver os navios chegando', 'me leva de barco um dia', 'o porto de manhã é lindo'], ['hoje o mar ajudou ⚓', 'peixe fresquinho, pode vir', 'o farol tá lindo de perto']],
+  ['estrada', /estrada|transito|\bcarro|caminhao|onibus|metro|trem\b|gasolina|mecanico|viagem|dirig/, null, ['boa viagem! 🚗', 'vai devagar na estrada', 'o trânsito aqui também tá puxado', 'quando chegar avisa', 'conheço um bom mecânico, chama'], ['cheguei bem, graças 🚗', 'a estrada tá tranquila agora', 'demorou mas foi']],
+  ['estudo', /prova\b|passei|escola|aula|estud|professor|curso|faculdade|biblioteca|astronomia|robot|robo\b|📚/, null, ['parabéns pelo esforço 📚', 'mandou muito bem!', 'me passa o material?', 'orgulho de você', 'queria fazer esse curso'], ['estudei muito pra isso 🙏', 'te passo depois!', 'ainda tô sem acreditar']],
+  ['trabalho', /trabalh|emprego|turno|reuniao|chefe|fabrica|escritorio|segunda-feira/, null, ['boa sorte no trampo 💼', 'força que sexta chega', 'descansa, você merece', 'aqui também tá puxado', 'esse chefe eu conheço kkkk'], ['um dia de cada vez 💪', 'sobrevivi, é o que importa', 'partiu descanso']],
+  ['sono', /sono|dorm|acord|cobertor|rede\b|descanso|cansad|galo|😴/, null, ['dorme mais um pouco 😴', 'me identifiquei demais', 'soneca é sagrada', 'que inveja desse descanso', 'boa noite (ou bom dia kkkk)'], ['só mais cinco minutinhos 😴', 'hoje eu não levanto', 'recarregando as energias']],
+  ['jogo', /time\b|jogo|gol\b|volei|futebol|campeonato|ganhou|perde|🏐|⚽/, null, ['boa!! que jogo 🏆', 'quanto ficou o placar?', 'revanche quando?', 'esse time é forte', 'torci daqui'], ['foi suado mas veio 🏆', 'semana que vem tem de novo', 'vem jogar com a gente']],
+  ['natureza', /floresta|arvore|muda|natureza|incendio|lixo|aldeia|semente|ronda|🌳|🌱|violeta|planta/, null, ['a natureza agradece 🌳', 'obrigado por cuidar', 'como faço pra ajudar?', 'quero plantar uma também 🌱', 'respeito demais esse trabalho'], ['toda ajuda é bem-vinda 🌱', 'aparece no mutirão!', 'é só não deixar lixo na trilha']],
+  ['governo', /governo|obra|imposto|presidente|ministr|prefeit|oficial|comunicado|agenda|servico/, null, ['tomara que saia do papel', 'quando começa?', 'boa notícia pra cidade', 'vamos acompanhar de perto 👀', 'tem que chegar no meu bairro também'], ['estamos acompanhando também 👀', 'o povo vai cobrar', 'tomara que cumpram o prazo']],
+  ['opce', /opce|votac|tribuna|sessao|alianca|comercio|dialogo|diplom|pauta/, null, ['a OPCE precisa resolver isso 🏛️', 'diálogo é sempre o caminho', 'quero ver como vão votar', 'paz entre os países 🕊️', 'tomara que dê acordo'], ['a votação vai ser disputada 🏛️', 'cada país tem que falar', 'vamos ver no que dá']],
+  ['primeiro', /primeiro post|nova era|cheguei no eurogram|\boi gente|ola pessoal/, null, ['seja bem-vindo! 🎉', 'agora sim, já tô seguindo', 'primeiro comentário!', 'começou bem', 'posta mais!'], ['obrigado pela recepção 🎉', 'vem muito mais por aí', 'bora fazer história']],
+  ['bomdia', /bom dia|boa noite|boa tarde/, null, ['bom dia pra você também ☀️', 'que seu dia seja ótimo', 'bom demais começar assim', 'um abraço daqui'], ['pra você também! 💜', 'tudo de bom hoje']]
+];
+const MEME_SAY = ['KKKKKKKKKK', 'o pior é que é verdade', 'esse sou eu todinho', 'marquei 3 amigos', 'mandei no grupo', 'chorei de rir 😭', 'quem fez esse meme merece um prêmio', 'salvei pra usar depois'];
+const PHOTO_SAY = ['que foto boa 📸', 'ficou linda!', 'salvei essa foto', 'arrasou no clique', 'essa merece moldura'];
+const ANY_SAY = ['boa! 👏', 'curti esse post', 'falou tudo', 'gostei de ver', 'posta mais!', '❤️❤️', 'tô contigo'];
+function topicsOf(text, P) {
+  const t = norm(text), img = (P && P.img) || '', out = [];
+  for (const T of TOPICS) { const inText = T[1].test(t), inPic = !!(T[2] && T[2].test(img)); if (inText || inPic) out.push({ T, s: (inText ? 2 : 0) + (inPic ? 1 : 0) + (T[0] === 'protesto' && P && P.ev && P.ev.type === 'prot' ? 9 : 0) }); }
+  return out.sort((a, b) => b.s - a.s).map(x => x.T);
+}
+const postText = P => [P.t, P.meme && P.meme.cap, P.ev && P.ev.name, P.prop && P.prop.t].filter(Boolean).join(' · ');
+// a comment about this very post
+function think(r, P, fallback) {
+  if (P.meme) { const T = topicsOf(P.meme.cap, P); return T.length && r() < 0.3 ? PK(r, T[0][3]) : PK(r, MEME_SAY); }
+  const T = topicsOf(postText(P), P);
+  if (T.length) return PK(r, (T[1] && r() < 0.25 && T[0][0] !== 'protesto' ? T[1] : T[0])[3]);
+  if (P.prop) return PK(r, ['onde fica isso? quero ver', 'já passei aí, é muito legal', 'vou procurar no mapa', 'não sabia que isso existia!']);
+  return PK(r, fallback || (P.img ? PHOTO_SAY : ANY_SAY));
+}
+// what kind of thing did the player write?
+function answerText(r, P, said) {
+  const t = norm(said), P1 = s => PK(r, s);
+  if (/\b(onde|que lugar|localiza)/.test(t)) { const w = String(P.place || '').split(' · ')[0]; return w && !/perfil|memes|nao revelado/.test(norm(w)) ? P1([`foi em ${w} 📍`, `é em ${w}, vai lá!`]) : P1(['segredo por enquanto 🤫', 'pelas bandas da Eurásia mesmo 📍']); }
+  if (/\b(quando|que dia|que horas)\b/.test(t)) return P1(['foi hoje mesmo!', 'essa semana ainda', 'quando der a gente marca de novo']);
+  if (/\b(quanto|preco)\b/.test(t)) return P1(['nem foi caro, acredita', 'baratinho, vale a pena', 'melhor nem contar kkkk 💸']);
+  if (/\b(quem)\b/.test(t)) return P1(['gente daqui mesmo 😄', 'um pessoal muito gente boa', 'depois te apresento']);
+  if (/(feio|ruim|horrivel|odiei|chato|lixo|nao gostei|sem graca|flop|cringe)/.test(t)) return P1(['poxa, gosto é gosto né 😅', 'fica pra próxima então', 'respeito, mas eu curti 🤷']);
+  if (/(mentira|fake|montagem|duvido|sera\b)/.test(t)) return P1(['juro que é verdade!', 'tenho testemunha 😂', 'vai lá conferir então']);
+  if (/(lind|bonit|top\b|amei|adorei|perfeit|maravilh|incrivel|demais|show|parabens|arrasou|brabo|foda|massa|😍|❤|🔥|👏)/.test(t)) return P1(['obrigado, de coração ❤️', 'que bom que gostou! 🥰', 'valeu demais!', 'você é muito gentil 💜']);
+  if (/(bora|vamos|partiu|posso ir|me chama|me leva|quero ir)/.test(t)) return P1(['bora! te chamo na próxima 🙌', 'fechado, combinado', 'vem, quanto mais gente melhor']);
+  if (/\b(oi|ola|eai|e ai|salve|bom dia|boa noite|boa tarde|tudo bem)\b/.test(t)) return P1(['oii, tudo bem? 👋', 'salve! que bom te ver aqui', 'oi! tudo certo e você?']);
+  if (/(kkk|haha|rsrs|😂|🤣)/.test(t)) return P1(['kkkkkk né 😂', 'eu ri também', 'não dá pra aguentar kkkk']);
+  const T = topicsOf(said, null)[0] || topicsOf(postText(P), P)[0];
+  if (T) return P1(T[4]);
+  if (/\?/.test(said)) return P1(['boa pergunta, vou descobrir 🤔', 'acho que sim!', 'depois te conto direito']);
+  if (/(concordo|verdade|isso|sim\b|exato|tambem)/.test(t)) return P1(['né? falei! 😄', 'ainda bem que não sou só eu', 'exatamente isso']);
+  return P1(['valeu por comentar! 💜', 'boa, anotado 😄', 'é isso aí', 'gostei do seu ponto']);
+}
 function npcComment(r, P, ts) {
-  const ck = r() < 0.7 ? PK(r, [0, 2, 3, 4]) : (P.a.k >= 0 ? P.a.k : 2), pool = r() < 0.6 ? (COMM[P.kind] || COMM.g) : r() < 0.6 ? COMM.g : COMM[ck];
-  return { a: author(r, ck), t: PK(r, pool), ts };
+  const ck = r() < 0.7 ? PK(r, [0, 2, 3, 4]) : (P.a.k >= 0 ? P.a.k : 2);
+  return { a: author(r, ck), t: think(r, P), ts };
 }
 // a player's post: likes and comments from the people of Eurásia keep coming in the first hours
 function npcEngage(P) {
@@ -6952,7 +7022,7 @@ function npcEngage(P) {
   const n = 3 + Math.floor(r() * (kind === 'daily' ? 4 : 7));
   for (let i = 0; i < n; i++) {
     const at = i === 0 ? 0.6 + r() * 1.5 : Math.pow(r(), 1.6) * 150;   // the first one in a minute or two, the others in the next hours
-    const ck = PK(r, [0, 2, 3, 4]), c = { a: author(r, ck), t: PK(r, r() < 0.7 ? ONPLAYER[kind] : COMM[ck]), ts: P.ts + at * 60000 };
+    const ck = PK(r, [0, 2, 3, 4]), c = { a: author(r, ck), t: think(r, P), ts: P.ts + at * 60000 };
     if (c.ts <= Date.now() && !P.cm.some(x => x.t === c.t)) P.cm.push(c);
   }
 }
@@ -6963,7 +7033,7 @@ function npcReplies(P) {
     const r = gR(hashS(P.id + ':' + c.ts));
     const at = c.ts + (40 + r() * 140) * 1000; if (at > Date.now()) continue;
     const who = P.player ? author(r, PK(r, [0, 2, 3, 4])) : P.a;
-    P.cm.push({ a: who, t: fill(PK(r, who.off === 'verdade.oculta' ? CONSP_REPLY : REPLY), { n: c.a.name }), ts: at });
+    P.cm.push({ a: who, t: who.off === 'verdade.oculta' ? fill(PK(r, CONSP_REPLY), { n: c.a.name }) : `@${c.a.name} ${answerText(r, P, c.t)}`, ts: at });
   }
 }
 const FLAGE = { 0: '🏔️', 1: '🌳', 2: '☀️', 3: '⭐', 4: '💜' };
@@ -7042,7 +7112,7 @@ function offPost(slot) {
   else { P.t = fill(CONSP[(turn * 7 + 3) % CONSP.length], V); if (r() < 0.2) { P.img = 'ovni'; P.kind = 'photo'; } P.place = 'Local não revelado 🕵️'; }
   const base = o.seg * (0.012 + r() * 0.03), age = (Date.now() - ts) / 3600000; P.likes = Math.floor(base * Math.min(1, 0.12 + age / 3));
   const cm = [], n = kind === 'consp' ? 6 + Math.floor(r() * 7) : 2 + Math.floor(r() * 6), seen = new Set();
-  for (let j = 0; j < n; j++) { const c = { a: author(r, PK(r, [0, 2, 3, 4])), t: PK(r, OFFCOMM[kind]), ts: ts + (j + 1) * (60000 + r() * 800000) }; if (c.ts <= Date.now() && !seen.has(c.t)) { seen.add(c.t); cm.push(c); } }
+  for (let j = 0; j < n; j++) { const c = { a: author(r, PK(r, [0, 2, 3, 4])), t: kind === 'consp' ? PK(r, OFFCOMM.consp) : think(r, P, OFFCOMM[kind]), ts: ts + (j + 1) * (60000 + r() * 800000) }; if (c.ts <= Date.now() && !seen.has(c.t)) { seen.add(c.t); cm.push(c); } }
   if (kind === 'consp') for (const c of cm.slice()) if (r() < 0.25 && c.ts + 90000 <= Date.now()) cm.push({ a: P.a, t: fill(PK(r, CONSP_REPLY), { n: c.a.name }), ts: c.ts + 90000 });
   P.cm = cm; return P;
 }
@@ -8282,7 +8352,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797970824';
+const BUILD = '1797971187';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
