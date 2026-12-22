@@ -2978,7 +2978,7 @@ async function oGesture(g) {
 let oLastChat = null;
 liveStream('onu', (d, p) => {
   if (!p || p === '/' || p.startsWith('/geo')) setTimeout(() => window.geoOnData && window.geoOnData((d || {}).geo), 0);
-  if (!p || p === '/' || p.startsWith('/gram')) { const gd = (d || {}).gram; setTimeout(() => window.gramOnData && window.gramOnData(gd), 0); if (p && p.startsWith('/gram')) return; }
+  if (!p || p === '/' || p.startsWith('/gram')) { const gd = (d || {}).gram, gc = (d || {}).gramc; setTimeout(() => window.gramOnData && window.gramOnData(gd, gc), 0); if (p && p.startsWith('/gram')) return; }
   if (!p || p === '/' || p.startsWith('/cidade')) { const cd = (d || {}).cidade; setTimeout(() => window.cityOnData && window.cityOnData(cd), 0); if (p && p.startsWith('/cidade')) return; }
   O = Object.assign({ res: {}, cri: {}, fala: {}, log: {}, paises: {}, meta: {}, chat: {}, olhar: {}, pres: {} }, d || {}); oLoaded = true;
   // gestures from the others (the first load only remembers them, without playing)
@@ -5605,11 +5605,51 @@ const FEST = ['Que noite incrível em {cidade}! {ev} {ico}', 'Quem vai hoje? {ev
 const PROT = ['Tô no protesto em {cidade}: "{lema}" ✊', 'Trânsito parado em {cidade} por causa do protesto. Alguém sabe até quando?', '"{lema}" — milhares de pessoas hoje nas ruas de {cidade}', 'Apoio total: {ev} ✊', 'Protesto pacífico em {cidade}, todo mundo cantando junto'];
 const FIND = ['Gente, olha o que eu achei perto de {estado}: {t} {ico}', '{ico} {d}', 'Fui ver hoje e fiquei de boca aberta: {t} {ico}', 'Rolê de hoje: {t} {ico}'];
 const MEMETXT = ['kkkkkkkk', 'sou eu', 'marca aquele amigo', '😂😂😂', 'real', 'não aguento', 'quem nunca', 'chorando aqui 😭', 'muito eu', 'mandei pro grupo', 'o pior é que é verdade', 'KKKKKKKKKK'];
+// what the people of Eurásia comment: by kind of post, by country, and answers to the players
 const COMM = {
-  g: ['kkkkkk', 'que lindo 😍', 'onde é isso??', 'fake news', 'eu tava lá!', 'manda a localização', 'a OPCE precisa ver isso', 'sério??', 'top demais', '❤️❤️❤️', 'que inveja', 'próxima vez me chama', 'kkkkkkkk morri', 'verdade', 'isso aí!'],
-  0: ['Altamar no topo 🏔️', 'aqui na serra tá mais frio ainda', 'bora um vinho?'], 2: ['Solarius é melhor 😎', 'aqui tá 40 graus', 'praia depois?'],
-  3: ['as estrelas tão lindas hoje', 'Astéria é outro nível ⭐', 'vem pro porto'], 4: ['Zelkovia 💜', 'roxo é a cor do futuro', 'tomando um chá aqui'], 1: ['protejam a floresta 🌳']
+  g: ['kkkkkk', 'que lindo 😍', 'sério??', 'top demais', '❤️❤️❤️', 'verdade', 'isso aí!', 'amei', 'que demais', 'kkkkkkkk morri', 'genial', 'concordo total', 'nem me fala', 'aaaa que legal', 'salvei', 'compartilhei', 'que orgulho', 'tá on fire 🔥'],
+  meme: ['KKKKKKKKKK', 'eu toda segunda-feira', 'marquei 3 amigos', 'o pior é que é verdade', 'mandei no grupo da família', 'chorei de rir 😭', 'esse meme sou eu', 'quem fez esse meme merece um prêmio', 'kkkkk o presidente vai ver isso', 'real demais', 'para que eu tô no trabalho kkkk', 'meu pai fazendo isso', 'não aguento mais esse tipo de meme kkkk (mentira, amei)', 'salvei pra mandar depois', '10/10', 'risada alta no ônibus agora'],
+  photo: ['que foto linda 😍', 'onde fica isso?', 'que lugar incrível', 'quero ir!!', 'me leva da próxima vez', 'que vista!', 'perfeita ✨', 'foto de capa de revista', 'salvei essa foto', 'que inveja boa', 'cenário de filme', 'a luz tá perfeita', 'qual câmera?', 'foi de celular mesmo?'],
+  fest: ['eu tava lá!!', 'melhor festa do ano', 'ano que vem eu vou com certeza', 'perdi meu chinelo no meio da festa kkkk', 'o show foi demais', 'tá muito cheio?', 'a comida tava ótima', 'que saudade de ontem', 'tem hoje de novo?', 'vi você lá!', 'a melhor parte foi o final'],
+  prot: ['tô junto ✊', 'força pra vocês', 'o governo precisa ouvir', 'trânsito parado aqui também', 'isso é importante', 'compartilhando', 'vamos todo mundo amanhã', 'respeito total', 'protesto pacífico é assim que se faz', 'cadê o presidente pra responder?', 'a OPCE precisa ver isso'],
+  find: ['sério isso??', 'vou lá ver amanhã', 'já fui, é muito legal', 'manda a localização', 'não acredito kkkk', 'alguém chamou a OPCE?', 'fake', 'eu vi isso semana passada!', 'que estranho kkkk', 'isso tá no mapa mesmo?'],
+  daily: ['verdade', 'kkkkk', 'pior que é', 'aqui também', 'bom dia!', 'concordo total', 'nem me fala', 'só você mesmo', 'kkkk normal', 'acontece', 'força!', 'fé'],
+  0: ['Altamar no topo 🏔️', 'aqui na serra tá mais frio ainda', 'bora um vinho?', 'saudade do queijo de Caldoria', 'quentão resolve tudo'],
+  2: ['Solarius é melhor 😎', 'aqui tá 40 graus', 'praia depois?', 'passa protetor!', 'água de coco por minha conta'],
+  3: ['as estrelas tão lindas hoje', 'Astéria é outro nível ⭐', 'vem pro porto', 'peixe na brasa hoje?', 'olha o céu agora!'],
+  4: ['Zelkovia 💜', 'roxo é a cor do futuro', 'tomando um chá aqui', 'quero o carro roxo', 'manda uma lanterna pra mim'],
+  1: ['protejam a floresta 🌳', 'a natureza agradece', 'plante uma árvore hoje 🌱']
 };
+const REPLY = ['@{n} kkkkk né?', '@{n} verdade!', '@{n} obrigado ❤️', '@{n} concordo', '@{n} kkkk tu é engraçado', '@{n} valeu pelo comentário!', '@{n} fala sério 😂', '@{n} pode crer', '@{n} também acho', '@{n} hahaha exatamente', '@{n} vem com a gente da próxima vez!', '@{n} mandou bem', '@{n} 😂😂', '@{n} sério? me conta mais'];
+const ONPLAYER = { meme: COMM.meme, photo: COMM.photo, daily: ['kkkkkk', 'verdade', 'boa!', 'concordo', 'falou tudo', 'isso aí', 'tô contigo', 'kkkk sério?', 'o presidente falou, tá falado', 'print e mando pro grupo', 'primeiro comentário!', 'que post bom', 'apoio', 'quem mais concorda? 🙋'] };
+const hashS = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return h >>> 0; };
+function npcComment(r, P, ts) {
+  const ck = r() < 0.7 ? PK(r, [0, 2, 3, 4]) : (P.a.k >= 0 ? P.a.k : 2), pool = r() < 0.6 ? (COMM[P.kind] || COMM.g) : r() < 0.6 ? COMM.g : COMM[ck];
+  return { a: author(r, ck), t: PK(r, pool), ts };
+}
+// a player's post: likes and comments from the people of Eurásia keep coming in the first hours
+function npcEngage(P) {
+  const r = gR(hashS(P.id)), age = (Date.now() - P.ts) / 60000, kind = P.meme ? 'meme' : P.img ? 'photo' : 'daily';
+  P.kind = kind;
+  const top = (kind === 'meme' ? 180 : kind === 'photo' ? 140 : 70) * (0.6 + r());
+  P.likes += Math.floor(top * Math.pow(Math.min(1, age / 180), 0.55) + (age > 0.3 ? 1 + r() * 3 : 0));
+  const n = 3 + Math.floor(r() * (kind === 'daily' ? 4 : 7));
+  for (let i = 0; i < n; i++) {
+    const at = i === 0 ? 0.6 + r() * 1.5 : Math.pow(r(), 1.6) * 150;   // the first one in a minute or two, the others in the next hours
+    const ck = PK(r, [0, 2, 3, 4]), c = { a: author(r, ck), t: PK(r, r() < 0.7 ? ONPLAYER[kind] : COMM[ck]), ts: P.ts + at * 60000 };
+    if (c.ts <= Date.now() && !P.cm.some(x => x.t === c.t)) P.cm.push(c);
+  }
+}
+// someone answers each comment a player writes (the author of the post, or a person from Eurásia on a player's post)
+function npcReplies(P) {
+  for (const c of P.cm.slice()) {
+    if (!c.a.player || c.a.code === (P.player ? P.authorCode : null)) continue;
+    const r = gR(hashS(P.id + ':' + c.ts));
+    const at = c.ts + (40 + r() * 140) * 1000; if (at > Date.now()) continue;
+    const who = P.player ? author(r, PK(r, [0, 2, 3, 4])) : P.a;
+    P.cm.push({ a: who, t: fill(PK(r, REPLY), { n: c.a.name }), ts: at });
+  }
+}
 const FLAGE = { 0: '🏔️', 1: '🌳', 2: '☀️', 3: '⭐', 4: '💜' };
 const ago = ms => { const m = Math.max(0, Math.floor(ms / 60000)); if (m < 1) return 'agora'; if (m < 60) return `há ${m} min`; const h = Math.floor(m / 60); if (h < 24) return `há ${h} h`; return `há ${Math.floor(h / 24)} d`; };
 const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] != null ? v[k] : '');
@@ -5641,8 +5681,9 @@ function slotPosts(slot) {
     P.place = cidade + ' · ' + kName(k);
     if (pl) { if (pl.k != null) P.a = author(r, pl.k); const kk = pl.k != null ? pl.k : k; P.place = fill(pl.place, V) + ' · ' + kName(kk); }
     const age = (Date.now() - ts) / 3600000; P.likes = Math.floor((20 + r() * 400) * Math.min(1, 0.15 + age / 3) * (P.meme ? 2.2 : P.img ? 1.5 : 1));
-    const nc = Math.floor(r() * 4), cm = []; for (let j = 0; j < nc; j++) { const ck = PK(r, [0, 2, 3, 4]), ca = author(r, ck); cm.push({ a: ca, t: PK(r, r() < 0.7 ? COMM.g : COMM[ck]) }); }
-    P.cm = cm; out.push(P);
+    P.kind = P.meme ? 'meme' : P.ev ? P.ev.type : P.prop ? 'find' : P.img ? 'photo' : 'daily';
+    const nc = Math.floor(r() * (P.likes > 200 ? 7 : 4)), cm = []; for (let j = 0; j < nc; j++) cm.push(npcComment(r, P, ts + (j + 1) * (60000 + r() * 900000)));
+    const seen = new Set(); P.cm = cm.filter(c => c.ts <= Date.now() && !seen.has(c.t) && seen.add(c.t)); out.push(P);
   }
   return out;
 }
@@ -5650,7 +5691,8 @@ function slotPosts(slot) {
 let GDATA = {};
 const LOCAL_KEY = 'eu_gram_local';
 const localPosts = () => { try { return JSON.parse(localStorage.getItem(LOCAL_KEY) || '{}'); } catch (e) { return {}; } };
-window.gramOnData = d => { GDATA = d || {}; if (gEl.style.display === 'flex' && gTab === 'feed') renderSoon(); };
+let GCDATA = {};
+window.gramOnData = (d, c) => { GDATA = d || {}; GCDATA = c || {}; if (gEl.style.display === 'flex' && gTab === 'feed') renderSoon(); };
 const myLikes = new Set((() => { try { return JSON.parse(localStorage.getItem('eu_gram_likes') || '[]'); } catch (e) { return []; } })());
 const saveLikes = () => { try { localStorage.setItem('eu_gram_likes', JSON.stringify([...myLikes].slice(-500))); } catch (e) {} };
 const codeK = c => CID.indexOf(CODES[c]);
@@ -5660,9 +5702,20 @@ function playerPosts() {
   for (const [id, v] of Object.entries(all)) {
     if (!v || !v.t && !v.img && !v.meme) continue;
     const k = codeK(v.c);
-    out.push({ id, ts: v.ts || 0, a: { name: pName(v.c), handle: 'jogador.' + String(v.c).toLowerCase(), k: k >= 0 ? k : 1, me: v.c === myCode, player: true }, t: v.t || '', img: v.img, meme: v.meme, likes: Object.keys(v.l || {}).length, liked: !!(v.l && myCode && v.l[myCode]), cm: Object.values(v.cm || {}).sort((a, b) => a.ts - b.ts).map(c => ({ a: { name: pName(c.c), k: codeK(c.c), player: true }, t: c.t })), place: k >= 0 ? kName(k) : 'Eurásia', player: true });
+    out.push({ id, authorCode: v.c, ts: v.ts || 0, a: { name: pName(v.c), handle: 'jogador.' + String(v.c).toLowerCase(), k: k >= 0 ? k : 1, me: v.c === myCode, player: true }, t: v.t || '', img: v.img, meme: v.meme, likes: Object.keys(v.l || {}).length, liked: !!(v.l && myCode && v.l[myCode]), cm: Object.values(v.cm || {}).map(c => ({ a: { name: pName(c.c), k: codeK(c.c), player: true, code: c.c }, t: c.t, ts: c.ts || 0 })), place: k >= 0 ? kName(k) : 'Eurásia', player: true });
+    npcEngage(out[out.length - 1]);
   }
   return out;
+}
+// friends' comments on the generated posts: onu/gramc/<post>/<id>
+const LC_KEY = 'eu_gram_lc', localC = () => { try { return JSON.parse(localStorage.getItem(LC_KEY) || '{}'); } catch (e) { return {}; } };
+function addPlayerComments(P) {
+  const src = Object.assign({}, (localC()[P.id]) || {}, (GCDATA || {})[P.id] || {});
+  for (const c of Object.values(src)) if (c && c.t) P.cm.push({ a: { name: pName(c.c), k: codeK(c.c), player: true, code: c.c }, t: c.t, ts: c.ts || 0 });
+}
+async function gC(method, post, cid, body) {
+  if (SANDBOX) { const L = localC(); L[post] = L[post] || {}; L[post][cid] = body; localStorage.setItem(LC_KEY, JSON.stringify(L)); return; }
+  try { await fetch(`${DB}/onu/gramc/${post}/${cid}.json`, { method, body: JSON.stringify(body) }); } catch (e) { toast('Sem conexão: não deu para enviar.'); }
 }
 async function gW(method, path, body) {
   if (SANDBOX) { const L = localPosts(); const parts = path.split('/'); let o = L; for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]] = o[parts[i]] || {}; if (method === 'DELETE') delete o[parts[parts.length - 1]]; else o[parts[parts.length - 1]] = body; localStorage.setItem(LOCAL_KEY, JSON.stringify(L)); renderSoon(); return; }
@@ -5704,7 +5757,7 @@ gcss.textContent = `
 .gp .act{display:flex;gap:16px;padding:8px 12px 2px;font-size:14px;align-items:center}
 .gp .act button{border:0;background:none;color:#eef2f6;font-size:22px;padding:2px;min-width:40px;min-height:40px}
 .gp .act .lk{font-weight:700;font-size:13.5px}
-.gp .cms{padding:2px 12px;font-size:13.5px;line-height:1.5}.gp .cms b{font-weight:700;margin-right:5px}
+.gp .cms{padding:2px 12px;font-size:13.5px;line-height:1.5}.gp .cms .pc b{color:#ffd166}.gp .cms .more{border:0;background:none;color:#8d9aab;padding:2px 0;font-size:13px;min-height:30px}.gp .cms b{font-weight:700;margin-right:5px}
 .gp .tm{padding:2px 12px;color:#7d8a9a;font-size:11.5px}
 .gp .go{margin:4px 12px 0;border:0;background:#17324a;color:#9fd3ff;border-radius:10px;min-height:36px;padding:0 10px;font-weight:700;font-size:12.5px}
 .gp .ci{display:flex;gap:6px;padding:6px 12px 0}.gp .ci input{flex:1;min-height:38px;border-radius:10px;border:1px solid #2a3644;background:#0f161f;color:#fff;padding:0 10px;font-size:14px}.gp .ci button{border:0;border-radius:10px;background:#ff4f8b;color:#fff;font-weight:700;padding:0 12px}
@@ -5743,21 +5796,23 @@ function memeHTML(m) {
 
 function postHTML(P) {
   const liked = P.player ? P.liked : myLikes.has(P.id), likes = P.likes + (!P.player && liked ? 1 : 0);
-  const cms = (P.cm || []).slice(-3).map(c => `<div><b>${escH(c.a.name)}</b>${escH(c.t)}</div>`).join('');
+  const all = (P.cm || []), open = openCm.has(P.id), list = open ? all : all.slice(-3);
+  const cms = (all.length > 3 ? `<div><button class="more" data-open="1">${open ? 'Mostrar menos' : `Ver todos os ${all.length} comentários`}</button></div>` : '') + list.map(c => `<div${c.a.player ? ' class="pc"' : ''}><b>${escH(c.a.name)}</b>${escH(c.t)}</div>`).join('');
   return `<div class="gp" data-id="${escH(P.id)}"><div class="hd">${avatar(P.a)}<div class="nm">${escH(P.a.name)}${P.player ? '<span class="pl">JOGADOR</span>' : ''}<small>@${escH(P.a.handle || '')} · ${escH(P.place || '')}</small></div></div>
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}
   <div class="act"><button data-like="1">${liked ? '❤️' : '🤍'}</button><span class="lk">${likes.toLocaleString('pt-BR')} curtidas</span><span style="color:#8d9aab">💬 ${(P.cm || []).length}</span></div>
   ${cms ? `<div class="cms">${cms}</div>` : ''}
   ${P.ev ? `<button class="go" data-ev="1">📍 Ver ${escH(P.ev.name)} no mapa</button>` : P.prop ? `<button class="go" data-prop="1">📍 Ver no mapa</button>` : ''}
-  ${P.player && myCode ? `<div class="ci"><input maxlength="140" placeholder="Comentar…"><button data-cm="1">Enviar</button></div>` : ''}
+  ${myCode ? `<div class="ci"><input maxlength="140" placeholder="Comentar…"><button data-cm="1">Enviar</button></div>` : ''}
   <div class="tm">${ago(Date.now() - P.ts)}</div></div>`;
 }
-let feedCache = [];
+let feedCache = []; const openCm = new Set();
 function feed() {
   const now = Date.now(), s1 = Math.floor(now / GSLOT), out = [];
   for (let s = s1; s > s1 - 80; s--) out.push(...slotPosts(s));
   out.push(...playerPosts());
+  for (const P of out) { if (!P.player) addPlayerComments(P); npcReplies(P); P.cm.sort((a, b) => a.ts - b.ts); }
   return out.sort((a, b) => b.ts - a.ts);
 }
 function render() {
@@ -5802,10 +5857,15 @@ document.getElementById('gBody').onclick = async e => {
     if (P.player) { if (!myCode) { toast('Entre com a sua letra para curtir.'); return; } const on = !P.liked; await gW(on ? 'PUT' : 'DELETE', `${P.id}/l/${myCode}`, on ? true : undefined); if (GDATA[P.id]) { GDATA[P.id].l = GDATA[P.id].l || {}; if (on) GDATA[P.id].l[myCode] = true; else delete GDATA[P.id].l[myCode]; } }
     else { if (myLikes.has(P.id)) myLikes.delete(P.id); else myLikes.add(P.id); saveLikes(); }
     const st = document.getElementById('gBody').scrollTop; render(); document.getElementById('gBody').scrollTop = st;
+  } else if (b.dataset.open) {
+    if (openCm.has(P.id)) openCm.delete(P.id); else openCm.add(P.id);
+    const st = document.getElementById('gBody').scrollTop; render(); document.getElementById('gBody').scrollTop = st;
   } else if (b.dataset.cm) {
     const inp = card.querySelector('input'), t = inp.value.trim(); if (!t) return;
-    const c = { c: myCode, t: t.slice(0, 140), ts: Date.now() }, cid = Date.now().toString(36);
-    await gW('PUT', `${P.id}/cm/${cid}`, c); if (GDATA[P.id]) { GDATA[P.id].cm = GDATA[P.id].cm || {}; GDATA[P.id].cm[cid] = c; }
+    const c = { c: myCode, t: t.slice(0, 140), ts: Date.now() }, cid = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    if (P.player) { await gW('PUT', `${P.id}/cm/${cid}`, c); if (GDATA[P.id]) { GDATA[P.id].cm = GDATA[P.id].cm || {}; GDATA[P.id].cm[cid] = c; } }
+    else { await gC('PUT', P.id, cid, c); GCDATA[P.id] = GCDATA[P.id] || {}; GCDATA[P.id][cid] = c; }
+    toast('💬 Comentado! Daqui a pouco alguém responde.');
     const st = document.getElementById('gBody').scrollTop; render(); document.getElementById('gBody').scrollTop = st;
   } else if (b.dataset.ev || b.dataset.prop) {
     let x, z; if (P.ev) { const E = window.EVIDA.events().find(e => e.name === P.ev.name && e.town === P.ev.town); if (E) { x = E.x; z = E.z; } } else { x = P.prop.x; z = P.prop.z; } if (x == null) { toast('Esse evento já acabou.'); return; }
@@ -5816,7 +5876,7 @@ document.getElementById('gBody').onclick = async e => {
 document.getElementById('bGram').onclick = () => window.openGram();
 // a little bubble when a new post appears (generated or from a friend)
 let lastSeen = Date.now();
-setInterval(() => { if (gEl.style.display === 'flex') { lastSeen = Date.now(); return; } const s = Math.floor(Date.now() / GSLOT), n = slotPosts(s).filter(p => p.ts > lastSeen).length + playerPosts().filter(p => p.ts > lastSeen && !p.a.me).length; const b = document.getElementById('bGram'); if (b) b.dataset.n = n ? String(n) : ''; b && (b.textContent = n ? `📱 Eurogram (${n})` : '📱 Eurogram'); }, 20000);
+setInterval(() => { if (gEl.style.display === 'flex') { lastSeen = Date.now(); if (gTab === 'feed' && !document.activeElement.matches('#gBody input')) { const B = document.getElementById('gBody'), st = B.scrollTop; render(); B.scrollTop = st; } return; } const s = Math.floor(Date.now() / GSLOT), n = slotPosts(s).filter(p => p.ts > lastSeen).length + playerPosts().filter(p => p.ts > lastSeen && !p.a.me).length; const b = document.getElementById('bGram'); if (b) b.dataset.n = n ? String(n) : ''; b && (b.textContent = n ? `📱 Eurogram (${n})` : '📱 Eurogram'); }, 20000);
 }
 
 // =====================================================================
@@ -6114,7 +6174,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797898023';
+const BUILD = '1797898930';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
