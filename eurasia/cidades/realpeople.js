@@ -72,7 +72,7 @@ function noiseTex(){const n=256,d=new Uint8Array(n*n*4);let seed=11;const rnd=()
  const h=new Float32Array(n*n);for(let y=0;y<n;y++)for(let x=0;x<n;x++){let s=0,a=.5,f=4;for(let k=0;k<5;k++){s+=a*val(x/n,y/n,f);f*=2;a*=.5}h[y*n+x]=s}
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const k=y*n+x;d[k*4]=h[k]*255;d[k*4+1]=h[(y*n+(x+37)%n)]*255;d[k*4+2]=Math.max(0,Math.min(255,128+(h[y*n+(x+1)%n]-h[y*n+(x+n-1)%n])*1400));d[k*4+3]=Math.max(0,Math.min(255,128+(h[((y+1)%n)*n+x]-h[((y+n-1)%n)*n+x])*1400))}
  const t=new T.DataTexture(d,n,n);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t}
-const V=window.VISUAL=window.VISUAL||{};
+const V=window.VISUAL=window.VISUAL||{};V.SKYGL=SKYGL;
 V.env=o=>{const P=PAL[o.mode||'day'],sun=new T.Vector3(...o.sunDir).normalize(),noise=noiseTex();
  const U={uSun:{value:sun},uTime:{value:0},uNoise:{value:noise}};for(const k of['hor0','hor1','mid0','mid1','top','glow','cd','cd1','cb','cb1'])U['u'+k[0].toUpperCase()+k.slice(1)]={value:new T.Vector3(...P[k])};U.uGk={value:new T.Vector2(...P.gk)};
  const sky=new T.Mesh(new T.SphereGeometry(1,32,20),new T.ShaderMaterial({uniforms:U,side:T.BackSide,depthWrite:false,fog:false,vertexShader:`varying vec3 vd;void main(){vd=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}`,
