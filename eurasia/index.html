@@ -3377,7 +3377,7 @@ function makeHand(skin) {
 }
 const HPOSE = {
   rest: [[0.16, 0.2, 0.26, 0.32], [0.62, 0.15, 0.25], 0], tap: [[0.04, 0.62, 0.72, 0.8], [0.5, 0.3, 0.6], 0],
-  joinha: [[1, 1, 1, 1], [1.45, -0.05, -0.1], 0], paz: [[0, 0, 1, 1], [-0.1, 0.55, 1], 0.14], nao: [[0, 1, 1, 1], [-0.1, 0.55, 1], 0], dedo: [[1, 0, 1, 1], [0.1, 0.55, 0.9], 0]
+  soco: [[1, 1, 1, 1], [0.9, 0.5, 0.8], 0], aperto: [[0.34, 0.4, 0.46, 0.52], [0.25, 0.1, 0.2], 0], joinha: [[1, 1, 1, 1], [1.45, -0.05, -0.1], 0], paz: [[0, 0, 1, 1], [-0.1, 0.55, 1], 0.14], nao: [[0, 1, 1, 1], [-0.1, 0.55, 1], 0], dedo: [[1, 0, 1, 1], [0.1, 0.55, 0.9], 0]
 };
 const poseHand = (h, k) => h.userData.pose(...(HPOSE[k] || HPOSE.rest));
 // turn the hand for each gesture (s = 1 right, -1 left)
@@ -3386,6 +3386,7 @@ function gestureRot(h, g, t) {
   if (g === 'joinha') h.rotation.set(-0.15, 0.25, Math.PI / 2);
   else if (g === 'paz') h.rotation.set(-Math.PI / 2, 0, 0);
   else if (g === 'nao') h.rotation.set(-Math.PI / 2, 0, Math.sin(t * 11) * 0.35);
+  else if (g === 'soco') h.rotation.set(0.25, 0, Math.PI / 2);
   else h.rotation.set(-Math.PI / 2, Math.PI, 0);
 }
 
@@ -3522,7 +3523,7 @@ function buildOnuScene() {
   for (const d of [30, 60, 120, 150, 240, 300, 330]) { const M = wall(d, 5.9); put(marble, lathe([[0, 0], [0.2, 0], [0.14, 0.12], [0.32, 0.5], [0.34, 0.56], [0.27, 0.56]], 24), 0, 0, 0, 0, 0, 0, M); const green = put.g || (put.g = MT(0x2f6b35, 0.85)); for (let n = 0; n < 34; n++) { const a = n * 2.4, e = 0.25 + (n % 9) / 9 * 1.15, L = 0.34 + (n % 4) * 0.07; put(green, new THREE.ConeGeometry(0.055, L, 5).scale(1, 1, 0.25).translate(0, L / 2, 0), Math.cos(a) * 0.08, 0.55 + (n % 5) * 0.07, Math.sin(a) * 0.08, Math.sin(a) * e, 0, -Math.cos(a) * e, M); } }
 
   // ---- the four places at the table ----
-  const dels = [], tablets = [];
+  const dels = [], tablets = [], vbtns = [], glasses = [];
   const SR = 2.24;
   const logo = new Image(); logo.src = ONU_LOGO;
   OC.forEach((c, i) => {
@@ -3538,10 +3539,16 @@ function buildOnuScene() {
     const plate2 = plate.clone(); plate2.position.set(0, 0.842, 0.878); plate2.rotation.set(-0.15, Math.PI, 0); g.add(plate2);
     put(black, cyl(0.05, 0.06, 0.02, 20), 0.34, 0.79, 0.6, 0, 0, 0, M); put(steel, cyl(0.006, 0.006, 0.26, 8), 0.325, 0.91, 0.575, -0.3, 0, 0.12, M); put(black, new THREE.CapsuleGeometry(0.02, 0.045, 4, 10), 0.31, 1.045, 0.535, -0.8, 0, 0, M);
     const micL = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), new THREE.MeshBasicMaterial({ color: 0x441111 })); micL.position.set(0.34, 0.81, 0.55); g.add(micL);
-    put(glass, cyl(0.032, 0.027, 0.11, 20, true), -0.36, 0.836, 0.58, 0, 0, 0, M); 
+    { const gl = new THREE.Mesh(cyl(0.032, 0.027, 0.11, 20, true), glass); gl.position.set(-0.36, 0.836, 0.58); g.add(gl); glasses.push(gl); }
     for (let k = 0; k < 3; k++) put(paper, box(0.17, 0.003, 0.23), -0.25, 0.783 + k * 0.004, 0.46, 0, 0.18 - k * 0.07, 0, M); put(gold, cyl(0.006, 0.006, 0.15, 8), -0.22, 0.798, 0.45, Math.PI / 2, 0.5, 0, M);
     put(gold, cyl(0.035, 0.045, 0.015, 16), 0.5, 0.788, 0.72, 0, 0, 0, M); put(gold, cyl(0.005, 0.005, 0.3, 8), 0.5, 0.94, 0.72, 0, 0, 0, M);
     const lf = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.12), new THREE.MeshStandardMaterial({ map: flagTex(FLAG_URI[kOf(c)]), side: THREE.DoubleSide, roughness: 0.7 })); lf.position.set(0.404, 1.02, 0.72); g.add(lf);
+    // the two voting buttons and the lamp that shows this country's vote
+    put(black, cyl(0.062, 0.07, 0.02, 24), 0.115, 0.79, 0.735, 0, 0, 0, M); put(black, cyl(0.062, 0.07, 0.02, 24), -0.115, 0.79, 0.735, 0, 0, 0, M);
+    for (const [vx, v, hex] of [[0.115, 's', 0x1fbf5c], [-0.115, 'n', 0xe0392f]]) {
+      const btn = new THREE.Mesh(cyl(0.045, 0.05, 0.028, 24), new THREE.MeshStandardMaterial({ color: hex, roughness: 0.25, emissive: hex, emissiveIntensity: 0.15 })); btn.position.set(vx, 0.81, 0.735); g.add(btn); vbtns.push({ c, v, btn });
+    }
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.022, 0.014), new THREE.MeshBasicMaterial({ color: 0x222630, toneMapped: false })); lamp.position.set(0, 0.905, 0.9); g.add(lamp);
     // the tablet: this is where the panel lives
     const tab = new THREE.Group(); tab.position.set(0, 0.792, 0.52); tab.rotation.x = -0.16; g.add(tab);
     const body = new THREE.Mesh(slab(0.36, 0.25, 0.012, 0.025), black); body.rotation.x = -Math.PI / 2; tab.add(body);
@@ -3558,7 +3565,7 @@ function buildOnuScene() {
     const W = [[da, 8.1], [da, 5.6], [da, 3.3]]; const n = Math.max(2, Math.ceil(Math.abs(dd) / 0.25)); for (let j = 1; j <= n; j++) W.push([da + dd * j / n, 3.3]); W.push([sa + 0.3, 2.62]);
     const route = W.map(([q, r]) => new THREE.Vector3(Math.cos(q) * r, 0, Math.sin(q) * r).applyMatrix4(inv)); route.push(new THREE.Vector3(0.42, 0, -0.05), new THREE.Vector3(0, 0, 0)); route.forEach(p => p.y = 0);
     const cum = [0]; for (let j = 1; j < route.length; j++) cum.push(cum[j - 1] + route[j].distanceTo(route[j - 1]));
-    dels.push({ c, g, micL, ring, draw, used: false, route, cum, w: null, p: null, person: new THREE.Group(), tabX: tab });
+    dels.push({ c, g, micL, ring, draw, used: false, route, cum, w: null, p: null, person: new THREE.Group(), tabX: tab, lamp });
     g.add(dels[dels.length - 1].person);
   });
   for (const [mat, list] of B) { const m = new THREE.Mesh(mergeGeometries(list), mat); m.castShadow = !LITE && mat !== glass && mat !== stone && !mat.side; m.receiveShadow = !LITE && mat !== glass; sc.add(m); }
@@ -3566,9 +3573,14 @@ function buildOnuScene() {
   // ---- the screen hanging over the table: the emblem, or whoever is speaking ----
   const scv = document.createElement('canvas'); scv.width = 1024; scv.height = 320; const stx = new THREE.CanvasTexture(scv); stx.colorSpace = THREE.SRGBColorSpace; stx.anisotropy = 8;
   let shown = '';
-  const drawScreen = f => {
+  const drawScreen = (f, vt) => {
     const x = scv.getContext('2d'); const gr = x.createLinearGradient(0, 0, 0, 320); gr.addColorStop(0, '#13294f'); gr.addColorStop(1, '#0a1226'); x.fillStyle = gr; x.fillRect(0, 0, 1024, 320); x.fillStyle = '#d9b05c'; x.fillRect(0, 0, 1024, 8); x.fillRect(0, 312, 1024, 8); x.textAlign = 'center';
-    if (!f) { x.fillStyle = '#f2e7c9'; x.font = 'bold 120px Georgia,serif'; x.fillText('OPCE', 512, 170); x.font = '40px Georgia,serif'; x.fillStyle = '#d9b05c'; x.fillText('Conselho de Paz da Eurásia', 512, 248); }
+    if (!f && vt) {
+      x.fillStyle = '#d9b05c'; x.fillRect(0, 8, 1024, 76); x.fillStyle = '#1b1307'; x.font = 'bold 44px system-ui'; x.fillText('🗳️ EM VOTAÇÃO', 512, 62);
+      x.fillStyle = '#f2e7c9'; x.font = 'italic 46px Georgia,serif'; x.fillText(vt.t.length > 40 ? vt.t.slice(0, 39) + '…' : vt.t, 512, 160);
+      OC.forEach((c, i) => { const v = vt.v[c]; x.fillStyle = v === 's' ? '#1fbf5c' : v === 'n' ? '#e0392f' : v ? '#8a93a5' : '#26324f'; x.fillRect(30 + i * 246, 200, 226, 90); x.fillStyle = '#fff'; x.font = 'bold 30px system-ui'; x.fillText(oShort(c), 143 + i * 246, 238); x.font = '30px system-ui'; x.fillText(v === 's' ? 'SIM' : v === 'n' ? 'NÃO' : v ? 'ABSTEVE' : '…', 143 + i * 246, 275); });
+    }
+    else if (!f) { x.fillStyle = '#f2e7c9'; x.font = 'bold 120px Georgia,serif'; x.fillText('OPCE', 512, 170); x.font = '40px Georgia,serif'; x.fillStyle = '#d9b05c'; x.fillText('Conselho de Paz da Eurásia', 512, 248); }
     else { x.fillStyle = oCol(f.c); x.fillRect(0, 8, 1024, 76); x.fillStyle = '#fff'; x.font = 'bold 44px system-ui'; x.fillText(`🎤 ${oShort(f.c)} · Presidente ${RULER[f.c] || ''}`, 512, 62); x.font = 'italic 46px Georgia,serif'; const words = String(f.t).split(/\s+/); let ln = '', y = 144, n = 0; for (const w of words) { if (x.measureText(ln + ' ' + w).width > 940 && ln) { x.fillText(ln, 512, y); y += 56; ln = w; if (++n === 3) { ln = ln + '…'; break; } } else ln = ln ? ln + ' ' + w : w; } x.fillText(ln.slice(0, 46), 512, y); }
     stx.needsUpdate = true;
   };
@@ -3676,6 +3688,7 @@ function buildOnuScene() {
     drag = false; if (dist > 9 || !me()) return;
     if (pending || intro) { const m = dels.find(d => d.c === me()); if (m) m.w = 0; endIntro(); return; }
     const r = cv.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, cam);
+    for (const b of vbtns) if (b.c === me() && ray.intersectObject(b.btn, false).length) { b.btn.position.y = 0.8; setTimeout(() => b.btn.position.y = 0.81, 220); oTableVote(b.v); return; }
     const mine = tablets.find(x => x.c === me()); if (mine && ray.intersectObject(mine.hit, false).length) oPad(true);
   };
   cv.onpointercancel = () => { drag = false; };
@@ -3692,7 +3705,67 @@ function buildOnuScene() {
     d.person.visible = w < 0.995;
     return { walking, sit: w < 0.04 };
   }
+  let quake = 0, hs = null, pz = 0;
+  const thud = () => {
+    quake = 0.55; try { navigator.vibrate && navigator.vibrate(90); const A = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)()), o = A.createOscillator(), g = A.createGain(); o.frequency.setValueAtTime(130, A.currentTime); o.frequency.exponentialRampToValueAtTime(40, A.currentTime + 0.25); g.gain.setValueAtTime(0.7, A.currentTime); g.gain.exponentialRampToValueAtTime(0.001, A.currentTime + 0.35); o.connect(g).connect(A.destination); o.start(); o.stop(A.currentTime + 0.36); } catch (e) {}
+  };
+  const socoY = s => s < 0.45 ? 0.9 + 0.3 * Math.sin(s / 0.45 * Math.PI / 2) : s < 0.6 ? 1.2 - (s - 0.45) / 0.15 * 0.37 : 0.83;   // up, then down hard
+  // ---- the handshake: both presidents stand in the open floor by the doors, then a photo ----
+  const HC = new THREE.Vector3(Math.cos(DOOR * Math.PI / 180) * 4.1, 0, Math.sin(DOOR * Math.PI / 180) * 4.1), HT = new THREE.Vector3(-HC.z, 0, HC.x).normalize(), HN = HC.clone().negate().normalize();
+  const endShake = () => {
+    if (!hs) return; const H = hs; hs = null; onuEl.classList.remove('shake');
+    for (const d of [H.a, H.b]) { d.g.add(d.person); d.person.position.set(0, 0, 0); d.person.rotation.y = 0; d.gh.visible = false; d.gh.scale.setScalar(1.12); d.g.add(d.gh); d.satT = 0; for (const s of ['L', 'R']) d['a' + s] = null; d.p.n.b.handR.scale.setScalar(1); }
+    arms.forEach(A => A.wr.set(A.s * 0.17, 0.817, 0.43));
+  };
+  const stand = (d, pos, face) => {
+    sc.add(d.person); d.person.position.copy(pos); d.person.rotation.y = Math.atan2(face.x, face.z); d.person.visible = true;
+    for (let i = 0; i < 40; i++) d.p.tick(0.05, false, 1.15, false);
+    for (const b of ['neck', 'armL', 'armR']) d.p.n.b[b].scale.setScalar(1);
+    d.p.n.hy = 0; d.p.n.hp = 0; d.person.updateMatrixWorld(true); d.g.updateMatrixWorld(true);
+    const t = d.g.worldToLocal(HC.clone().add(new THREE.Vector3(0, 1.05, 0)).addScaledVector(face, -0.07));
+    return reach(d, 'R', t.x, t.y, t.z);
+  };
+  const runShake = dt => {
+    const H = hs, { a, b } = H; H.t += dt;
+    const fa = HT, fb = HT.clone().negate(), pa = HC.clone().addScaledVector(HT, -0.44), pb = HC.clone().addScaledVector(HT, 0.44);
+    if (!H.q) { H.q = [stand(a, pa, fa), stand(b, pb, fb)]; }
+    const up = THREE.MathUtils.smoothstep(H.t, 0.3, 1.3), bob = H.t > 1.3 && H.t < 3.6 ? Math.sin((H.t - 1.3) * 11) * 0.09 : 0;
+    [[a, H.q[0]], [b, H.q[1]]].forEach(([d, q]) => {
+      d.p.tick(dt, false, 1.15, false); d.p.n.b.armR.rotation.set(q[0] * up, 0, q[1] * up); d.p.n.b.foreR.rotation.set(q[2] * up + bob, 0, q[3] * up); d.p.n.b.handR.rotation.set(0, 0, 0);
+    });
+    const yawA = Math.atan2(fa.x, fa.z);
+    const photo = H.t > 3.9;
+    if (!photo) {   // through your own eyes
+      for (const bn of ['neck', 'armL', 'armR']) a.p.n.b[bn].scale.setScalar(0.001);
+      b.p.n.b.handR.scale.setScalar(0.001); sc.add(b.gh); b.gh.visible = true; b.gh.scale.setScalar(1.08);
+      const y = 1.05 + bob * 0.45 - (1 - up) * 0.28, near = (1 - up) * 0.18;
+      b.gh.position.copy(HC).addScaledVector(HT, 0.07 + near).addScaledVector(HN, 0.012).setY(y); poseHand(b.gh, 'aperto'); b.gh.quaternion.setFromEuler(new THREE.Euler(0, yawA + Math.PI, Math.PI / 2, 'YXZ'));
+      me1.visible = true; me1.position.copy(pa).setY(0.32); me1.rotation.set(0, yawA, 0);
+      arms.forEach(A => {
+        const r = A.s < 0; A.wr.set(r ? -0.025 : 0.23, r ? y - 0.32 : 0.62, r ? 0.37 - near : 0.08); solveArm(A, 0);
+        A.hand.scale.set(A.s > 0 ? -1 : 1, 1, 1); poseHand(A.hand, r ? 'aperto' : 'rest'); A.hand.rotation.order = 'YXZ'; A.hand.rotation.set(r ? 0 : 0.6, 0, r ? Math.PI / 2 : 0);
+      });
+      cam.position.copy(pa).setY(1.66).addScaledVector(HT, 0.02); cam.lookAt(_u.copy(pb).setY(1.28));
+    } else {        // the photo for Eurogram
+      me1.visible = false; b.gh.visible = false;
+      for (const bn of ['neck', 'armL', 'armR']) a.p.n.b[bn].scale.setScalar(1);
+      b.p.n.b.handR.scale.setScalar(1);
+      cam.position.copy(HC).addScaledVector(HN, 2.15).setY(1.45); cam.lookAt(_u.copy(HC).setY(1.12));
+      if (!H.shot && H.t > 4.1) {
+        H.shot = true; ren.render(sc, cam);
+        let ph = ''; try { const s = ren.domElement, k = Math.min(s.width, s.height), cn = document.createElement('canvas'); cn.width = cn.height = 420; cn.getContext('2d').drawImage(s, (s.width - k) / 2, (s.height - k) / 2, k, k, 0, 0, 420, 420); ph = cn.toDataURL('image/jpeg', 0.72); } catch (e) {}
+        const fl = document.getElementById('onuFlash'); fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on');
+        H.done && H.done(ph);
+      }
+    }
+    if (H.t > 6.6) endShake();
+  };
   return {
+    shake(other, done) {
+      const a = dels.find(d => d.c === me()), b = dels.find(d => d.c === other);
+      if (!a || !b || !a.p || !b.p) return; endShake(); endIntro(); a.w = 0; b.w = 0; hs = { a, b, t: 0, done }; onuEl.classList.add('shake');
+    },
+    leave() { endShake(); },
     enter() { pending = performance.now(); intro = null; yaw = 0; pitch = -0.33; onuEl.classList.add('intro'); },
     frame(dt) {
       const w = cv.clientWidth, h = cv.clientHeight;
@@ -3725,11 +3798,12 @@ function buildOnuScene() {
         const G = oGest[mine], gOn = G && now - G.at < 4000, padOn = oPadOpen();
         arms.forEach(A => {
           const right = A.s < 0; let tx = A.s * 0.19, ty = 0.817, tz = 0.43;
-          if (right && gOn) {   // out in front of your eyes, wherever they point
+          if (right && gOn && G.g === 'soco') { const s = (now - G.at) / 1000; tx = -0.12; ty = socoY(Math.min(s, 1.4)); tz = 0.42; if (s > 0.6 && !G.hit) { G.hit = true; thud(); } }
+          else if (right && gOn) {   // out in front of your eyes, wherever they point
             _v.set(-0.085, -0.13, 0.4).applyQuaternion(lookQ(yaw, pitch)); tx = _v.x; ty = 1.36 + _v.y; tz = 0.1 + _v.z; }
           else if (right && padOn) { tx = -0.07; ty = 0.86 + Math.max(0, Math.sin(t * 6)) * 0.014; tz = 0.37; }
-          A.wr.lerp(_v.set(tx, ty, tz), Math.min(1, dt * (right && gOn ? 18 : 9))); solveArm(A, right && gOn ? yaw * 0.75 : 0);
-          if (right && gOn) { poseHand(A.hand, G.g); gestureRot(A.hand, G.g, t); A.hand.quaternion.premultiply(lookQ(yaw, pitch)); A.hand.scale.setScalar(1.08); }
+          A.wr.lerp(_v.set(tx, ty, tz), Math.min(1, dt * (right && gOn ? 18 : 9))); solveArm(A, right && gOn && G.g !== 'soco' ? yaw * 0.75 : 0);
+          if (right && gOn) { poseHand(A.hand, G.g); gestureRot(A.hand, G.g, t); if (G.g !== 'soco') A.hand.quaternion.premultiply(lookQ(yaw, pitch)); A.hand.scale.setScalar(1.08); }
           else { A.hand.scale.set(A.s > 0 ? -1 : 1, 1, 1); poseHand(A.hand, right && padOn ? 'tap' : 'rest'); A.hand.rotation.set(right && padOn ? 0.3 : 0.02, A.s * -0.2, 0); }
         });
         if (now - sendT > 300 && (Math.abs(yaw - sentY) > 0.04 || Math.abs(pitch - sentP) > 0.04)) { sendT = now; sentY = yaw; sentP = pitch; if (!SANDBOX) oW('PUT', 'olhar/' + mine, { y: Math.round(yaw * 100) / 100, p: Math.round(pitch * 100) / 100 }); }
@@ -3737,12 +3811,14 @@ function buildOnuScene() {
         me1.visible = false; if (!drag) { ry += vy; vy *= 0.93; }
         const a = ry + Math.sin(t * 0.07) * 0.5 + 0.8; cam.position.set(Math.sin(a) * 5.2, 3.5, Math.cos(a) * 5.2); cam.lookAt(0, 0.9, 0);
       }
-      const spk = window.__speech && Date.now() - window.__speech.ts < 60000 ? window.__speech : null, key = spk ? spk.ts + spk.c : '';
-      if (key !== shown) { shown = key; drawScreen(spk); }
+      const spk = window.__speech && Date.now() - window.__speech.ts < 60000 ? window.__speech : null, key = spk ? spk.ts + spk.c : window.__voteCur ? 'v' + window.__voteCur.id + JSON.stringify(window.__voteCur.v) : '';
+      if (key !== shown) { shown = key; drawScreen(spk, window.__voteCur); }
       jumbo.rotation.y = t * 0.12; globe.rotation.y = t * 0.25; globe.position.y = 0.6 + Math.sin(t * 1.2) * 0.012;
+      if (hs) { jumbo.rotation.y = t * 0.12; runShake(dt); ren.render(sc, cam); return; }
       dels.forEach(d => {
         const isMe = d.c === mine, using = isMe ? oPadOpen() : oUsing(d.c);
         if (using !== d.used) { d.used = using; d.draw(using); }
+        const vv = window.__voteCur && window.__voteCur.v[d.c]; d.lamp.material.color.set(vv === 's' ? 0x1fbf5c : vv === 'n' ? 0xe0392f : vv ? 0x8a93a5 : 0x222630);
         const on = spk ? d.c === spk.c : d.c === oSpeaker;
         d.ring.material.opacity = on ? 0.45 + 0.25 * Math.sin(t * 4) : 0; d.micL.material.color.set(spk && d.c === spk.c ? 0xff3030 : 0x441111);
         if (!d.p) return;
@@ -3767,22 +3843,25 @@ function buildOnuScene() {
             if (!d.poses && d.satT > 1.6) { d.person.rotation.y = 0; d.person.position.set(0, 0, 0); d.poses = armPoses(d); }
             // a gesture goes where that president is looking
             const gy = THREE.MathUtils.clamp(cur.y, -1.3, 1.3), gp = THREE.MathUtils.clamp(cur.p + 0.1, -0.5, 0.6);
-            if (d.poses && gOn && (d.gy === undefined || Math.abs(gy - d.gy) + Math.abs(gp - d.gp) > 0.08)) { d.gy = gy; d.gp = gp; d.poses.R.gest = reach(d, 'R', Math.sin(gy) * 0.36 - Math.cos(gy) * 0.2, 1.14 + Math.sin(gp) * 0.22, Math.cos(gy) * 0.36 + Math.sin(gy) * 0.2); }
+            if (d.poses && gOn && G.g === 'soco') { const s = (now - G.at) / 1000; d.poses.fist = d.poses.fist || { up: reach(d, 'R', -0.2, 1.2, 0.42), dn: reach(d, 'R', -0.14, 0.83, 0.46) }; const k = THREE.MathUtils.clamp(s < 0.45 ? s / 0.3 : 1 - (s - 0.45) / 0.15, 0, 1); d.poses.R.gest = d.poses.fist.dn.map((x, j) => x + (d.poses.fist.up[j] - x) * k); d.gy = undefined; if (s > 0.6 && !G.hit) { G.hit = true; thud(); } }
+            else if (d.poses && gOn && (d.gy === undefined || Math.abs(gy - d.gy) + Math.abs(gp - d.gp) > 0.08)) { d.gy = gy; d.gp = gp; d.poses.R.gest = reach(d, 'R', Math.sin(gy) * 0.36 - Math.cos(gy) * 0.2, 1.14 + Math.sin(gp) * 0.22, Math.cos(gy) * 0.36 + Math.sin(gy) * 0.2); }
             if (d.poses) for (const s of ['L', 'R']) {
               const P = d.poses[s], v = (gOn && s === 'R' ? P.gest : using ? P.tab : n.talk && s === 'L' ? P.talk : P.rest).slice();
               if (using && s === 'R') v[2] -= Math.max(0, Math.sin(t * 6)) * 0.1;
               if (n.talk && s === 'L' && !using) v[2] += Math.sin(t * 2.6) * 0.18;
-              const k = Math.min(1, dt * 8), q = d['a' + s] || (d['a' + s] = v.slice()); v.forEach((x, j) => q[j] += (x - q[j]) * k);
+              const k = Math.min(1, dt * (gOn && G.g === 'soco' ? 22 : 8)), q = d['a' + s] || (d['a' + s] = v.slice()); v.forEach((x, j) => q[j] += (x - q[j]) * k);
               n.b['arm' + s].rotation.set(q[0], 0, q[1]); n.b['fore' + s].rotation.set(q[2], 0, q[3]); n.b['hand' + s].rotation.set(using && s === 'R' ? 0.3 : 0.12, 0, 0);
             }
           }
           d.gh.visible = !!gOn && !isMe;
-          if (d.gh.visible) { d.g.updateMatrixWorld(true); n.b.handR.getWorldPosition(_v); d.g.worldToLocal(_v); d.gh.position.copy(_v); poseHand(d.gh, G.g); gestureRot(d.gh, G.g, t); d.gh.quaternion.premultiply(lookQ(cur.y, cur.p + 0.1)); }
+          if (d.gh.visible) { d.g.updateMatrixWorld(true); n.b.handR.getWorldPosition(_v); d.g.worldToLocal(_v); d.gh.position.copy(_v); poseHand(d.gh, G.g); gestureRot(d.gh, G.g, t); if (G.g !== 'soco') d.gh.quaternion.premultiply(lookQ(cur.y, cur.p + 0.1)); }
         } else { n.b.handR.scale.setScalar(1); d.gh.visible = false; d.satT = 0; }
         // your own body: you see your suit and sash, not your head and not the simple arms
         for (const bn of ['neck', 'armL', 'armR']) n.b[bn].scale.setScalar(isMe && !pending && !(intro && intro.sit < 3.1) ? 0.001 : 1);
       });
       waving.forEach((p, i) => { const b = p.userData || (p.userData = p.array.slice()), amp = i < banners.length ? 0.025 : 0.05; for (let v = 0; v < p.count; v++) p.setZ(v, b[v * 3 + 2] + Math.sin(b[v * 3] * 4 - t * 2.2 + b[v * 3 + 1] * 1.5) * amp); p.needsUpdate = true; });
+      if (quake > 0) { quake = Math.max(0, quake - dt); const k = quake * 0.05; cam.position.x += Math.sin(t * 61) * k; cam.position.y += Math.sin(t * 47) * k; glasses.forEach((m, i) => m.position.y = 0.836 + Math.abs(Math.sin(t * 38 + i)) * quake * 0.07); }
+      else if (glasses[0].position.y !== 0.836) glasses.forEach(m => m.position.y = 0.836);
       ren.render(sc, cam);
     }
   };
@@ -3857,12 +3936,19 @@ ocss.textContent = `
 #onu.intro .gest{display:none!important}
 #onuSkip{display:none;position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 28px);transform:translateX(-50%);z-index:4;background:#0a1220cc;border:1px solid #ffffff40;border-radius:20px;padding:8px 16px;font-size:13px;white-space:nowrap;pointer-events:none}
 #onu.intro #onuSkip{display:block}
+#onuVote{display:none;position:absolute;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 92px);z-index:3;background:#0a1220e0;border:1px solid #d9b05c99;border-radius:16px;padding:9px 11px;font-size:13px}
+#onuVote b{display:block;margin-bottom:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#onuVote .vc{display:flex;gap:5px;margin-bottom:7px}#onuVote .vc span{flex:1;text-align:center;border-radius:9px;padding:3px 0;background:#ffffff14;font-size:11px}#onuVote .vc .s{background:#1d8f4c}#onuVote .vc .n{background:#b3332d}#onuVote .vc .a{background:#6b7280}
+#onuVote .vb{display:flex;gap:7px}#onuVote .vb button{flex:1;padding:8px 0;border:0;border-radius:12px;font-weight:800;color:#fff}
+#onuAsk{display:none;position:absolute;left:50%;top:40%;transform:translateX(-50%);width:min(320px,88vw);z-index:6;background:#0d1830f2;border:1px solid #d9b05c;border-radius:20px;padding:14px;text-align:center}
+#onuAsk button{margin:8px 4px 0;padding:10px 16px;border:0;border-radius:14px;font-weight:800;color:#fff;background:#2a3a63}
+#onuFlash{position:absolute;inset:0;z-index:7;background:#fff;opacity:0;pointer-events:none}#onuFlash.on{animation:onuFl .7s ease-out}@keyframes onuFl{15%{opacity:.95}}
+#onu.shake .gest,#onu.shake #onuVote,#onu.shake .bub,#onu.intro #onuVote{display:none!important}
 #onuPad .cam{position:absolute;top:2px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#2b3a55}
 #onuPad .padh{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 0;font:700 14px Georgia,serif}
 #onuPad.speech{padding-top:calc(env(safe-area-inset-top) + 215px)}`;
 document.head.appendChild(ocss);
 const onu = document.createElement('div'); onu.id = 'onu';
-onu.innerHTML = `<div class="oh"><canvas id="onuC"></canvas><div class="ot"><img src="${ONU_LOGO}" alt="" style="width:38px;height:38px;border-radius:50%;object-fit:cover"><h2>Organização de Paz Continental de Eurásia</h2><button id="onuX">✕</button></div><div class="bub" id="onuBub"></div><div id="onuWait"></div><div id="onuSkip">Toque na tela para pular</div><div class="gest" id="onuGest"><button id="onuPadBtn" title="Abrir o tablet">📋</button><button data-g="joinha" title="Joinha">👍</button><button data-g="paz" title="Paz">✌️</button><button data-g="nao" title="Não">☝️</button><button data-g="dedo" title="Dedo do meio">🖕</button></div></div>
+onu.innerHTML = `<div class="oh"><canvas id="onuC"></canvas><div class="ot"><img src="${ONU_LOGO}" alt="" style="width:38px;height:38px;border-radius:50%;object-fit:cover"><h2>Organização de Paz Continental de Eurásia</h2><button id="onuX">✕</button></div><div class="bub" id="onuBub"></div><div id="onuWait"></div><div id="onuVote"></div><div id="onuAsk"></div><div id="onuFlash"></div><div id="onuSkip">Toque na tela para pular</div><div class="gest" id="onuGest"><button id="onuPadBtn" title="Abrir o tablet">📋</button><button id="onuShakeBtn" title="Apertar a mão">🤝</button><button data-g="soco" title="Soco na mesa">👊</button><button data-g="joinha" title="Joinha">👍</button><button data-g="paz" title="Paz">✌️</button><button data-g="nao" title="Não">☝️</button><button data-g="dedo" title="Dedo do meio">🖕</button></div></div>
 <div id="onuPad"><div class="tablet"><div class="cam"></div><div class="padh"><b>📋 Painel do Conselho</b><button id="onuPadX">✕ Fechar</button></div><div class="tabs" id="onuTabs"></div><main id="onuMain"></main></div></div>`;
 document.body.appendChild(onu);
 const OT = [['chat', '💬 Chat'], ['res', '📜 Resoluções'], ['fala', '🎤 Tribuna'], ['cri', '🚨 Crises'], ['log', '🕰️ Linha do tempo'], ['p', '🌐 Países'], ['reg', '⚖️ Regras']];
@@ -3942,9 +4028,58 @@ async function oAccept(yes) {
   if (OC.every(o => ok[o])) { await oW('PUT', 'meta/regras', p.r); await oW('DELETE', 'meta/proposta'); oLog('Novas regras aprovadas por todos os países.'); }
   else { await oW('PATCH', 'meta/proposta', { ok }); oLog(`${oName(c)} aceitou a mudança de regras.`); }
 }
+// ---- voting at the table: the oldest resolution this country has not voted on, else the newest one still open ----
+function oCurVote() {
+  const open = oList('res').filter(r => oStatus(r)[0] === 'Em votação').reverse(), c = me();
+  return open.find(r => c && !(r.v || {})[c]) || open[open.length - 1] || null;
+}
+function oVoteCard() {
+  const el = document.getElementById('onuVote'), r = oCurVote(), c = me(); window.__voteCur = r ? { id: r.id, t: r.t, v: r.v || {} } : null;
+  if (!r || (window.__speech && onu.style.display === 'flex')) { el.style.display = 'none'; return; }
+  const k = { s: '✅', n: '❌', a: '➖' };
+  el.innerHTML = `<b>🗳️ ${escH(r.t)}</b><div class="vc">${OC.map(x => { const v = (r.v || {})[x]; return `<span class="${v || ''}">${escH(oShort(x))} ${k[v] || '…'}</span>`; }).join('')}</div>` + (c && !(r.v || {})[c] ? `<div class="vb"><button data-v="s" style="background:#1d8f4c">SIM</button><button data-v="n" style="background:#b3332d">NÃO</button><button data-v="a" style="background:#6b7280">Abster</button></div>` : '');
+  el.style.display = 'block';
+}
+document.addEventListener('click', e => { const b = e.target.closest('#onuVote [data-v]'); if (b && window.__voteCur) oVote(window.__voteCur.id, b.dataset.v); });
+function oTableVote(v) {
+  const r = oCurVote(), c = me(); if (!c) return;
+  if (!r) return toast('Nenhuma resolução em votação. Proponha uma no tablet.');
+  if ((r.v || {})[c]) return toast('Você já votou nesta resolução.');
+  oVote(r.id, v);
+}
+// handshake: onu/aperto = { de, para, ts, ok }
+let oShakeSeen = 0;
+function oAsk(html) { const el = document.getElementById('onuAsk'); el.innerHTML = html || ''; el.style.display = html ? 'block' : 'none'; }
+document.getElementById('onuShakeBtn').onclick = () => {
+  const c = me(), L = OC.filter(x => x !== c && oPresent(x));
+  if (!L.length) return toast('Ninguém mais está na sala agora. O aperto de mão precisa de dois.');
+  oAsk(`<b>🤝 Apertar a mão de quem?</b><br>${L.map(x => `<button data-hs="${x}">${escH(oShort(x))}</button>`).join('')}<br><button data-hs="x">Cancelar</button>`);
+};
+async function oShakeData(a) {
+  const c = me(); if (!c || !a || !a.ts || onu.style.display !== 'flex') return;
+  if (a.ok && Date.now() - a.ok < 20000 && oShakeSeen !== a.ok && (a.de === c || a.para === c)) {
+    oShakeSeen = a.ok; oAsk(''); oPad(false);
+    const other = a.de === c ? a.para : a.de;
+    if (oScene && oScene.shake) oScene.shake(other, a.de === c ? ph => {
+      oLog(`🤝 ${oShort(a.de)} e ${oShort(a.para)} apertaram as mãos.`, c);
+      if (ph && window.gramKit) window.gramKit.publish({ c: myCode, t: `🤝 ${oShort(a.de)} e ${oShort(a.para)} selaram um aperto de mão na OPCE!`, ph, ts: Date.now() });
+    } : null);
+  } else if (!a.ok && a.para === c && Date.now() - a.ts < 30000) {
+    oAsk(`<b>🤝 ${escH(oShort(a.de))} quer apertar sua mão</b><br><button data-hs="yes" style="background:#1d8f4c">Aceitar</button><button data-hs="no">Agora não</button>`);
+    window.__hsReq = a; setTimeout(() => { if (window.__hsReq === a) oAsk(''); }, 30000 - (Date.now() - a.ts));
+  }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('#onuAsk [data-hs]'); if (!b) return;
+  const k = b.dataset.hs, c = me(); oAsk('');
+  if (k === 'x' || k === 'no') { window.__hsReq = null; return; }
+  if (k === 'yes') { const a = window.__hsReq; if (!a) return; window.__hsReq = null; const n = { ...a, ok: Date.now() }; oW('PUT', 'aperto', n); oShakeData(n); return; }
+  oW('PUT', 'aperto', { de: c, para: k, ts: Date.now(), ok: 0 }); toast(`🤝 Convite enviado para ${oShort(k)}. Esperando aceitar…`);
+});
 // ---- screens ----
 function oRender() {
   if (onu.style.display !== 'flex') return;
+  oVoteCard();
   document.getElementById('onuTabs').innerHTML = OT.map(([k, t]) => `<button data-ot="${k}" class="${k === oTab ? 'on' : ''}">${t}</button>`).join('');
   const m = document.getElementById('onuMain'), c = me();
   if (oLoaded && !oErr && oTab === 'chat' && document.getElementById('oChatList')) { oChatFill(); return; }
@@ -4045,6 +4180,7 @@ window.__gest = (c, g) => { oGest[c] = { g, at: performance.now() }; };
 async function oGesture(g) {
   const c = me(); if (!c) return;
   oGest[c] = { g, at: performance.now() };
+  window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)());
   oW('PUT', 'gesto/' + c, { g, ts: Date.now() });
 }
 let oLastChat = null;
@@ -4057,7 +4193,10 @@ liveStream('onu', (d, p) => {
   O = Object.assign({ res: {}, cri: {}, fala: {}, log: {}, paises: {}, meta: {}, chat: {}, olhar: {}, pres: {} }, d || {}); oLoaded = true;
   // gestures from the others (the first load only remembers them, without playing)
   for (const [c, v] of Object.entries((d || {}).gesto || {})) { if (!v) continue; if (oGestSeen[c] !== undefined && oGestSeen[c] !== v.ts && c !== myCountry()) oGest[c] = { g: v.g, at: performance.now() }; oGestSeen[c] = v.ts; }
-  if (p && (p.startsWith('/olhar') || p.startsWith('/gesto') || p.startsWith('/pres') || p.startsWith('/tab'))) return;   // only the 3D room changes
+  if (!p || p === '/' || p.startsWith('/aperto')) oShakeData((d || {}).aperto);
+  if (p && p.startsWith('/desastre')) { window.__dis && window.__dis((d || {}).desastre); return; }
+  if (!p || p === '/') window.__dis && window.__dis((d || {}).desastre);
+  if (p && (p.startsWith('/aperto') || p.startsWith('/olhar') || p.startsWith('/gesto') || p.startsWith('/pres') || p.startsWith('/tab'))) return;   // only the 3D room changes
   const lc = oList('chat')[0];
   if (lc && lc.id !== oLastChat) { if (!oFirst && lc.c !== myCountry() && !(onu.style.display === 'flex' && oTab === 'chat')) toast(`💬 ${oShort(lc.c)}: ${lc.t.slice(0, 80)}`); oLastChat = lc.id; }
   const L = oList('log'), top = L[0];
@@ -4075,8 +4214,8 @@ function oBubble(f) {
   if (left <= 0) { el.style.display = 'none'; return; }
   el.style.borderColor = oCol(f.c);
   el.innerHTML = `<div class="who">🎤 ${oFlag(f.c, 14)}<b>${escH(oShort(f.c))}</b> está na tribuna</div><q>${escH(f.t)}</q><i style="background:${oCol(f.c)};animation-duration:60s;animation-delay:-${Math.round((60000 - Math.min(left, 60000)) / 1000)}s"></i>`;
-  el.style.display = 'block';
-  bubT = setTimeout(() => { el.style.display = 'none'; window.__speech = null; }, Math.min(left, 60000));
+  el.style.display = 'block'; setTimeout(oVoteCard, 0);
+  bubT = setTimeout(() => { el.style.display = 'none'; window.__speech = null; oVoteCard(); }, Math.min(left, 60000));
 }
 
 // the 3D room lives in opce3d.js
@@ -4114,7 +4253,7 @@ function openOnu() {
   if (me() && oScene.enter) oScene.enter();
   oRender(); onuLast = performance.now(); cancelAnimationFrame(onuRAF); onuRAF = requestAnimationFrame(onuLoop);
 }
-function closeOnu() { oPad(false); clearInterval(presT); presPut(0); onu.style.display = 'none'; window.__pauseMain = false; cancelAnimationFrame(onuRAF); clock.getDelta(); markDirty(true); }
+function closeOnu() { oPad(false); oAsk(''); clearInterval(presT); presPut(0); oScene && oScene.leave && oScene.leave(); onu.style.display = 'none'; window.__pauseMain = false; cancelAnimationFrame(onuRAF); clock.getDelta(); markDirty(true); }
 document.getElementById('bOnu').onclick = openOnu;
 
 // =====================================================================
@@ -5984,7 +6123,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797977546').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797977546', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797978451').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797978451', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8355,15 +8494,112 @@ function tapAt(sx, sy) {
 const bt = document.getElementById('bMapas'); if (bt) bt.onclick = () => window.openMapas();
 }
 
+// ---- natural disasters and the continent's newspaper ----
+// every phone works out the same disaster from the clock, so nobody has to "create" it
+const DIS_T0 = Date.parse('2026-12-22T22:00:00Z'), DIS_MS = 24 * 3600000;
+const DIS_K = [['🌊', 'Enchente', 'Rios transbordam e alagam bairros inteiros', 9], ['🏜️', 'Seca', 'Meses sem chuva acabam com as plantações', 6], ['🌋', 'Terremoto', 'Tremor forte derruba prédios e pontes', 12]];
+let DIS = {}, disLbl = null, disBusy = false;
+const disHash = n => { let h = (n + 1) * 2654435761 >>> 0; h ^= h >>> 13; return Math.imul(h, 1274126177) >>> 0; };
+const disOf = n => { if (n < 0) return null; const h = disHash(n), k = DIS_K[(h >>> 8) % 3]; return { n, c: OC[(h >>> 3) % 4], e: k[0], nome: k[1], txt: k[2], custo: k[3], ini: DIS_T0 + n * DIS_MS, fim: DIS_T0 + (n + 1) * DIS_MS }; };
+async function nPut(path, body) { try { const r = await fetch(`${DB}/${path}.json`, { method: 'PUT', body: JSON.stringify(body) }); if (!r.ok) throw 0; return true; } catch (e) { toast('Sem conexão: não deu para enviar.'); return false; } }
+const disNow = () => disOf(Math.floor((Date.now() - DIS_T0) / DIS_MS));
+const disRec = n => DIS['d' + n] || {};
+const disSum = n => OC.reduce((s, c) => s + (+disRec(n)[c] || 0), 0);
+const disCity = c => { try { return capName(CID.indexOf(c)) || oShort(c); } catch (e) { return oShort(c); } };
+function disLabel() {
+  const d = disNow(), ok = d && disSum(d.n) >= d.custo - 0.05;
+  if (disLbl) { disLbl.el.remove(); const i = labels.indexOf(disLbl); if (i >= 0) labels.splice(i, 1); disLbl = null; }
+  if (!d || ok) return;
+  const [px, py] = capitalPx(CID.indexOf(d.c)), [x, z] = px2w(px, py);
+  disLbl = addLabel(`${d.e} ${d.nome}!`, 'cap', x, z, 2.2, () => openNews()); disLbl.el.style.cssText += ';background:#b3261ee6;color:#fff;border-radius:12px;padding:3px 9px;font-weight:800;pointer-events:auto';
+}
+// only the country that was hit settles its own bill, once
+async function disSettle() {
+  const c = myCountry(); if (SANDBOX || disBusy || !OC.includes(c)) return;
+  const cur = disNow(); disBusy = true;
+  try {
+    for (let n = Math.max(0, (cur ? cur.n : -1) - 6); cur && n <= cur.n; n++) {
+      const d = disOf(n), r = disRec(n), sum = disSum(n), full = sum >= d.custo - 0.05;
+      if (d.c !== c || r.fim || (!full && Date.now() < d.fim)) continue;
+      if (!(await syncEcon())) return;
+      const s = E.sim[c], miss = Math.max(0, 1 - sum / d.custo);
+      s.aprov = Math.max(0, Math.min(100, s.aprov + (full ? 4 : -Math.round(9 * miss))));
+      if (!(await putJ('sim/' + c, s).catch(() => false))) return;
+      await nPut(`onu/desastre/d${n}/fim`, Date.now()); (DIS['d' + n] = disRec(n)).fim = Date.now();
+      oLog(full ? `${d.e} ${oShort(c)} se recuperou: todos os estragos foram consertados. Aprovação em alta.` : `${d.e} ${d.nome} em ${oShort(c)} ficou sem reparo completo. A aprovação caiu.`, c);
+    }
+  } finally { disBusy = false; }
+}
+async function disHelp(v) {
+  const c = myCountry(), d = disNow(); if (!d || !OC.includes(c) || disBusy) return;
+  if (SANDBOX) return toast('Aqui é só a prévia: ajude pelo jogo.');
+  disBusy = true;
+  try {
+    if (!(await syncEcon())) return;
+    const s = E.sim[c]; let cur; try { cur = (await getJ('onu/desastre/d' + d.n)) || {}; } catch (e) { return toast('Sem conexão. Nada foi alterado.'); }
+    DIS['d' + d.n] = cur; v = Math.round(Math.min(v, d.custo - disSum(d.n)) * 10) / 10;
+    if (v <= 0) return toast('O conserto já está pago. 👏');
+    if (v > s.caixa) return toast('Não tem esse dinheiro no cofre.');
+    s.caixa -= v;
+    if (!(await putJ('sim/' + c, s).catch(() => false))) return toast('Não consegui concluir. Confira o saldo antes de tentar de novo.');
+    const total = Math.round(((+cur[c] || 0) + v) * 10) / 10; await nPut(`onu/desastre/d${d.n}/${c}`, total); cur[c] = total;
+    oLog(c === d.c ? `${d.e} ${oShort(c)} investiu ${money(c, v)} para reconstruir.` : `${d.e} ${oShort(c)} enviou ${money(c, v)} de ajuda para ${oShort(d.c)}.`, c);
+    toast('❤️ Ajuda enviada!');
+  } finally { disBusy = false; disLabel(); newsDraw(); disSettle(); }
+}
+window.__dis = v => { DIS = v || {}; disLabel(); newsDraw(); setTimeout(disSettle, 1500); };
+
+// ---- the newspaper ----
+const nEl = document.createElement('div'); nEl.id = 'news'; document.body.appendChild(nEl);
+const nBtn = document.createElement('button'); nBtn.id = 'bNews'; document.getElementById('panel').appendChild(nBtn);
+const nCss = document.createElement('style');
+nCss.textContent = `#news{display:none;position:fixed;inset:0;z-index:40;flex-direction:column;background:#f1ead9;color:#1c1710;font-family:Georgia,serif;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 30px) 16px calc(env(safe-area-inset-bottom) + 40px)}
+#news .mast{text-align:center;border-bottom:4px double #1c1710;padding-bottom:8px}#news .mast h1{margin:0;font:900 34px/1 'Times New Roman',serif}#news .mast small{font-size:12px;letter-spacing:1px}
+#news [data-x]{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 24px);width:32px;height:32px;border-radius:50%;border:1px solid #1c1710;background:transparent;color:#1c1710}
+#news .dis{margin:12px 0;background:#fff8;border:2px solid #b3261e;border-radius:10px;padding:12px}#news .dis h2{margin:0 0 6px;font-size:23px;color:#8c1c16}#news .bar{height:12px;background:#0002;border-radius:6px;overflow:hidden;margin:8px 0}#news .bar i{display:block;height:100%;background:#1d8f4c}
+#news .dis button{margin:4px 6px 0 0;border:0;border-radius:18px;padding:9px 14px;background:#8c1c16;color:#fff;font-weight:700}
+#news article{border-bottom:1px solid #1c171055;padding:10px 0}#news article small{color:#6d6250;font:11px system-ui}#news article h3{margin:2px 0 0;font-size:17px;line-height:1.25}#news article.lead h3{font-size:25px}#news article p{margin:5px 0 0;font-size:14px}
+#news h4{margin:14px 0 0;font:800 12px system-ui;letter-spacing:2px;border-bottom:2px solid #1c1710;padding-bottom:3px}`;
+document.head.appendChild(nCss);
+let nProt = {};
+const nAgo = ts => { const m = Math.max(1, Math.round((Date.now() - ts) / 60000)); return m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.round(m / 60)} h` : `há ${Math.round(m / 1440)} d`; };
+const nTag = t => /aperta|🤝/.test(t) ? 'DIPLOMACIA' : /Aprovada|aprovada|rejeitada|vetada|votou|resolução/i.test(t) ? 'VOTAÇÃO' : /[Cc]rise/.test(t) ? 'CRISE' : /tribuna|discurs/.test(t) ? 'DISCURSO' : /🌊|🏜️|🌋/.test(t) ? 'DESASTRE' : 'POLÍTICA';
+const nArt = (tag, ts, title, body, lead) => `<article class="${lead ? 'lead' : ''}"><small>${tag} · ${nAgo(ts)}</small><h3>${escH(title)}</h3>${body ? `<p>${escH(body)}</p>` : ''}</article>`;
+function newsDraw() {
+  if (nEl.style.display !== 'flex') return;
+  const c = myCountry(), d = disNow(), items = [];
+  oList('log').slice(0, 30).forEach(l => items.push({ ts: l.ts || 0, tag: nTag(l.t || ''), t: l.t || '' }));
+  oList('fala').slice(0, 5).forEach(f => items.push({ ts: f.ts || 0, tag: 'PALAVRAS DO PRESIDENTE', t: `${oShort(f.c)}: “${(f.t || '').slice(0, 90)}${(f.t || '').length > 90 ? '…' : ''}”` }));
+  Object.values(nProt || {}).forEach(p => { if (p && p.txt) { const ts = (p.pol && p.pol.t) || p.t || p.ts; if (ts) items.push({ ts, tag: 'NAS RUAS', t: p.txt }); } });
+  items.sort((a, b) => b.ts - a.ts);
+  let dis = '';
+  if (d) {
+    const sum = disSum(d.n), full = sum >= d.custo - 0.05, mine = d.c === c, horas = Math.max(1, Math.ceil((d.fim - Date.now()) / 3600000));
+    dis = `<div class="dis"><h2>${d.e} ${d.nome} em ${escH(oShort(d.c))}</h2><div>${d.txt} em ${escH(disCity(d.c))}. ${full ? '<b>O conserto já foi pago!</b>' : `Faltam <b>$ ${(d.custo - sum).toFixed(1).replace('.', ',')} bi</b> e restam ${horas} h.`}</div>
+      <div class="bar"><i style="width:${Math.min(100, sum / d.custo * 100)}%"></i></div><small>${OC.filter(x => disRec(d.n)[x]).map(x => `${escH(oShort(x))}: $ ${(+disRec(d.n)[x]).toFixed(1).replace('.', ',')} bi`).join(' · ') || 'Ninguém ajudou ainda.'}</small>
+      ${!full && OC.includes(c) ? `<div>${[1, 3].map(v => `<button data-help="${v}">${mine ? 'Investir' : 'Ajudar'} $ ${v} bi</button>`).join('')}<button data-help="99">${mine ? 'Pagar tudo' : 'Cobrir o resto'}</button></div>` : ''}</div>`;
+  }
+  const art = items.slice(0, 30).map((i, k) => nArt(i.tag, i.ts, i.t, '', k === 0)).join('');
+  nEl.innerHTML = `<button data-x="1">✕</button><div class="mast"><small>O CONTINENTE EM SUAS MÃOS</small><h1>Jornal da Eurásia</h1><small>${escH(oDate())}</small></div>${dis}<h4>ÚLTIMAS NOTÍCIAS</h4>${art || '<article><h3>Dia calmo no continente.</h3><p>Votem, discursem ou protestem: vira manchete aqui.</p></article>'}`;
+}
+async function openNews() { nEl.style.display = 'flex'; window.__pauseMain = true; newsDraw(); if (!SANDBOX) { try { nProt = (await getJ('onu/geo/prot')) || {}; } catch (e) {} newsDraw(); } }
+nBtn.onclick = openNews;
+nEl.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) { nEl.style.display = 'none'; window.__pauseMain = false; markDirty(); } else if (b.dataset.help) { b.disabled = true; disHelp(+b.dataset.help); } });
+let disTold = -1;
+setInterval(() => {
+  const d = disNow(); if (!d) return;
+  if (d.n !== disTold && oLoaded && OC.includes(myCountry())) { disTold = d.n; disLabel(); toast(`${d.e} ${d.nome} em ${oShort(d.c)}! Veja no Jornal.`); disSettle(); }
+}, 5000);
+
 // ---------- the phone: the bottom panel is now a phone in the right corner; each button is an app ----------
 {
 const panel = document.getElementById('panel'), $p = id => document.getElementById(id);
 const APPS = {   // id: [icon, label, colour 1, colour 2]
   bReset: ['🧭', 'Início', '#5b6b82', '#232c3b'], bTop: ['🛰️', 'Vista de cima', '#3b4a63', '#0d1524'], bPlay: ['👑', null, '#f6c445', '#a86f05'], bEcon: ['🏛️', 'Painel', '#49a3e8', '#17527e'],
   bBuild: ['🏗️', 'Construir', '#f09a35', '#7d430a'], bTele: ['🌀', 'Teleporte', '#a873ff', '#431f86'], bProt: ['✊', 'Protestos', '#f0665a', '#801d14'], bEarth: ['🌐', 'Terra', '#35c3d6', '#0b4c63'], bMore: ['⚙️', 'Ajustes', '#a9b2bf', '#49525f'],
-  bGram: [null, 'Eurogram', '#8a2bff', '#ff2fd0'], bZap: ['💬', 'EuroZap', '#3be37a', '#0b7d55'], bBank: ['🏦', 'Banco', '#9a4dff', '#35107f'], bCam: ['📷', 'Câmera', '#8b93a1', '#1d2129'], bOnu: ['🕊️', 'OPCE', '#6f8cf0', '#22307a'], bMapas: ['🗺️', 'Mapas', '#48d29c', '#125c46'], bWalk: ['🚶', 'Andar', '#5fd36f', '#1c6b35']
+  bGram: [null, 'Eurogram', '#8a2bff', '#ff2fd0'], bZap: ['💬', 'EuroZap', '#3be37a', '#0b7d55'], bBank: ['🏦', 'Banco', '#9a4dff', '#35107f'], bCam: ['📷', 'Câmera', '#8b93a1', '#1d2129'], bNews: ['📰', 'Jornal', '#d9cfb6', '#7a6f55'], bOnu: ['🕊️', 'OPCE', '#6f8cf0', '#22307a'], bMapas: ['🗺️', 'Mapas', '#48d29c', '#125c46'], bWalk: ['🚶', 'Andar', '#5fd36f', '#1c6b35']
 };
-const GRID = ['bPlay', 'bEcon', 'bOnu', 'bProt', 'bMapas', 'bBuild', 'bWalk', 'bTele', 'bReset', 'bTop', 'bEarth', 'bMore'], DOCK = ['bGram', 'bZap', 'bCam', 'bBank'];
+const GRID = ['bPlay', 'bEcon', 'bOnu', 'bNews', 'bProt', 'bMapas', 'bBuild', 'bWalk', 'bTele', 'bReset', 'bTop', 'bEarth', 'bMore'], DOCK = ['bGram', 'bZap', 'bCam', 'bBank'];
 
 const css = document.createElement('style');
 css.textContent = `
@@ -8733,7 +8969,7 @@ $a('bCam').onclick = () => camOpen();
 // ---------- every screen opened from the phone looks like an app of the phone: status bar, coloured header, round cards and a home bar ----------
 {
 // [element, its close button], the one on top first
-const APPS = [['camView', '#camView [data-x]'], ['mapas', '#mpX'], ['protUI', '#protUI [data-x]'], ['gram', '#gClose'], ['zap', null], ['bank', '#bank [data-x]'], ['onu', '#onuX'], ['econ', '#ecX'], ['tele', '#tlX'], ['play', '#playX']];
+const APPS = [['news', '#news [data-x]'], ['camView', '#camView [data-x]'], ['mapas', '#mpX'], ['protUI', '#protUI [data-x]'], ['gram', '#gClose'], ['zap', null], ['bank', '#bank [data-x]'], ['onu', '#onuX'], ['econ', '#ecX'], ['tele', '#tlX'], ['play', '#playX']];
 const TOP = 'calc(env(safe-area-inset-top) + 28px)', BOT = 'calc(env(safe-area-inset-bottom) + 30px)';
 const css = document.createElement('style');
 css.textContent = `
@@ -9198,7 +9434,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797977546';
+const BUILD = '1797978451';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
