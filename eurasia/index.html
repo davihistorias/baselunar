@@ -6124,7 +6124,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797981735').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797981735', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797982250').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797982250', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -9185,32 +9185,40 @@ window.__nightTick = (dt, t) => {
 };
 }
 
-// ---------- "BONITO" GRAPHICS (test around Hórus): tourist-spot look, switched on by a button ----------
+// ---------- "BONITO" GRAPHICS: whole-map colours, light, sea and sky; extra scenery around Hórus. Switched on by a button ----------
 {
 const HC = (window.__cities ? window.__cities.CITY_SPOTS : []).find(c => c.id === 'horus');
 const [hx, hz] = HC ? [HC.ox, HC.oz] : px2w(1514, 621.7);
 let on = false; try { on = localStorage.getItem('eu_graf') === 'bonito'; } catch (e) {}
 const U = { value: new THREE.Vector4(hx, hz, 0, 22) };     // x, z, strength, radius
-const chain = (mat, fn) => { const old = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => { if (old) old.call(mat, s, r); s.uniforms.uBon = U; fn(s); }; mat.customProgramCacheKey = () => 'bon' + mat.id; mat.needsUpdate = true; };
+const BG = { value: on ? 1 : 0 };                          // the whole map
+const chain = (mat, fn) => { const old = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => { if (old) old.call(mat, s, r); s.uniforms.uBon = U; s.uniforms.uBG = BG; fn(s); }; mat.customProgramCacheKey = () => 'bon' + mat.id; mat.needsUpdate = true; };
 const W = 'float bw = uBon.z * (1. - smoothstep(uBon.w * .6, uBon.w, distance(%P, uBon.xy)));';
 // ground: green hills, warm rock, golden sand, clear sea floor
 chain(terrainMat, s => {
-  s.fragmentShader = 'uniform vec4 uBon;\n' + s.fragmentShader.replace('if(uHyp>.5 && vH>0.){', `{ ${W.replace('%P', 'vWP.xz')}
+  s.fragmentShader = 'uniform vec4 uBon; uniform float uBG;\n' + s.fragmentShader.replace('if(uHyp>.5 && vH>0.){', `if (uBG > .001) {
+    vec3 d0 = diffuseColor.rgb; float l = dot(d0, vec3(.3, .59, .11));
+    vec3 v = max(mix(vec3(l), d0, 1.45), 0.) * mix(vec3(1.), vec3(1.10, 1.16, .92), 1. - sn);
+    v = mix(v, vec3(.85, .62, .28) * (.92 + .14 * n1), beach * (1. - sn));
+    if (hu < 0.) v = mix(vec3(.39, .43, .20), vec3(.002, .045, .10), clamp(-hu * 40., 0., 1.));
+    diffuseColor.rgb = mix(d0, v, uBG);
+  }
+  { ${W.replace('%P', 'vWP.xz')}
   if (bw > .001) {
-    vec3 g = mix(lin(vec3(.30,.52,.15)), lin(vec3(.55,.68,.22)), clamp(n2 * .6 + clump * .6 - .1, 0., 1.));
-    g = mix(g, lin(vec3(.17,.39,.13)), smoothstep(.35, .72, cz.g + (bz.r - .5) * .4)) * (.88 + .24 * n1);
-    vec3 c2 = mix(g, mix(lin(vec3(.52,.45,.36)), lin(vec3(.74,.66,.54)), nR), smoothstep(.24, .5, slope + (nR - .5) * .2));
-    c2 = mix(c2, lin(vec3(.97,.84,.56)) * (.92 + .14 * n1), (1. - smoothstep(.008, .022, hu)) * (1. - smoothstep(.15, .3, slope)));
+    vec3 g = mix(vec3(0.0707,0.2373,0.0154), vec3(0.2684,0.4281,0.0358), clamp(n2 * .6 + clump * .6 - .1, 0., 1.));
+    g = mix(g, vec3(0.0203,0.1260,0.0112), smoothstep(.35, .72, cz.g + (bz.r - .5) * .4)) * (.88 + .24 * n1);
+    vec3 c2 = mix(g, mix(vec3(0.2373,0.1726,0.1056), vec3(0.5156,0.4009,0.2578), nR), smoothstep(.24, .5, slope + (nR - .5) * .2));
+    c2 = mix(c2, vec3(0.9352,0.6814,0.2793) * (.92 + .14 * n1), (1. - smoothstep(.008, .022, hu)) * (1. - smoothstep(.15, .3, slope)));
     c2 = mix(c2, cSnow, sn * smoothstep(.9, 1.3, hu));
-    if (hu < 0.) c2 = mix(lin(vec3(.66,.68,.48)), lin(vec3(.02,.24,.34)), clamp(-hu * 45., 0., 1.));
+    if (hu < 0.) c2 = mix(vec3(0.4009,0.4281,0.1989), vec3(0.0002,0.0433,0.0932), clamp(-hu * 45., 0., 1.));
     diffuseColor.rgb = mix(diffuseColor.rgb, c2 * mix(.65, 1., gr.b), bw);
   } }
   if(uHyp>.5 && vH>0.){`);
 });
 // sea: turquoise shallows, clouds mirrored on the water, sun sparkle (no second render pass)
-waterMat.uniforms.uBon = U;
-waterMat.fragmentShader = 'uniform vec4 uBon;\n' + waterMat.fragmentShader.replace('gl_FragColor=vec4(col,a);', `gl_FragColor=vec4(col,a);
-  { ${W.replace('%P', 'vW.xz')}
+waterMat.uniforms.uBG = BG;
+waterMat.fragmentShader = 'uniform float uBG;\n' + waterMat.fragmentShader.replace('gl_FragColor=vec4(col,a);', `gl_FragColor=vec4(col,a);
+  { float bw = uBG;
   if (bw > .001) {
     vec3 R = reflect(-V, n); vec2 cp = R.xz / (abs(R.y) + .25) * 2.2 + vec2(t * .01, 0.);
     float cl = ${LITE ? 'smoothstep(.55, .85, noise(cp))' : 'smoothstep(.48, .78, noise(cp) * .65 + noise(cp * 2.7) * .35)'};
@@ -9223,16 +9231,34 @@ waterMat.fragmentShader = 'uniform vec4 uBon;\n' + waterMat.fragmentShader.repla
   } }`);
 waterMat.needsUpdate = true;
 // sky with clouds
-sky.material.uniforms.uBon = U;
+sky.material.uniforms.uBG = BG;
 { const tu = { value: 0 }; sky.material.uniforms.uBT = tu;
-  sky.material.fragmentShader = 'uniform vec4 uBon; uniform float uBT;\nfloat bh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat bn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(bh(i),bh(i+vec2(1,0)),f.x),mix(bh(i+vec2(0,1)),bh(i+1.),f.x),f.y);}\n'
-    + sky.material.fragmentShader.replace('#include <tonemapping_fragment>', `if (uBon.z > .001) { vec3 v = normalize(vWorldPosition - cameraPosition); float y = max(v.y, 0.);
+  sky.material.fragmentShader = 'uniform float uBG; uniform float uBT;\nfloat bh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat bn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(bh(i),bh(i+vec2(1,0)),f.x),mix(bh(i+vec2(0,1)),bh(i+1.),f.x),f.y);}\n'
+    + sky.material.fragmentShader.replace('#include <tonemapping_fragment>', `if (uBG > .001) { vec3 v = normalize(vWorldPosition - cameraPosition); float y = max(v.y, 0.);
       vec3 c = mix(vec3(.62,.75,.90), vec3(.09,.24,.55), pow(y, .55)); vec2 p = v.xz / (y + .14) * 1.4 + vec2(uBT * .006, 0.);
       float f = bn(p) * .66 + bn(p * 2.7) * .34;
       c = mix(c, vec3(1.,.96,.9), smoothstep(.5, .74, f) * smoothstep(0., .12, v.y));
-      gl_FragColor.rgb = mix(gl_FragColor.rgb, c, uBon.z); }
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, c, uBG); }
       #include <tonemapping_fragment>`);
   sky.material.needsUpdate = true; window.__bonT = tu; }
+// the game's own buildings, roofs and trees: livelier colours (no extra objects)
+for (const [mt, sat, tint] of [[towerMat, '1.7', '1.08, 1.02, .94'], [roofMat, '1.45', '1.12, 1.0, .92'], [treeMat, '1.3', '1.25, 1.45, .95']])
+  chain(mt, sh => { sh.fragmentShader = 'uniform float uBG;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `{ float l = dot(diffuseColor.rgb, vec3(.3, .59, .11));
+    diffuseColor.rgb = mix(diffuseColor.rgb, max(mix(vec3(l), diffuseColor.rgb, ${sat}), 0.) * vec3(${tint}), uBG); }
+    #include <emissivemap_fragment>`); });
+// pastel walls in the towns: one colour per building, chosen per vertex (no per-pixel maths, no speckles)
+chain(towerMat, sh => {
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPC;').replace('#include <begin_vertex>', `#include <begin_vertex>
+#ifdef USE_INSTANCING
+{ float id = fract(sin(dot(instanceMatrix[3].xz, vec2(12.99, 78.23))) * 437.585);
+  vPC = id < .18 ? vec3(.92,.66,.26) : id < .34 ? vec3(.80,.26,.18) : id < .5 ? vec3(.22,.50,.75) : id < .66 ? vec3(.88,.84,.72) : id < .82 ? vec3(.28,.60,.40) : vec3(.86,.42,.44); }
+#else
+vPC = vec3(.8);
+#endif`);
+  sh.fragmentShader = 'varying vec3 vPC;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `{ float vert = 1. - smoothstep(.6, .9, vBN.y), l = dot(diffuseColor.rgb, vec3(.3, .59, .11));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vPC * clamp(l * 1.9, .12, 1.1), uBG * .8 * vert); }
+    #include <emissivemap_fragment>`);
+});
 // ---- scenery ----
 const G = new THREE.Group(); G.userData.flat = true; G.visible = false; scene.add(G);
 let built = false, boats = null, boatP = [];
@@ -9317,15 +9343,15 @@ function build() {
 const C = v => new THREE.Color(v), hemiD = C(0xcfe3ff), hemiN = C(0x8aa0e0), grD = C(0x3a3020), grN = C(0x222436), sunD = C(0xfff1dc), sunN = C(0x9fb6ff);
 let w = 0, lit = false; const dummy = new THREE.Object3D();
 function tickB(dt, t) {
-  const d = Math.hypot(controls.target.x - hx, controls.target.z - hz), far = camera.position.distanceTo(controls.target);
-  w = on ? (1 - THREE.MathUtils.smoothstep(d, 16, 34)) * (1 - THREE.MathUtils.smoothstep(far, 60, 130)) : 0;
-  U.value.z = on ? 1 - THREE.MathUtils.smoothstep(far, 90, 200) : 0;
+  const far = camera.position.distanceTo(controls.target);
+  w = on ? 1 : 0;
+  U.value.z = BG.value = w;
   window.__bonT.value = t;
   const show = on && Math.hypot(camera.position.x - hx, camera.position.z - hz) < 60 && far < 60;
   if (show && !built) build();
   if (show) { swapCity(); walls(); }
   G.visible = show; for (const o of found) o.visible = !(on && swapped);
-  if (LITE) { const cap = show ? 1 : 0; if ((window.__dprCap || 0) !== cap) { window.__dprCap = cap || undefined; dpr = cap ? Math.min(dpr, cap) : Math.min(devicePixelRatio || 1, 1.25); renderer.setPixelRatio(dpr); } }
+  if (LITE) { const cap = on ? 1 : 0; if ((window.__dprCap || 0) !== cap) { window.__dprCap = cap || undefined; dpr = cap ? Math.min(dpr, cap) : Math.min(devicePixelRatio || 1, 1.25); renderer.setPixelRatio(dpr); } }
   if (show && boats) { boatP.forEach((b, i) => { dummy.position.set(b[0], b[1] + Math.sin(t * 1.4 + i) * .006, b[2]); dummy.rotation.set(Math.sin(t * 1.1 + i) * .04, b[3], 0); dummy.scale.setScalar(b[4]); dummy.updateMatrix(); boats.setMatrixAt(i, dummy.matrix); }); boats.instanceMatrix.needsUpdate = true; }
   const n = NIGHTU.value, k = w * (1 - n);
   if (k > .001 || lit) {       // warm, golden light while looking at the region
@@ -9340,7 +9366,7 @@ const btn = document.createElement('button');
 btn.id = 'grafBtn'; btn.style.cssText = 'position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 142px);z-index:5;background:rgba(10,16,26,.82);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:11px;padding:6px 10px;font:700 11px system-ui';
 const label = () => { btn.textContent = on ? '✨ Gráficos: bonito' : '🍃 Gráficos: leve'; }; label();
 btn.onclick = () => { on = !on; try { localStorage.setItem('eu_graf', on ? 'bonito' : 'leve'); } catch (e) {} label(); markDirty(true);
-  if (on) { if (Math.hypot(controls.target.x - hx, controls.target.z - hz) > 12 || camera.position.distanceTo(controls.target) > 22) flyTo(hx, hz, 11); toast('✨ Teste na Praia de Hórus. Se travar, toque de novo.'); } };
+  if (on) toast('✨ Gráficos bonitos ligados. Se travar, toque de novo.'); };
 document.body.appendChild(btn);
 window.__graf = () => ({ on, built, swapped, wallsDone, w, n: G.children.reduce((a, m) => a + m.count * m.geometry.attributes.position.count / 3, 0) | 0 });
 }
@@ -9641,7 +9667,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797981735';
+const BUILD = '1797982250';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
