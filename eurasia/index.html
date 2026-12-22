@@ -675,7 +675,7 @@ float nMac = qA.g, nRm = mix(.45, qA.b, FD(.019));
 float nMid = mix(.5, qB.g, FD(.11)), nMid2 = qB.r;
 float n2 = mix(.5, qC.r, FD(.37)), nR = mix(.45, qC.b, FD(.37));
 float n1 = mix(.5, qD.r, FD(1.7)), nR2 = mix(.45, qD.b, FD(1.7));
-vec2 wob = (vec2(nMid, nMid2) - .5) * vec2(.0035, .006);
+vec2 wob = (vec2(nMid, nMid2) - .5) * vec2(.0050, .0086) + (vec2(qC.r, qC.g) - .5) * vec2(.0022, .0038);
 vec3 b1 = texture2D(uBio1, tuv + wob).rgb, b2 = texture2D(uBio2, tuv + wob).rgb, b3 = texture2D(uBio3, tuv + wob).rgb;
 float wsum = b1.r + b1.g + b1.b + b2.r + b2.g + b2.b + b3.r + 1e-3;
 b1 /= wsum; b2 /= wsum; float wUrb = b3.r / wsum, wFarm = b3.g;
@@ -685,14 +685,35 @@ vec2 gd = (gr.rg - .5) * 4.;
 vec3 tNW = normalize(vec3(-gd.x * uHS, 1., -gd.y * uHS));
 float slope = 1. - tNW.y, hu = vH / uHS;
 // materials (sRGB colours, mixed in linear light)
-float clump = mix(.5, qC.g, FD(.37)), crown = b1.g > .04 ? mix(.5, texture2D(uNoise, mat2(.42, .91, -.91, .42) * wp * 4.2).b, dF) : .5;
+float clump = mix(.5, qC.g, FD(.37)), crown = .5;
+if (b1.g > .04) { // two stamps of different size and angle, swapped by a slow noise, so the pattern never lines up
+  float cA = texture2D(uNoise, mat2(.42, .91, -.91, .42) * wp * 3.1 + (qB.rg - .5) * .9).b, cB = texture2D(uNoise, mat2(.99, -.13, .13, .99) * wp * 1.37 + .61).r;
+  crown = mix(.5, mix(cA, cB, smoothstep(.36, .64, qC.r + (qB.b - .5) * .6)), dF); }
 vec3 cGrass = lin(mix(vec3(.21,.33,.10), vec3(.40,.49,.18), n2 * .55 + clump * .45)) * (.86 + .26 * n1);
 vec3 cForest = lin(mix(vec3(.055,.12,.04), vec3(.23,.34,.11), crown * .35 + clump * .45 + n2 * .2)) * (.85 + .25 * n1);
 vec3 cDry = lin(mix(vec3(.50,.46,.26), vec3(.64,.56,.33), n2)) * (.85 + .3 * n1);
 // ---- seasons: how cold this place gets (south and south-west are the coldest) ----
 float yS = clamp(vWP.z / ${WH.toFixed(4)} + .5, 0., 1.), xW = clamp(.5 - vWP.x / ${WW.toFixed(4)}, 0., 1.);
 float cold = clamp(smoothstep(.38, .95, yS) * .85 + smoothstep(.45, 1., xW) * smoothstep(.3, .75, yS) * .5 + smoothstep(.6, 1., xW) * .12 - smoothstep(.0, .25, -yS + .25) * .2, 0., 1.);
-cForest = mix(cForest, lin(mix(vec3(.50,.24,.07), vec3(.74,.50,.12), crown * .6 + n2 * .4)) * (.85 + .25 * n1), uAut * .75 * smoothstep(.28, .58, nMid + crown * .35 + (n1 - .5) * .2));
+// stands of different trees: dark pine woods, light woods, leaf litter and grassy clearings
+float zA = smoothstep(.50, .66, qB.r + (qC.g - .5) * .45 + (nMac - .5) * .3);                 // pines
+float zB = smoothstep(.52, .68, qB.b + (qC.r - .5) * .45 - (nMac - .5) * .3);                 // light broadleaf
+float zC = smoothstep(.60, .72, qC.g * .55 + qB.g * .45 + (n1 - .5) * .12);                   // clearings
+float zD = smoothstep(.62, .76, qC.b * .6 + qA.r * .4 + (n1 - .5) * .1);                      // bare floor with stones and leaves
+cForest = mix(cForest, lin(mix(vec3(.025,.085,.065), vec3(.09,.20,.14), crown * .6 + n2 * .4)), zA);
+cForest = mix(cForest, lin(mix(vec3(.17,.29,.06), vec3(.36,.45,.13), crown * .5 + clump * .5)) * (.88 + .2 * n1), zB * (1. - zA));
+if (uAut > .01) {
+  float hue = qB.g + (qC.r - .5) * .7;
+  vec3 aut = mix(vec3(.42,.13,.06), vec3(.68,.33,.07), smoothstep(.36, .50, hue));
+  aut = mix(aut, vec3(.76,.58,.13), smoothstep(.54, .66, hue));
+  aut = mix(aut, vec3(.38,.37,.10), smoothstep(.66, .78, hue));
+  cForest = mix(cForest, lin(aut * (.72 + .5 * crown)) * (.85 + .25 * n1), uAut * .7 * (1. - zA * .85));
+}
+cForest = mix(cForest, mix(cGrass * 1.12, cDry * .8, uAut * .5), zC * .85);
+cForest = mix(cForest, lin(mix(vec3(.25,.18,.10), vec3(.46,.38,.24), nR2)) * (.8 + .4 * n1), zD * .7 * (1. - zC));
+cGrass = mix(cGrass, lin(vec3(.52,.50,.18)) * (.85 + .3 * n1), smoothstep(.55, .72, qB.b + (qC.g - .5) * .4) * .6);
+cGrass = mix(cGrass, lin(vec3(.10,.25,.09)) * (.85 + .3 * n1), smoothstep(.60, .74, qB.r + (qC.r - .5) * .35) * .65);
+cGrass = mix(cGrass, lin(vec3(.45,.34,.20)) * (.85 + .3 * nR2), smoothstep(.66, .80, qC.b * .7 + qB.g * .3) * .6);
 cGrass = mix(cGrass, cDry * .95, uAut * .32 + uWin * (.25 + .3 * cold));
 cGrass *= 1. + .12 * uSpr - .08 * uWin;
 float flw = step(.86, hash2(floor(wp * 42.))) * uSpr * (1. - smoothstep(6., 20., vDist));
@@ -935,8 +956,11 @@ const roofGeo = new THREE.ConeGeometry(0.75, 1, 4, 1).rotateY(Math.PI / 4).trans
 const gableGeo = (() => { const g = new THREE.BufferGeometry(), A = [-0.5, 0, -0.5], B = [0.5, 0, -0.5], Cc = [0.5, 0, 0.5], D = [-0.5, 0, 0.5], E2 = [-0.5, 1, 0], F = [0.5, 1, 0];
   const tri = [A, E2, B, B, E2, F, D, Cc, E2, Cc, F, E2, A, D, E2, B, F, Cc, A, B, Cc, A, Cc, D].flat(); g.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3)); g.computeVertexNormals(); return g; })();
 const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 });
-const pineGeo = new THREE.ConeGeometry(0.045, 0.17, LITE ? 4 : 5).translate(0, 0.1, 0).scale(OBJ, OBJ, OBJ);
-const roundGeo = (LITE ? new THREE.OctahedronGeometry(0.06, 0) : new THREE.IcosahedronGeometry(0.06, 0)).scale(1, 1.15, 1).translate(0, 0.07, 0).scale(OBJ, OBJ, OBJ);
+const pineGeo = mergeGeometries([new THREE.ConeGeometry(0.056, 0.12, 5, 1, true).translate(0, 0.075, 0), new THREE.ConeGeometry(0.038, 0.11, 5, 1, true).translate(0, 0.14, 0)]).scale(OBJ, OBJ, OBJ);
+const roundGeo = new THREE.IcosahedronGeometry(0.062, LITE ? 0 : 1);
+{ const P = roundGeo.attributes.position, N = roundGeo.attributes.normal, v = new THREE.Vector3();   // ragged, soft crown
+  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).normalize(); N.setXYZ(i, v.x, v.y, v.z); const k = 0.062 * (1 + 0.24 * Math.sin(v.x * 9.1 + v.y * 5.3) * Math.cos(v.z * 7.7 - v.y * 3.1)); P.setXYZ(i, v.x * k, v.y * k, v.z * k); } }
+roundGeo.scale(1.08, 0.95, 1.08).translate(0, 0.068, 0).scale(OBJ, OBJ, OBJ);
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _c = new THREE.Color(), _up = new THREE.Vector3(0, 1, 0);
 const towerMat = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.0 });
 // windows drawn by the shader on every wall (floors and columns in world units), fading far away
@@ -968,30 +992,35 @@ vBW = (modelMatrix * bw).xyz;`);
 const lowMat = new THREE.MeshStandardMaterial({ roughness: 0.75, metalness: 0.05 });
 const roofMat = new THREE.MeshStandardMaterial({ roughness: 0.7 });
 seasonize(roofMat, false);
-const treeMat = new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true });
+const treeMat = new THREE.MeshStandardMaterial({ roughness: 0.95, emissive: 0x17240f });
 // winter: snow settles on tree crowns and roofs in the cold south; autumn turns some crowns orange
 function seasonize(mat, leafy) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev(sh, r);
     Object.assign(sh.uniforms, SEAS);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSW;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSW, vSI, vSL;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vec4 swp = vec4(transformed, 1.0);
 #ifdef USE_INSTANCING
 swp = instanceMatrix * swp;
 #endif
-vSW = (modelMatrix * swp).xyz;`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSW; uniform float uWin, uSum, uAut, uSpr;')
+vSW = (modelMatrix * swp).xyz;
+vSI = vSW; vSL = position;
+#ifdef USE_INSTANCING
+vSI = (modelMatrix * instanceMatrix[3]).xyz;
+#endif`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSW, vSI, vSL; uniform float uWin, uSum, uAut, uSpr;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 { float yS = clamp(vSW.z / ${WH.toFixed(4)} + .5, 0., 1.), xW = clamp(.5 - vSW.x / ${WW.toFixed(4)}, 0., 1.);
   float cold = clamp(smoothstep(.38, .95, yS) * .85 + smoothstep(.45, 1., xW) * smoothstep(.3, .75, yS) * .5 + smoothstep(.6, 1., xW) * .12, 0., 1.);
   vec3 nW = inverseTransformDirection(normal, viewMatrix);
-  float h = fract(sin(dot(floor(vSW.xz * 9.), vec2(12.9898, 78.233))) * 43758.5453);
-  ${leafy ? 'diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.55,.24,.05), vec3(.85,.58,.12), h), uAut * .55 * step(.42, h) * (1. - cold * .3));' : ''}
+  float h = fract(sin(dot(floor(vSI.xz * 53.), vec2(12.9898, 78.233))) * 43758.5453);
+  ${leafy ? 'diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.38,.08,.02), vec3(.72,.42,.04), fract(h * 7.)), uAut * .8 * step(.45, h) * (1. - cold * .3));\n  float lf = fract(sin(dot(floor(vSL * ' + (70 / OBJ).toFixed(1) + ' + h), vec3(12.9898, 78.233, 37.719))) * 43758.5453); diffuseColor.rgb *= .72 + .56 * lf;' : ''}
   float snowy = uWin * smoothstep(.2, .8, cold + (h - .5) * .2) * smoothstep(-.15, .45, nW.y);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.9, .93, .97), snowy * .88); }`);
   };
+  mat.customProgramCacheKey = () => 'season' + !!leafy;
   mat.needsUpdate = true;
 }
 seasonize(treeMat, true);
@@ -1005,7 +1034,7 @@ let ROADQ = null; const STOPS = [];   // roads (and their gas stations and tolls
 const inAirz = (x, z) => { for (const a of AIRZ) { const dx = x - a.cx, dz = z - a.cz, lx = dx * a.c - dz * a.s, lz = dx * a.s + dz * a.c; if (Math.abs(lx) < a.hx && lz > a.z0 && lz < a.z1) return true; } return false; };
 const cleared = (x, z) => { { const px = Math.round((x / WW + 0.5) * HW), pz = Math.round((z / WH + 0.5) * HH); if (px >= 0 && pz >= 0 && px < HW && pz < HH && (RIVM[pz * HW + px] || RIVM[pz * HW + Math.min(HW - 1, px + 1)] || RIVM[Math.min(HH - 1, pz + 1) * HW + px])) return true; } if (AIRZ.length && inAirz(x, z)) return true; if (ROADQ && ROADQ(x, z)) return true; if (window.__inCity) { const ic = window.__inCity(x, z, 0.3); if (ic) return true; } for (const s of STOPS) if ((x - s[0]) ** 2 + (z - s[1]) ** 2 < s[2] * s[2]) return true; if (!CLEARS.length) return false; const [px, py] = w2px(x, z); for (const c of CLEARS) if ((px - c[0]) ** 2 + (py - c[1]) ** 2 < c[2] * c[2]) return true; return false; };
 const townW = TOWNS.map(t => { const [x, z] = px2w(t[0], t[1]); return [x, z, (5 + t[3] * 1.05) * PXW * 1.1]; });
-const DENS = LITE ? 0.22 : (MOBILE ? 0.55 : 1);
+const DENS = LITE ? 0.13 : (MOBILE ? 0.45 : 0.85);
 // a city at every state name: small towns, and a big city with skyscrapers at each capital
 let SEEDS = [], seedSig = '';
 const bio3Cv = document.createElement('canvas'); bio3Cv.width = HW; bio3Cv.height = HH;
@@ -1134,9 +1163,11 @@ function genObjTile(ti, tj) {
       for (let k = 0; k < cnt; k++) {
         const [wx, wz] = px2w((x + R()) * IMG_W / HW, (y + R()) * IMG_H / HH);
         if (!inTile(wx, wz)) { R(); R(); continue; }
-        const v = R(), t = { x: wx, z: wz, s: (0.7 + R() * 0.55) * 1.2, c: [0.1 + v * 0.12, 0.22 + v * 0.16, 0.06 + v * 0.06] };
+        // trees of the same kind grow together: the stand is picked from a slow wave over the map
+        const stand = Math.sin(wx * 1.9 + Math.sin(wz * 1.3) * 2) + Math.sin(wz * 2.3 - wx * 0.7);
+        const v = R(), t = { x: wx, z: wz, s: (0.65 + R() * 0.85) * (LITE ? 1.4 : 1.2), c: stand > 0.55 ? [0.08 + v * 0.06, 0.24 + v * 0.11, 0.16 + v * 0.07] : stand < -0.55 ? [0.22 + v * 0.14, 0.36 + v * 0.14, 0.07 + v * 0.05] : [0.09 + v * 0.1, 0.25 + v * 0.14, 0.06 + v * 0.06] };
         if (townW.some(([tx, tz, r]) => (wx - tx) ** 2 + (wz - tz) ** 2 < r * r * 0.3)) continue;
-        (h > 0.45 || R() < 0.35 ? pines : rounds).push(t);
+        (h > 0.45 || R() < (stand > 0.55 ? 0.9 : 0.15) ? pines : rounds).push(t);
       }
     }
   }
@@ -1154,7 +1185,7 @@ function genObjTile(ti, tj) {
 }
 let cullAgain = true;
 const objTiles = new Map(), objGroup = new THREE.Group(); scene.add(objGroup);
-const OBJ_R = LITE ? 64 : 88;
+const OBJ_R = LITE ? 48 : 80;
 function neededTiles(x, z, r) {
   const out = [], ci = Math.floor((x + WW / 2) / TILE), cj = Math.floor((z + WH / 2) / TILE), k = Math.ceil(r / TILE);
   for (let j = cj - k; j <= cj + k; j++) for (let i = ci - k; i <= ci + k; i++) {
@@ -1187,7 +1218,7 @@ function placeTrees() {}
 // draw only what is close enough to be seen
 const _cp = new THREE.Vector3();
 function cullObjects() {
-  const lr = LITE ? 40 : 72, br = LITE ? 56 : 100, tr = LITE ? 36 : 58;
+  const lr = LITE ? 30 : 72, br = LITE ? 44 : 96, tr = LITE ? 34 : 56;
   for (const g of objTiles.values()) {
     const d = camera.position.distanceTo(_cp.set(g.userData.cx, controls.target.y, g.userData.cz)) - TILE * 0.7;
     for (const m of g.children) {
@@ -2712,6 +2743,7 @@ const MON_M = 0.11;   // world units per metre for the monuments (a 25 m statue 
 // debug hook for tests
 window.__gtest = { tap: (sx, sy) => buildTap(sx, sy), tool: t => { bTool = t; }, open: () => setBuild(true), cap: k => px2w(...capitalPx(k)),
   scr: (wx, wz) => { const v = new THREE.Vector3(wx, yOf(Math.max(0, hMeshW(wx, wz))), wz).project(camera); const r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; },
+  top: (x, z, d) => { fly = null; const y = yOf(Math.max(0, hMeshW(x, z))); controls.target.set(x, y, z); camera.position.set(x, y + d, z + d * 0.12); controls.update(); markDirty(true); },
   fly: (x, z, d) => flyTo(x, z, d), builds: () => BUILDS, h: (px, py) => hAtPx(px, py), cAt: (px, py) => countryAt(px, py), p2w: (px, py) => px2w(px, py),
   look: (x, z, d) => { if (x === 'gov') { const it = Object.values(BUILDS.solarius || {}).find(i => i.t === 'gov'); [x, z] = px2w(it.x, it.y); } fly = null; const y = yOf(Math.max(0, hMeshW(x, z))); controls.target.set(x, y, z); camera.position.set(x + d * 0.55, y + d * 0.42, z + d * 0.75); controls.target.y += d * 0.2; controls.update(); markDirty(true); } };
 
@@ -4879,7 +4911,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797954456').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797954456', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797955200').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797955200', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7002,7 +7034,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797954456';
+const BUILD = '1797955200';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
