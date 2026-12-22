@@ -6090,7 +6090,7 @@ function stateStats() {
 function tempAt(i, x, y, season) {
   const lat = y / MH, h = Math.max(0, HT[i]), alt = (typeof toMeters === 'function' ? toMeters(h) : h * 4800) / 1000;
   const coast = Math.min(COAST[i], 30) / 30;
-  return 13 + lat * 13 - alt * 6.5 + season * (0.6 + coast * 0.7) + (1 - coast) * 1.5 * season / 6 + (K[i] === 1 ? -1.5 : 0);
+  return 13 + (1 - lat) * 13 - alt * 6.5 + season * (0.6 + coast * 0.7) + (1 - coast) * 1.5 * season / 6 + (K[i] === 1 ? -1.5 : 0);
 }
 // ---- palettes ----
 const lerpC = (stops, t) => { t = Math.max(0, Math.min(1, t)); const n = stops.length - 1, i = Math.min(n - 1, Math.floor(t * n)), f = t * n - i, a = stops[i], b = stops[i + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; };
@@ -6121,7 +6121,7 @@ function paint() {
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
     const i = y * MW + x, o = i * 4, k = K[i]; let c;
     if (k < 0) {   // the sea
-      if (layer === 'calor') { const t = 17 + (y / MH) * 9 + season * 0.4 - Math.min(1, -HT[i] * 8) * 2; c = lerpC(P_TEMP, (t + 5) / 45); c = [c[0] * 0.28 + 14, c[1] * 0.32 + 30, c[2] * 0.3 + 58]; }
+      if (layer === 'calor') { const t = 17 + (1 - y / MH) * 9 + season * 0.4 - Math.min(1, -HT[i] * 8) * 2; c = lerpC(P_TEMP, (t + 5) / 45); c = [c[0] * 0.28 + 14, c[1] * 0.32 + 30, c[2] * 0.3 + 58]; }
       else c = [22 + (1 - Math.min(1, COAST[i] / 10 + 0.5)) * 30, 42, 66];
       p[o] = c[0]; p[o + 1] = c[1]; p[o + 2] = c[2]; p[o + 3] = 255; continue;
     }
@@ -6206,7 +6206,7 @@ function legend() {
   const L = LAYERS.find(q => q.id === layer), leg = el.querySelector('#mpLeg'), grad = st => `linear-gradient(90deg,${st.map(c => `rgb(${c.map(Math.round)})`).join(',')})`;
   const month = Math.floor(gameFrac());
   const parts = {
-    calor: [P_TEMP, '−5 °C', '40 °C', `Temperatura média de ${monthLabel(month)}. As montanhas são mais frias, o litoral é mais ameno e o sul é mais quente.`],
+    calor: [P_TEMP, '−5 °C', '40 °C', `Temperatura média de ${monthLabel(month)}. Eurásia fica no hemisfério sul, como o Brasil: o norte é mais quente, o sul mais frio, e o verão vai de dezembro a fevereiro. As montanhas são mais frias e o litoral é mais ameno.`],
     pop: [P_POP, '1 hab/km²', '4.000 hab/km²', 'Pessoas por km². As cidades grandes e as capitais aparecem mais escuras.'],
     pib: [P_PIB, 'menor por pessoa', 'maior por pessoa', 'PIB por pessoa de cada estado. Toque num estado para ver o PIB total.'],
     apr: [P_APR, '20% (rejeitado)', '80% (adorado)', 'Aprovação do governo em cada estado. Protestos fazem cair.'],
@@ -6558,7 +6558,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797902558';
+const BUILD = '1797902729';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
