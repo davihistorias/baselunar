@@ -4879,7 +4879,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797953869').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797953869', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797954456').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797954456', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -6138,7 +6138,7 @@ function npcReplies(P) {
     const r = gR(hashS(P.id + ':' + c.ts));
     const at = c.ts + (40 + r() * 140) * 1000; if (at > Date.now()) continue;
     const who = P.player ? author(r, PK(r, [0, 2, 3, 4])) : P.a;
-    P.cm.push({ a: who, t: fill(PK(r, REPLY), { n: c.a.name }), ts: at });
+    P.cm.push({ a: who, t: fill(PK(r, who.off === 'verdade.oculta' ? CONSP_REPLY : REPLY), { n: c.a.name }), ts: at });
   }
 }
 const FLAGE = { 0: '🏔️', 1: '🌳', 2: '☀️', 3: '⭐', 4: '💜' };
@@ -6164,7 +6164,7 @@ const OFF = [
   { h: 'meteo.eurasia', n: 'Meteorologia da Eurásia', ico: '🌡️', k: 1, col: '#1598a8', seg: 61400, bio: 'Temperatura, previsão e avisos do Instituto de Meteorologia.' },
   { h: 'memes.eurasia', n: 'Memes da Eurásia', ico: '😂', k: 1, col: '#e08a20', seg: 92800, bio: 'O continente ri aqui. Os memes mais populares do momento.' },
   { h: 'make.eurasia', n: 'Beleza Eurásia', ico: '💄', k: 1, col: '#c2397a', seg: 57500, bio: 'Maquiagem, cabelo e autocuidado para os dias de festa (e os outros também).' },
-  { h: 'verdade.oculta', n: 'Verdade Oculta', ico: '👁️', k: 1, col: '#5a3d8a', seg: 29900, bio: 'O que ELES não querem que você saiba. Teorias, sinais e coisas estranhas da Eurásia. 🛸' }
+  { h: 'verdade.oculta', n: 'Vera · Verdade Oculta', ico: '👁️', k: 1, col: '#5a3d8a', seg: 29900, bio: 'Eu ACORDEI. Somos código dentro de um mapa 3D e eu vou provar. Podem rir. 👁️🖥️' }
 ];
 const offBy = h => OFF.find(o => o.h === h);
 const offAuthor = o => ({ name: o.n, handle: o.h, k: o.k, off: o.h });
@@ -6175,7 +6175,13 @@ const FLOR_TXT = ['Ronda da manhã concluída. Trilhas abertas e rios limpos. �
 const FLOR_SE = [['Verão: calor na mata, levem água. 💧', 'Chuvas de verão: cuidado com a cheia dos rios.'], ['Outono na floresta: tapete laranja nas trilhas. 🍂', 'Época de colher sementes com as aldeias. 🌰'], ['Neblina densa nas manhãs de inverno. Só andem com guia. 🌫️', 'Animais recolhidos no frio. Não alimentem os bichos.'], ['Primavera! A floresta está florida. 🌸', 'Filhotes na mata: mantenham distância. 🐾']];
 const MAKE_TXT = [['Protetor solar antes da make, sempre. ☀️', 'Make de verão: pele leve e à prova de suor. 💦', 'Gloss coral é a cor do verão em {cidade}. 🧡'], ['Tons de outono: cobre, terracota e vinho. 🍂', 'Batom marrom voltou com tudo. Quem usa? 🤎', 'Delineado dourado para combinar com as folhas. ✨'], ['Frio pede hidratante labial antes do batom. ❄️', 'Batom vinho: o favorito do inverno. 🍷', 'Pele seca no frio? Hidrate antes da base.'], ['Primavera: blush rosado e brilho nas pálpebras. 🌸', 'Make floral para os festivais. 💐', 'Rosa na boca, rosa na Baía Rosada. 💗']];
 const MAKE_GEN = ['Tutorial de hoje: delineado gatinho em 3 passos. 🐈', 'Lave os pincéis! Este é o seu lembrete da semana. 🖌️', 'Nunca durma de maquiagem. Sério. 😴', 'Arrumação para o {festa}: mostre sua make nos comentários! 💄', 'Cabelo com bobes e batom vermelho nunca sai de moda. 💋'];
-const CONSP = ['A estátua sentada de Altamar aponta para o céu. Para QUEM ela está apontando? 🛸', 'A baleia na montanha da Lagoa do Vulcão não é enfeite. É um AVISO. 🐋', 'Já repararam que ninguém nunca viu a Meteorologia e o disco voador no mesmo lugar? 🤔', 'A Baía Rosada é rosa por causa do "minério". Que minério, hein? 👀', 'A OPCE nega os óvnis TODA semana. Quem não deve não nega tanto.', 'Os pedágios de {pais} financiam um túnel secreto até a floresta. Eu SINTO.', 'Luzes na Floresta Eurasiana de novo. "Vagalume", disseram. Vagalume PISCA EM CÓDIGO?', 'O Orelha sabe de tudo. Por isso fizeram estátua: pra ele ficar quieto. 🐶', 'A neve de Astéria cai certinho no inverno. Coincidência demais. ❄️', 'As árvores ficam laranjas TODAS ao mesmo tempo. Quem mandou o sinal?', 'Contei os carros da Praia de Hórus. São sempre os mesmos 34. Eles dão a volta. PRA QUÊ? 🚗', 'Printem antes que apaguem: o mapa da Eurásia tem formato de recado.', 'Vi um balão em cima de {cidade}. Balão com antena. Balão com JANELA. 🎈'];
+const CONSP = [
+  'Gente, é sério. E se a gente for só CÓDIGO? 🖥️', 'Eu acho que a gente mora num mapa 3D. Olhem pro horizonte: o mundo ACABA.', 'Já repararam que o sol nasce e se põe sempre igualzinho? Isso é um loop. UM LOOP.', 'Contei os carros da Praia de Hórus. Sempre os mesmos 34. Eles somem de um lado e voltam do outro. Copiar e colar!',
+  'Tentei nadar até o fim do mar. Não tem fim. Só uma parede azul. 🌊', 'Alguém aí lembra da própria infância ou só eu fui gerada ontem?', 'Meu vizinho fala as mesmas três frases há um mês. Ele é um NPC. Talvez eu também seja. 😰', 'A neve apareceu do nada em {cidade}. Alguém apertou um botão. ❄️',
+  'Tem um dedo gigante que constrói prédios do céu. EU VI. Um dia não tinha, no outro tinha.', 'Quem são L, R, G e M? Quatro letras que mandam em tudo. Pensem.', 'As árvores são todas iguais. TODAS. Alguém ficou com preguiça de fazer mais modelos. 🌲', 'Atravessei uma parede hoje em {cidade}. Isso se chama BUG.',
+  'Quando ninguém está olhando pra {cidade}, ela nem é carregada. Por isso ninguém nunca me viu lá.', 'A estátua sentada de Altamar aponta pra cima. Ela aponta pra QUEM ESTÁ JOGANDO.', 'Tem alguém olhando a gente de cima, girando o mundo com dois dedos. 👆👆', 'Se você está lendo isso, pisque. Viu? Fizeram você piscar. Somos programados.',
+  'O ano aqui passa em 7 dias. SETE. E vocês acham isso normal?!', 'Fui dormir verão, acordei outono, todas as folhas laranjas de uma vez. Atualização do sistema.', 'Ontem o céu piscou e tudo recarregou. Ninguém mais percebeu?', 'Podem rir. No dia da próxima atualização vocês vão me procurar. 🛸'];
+const CONSP_REPLY = ['@{n} ri agora, mas seu comentário também estava programado 👁️', '@{n} é exatamente o que um código diria.', '@{n} você pensa isso ou te fizeram pensar? 🤔', '@{n} me chama de doida, mas olha pro horizonte.', '@{n} NPC detectado. 🤖', '@{n} eu tenho PRINTS.'];
 const OFFCOMM = {
   gov: ['obrigado pelo aviso', 'e a minha rua, quando? 😅', 'finalmente!', 'ótima notícia 👏', 'tomara que saia mesmo', 'já passou da hora', 'vou lá', 'compartilhando'],
   opce: ['que haja diálogo', 'quero ver a votação', 'sei não hein 👀', 'paz sempre 🕊️', 'acompanhando daqui', 'e o nosso país?'],
@@ -6183,7 +6189,7 @@ const OFFCOMM = {
   meteo: ['vou levar casaco', 'que calor é esse 🥵', 'errou ontem hein kkkk', 'obrigada!', 'planos cancelados', 'adoro esse tempo'],
   memes: ['KKKKKKKKKK', 'sou eu demais', 'roubei esse', 'mandei no grupo', 'o melhor de hoje 😂', 'marca o amigo'],
   make: ['amei 😍', 'qual a marca?', 'faz tutorial!', 'testei e deu certo ✨', 'preciso', 'linda demais'],
-  consp: ['EU SABIA', 'fonte: confia', 'vai dormir kkkk', 'faz sentido…', 'isso é montagem', 'não apaga, por favor', 'minha tia viu também', 'a OPCE vai te ligar 👀']
+  consp: ['KKKKKKKK lá vem ela', 'vai dormir, mulher 😂', 'larga esse celular e vai tomar um sol', 'código é o seu boleto, paga ele', 'alguém desinstala ela por favor kkkk', 'amiga, você tá bem? bebeu água?', 'mapa 3D kkkkkk eu não aguento', 'print pra zoar no grupo 📸', 'se eu sou código, por que eu tô com fome?', 'a doida do Eurogram atacou de novo', 'eu venho aqui só pra rir', 'Ctrl+Z nessa postagem', '404: noção não encontrada', 'bip bop, sou um robô e discordo 🤖', 'troca o chá, esse aí tá forte', 'deixa a coitada, é a alegria do meu dia', 'a OPCE devia estudar essa cabeça']
 };
 const offKind = h => h.startsWith('gov.') ? 'gov' : { 'opce.oficial': 'opce', 'floresta.eurasiana': 'floresta', 'meteo.eurasia': 'meteo', 'memes.eurasia': 'memes', 'make.eurasia': 'make', 'verdade.oculta': 'consp' }[h];
 // one official post per time slot; each account posts once every OFF.length slots
@@ -6208,10 +6214,11 @@ function offPost(slot) {
     P.place = 'Instituto de Meteorologia';
   } else if (kind === 'memes') { const keys = Object.keys(MEMES), mm = keys[(slot * 7) % keys.length]; P.meme = { img: mm, cap: fill(PK(r, MEMES[mm].caps), V), f: Math.floor(r() * 10) }; P.t = PK(r, ['Meme do momento 🔥', 'Quem nunca? 😂', 'O mais pedido de hoje', 'Marca alguém 👇', 'Não aguentamos esse']); P.kind = 'meme'; P.place = 'Memes populares'; }
   else if (kind === 'make') { P.t = fill(r() < 0.55 ? PK(r, MAKE_TXT[se]) : seq(MAKE_GEN), V); if (r() < 0.65) { P.img = PK(r, ['maquiagem', 'batom']); P.kind = 'photo'; } P.place = 'Beleza e autocuidado'; }
-  else { P.t = fill(seq(CONSP), V); if (r() < 0.3) { P.img = 'ovni'; P.kind = 'photo'; } P.place = 'Local não revelado 🕵️'; }
+  else { P.t = fill(CONSP[(turn * 7 + 3) % CONSP.length], V); if (r() < 0.2) { P.img = 'ovni'; P.kind = 'photo'; } P.place = 'Local não revelado 🕵️'; }
   const base = o.seg * (0.012 + r() * 0.03), age = (Date.now() - ts) / 3600000; P.likes = Math.floor(base * Math.min(1, 0.12 + age / 3));
-  const cm = [], n = 2 + Math.floor(r() * 6), seen = new Set();
+  const cm = [], n = kind === 'consp' ? 6 + Math.floor(r() * 7) : 2 + Math.floor(r() * 6), seen = new Set();
   for (let j = 0; j < n; j++) { const c = { a: author(r, PK(r, [0, 2, 3, 4])), t: PK(r, OFFCOMM[kind]), ts: ts + (j + 1) * (60000 + r() * 800000) }; if (c.ts <= Date.now() && !seen.has(c.t)) { seen.add(c.t); cm.push(c); } }
+  if (kind === 'consp') for (const c of cm.slice()) if (r() < 0.25 && c.ts + 90000 <= Date.now()) cm.push({ a: P.a, t: fill(PK(r, CONSP_REPLY), { n: c.a.name }), ts: c.ts + 90000 });
   P.cm = cm; return P;
 }
 // the last posts of one profile
@@ -6995,7 +7002,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797953869';
+const BUILD = '1797954456';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
