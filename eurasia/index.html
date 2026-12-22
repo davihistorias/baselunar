@@ -2610,7 +2610,7 @@ function buildTap(cx, cy) {
   return true;
 }
 liveStream('builds', applyBuilds);
-const MON_M = 0.03;   // world units per metre for the monuments (a 25 m statue ≈ 0.75)
+const MON_M = 0.11;   // world units per metre for the monuments (a 25 m statue ≈ 0.75)
 
 // ---- Monumento fixo: estátua de 25 m no topo da colina de Altamar (ninguém remove) ----
 {
@@ -2618,40 +2618,43 @@ const MON_M = 0.03;   // world units per metre for the monuments (a 25 m statue 
   const B = (w, h, d, x, y, z, c, rx = 0, ry = 0, rz = 0) => vcol(new THREE.BoxGeometry(w, h, d).applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz))).translate(x, y, z), c);
   const C = (r0, r1, h, x, y, z, c, seg = 14, rx = 0, rz = 0) => vcol(new THREE.CylinderGeometry(r1, r0, h, seg).applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, 0, rz))).translate(x, y, z), c);
   const S = (sx, sy, sz, x, y, z, c) => vcol(new THREE.SphereGeometry(1, 18, 12).scale(sx, sy, sz).translate(x, y, z), c);
-  // pedestal em degraus (0 a 7 m) com placa
-  P.push(B(13, 0.8, 11, 0, 0.4, 0, ST2), B(11.4, 0.8, 9.4, 0, 1.2, 0, ST), B(9.6, 4.4, 7.6, 0, 3.8, 0, ST), B(10.2, 0.6, 8.2, 0, 6.3, 0, ST2), B(8.6, 0.5, 6.8, 0, 6.85, 0, ST));
-  P.push(B(5, 1.8, 0.2, 0, 3.8, 3.85, 0xb89c5e), B(4.4, 1.3, 0.1, 0, 3.8, 3.97, 0x8a7240));
-  const y0 = 7.1;   // a figura: 17.9 m, de terno, faixa no peito
+  const L = (a, b, r0, r1, c, seg = 14) => { const A = new THREE.Vector3(...a), Bv = new THREE.Vector3(...b), d = Bv.clone().sub(A), l = d.length(); const g = new THREE.CylinderGeometry(r1, r0, l, seg).translate(0, l / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); return vcol(g.translate(A.x, A.y, A.z), c); };
+  // pedestal em degraus com placa
+  P.push(B(15, 0.9, 15, 0, 0.45, 1.8, ST2), B(13.4, 0.9, 13.4, 0, 1.35, 1.8, ST), B(11.6, 4.2, 11.6, 0, 3.9, 1.8, ST), B(12.2, 0.6, 12.2, 0, 6.3, 1.8, ST2));
+  P.push(B(5.4, 1.9, 0.2, 0, 3.9, 7.7, 0xb89c5e), B(4.8, 1.4, 0.1, 0, 3.9, 7.82, 0x8a7240));
+  const y0 = 6.6;
+  P.push(B(4.4, 5.2, 4.2, 0, y0 + 2.6, -0.4, ST), B(4.7, 0.4, 4.5, 0, y0 + 5.25, -0.4, ST2));          // o bloco onde ele senta
+  // pernas: coxas para frente, canelas para baixo, pés bem afastados
   for (const s of [-1, 1]) {
-    P.push(B(1.5, 0.75, 2.9, s * 1.05, y0 + 0.38, 0.35, 0x8f8b84));                              // sapatos
-    P.push(C(0.78, 0.86, 7.4, s * 1.0, y0 + 4.4, 0, ST, 14));                                     // calças
-    P.push(B(0.12, 7.2, 0.05, s * 1.0, y0 + 4.4, 0.83, ST2));                                     // vinco
+    P.push(L([s * 1.05, y0 + 5.9, -0.2], [s * 1.55, y0 + 6.3, 4.3], 0.98, 0.9, ST));                    // coxa
+    P.push(S(1.0, 1.0, 1.0, s * 1.6, y0 + 6.2, 4.4, ST));                                               // joelho
+    P.push(L([s * 1.6, y0 + 6.1, 4.5], [s * 2.1, y0 + 1.0, 5.0], 0.9, 1.05, ST));                       // canela (calça larga)
+    P.push(B(1.6, 0.85, 3.0, s * 2.15, y0 + 0.43, 5.7, 0x8f8b84));                                      // sapato
   }
-  P.push(B(3.6, 1.4, 2.0, 0, y0 + 8.4, 0, ST));                                                   // quadril
-  P.push(vcol(new THREE.CylinderGeometry(2.15, 1.8, 5.2, 4, 1).rotateY(Math.PI / 4).scale(1, 1, 0.62).translate(0, y0 + 11.2, 0), ST));   // paletó
-  P.push(B(4.5, 0.9, 1.75, 0, y0 + 13.5, 0, ST));                                                 // ombros
-  P.push(B(0.1, 4.6, 0.1, 0.25, y0 + 10.9, 1.13, ST2), ...[0, 1].map(i => S(0.12, 0.12, 0.06, 0.4, y0 + 10 + i * 1.1, 1.14, 0x9a968e)));
-  P.push(B(0.8, 0.06, 0.08, -0.95, y0 + 12.6, 1.12, ST2));                                         // bolsinho
-  for (const s of [-1, 1]) {
-    P.push(C(0.62, 0.55, 5.6, s * 2.45, y0 + 10.7, 0, ST, 12, 0, s * 0.06));                       // braços caídos
-    P.push(C(0.6, 0.6, 0.35, s * 2.6, y0 + 7.95, 0, ST2, 12));                                     // punho
-    P.push(S(0.48, 0.75, 0.42, s * 2.62, y0 + 7.2, 0.05, SKIN));                                   // mãos
-  }
-  P.push(C(0.7, 0.62, 0.9, 0, y0 + 14.25, 0, ST2, 12), C(0.55, 0.55, 0.9, 0, y0 + 14.5, 0, SKIN, 12));   // gola e pescoço
-  P.push(S(1.05, 1.35, 1.15, 0, y0 + 15.9, 0.05, SKIN));                                           // cabeça
-  P.push(S(1.12, 0.85, 1.22, 0, y0 + 16.65, -0.12, 0xcfcbc3), S(1.0, 0.5, 0.9, 0.3, y0 + 17.05, 0.35, 0xcfcbc3));   // cabelo com topete
-  P.push(S(0.16, 0.24, 0.18, 0, y0 + 15.75, 1.17, SKIN), B(0.75, 0.08, 0.06, 0, y0 + 15.25, 1.12, 0xb8b4ac));        // nariz e boca
-  for (const s of [-1, 1]) P.push(S(0.12, 0.08, 0.05, s * 0.4, y0 + 16.15, 1.08, 0x8a867e), S(0.16, 0.32, 0.22, s * 1.05, y0 + 15.9, 0, SKIN));
-  // faixa presidencial de Altamar: azul com listra branca e brasão, do ombro direito ao quadril esquerdo
+  P.push(B(3.8, 1.3, 2.4, 0, y0 + 5.9, 0.1, ST));                                                       // quadril
+  P.push(vcol(new THREE.CylinderGeometry(2.15, 1.85, 5.3, 4, 1).rotateY(Math.PI / 4).scale(1, 1, 0.62).rotateX(-0.08).translate(0, y0 + 8.9, 0.15), ST));   // paletó
+  P.push(B(4.5, 0.9, 1.8, 0, y0 + 11.3, -0.05, ST));                                                    // ombros
+  P.push(B(0.1, 4.2, 0.1, 0.25, y0 + 8.8, 1.28, ST2), ...[0, 1].map(i => S(0.12, 0.12, 0.06, 0.4, y0 + 8.1 + i * 1.1, 1.3, 0x9a968e)), B(0.8, 0.06, 0.08, -0.95, y0 + 10.4, 1.24, ST2));
+  // braço direito para o alto, apontando para o céu
+  P.push(S(0.75, 0.75, 0.75, -2.3, y0 + 11.2, 0, ST), L([-2.3, y0 + 11.2, 0], [-2.8, y0 + 15.1, 0.5], 0.66, 0.6, ST), L([-2.8, y0 + 15.1, 0.5], [-3.15, y0 + 18.3, 0.9], 0.6, 0.55, ST));
+  P.push(L([-3.15, y0 + 18.1, 0.9], [-3.18, y0 + 18.45, 0.92], 0.62, 0.62, ST2), S(0.5, 0.62, 0.45, -3.2, y0 + 18.95, 0.95, SKIN), L([-3.2, y0 + 19.3, 1.0], [-3.24, y0 + 20.4, 1.08], 0.13, 0.11, SKIN, 8));
+  // braço esquerdo apoiado no joelho, mão relaxada
+  P.push(S(0.75, 0.75, 0.75, 2.3, y0 + 11.1, 0, ST), L([2.3, y0 + 11.1, 0], [2.55, y0 + 8.0, 2.2], 0.66, 0.6, ST), L([2.55, y0 + 8.0, 2.2], [1.75, y0 + 7.15, 4.3], 0.6, 0.55, ST));
+  P.push(L([1.75, y0 + 7.15, 4.3], [1.66, y0 + 7.05, 4.55], 0.6, 0.6, ST2), S(0.42, 0.75, 0.48, 1.55, y0 + 6.55, 4.85, SKIN));
+  // cabeça, olhando para longe
+  P.push(C(0.7, 0.62, 0.9, 0, y0 + 12.05, 0, ST2, 12), C(0.55, 0.55, 0.9, 0, y0 + 12.3, 0.05, SKIN, 12));
+  P.push(S(1.05, 1.35, 1.15, 0, y0 + 13.7, 0.1, SKIN), S(1.12, 0.85, 1.22, 0, y0 + 14.45, -0.07, 0xcfcbc3), S(1.0, 0.5, 0.9, 0.3, y0 + 14.85, 0.4, 0xcfcbc3));
+  P.push(S(0.16, 0.24, 0.18, 0, y0 + 13.55, 1.22, SKIN), B(0.75, 0.08, 0.06, 0, y0 + 13.05, 1.17, 0xb8b4ac));
+  for (const s of [-1, 1]) P.push(S(0.12, 0.08, 0.05, s * 0.4, y0 + 13.95, 1.13, 0x8a867e), S(0.16, 0.32, 0.22, s * 1.05, y0 + 13.7, 0.05, SKIN));
+  // faixa presidencial de Altamar
   const tilt = -0.72;
-  P.push(B(1.25, 7.2, 0.12, 0.05, y0 + 11.3, 1.18, 0x2b8fe0, 0, 0, tilt), B(0.32, 7.2, 0.13, 0.05, y0 + 11.3, 1.2, 0xf6f6f6, 0, 0, tilt), B(1.25, 7.2, 0.12, 0.05, y0 + 11.3, -1.18, 0x2b8fe0, 0, 0, -tilt));
-  P.push(vcol(new THREE.TorusGeometry(0.62, 0.1, 6, 18).translate(0.05, y0 + 11.3, 1.27), 0x26364a), vcol(new THREE.CircleGeometry(0.5, 16).translate(0.05, y0 + 11.3, 1.28), 0x1c5fa0));
-  P.push(B(0.9, 1.6, 0.14, -2.05, y0 + 8.4, 0.9, 0x2b8fe0, 0, 0, 0.25));                           // ponta da faixa
+  P.push(B(1.25, 6.8, 0.12, 0.05, y0 + 9.1, 1.33, 0x2b8fe0, -0.08, 0, tilt), B(0.32, 6.8, 0.13, 0.05, y0 + 9.1, 1.35, 0xf6f6f6, -0.08, 0, tilt), B(1.25, 6.8, 0.12, 0.05, y0 + 9.1, -1.05, 0x2b8fe0, 0.08, 0, -tilt));
+  P.push(vcol(new THREE.TorusGeometry(0.62, 0.1, 6, 18).translate(0.05, y0 + 9.1, 1.43), 0x26364a), vcol(new THREE.CircleGeometry(0.5, 16).translate(0.05, y0 + 9.1, 1.44), 0x1c5fa0));
   const g = merge(P); g.computeBoundingBox(); const SC = 25 / g.boundingBox.max.y;
   const M = new THREE.Mesh(g, vMat); M.castShadow = !LITE; M.receiveShadow = !LITE;
   const PX = [733, 241], [x, z] = px2w(PX[0], PX[1]);
   M.position.set(x, yOf(Math.max(0, hMeshW(x, z))) - 0.02, z); M.scale.setScalar(SC * MON_M); M.rotation.y = 0.5; scene.add(M);
-  addLabel('🗿 Estátua do Presidente', 'state', x, z, 0.9, () => { flyTo(x, z, 3); showInfo('<b>🗿 Estátua do Presidente de Altamar</b><br>25 metros de pedra no topo da colina, de terno e com a faixa presidencial azul de Altamar.'); });
+  addLabel('🗿 Estátua do Presidente', 'state', x, z, 0.9, () => { flyTo(x, z, 3); showInfo('<b>🗿 Estátua do Presidente de Altamar</b><br>Gigante de pedra no topo da colina: sentado, de terno e faixa presidencial azul, apontando para o céu de Altamar.'); });
   window.__estatua = M;
 }
 // debug hook for tests
@@ -6828,7 +6831,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797920892';
+const BUILD = '1797921055';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
