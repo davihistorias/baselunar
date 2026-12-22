@@ -673,13 +673,17 @@ function peersTick(dt){
   addGest(n,R)}}
 /* a pose dos gestos (braços do boneco simples) vira rotação dos ossos do braço */
 let fgG=null;
-function fingerOn(n,s,kind){const h=n.b['hand'+s];if(!h._f){if(!fgG){fgG=new T.CapsuleGeometry(.011,.055,4,8);fgG.translate(0,-.045,0)}h._f=new T.Mesh(fgG,new T.MeshBasicMaterial({color:0xc98a62}));h.add(h._f);h._f.position.set(0,-.07,.0)}
- h._f.visible=!!kind;if(kind==='up')h._f.rotation.set(0,0,0);else if(kind)h._f.rotation.set(0,0,Math.PI/2*(s==='L'?-1:1))}
+function fingerOn(n,s,kind){const h=n.b['hand'+s];if(!h._f){if(!fgG){fgG=new T.CapsuleGeometry(.011,.055,4,8);fgG.translate(0,-.045,0)}const sk=new T.MeshBasicMaterial({color:0xc98a62});h._f=new T.Mesh(fgG,sk);h.add(h._f);h._f.position.set(0,-.07,.0);
+  h._k=new T.Mesh(new T.SphereGeometry(.045,12,10).scale(1.05,.8,.75),sk);h._k.position.set(0,-.055,.005);h.add(h._k)}
+ h._f.visible=!!kind;h._k.visible=kind==='dedo';h._f.scale.set(1,kind==='dedo'?1.55:1,1);
+ if(kind==='up'||kind==='dedo'){h._f.rotation.set(0,0,0);h._f.position.set(0,kind==='dedo'?-.085:-.07,0)}else if(kind)h._f.rotation.set(0,0,Math.PI/2*(s==='L'?-1:1))}
 function addGest(n,R){
  for(const[s,a,g]of[['L',R.armL,1],['R',R.armR,-1]]){const fwd=-a.rotation.x,side=a.rotation.z*(a.position.x>0?1:-1);
   if(Math.abs(fwd)<.01&&Math.abs(side)<.01){if(n.b['hand'+s]._f)n.b['hand'+s]._f.visible=false;continue}
   const b=n.b['arm'+s];b.rotation.set(-fwd*.95,0,g*side*.9);n.b['fore'+s].rotation.set(-.08,0,0);n.b['hand'+s].rotation.set(0,0,0);
-  fingerOn(n,s,a._f&&a._f.visible?(a._f.rotation.x===Math.PI?'up':'thumb'):null)}
+  const kd=a._f&&a._f.visible?(a._f.userData.k||(a._f.rotation.x===Math.PI?'up':'thumb')):null;
+  if(kd==='dedo'){b.rotation.set(-1.25,0,g*side*.5);n.b['fore'+s].rotation.set(-1.55,0,0);n.b['hand'+s].rotation.set(-.15,0,0)}
+  fingerOn(n,s,kd)}
  for(const[s,l,g]of[['L',R.legL,1],['R',R.legR,-1]])if(l.rotation.z)n.b['thigh'+s].rotation.z+=l.rotation.z}
 /* portões: pontos da trilha em volta do lago, virados para a água */
 const GATES=[];for(let k=0;k<8;k++){const a=k*Math.PI/4;const[x,z]=shore(a,1.24);GATES.push({dx:Math.cos(a),dz:Math.sin(a),x,z,yaw:Math.atan2(x,z)})}

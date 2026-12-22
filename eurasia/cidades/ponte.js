@@ -129,10 +129,13 @@
   function finger(arm, kind) {
     if (!fingerGeo) { fingerGeo = new THREE.CylinderGeometry(0.042, 0.048, 0.24, 7); fingerGeo.translate(0, 0.12, 0); fingerMat = new THREE.MeshStandardMaterial({ color: 0xd9a37a, roughness: 0.8 }); }
     if (!arm._f) { arm._f = new THREE.Mesh(fingerGeo, fingerMat); arm.add(arm._f); }
-    var f = arm._f, hy = handY(arm); f.visible = !!kind;
+    var f = arm._f, hy = handY(arm); f.visible = !!kind; f.userData.k = kind; f.scale.set(1, kind === 'dedo' ? 1.5 : 1, 1);
+    if (!arm._fist) { arm._fist = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.11, 0.12), fingerMat); arm.add(arm._fist); }
+    arm._fist.visible = kind === 'dedo'; if (kind === 'dedo') arm._fist.position.set(0, hy - 0.02, 0);
     if (!kind) return;
     f.position.set(0, hy + 0.06, 0);
     if (kind === 'up') { f.rotation.set(0, 0, 0); f.position.y = hy + 0.02; f.rotation.x = Math.PI; }        /* continua o braço */
+    else if (kind === 'dedo') { f.rotation.set(Math.PI / 2 * face(), 0, 0); f.position.set(0, hy - 0.02, 0.02 * face()); }   /* punho fechado e o dedo do meio para cima */
     else { f.rotation.set(Math.PI / 2 * face(), 0, 0); f.position.y = hy + 0.08; }                          /* polegar para cima */
   }
   /* rig: {g, legL, legR, armL, armR}; t em segundos; volta true enquanto o gesto dura */
@@ -140,10 +143,10 @@
     var G = GD[id]; if (!G) return false;
     var F = face(), R = F > 0 ? rig.armL : rig.armR, L = F > 0 ? rig.armR : rig.armL, sR = R.position.x > 0 ? 1 : -1, sL = -sR;
     var arms = [rig.armL, rig.armR], legs = [rig.legL, rig.legR], k = Math.min(1, t * 5) * Math.min(1, Math.max(0, (G[3] - t) * 4));
-    arms.forEach(function (a) { a.rotation.set(0, 0, 0); finger(a, null); }); legs.forEach(function (l) { l.rotation.set(0, 0, 0); });
+    arms.forEach(function (a) { a.rotation.set(0, 0, 0); finger(a, null); }); rig.g.rotation.x = 0; legs.forEach(function (l) { l.rotation.set(0, 0, 0); });
     var w = function (v) { return v * k; }, sn = Math.sin, PI = Math.PI;
     switch (id) {
-      case 'dedo': R.rotation.x = w(-F * 2.15); R.rotation.z = w(sR * 0.15) + sn(t * 9) * 0.04 * k; finger(R, 'up'); break;
+      case 'dedo': R.rotation.x = w(-F * 1.5) + sn(t * 7) * 0.05 * k; R.rotation.z = w(sR * 0.12); finger(R, 'dedo'); rig.g.rotation.x = w(-0.04); break;
       case 'acenar': R.rotation.z = w(sR * (2.55 + 0.35 * sn(t * 11))); break;
       case 'negar': R.rotation.x = w(-F * 1.9); R.rotation.z = w(sR * 0.25 * sn(t * 12)); finger(R, 'up'); rig.g.rotation.y += w(0.18 * sn(t * 9)); break;
       case 'positivo': R.rotation.x = w(-F * 1.45); finger(R, 'thumb'); rig.g.position.y += w(0.03 * Math.abs(sn(t * 5))); break;
