@@ -2563,7 +2563,6 @@ function buildTap(cx, cy) {
   }
   if (hAtPx(px, py) < 0.004) { toast('🌊 Aqui é água'); return true; }
   if (countryAt(px, py) !== k) { toast('🚫 Só dá para construir dentro de ' + NATIONS[k].name); return true; }
-  if (Object.keys(BUILDS[c] || {}).length >= 3000) { toast('Limite de 3000 construções'); return true; }
   const x = Math.round(px * 100) / 100, y = Math.round(py * 100) / 100;
   if (bTool === 'limpa') {
     const s = Math.round(CLEAR_R[clearSize] * IMG_W / WW * 10) / 10;
@@ -6691,7 +6690,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797903733';
+const BUILD = '1797904104';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
