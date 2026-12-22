@@ -333,7 +333,24 @@ const RIVNET = (() => {
     px.push(P[P.length - 1][0]); py.push(P[P.length - 1][1]); wd.push(R.w[R.w.length - 1]);
     const n = px.length, t = new Float32Array(n);
     for (let k = 0; k < n; k++) t[k] = hAtPx(px[k], py[k]);
-    out.push({ px, py, t, wd: Float32Array.from(wd), prof: new Float32Array(n), n, m: R.m, key: rivKey(R) });
+    // water can't climb a mountain, and a river must not dig a canyon through one: where the drawn course goes
+    // up over a ridge, the river is split there. Each side runs down from the ridge, and the valley
+    // before the ridge becomes a small lake where the water gathers.
+    const CMAX = 0.06, pieces = [], src = out.length;
+    const piece = (a, b, m, sink) => { const ix = []; if (a <= b) for (let k = a; k <= b; k++) ix.push(k); else for (let k = a; k >= b; k--) ix.push(k); if (ix.length < 8) return;
+      pieces.push({ px: ix.map(k => px[k]), py: ix.map(k => py[k]), t: Float32Array.from(ix.map(k => t[k])), wd: Float32Array.from(ix.map(k => wd[k])), prof: new Float32Array(ix.length), n: ix.length, m, sink, key: rivKey(R), src }); };
+    let s0 = 0;
+    for (let guard = 0; guard < 40; guard++) {
+      let lv = 9, vi = s0, hit = -1;
+      for (let i = s0; i < n; i++) { if (t[i] < lv) { lv = t[i]; vi = i; } if (t[i] - lv > CMAX) { hit = i; break; } }
+      if (hit < 0) break;
+      let k = hit, p = hit; while (k < n && t[k] > lv + CMAX * 0.5) { if (t[k] > t[p]) p = k; k++; }
+      piece(s0, vi, false, true);                       // down to the valley: a lake there
+      if (k >= n) { s0 = -1; break; }                   // the rest only climbs: no river there
+      s0 = p;                                           // from the ridge on, a new stream runs down the other side
+    }
+    if (s0 >= 0) piece(s0, n - 1, R.m, false);
+    out.push(...pieces);
   }
   // water levels: the longest rivers first; a river that flows into another ends at that river's level
   const grid = new Map(), gk = (x, y) => Math.round(x / 3) + ',' + Math.round(y / 3);
@@ -355,7 +372,7 @@ const RIVNET = (() => {
   for (let pass = 0; pass < 3; pass++) {
     const g2 = new Map();
     out.forEach((r, ri) => { for (let i = 0; i < r.n; i += 2) { const key = gk(r.px[i], r.py[i]); if (!g2.has(key)) g2.set(key, []); g2.get(key).push([r.px[i], r.py[i], r.prof[i], ri]); } });
-    const lowest = (x, y, me) => { let L = 9; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const [qx, qy, l, ri] of g2.get(gk(x + dx * 3, y + dy * 3)) || []) if (ri !== me && Math.hypot(qx - x, qy - y) < 3.5) L = Math.min(L, l); return L; };
+    const lowest = (x, y, me) => { let L = 9; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const [qx, qy, l, ri] of g2.get(gk(x + dx * 3, y + dy * 3)) || []) if (ri !== me && out[ri].src !== out[me].src && Math.hypot(qx - x, qy - y) < 3.5) L = Math.min(L, l); return L; };
     out.forEach((r, ri) => {
       const L0 = lowest(r.px[0], r.py[0], ri);
       if (L0 < r.prof[0]) { let lv = L0; for (let i = 0; i < r.n; i++) { lv = Math.min(lv, r.prof[i]); r.prof[i] = lv; } }
@@ -363,8 +380,19 @@ const RIVNET = (() => {
       if (L1 < r.prof[r.n - 1]) for (let i = r.n - 1, k = 0; i >= 0 && k < 40; i--, k++) r.prof[i] = Math.min(r.prof[i], L1 + k * 0.0003);
     });
   }
+  // last check: nowhere is the water more than a little below the ground (no canyons by the sea or where rivers
+  // meet: the water drops there like a small waterfall). If keeping that would make water go up, that bit is hidden.
+  for (const r of out) {
+    r.bur = r.bur || new Uint8Array(r.n);
+    for (let i = 0; i < r.n; i++) {
+      const want = Math.max(r.prof[i], r.t[i] - 0.045);
+      if (i > 0 && !r.bur[i - 1] && want > r.prof[i - 1] + 0.0005) { r.bur[i] = 1; continue; }
+      r.prof[i] = want;
+    }
+  }
   // dig: the channel takes the water level minus a little depth; the sides slope gently up to the ground
   for (const r of out) for (let i = 0; i < r.n; i++) {
+    if (r.bur[i]) continue;
     const cx = r.px[i] * HW / IMG_W, cy = r.py[i] * HH / IMG_H, half = r.wd[i] / PXU / 2 + 0.5, cut = Math.max(0, r.t[i] - r.prof[i]), bank = half + 2.6 + cut / 0.0095, bed = r.prof[i] - 0.007;
     for (let yy = Math.floor(cy - bank); yy <= Math.ceil(cy + bank); yy++) for (let xx = Math.floor(cx - bank); xx <= Math.ceil(cx + bank); xx++) {
       if (xx < 0 || yy < 0 || xx >= HW || yy >= HH) continue;
@@ -380,18 +408,20 @@ const RIVNET = (() => {
     if (r.m) continue;
     const i = r.n - 1, ex = r.px[i], ey = r.py[i]; let near = false;
     for (const q of out) { if (q === r) continue; for (let k = 0; k < q.n; k += 2) if (Math.abs(q.px[k] - ex) < 4 && Math.abs(q.py[k] - ey) < 4) { near = true; break; } if (near) break; }
-    if (near) continue;
-    r.lake = Math.max(2.2, r.wd[i] * 1.7);
-    const cx = ex * HW / IMG_W, cy = ey * HH / IMG_H, R0 = r.lake / PXU, R1 = R0 + 3, bed = r.prof[i] - 0.007;
+    if (near && !r.sink) continue;
+    r.lake = Math.max(r.sink ? 3.2 : 2.2, r.wd[i] * (r.sink ? 2.4 : 1.7));
+    const cx = ex * HW / IMG_W, cy = ey * HH / IMG_H, R0 = r.lake / PXU, R1 = R0 + (r.sink ? 8 : 3), bed = r.prof[i] - 0.007;
     for (let yy = Math.floor(cy - R1); yy <= Math.ceil(cy + R1); yy++) for (let xx = Math.floor(cx - R1); xx <= Math.ceil(cx + R1); xx++) {
       if (xx < 0 || yy < 0 || xx >= HW || yy >= HH) continue;
       const d = Math.hypot(xx - cx, yy - cy); if (d > R1) continue;
       const j = yy * HW + xx, f = Math.max(0, (d - R0) / 3), target = d <= R0 ? bed : r.prof[i] + 0.002 + f * 0.01;
       if (H[j] > target) H[j] = target; if (d <= R0 + 2) RIVM[j] = 1;
+      if (r.sink && d > R0 + 0.5) { const rim = r.prof[i] + 0.006 - (d - R0 - 0.5) * 0.0009; if (H[j] < rim) H[j] = rim; }   // a lake in a valley keeps its water: a low natural bank all around
     }
   }
   return out;
 })();
+window.__RIVNET = RIVNET;
 
 // ---------- map editor: official edits go on top of the rivers (like in the preview) and before the roads ----------
 // where the ground was raised over a river, that stretch of river is gone (buried); roads are then laid on the new ground
@@ -6077,7 +6107,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797888283';
+const BUILD = '1797897681';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
