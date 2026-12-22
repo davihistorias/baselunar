@@ -94,7 +94,7 @@
     <button id="bTele" style="background:#4b2a7a;border-color:#9a6be0">🌀 Teleporte</button>
     <button id="bWalk" style="background:#2a7d4f;border-color:#5fd38a">🚶 Andar</button>
     <button id="bOnu" style="background:#26346e;border-color:#6f84d8">🕊️ OPCE</button>
-    <button id="bGram" style="background:linear-gradient(90deg,#c2407a,#7a3fc0);border-color:#ff8ad1">📱 Eurogram</button>
+    <button id="bGram" style="background:linear-gradient(90deg,#c2407a,#7a3fc0);border-color:#ff8ad1"><img src="gram/icone.jpg" alt="" style="width:20px;height:20px;border-radius:5px;vertical-align:-5px;margin-right:5px">Eurogram</button>
     <button id="bProt" style="background:#7a241c;border-color:#e0685a">✊ Protestos</button>
     <button id="bMapas" style="background:#1f5a4a;border-color:#5fd3a8">🗺️ Mapas</button>
     <button id="bEarth" style="background:#0f4c5c;border-color:#3fa7b5">🌐 Terra</button>
@@ -3464,7 +3464,7 @@ async function oGesture(g) {
 let oLastChat = null;
 liveStream('onu', (d, p) => {
   if (!p || p === '/' || p.startsWith('/geo')) setTimeout(() => window.geoOnData && window.geoOnData((d || {}).geo), 0);
-  if (!p || p === '/' || p.startsWith('/gram')) { const gd = (d || {}).gram, gc = (d || {}).gramc; setTimeout(() => window.gramOnData && window.gramOnData(gd, gc), 0); if (p && p.startsWith('/gram')) return; }
+  if (!p || p === '/' || p.startsWith('/gram')) { const gd = (d || {}).gram, gc = (d || {}).gramc, gp = (d || {}).gramp, gf = (d || {}).gramf; setTimeout(() => window.gramOnData && window.gramOnData(gd, gc, gp, gf), 0); if (p && p.startsWith('/gram')) return; }
   if (!p || p === '/' || p.startsWith('/cidade')) { const cd = (d || {}).cidade; setTimeout(() => window.cityOnData && window.cityOnData(cd), 0); if (p && p.startsWith('/cidade')) return; }
   O = Object.assign({ res: {}, cri: {}, fala: {}, log: {}, paises: {}, meta: {}, chat: {}, olhar: {}, pres: {} }, d || {}); oLoaded = true;
   // gestures from the others (the first load only remembers them, without playing)
@@ -5582,7 +5582,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797968459').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797968459', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797970824').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797970824', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -6883,6 +6883,14 @@ const DAILY = {
   1: ['Mais um foco de incêndio apagado hoje 🌳🔥', 'Avistamos uma onça perto do rio. Respeitem o espaço dela.', 'Plantamos 3.000 mudas essa semana 🌱', 'Lembrete: caçar na Floresta Eurasiana é crime.']
 };
 
+const MAIS = {
+  0: ['Chocolate quente em {cidade} resolve qualquer problema ☕', 'Minha avó jura que viu neve em {estado} ontem', 'Feira de queijo hoje, levei três e voltei com sete 🧀', 'O trem da serra atrasou de novo, mas a vista compensa', 'Primeiro dia no emprego novo! Desejem sorte 🍀', 'Alguém indica um bom mecânico em {cidade}?', 'Acordei com o galo do vizinho. De novo. 🐓', 'Altamar é o melhor lugar pra quem gosta de sossego', 'Lareira acesa e nada pra fazer. Perfeito.', 'Qual o melhor pastel de {cidade}? Valendo!'],
+  2: ['Água de coco a 2 moedas, comprei quatro 🥥', 'Sol nascendo na estrada pra {cidade}, que cena', 'Meu time de vôlei de praia ganhou!! 🏐', 'Carro sem ar-condicionado em Solarius é esporte radical', 'Alguém vai pra {cidade} no fim de semana? Racho a gasolina', 'Sorvete antes do almoço pode, sim', 'O mar hoje tá um espelho 🌊', 'Aprendi a surfar! (caí 40 vezes)', 'Rede, brisa e boletim de calor na TV', 'Qual a melhor praia de Solarius? Briguem nos comentários'],
+  3: ['Saí pra pescar e voltei com uma bota 👢', 'Aula de astronomia na praça hoje 🔭', 'O farol de {cidade} ficou lindo depois da reforma', 'Café no porto vendo navio passar ☕🚢', 'Passei na prova!! ⭐', 'Procuro parceiro pra trilha em {estado}', 'Vento tão forte que o guarda-chuva virou antena', 'Feira de {cidade} tá com tudo hoje', 'Noite de violão na areia 🎸', 'Astéria, nunca mude'],
+  4: ['Turno da noite acabou, cadê o café? 😴', 'Vi três dirigíveis passando hoje, recorde', 'Biblioteca nova de {cidade} é enorme 📚', 'Plantei violetas na varanda 💜', 'O metrô chegou no horário. Anotem a data.', 'Curso de robótica com vaga aberta em {cidade}', 'Sopa roxa da minha tia: não perguntem, só provem', 'Chuva boa pra dormir', 'Meu primeiro salário virou tênis novo 👟', 'Zelkovia à noite parece filme']
+};
+for (const k in MAIS) DAILY[k].push(...MAIS[k]);
+
 // ---------- the seasons in the posts (southern hemisphere: summer Dec–Feb, autumn Mar–May, winter Jun–Aug, spring Sep–Nov) ----------
 // Astéria (south-west) gets real snow; Altamar snow in the mountains; Solarius and Zelkovia (north) stay mild
 const SEASON_OF = m => [0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 0][m % 12];
@@ -6965,7 +6973,7 @@ const kName = k => NATIONS[k].name.replace('República de ', '');
 function author(r, k) {
   const [F, L] = PEOPLE[k], f = PK(r, F), l = PK(r, L);
   const name = k === 1 ? (f === 'Guarda' ? 'Guarda Florestal' : 'ONG Floresta Viva') : f + ' ' + l;
-  const handle = k === 1 ? (f === 'Guarda' ? 'guarda.florestal' : 'floresta.viva') : (f + '.' + l + (r() < 0.5 ? Math.floor(r() * 99) : '')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const handle = k === 1 ? (f === 'Guarda' ? 'guarda.florestal' : 'floresta.viva') : (f + '.' + l + (r() < 0.5 && r() < -1 ? '' : '')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   return { name, handle, k };
 }
 const townOf = (r, k) => { const L = TOWNS.filter((t, j) => townCountry[j] === k); return L.length ? PK(r, L) : null; };
@@ -7052,13 +7060,14 @@ function profHTML(o) {
 const stripHTML = () => `<div class="goff">${OFF.map(o => `<button data-prof="${o.h}">${avatar(offAuthor(o))}<span>${escH(o.n.replace('Governo de ', 'Gov. ').replace(' da Eurásia', ''))}</span></button>`).join('')}</div>`;
 // all the generated posts of one time slot
 function slotPosts(slot) {
-  const r = gR(slot * 977 + 31), n = 1 + (r() < 0.55 ? 1 : 0), out = [];
-  for (let i = 0; i < n; i++) {
+  const r0 = gR(slot * 977 + 31), n = 1 + (r0() < 0.55 ? 1 : 0), rx = gR(slot * 6151 + 977), extra = 2 + (rx() < 0.5 ? 1 : 0), out = [];
+  for (let i = 0; i < n + extra; i++) {
+    const r = i < n ? r0 : rx;
     const ts = slot * GSLOT + Math.floor(r() * GSLOT); if (ts > Date.now()) continue;
     const k = r() < 0.06 ? 1 : PK(r, [0, 2, 3, 4]), A = author(r, k), tw = townOf(r, k), cidade = tw ? tw[2] : kName(k), estado = stateOf(r, k);
     const month = Math.floor(Math.max(0, (ts - GAME_START) / MONTH_MS)), evs = window.EVIDA ? window.EVIDA.eventsFor(month).filter(e => e.k === k) : [];
     const fest = evs.find(e => e.type === 'fest'), V = { cidade, estado, pais: kName(k), pais2: kName(PK(r, [0, 2, 3, 4].filter(x => x !== k))), lider: (window.EVIDA && window.EVIDA.leaderOf(k)) || 'o presidente', festa: fest ? fest.name : 'festival' };
-    const roll = r(), P = { id: 'g' + slot + '_' + i, ts, a: A, likes: 0, gen: true };
+    const roll = r(), P = { id: (i < n ? 'g' + slot + '_' + i : 'x' + slot + '_' + (i - n)), ts, a: A, likes: 0, gen: true };
     let pl = null;
     if (roll < 0.1) { const ph = PK(r, Object.keys(PLACED)); pl = PLACED[ph]; P.img = ph; P.t = fill(PK(r, pl.caps), V); }
     else if (roll < 0.22) { const ph = PK(r, Object.keys(PHOTOS)); P.img = ph; P.t = fill(PK(r, PHOTOS[ph]), V); }
@@ -7083,7 +7092,8 @@ let GDATA = {};
 const LOCAL_KEY = 'eu_gram_local';
 const localPosts = () => { try { return JSON.parse(localStorage.getItem(LOCAL_KEY) || '{}'); } catch (e) { return {}; } };
 let GCDATA = {};
-window.gramOnData = (d, c) => { GDATA = d || {}; GCDATA = c || {}; if (gEl.style.display === 'flex' && gTab === 'feed') renderSoon(); };
+let GPROF = {}, GFOL = {};
+window.gramOnData = (d, c, p, f) => { GDATA = d || {}; GCDATA = c || {}; GPROF = p || {}; GFOL = f || {}; if (gEl.style.display === 'flex' && !gBusy()) renderSoon(); };
 const myLikes = new Set((() => { try { return JSON.parse(localStorage.getItem('eu_gram_likes') || '[]'); } catch (e) { return []; } })());
 const saveLikes = () => { try { localStorage.setItem('eu_gram_likes', JSON.stringify([...myLikes].slice(-500))); } catch (e) {} };
 const codeK = c => CID.indexOf(CODES[c]);
@@ -7093,16 +7103,17 @@ function playerPosts() {
   for (const [id, v] of Object.entries(all)) {
     if (!v || !v.t && !v.img && !v.meme) continue;
     const k = codeK(v.c);
-    out.push({ id, authorCode: v.c, ts: v.ts || 0, a: { name: pName(v.c), handle: 'jogador.' + String(v.c).toLowerCase(), k: k >= 0 ? k : 1, me: v.c === myCode, player: true }, t: v.t || '', img: v.img, meme: v.meme, likes: Object.keys(v.l || {}).length, liked: !!(v.l && myCode && v.l[myCode]), cm: Object.values(v.cm || {}).map(c => ({ a: { name: pName(c.c), k: codeK(c.c), player: true, code: c.c }, t: c.t, ts: c.ts || 0 })), place: k >= 0 ? kName(k) : 'Eurásia', player: true });
-    npcEngage(out[out.length - 1]);
+    out.push({ id, authorCode: v.c, ts: v.ts || 0, a: playerAuthor(v.c), t: v.t || '', img: v.img, meme: v.meme, likes: Object.keys(v.l || {}).length, liked: !!(v.l && myCode && v.l[myCode]), cm: Object.values(v.cm || {}).map(c => ({ a: playerAuthor(c.c), t: c.t, ts: c.ts || 0 })), place: k >= 0 ? kName(k) : 'Eurásia', player: true });
+    const P = out[out.length - 1], mine = P.likes; npcEngage(P); P.npc = P.likes - mine;
   }
+  for (const P of out) P.likes += Math.floor(P.npc * Math.min(5, organic(P.authorCode, out) / 2500));   // the more followers, the more likes
   return out;
 }
 // friends' comments on the generated posts: onu/gramc/<post>/<id>
 const LC_KEY = 'eu_gram_lc', localC = () => { try { return JSON.parse(localStorage.getItem(LC_KEY) || '{}'); } catch (e) { return {}; } };
 function addPlayerComments(P) {
   const src = Object.assign({}, (localC()[P.id]) || {}, (GCDATA || {})[P.id] || {});
-  for (const c of Object.values(src)) if (c && c.t) P.cm.push({ a: { name: pName(c.c), k: codeK(c.c), player: true, code: c.c }, t: c.t, ts: c.ts || 0 });
+  for (const c of Object.values(src)) if (c && c.t) P.cm.push({ a: playerAuthor(c.c), t: c.t, ts: c.ts || 0 });
 }
 async function gC(method, post, cid, body) {
   if (SANDBOX) { const L = localC(); L[post] = L[post] || {}; L[post][cid] = body; localStorage.setItem(LC_KEY, JSON.stringify(L)); return; }
@@ -7112,76 +7123,7 @@ async function gW(method, path, body) {
   if (SANDBOX) { const L = localPosts(); const parts = path.split('/'); let o = L; for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]] = o[parts[i]] || {}; if (method === 'DELETE') delete o[parts[parts.length - 1]]; else o[parts[parts.length - 1]] = body; localStorage.setItem(LOCAL_KEY, JSON.stringify(L)); renderSoon(); return; }
   try { await fetch(`${DB}/onu/gram/${path}.json`, { method, body: body === undefined ? undefined : JSON.stringify(body) }); } catch (e) { toast('Sem conexão: não deu para enviar.'); }
 }
-// ---------- the screen ----------
-const gcss = document.createElement('style');
-gcss.textContent = `
-#gram{position:fixed;inset:0;z-index:30;background:#0b0f14;color:#eef2f6;display:none;flex-direction:column;font-family:system-ui,sans-serif}
-#gram header{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 14px 8px;border-bottom:1px solid #1d2733}
-#gram header .logo{font:400 28px 'Pacifico',cursive;background:linear-gradient(90deg,#ffd166,#ff6b9d,#8e6bff);-webkit-background-clip:text;background-clip:text;color:transparent;flex:1;line-height:1.2}
-#gram header button{border:0;background:#1a2430;color:#fff;border-radius:12px;min-height:40px;padding:0 12px;font-weight:700;font-size:14px}
-#gram nav{display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid #1d2733}
-#gram nav button{flex:1;border:0;border-radius:12px;min-height:40px;background:#141c26;color:#cfd8e3;font-weight:700;font-size:13.5px}
-#gram nav button.on{background:linear-gradient(90deg,#ff8a5b,#ff4f8b);color:#fff}
-#gBody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 0 calc(env(safe-area-inset-bottom) + 20px)}
-.gp{border-bottom:1px solid #1d2733;padding:10px 0 8px;max-width:560px;margin:0 auto}
-.gp .hd{display:flex;align-items:center;gap:10px;padding:0 12px 8px}
-.gav{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#fff;flex:none;border:2px solid #fff3;position:relative}
-.gav i{position:absolute;right:-5px;bottom:-5px;font-style:normal;font-size:13px}
-.gp .nm{font-weight:700;font-size:14px;line-height:1.2}.gp .nm small{display:block;font-weight:500;color:#8d9aab;font-size:11.5px}
-.gp .pl{font-size:10px;background:#ffd166;color:#241a00;border-radius:6px;padding:1px 5px;margin-left:4px;font-weight:800}
-.gp .tx{padding:0 12px 8px;font-size:14.5px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word}
-.goff{display:flex;gap:6px;overflow-x:auto;padding:10px 8px 6px;scrollbar-width:none}.goff button{flex:none;width:76px;background:none;border:0;color:#cfd8e3;font-size:11px;line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:5px;padding:0;cursor:pointer}
-.gav.off{font-size:20px;box-shadow:0 0 0 2px #3897f0;cursor:pointer}[data-prof]{cursor:pointer}
-.vf{display:inline-block;background:#3897f0;color:#fff;border-radius:50%;width:14px;height:14px;font-size:9px;line-height:14px;text-align:center;margin-left:4px;vertical-align:1px}
-.gprof{padding:12px 14px;border-bottom:1px solid #26313f;color:#e8edf3}.gprof>button{background:#1a2430;color:#fff;border:0;border-radius:10px;min-height:40px;padding:0 14px;font-weight:700;margin-bottom:12px}.gprof .top{display:flex;gap:12px;align-items:center}.gprof .top small{display:block;color:#8d9aab}.gprof p{margin:10px 0 6px}
-.gp .tx{white-space:pre-line}
-.gp img.ph{width:100%;display:block;max-height:560px;object-fit:cover;background:#111}
-.gmeme{position:relative;background:#000}.gmeme img{width:100%;display:block}
-.gmeme .cap{position:absolute;left:0;right:0;text-align:center;padding:6px 10px;pointer-events:none}
-.mf0 .cap{top:4px;font:400 clamp(24px,7.5vw,40px)/1.05 'Anton',Impact,'Arial Narrow',sans-serif;color:#fff;text-transform:uppercase;letter-spacing:.5px;-webkit-text-stroke:1.5px #000;text-shadow:2px 2px 0 #000,-2px 2px 0 #000,2px -2px 0 #000,-2px -2px 0 #000}
-.mf1 .cap{bottom:6px;font:400 clamp(26px,8vw,44px)/1.05 'Bangers','Comic Sans MS',cursive;color:#ffe14d;letter-spacing:1px;text-shadow:3px 3px 0 #000,-2px 2px 0 #000,2px -2px 0 #000,-2px -2px 0 #000}
-.mf2{padding-top:0}.mf2 .cap{position:static;background:#fff;color:#111;text-align:left;font:400 clamp(19px,5.4vw,26px)/1.25 'Permanent Marker','Comic Sans MS',cursive;padding:10px 14px}
-.mf3 .cap{bottom:8px;font:400 clamp(26px,7.5vw,42px)/1.1 'Lobster',cursive;color:#fff;text-shadow:0 3px 8px rgba(0,0,0,.9),0 0 2px #000}
-.mf4{}.mf4 .cap{position:static;background:#fff;color:#111;text-align:left;font:700 clamp(18px,5vw,24px)/1.25 'Oswald',system-ui,sans-serif;padding:10px 14px}
-.mf5 .cap{top:8px;font:400 clamp(13px,3.6vw,20px)/1.5 'Press Start 2P',monospace;color:#fff;text-shadow:3px 3px 0 #000,-2px -2px 0 #000;text-transform:uppercase}
-.mf6 .cap{bottom:6px;font:400 clamp(24px,7vw,38px)/1.2 'Pacifico',cursive;color:#ffe9f3;text-shadow:0 2px 0 #c2407a,0 4px 10px rgba(0,0,0,.8)}
-.mf7 .cap{top:2px;font:400 clamp(34px,10vw,58px)/1 'Bebas Neue','Oswald',sans-serif;color:#fff;letter-spacing:2px;text-shadow:3px 3px 0 #000,-2px 2px 0 #000,2px -2px 0 #000,-2px -2px 0 #000}
-.mf8 .cap{bottom:6px;font:700 clamp(28px,8.5vw,46px)/1.05 'Caveat',cursive;color:#111;background:rgba(255,255,255,.85);padding:4px 12px}
-.mf9 .cap{top:6px;font:400 clamp(24px,7vw,40px)/1.1 'Luckiest Guy',cursive;color:#7bed9f;letter-spacing:1px;text-shadow:3px 3px 0 #1b1b1b,-2px 2px 0 #1b1b1b,2px -2px 0 #1b1b1b,-2px -2px 0 #1b1b1b}
-.gmeme.slots .sl{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;padding:2%;box-sizing:border-box;font-size:clamp(15px,4.6vw,26px);line-height:1.1;color:#fff;text-shadow:2px 2px 0 #000,-2px 2px 0 #000,2px -2px 0 #000,-2px -2px 0 #000;overflow:hidden;word-break:break-word}
-.gmeme.slots .sl.dk{color:#111;text-shadow:none}.gmeme.slots .sf0,.gmeme.slots .sf7{text-transform:uppercase}.gmeme.slots .sf5{font-size:clamp(10px,2.8vw,15px);line-height:1.5}
-.gp .act{display:flex;gap:16px;padding:8px 12px 2px;font-size:14px;align-items:center}
-.gp .act button{border:0;background:none;color:#eef2f6;font-size:22px;padding:2px;min-width:40px;min-height:40px}
-.gp .act .lk{font-weight:700;font-size:13.5px}
-.gp .cms{padding:2px 12px;font-size:13.5px;line-height:1.5}.gp .cms .pc b{color:#ffd166}.gp .cms .more{border:0;background:none;color:#8d9aab;padding:2px 0;font-size:13px;min-height:30px}.gp .cms b{font-weight:700;margin-right:5px}
-.gp .tm{padding:2px 12px;color:#7d8a9a;font-size:11.5px}
-.gp .go{margin:4px 12px 0;border:0;background:#17324a;color:#9fd3ff;border-radius:10px;min-height:36px;padding:0 10px;font-weight:700;font-size:12.5px}
-.gp .ci{display:flex;gap:6px;padding:6px 12px 0}.gp .ci input{flex:1;min-height:38px;border-radius:10px;border:1px solid #2a3644;background:#0f161f;color:#fff;padding:0 10px;font-size:14px}.gp .ci button{border:0;border-radius:10px;background:#ff4f8b;color:#fff;font-weight:700;padding:0 12px}
-.gEv{display:flex;gap:10px;align-items:center;padding:12px;border-bottom:1px solid #1d2733;max-width:560px;margin:0 auto}
-.gEv .ic{font-size:30px;width:44px;text-align:center}.gEv div{flex:1;font-size:13.5px;line-height:1.4}.gEv b{font-size:14.5px}.gEv button{border:0;border-radius:10px;background:#17324a;color:#9fd3ff;font-weight:700;min-height:40px;padding:0 12px}
-.gNew{max-width:560px;margin:0 auto;padding:12px;display:flex;flex-direction:column;gap:10px}
-.gNew textarea{min-height:90px;border-radius:12px;border:1px solid #2a3644;background:#0f161f;color:#fff;padding:10px;font-size:15px;font-family:inherit;resize:vertical}
-.gNew .pics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.gNew .pics button{border:2px solid transparent;border-radius:10px;padding:0;overflow:hidden;aspect-ratio:1;background:#141c26;color:#cfd8e3;font-size:12px;font-weight:700}
-.gNew .pics button img{width:100%;height:100%;object-fit:cover;display:block}.gNew .pics button.on{border-color:#ff4f8b}
-.gNew .fonts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.gNew .fonts button{min-height:44px;font-size:13px;padding:0 2px;border-radius:10px;border:2px solid #2a3644;background:#141c26;color:#fff}.gNew .fonts button.on{border-color:#ff4f8b}
-.gNew .send{min-height:48px;border:0;border-radius:14px;background:linear-gradient(90deg,#ff8a5b,#ff4f8b);color:#fff;font-weight:800;font-size:16px}
-.gNew label{font-size:13px;color:#9aa7b6;font-weight:700}
-`;
-document.head.appendChild(gcss);
-let fontsLoaded = false;
-function loadFonts() { if (fontsLoaded) return; fontsLoaded = true; for (const f of ['anton', 'bangers', 'permanent-marker', 'pacifico', 'lobster', 'oswald', 'press-start-2p', 'bebas-neue', 'caveat', 'luckiest-guy']) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `https://cdn.jsdelivr.net/npm/@fontsource/${f}@5/index.css`; document.head.appendChild(l); } }
-const gEl = document.createElement('div'); gEl.id = 'gram';
-gEl.innerHTML = `<header><div class="logo">Eurogram</div><button id="gClose">✕ Fechar</button></header>
-<nav><button data-t="feed" class="on">🏠 Feed</button><button data-t="now">🌍 Agora no mundo</button><button data-t="new">➕ Postar</button></nav><div id="gBody"></div>`;
-document.body.appendChild(gEl);
-for (const ev of ['pointerdown', 'touchstart', 'wheel', 'mousedown']) gEl.addEventListener(ev, e => e.stopPropagation(), { passive: true });
-let gTab = 'feed', rT = null, shown = 30, gProf = null;
-const renderSoon = () => { clearTimeout(rT); rT = setTimeout(render, 60); };
-gEl.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; gTab = b.dataset.t; gProf = null; shown = 30; gEl.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b)); document.getElementById('gBody').scrollTop = 0; render(); };
-document.getElementById('gClose').onclick = () => { gEl.style.display = 'none'; window.__pauseMain = false; markDirty(); };
-window.openGram = () => { loadFonts(); gEl.style.display = 'flex'; window.__pauseMain = true; shown = 30; gProf = null; render(); };
-const avatar = a => { if (a.off) { const o = offBy(a.off); return `<div class="gav off" data-prof="${o.h}" style="background:${o.col || NCOL[o.k]}">${o.ico}</div>`; } const col = a.k >= 0 ? NCOL[a.k] : '#888', ini = a.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase(); return `<div class="gav" style="background:${col}">${escH(ini)}<i>${FLAGE[a.k] || ''}</i></div>`; };
+const MEME_CSS = "\n.gmeme{position:relative;background:#000}.gmeme img{width:100%;display:block}\n.gmeme .cap{position:absolute;left:0;right:0;text-align:center;padding:6px 10px;pointer-events:none}\n.mf0 .cap{top:4px;font:400 clamp(24px,7.5vw,40px)/1.05 'Anton',Impact,'Arial Narrow',sans-serif;color:#fff;text-transform:uppercase;letter-spacing:.5px;-webkit-text-stroke:1.5px #000;text-shadow:2px 2px 0 #000,-2px 2px 0 #000,2px -2px 0 #000,-2px -2px 0 #000}\n.mf1 .cap{bottom:6px;font:400 clamp(26px,8vw,44px)/1.05 'Bangers','Comic Sans MS',cursive;color:#ffe14d;letter-spacing:1px;text-shadow:3px 3px 0 #000,-2px 2px 0 #000,2px -2px 0 #000,-2px -2px 0 #000}\n.mf2{padding-top:0}.mf2 .cap{position:static;background:#fff;color:#111;text-align:left;font:400 clamp(19px,5.4vw,26px)/1.25 'Permanent Marker','Comic Sans MS',cursive;padding:10px 14px}\n.mf3 .cap{bottom:8px;font:400 clamp(26px,7.5vw,42px)/1.1 'Lobster',cursive;color:#fff;text-shadow:0 3px 8px rgba(0,0,0,.9),0 0 2px #000}\n.mf4{}.mf4 .cap{position:static;background:#fff;color:#111;text-align:left;font:700 clamp(18px,5vw,24px)/1.25 'Oswald',system-ui,sans-serif;padding:10px 14px}\n.mf5 .cap{top:8px;font:400 clamp(13px,3.6vw,20px)/1.5 'Press Start 2P',monospace;color:#fff;text-shadow:3px 3px 0 #000,-2px -2px 0 #000;text-transform:uppercase}\n.mf6 .cap{bottom:6px;font:400 clamp(24px,7vw,38px)/1.2 'Pacifico',cursive;color:#ffe9f3;text-shadow:0 2px 0 #c2407a,0 4px 10px rgba(0,0,0,.8)}\n.mf7 .cap{top:2px;font:400 clamp(34px,10vw,58px)/1 'Bebas Neue','Oswald',sans-serif;color:#fff;letter-spacing:2px;text-shadow:3px 3px 0 #000,-2px 2px 0 #000,2px -2px 0 #000,-2px -2px 0 #000}\n.mf8 .cap{bottom:6px;font:700 clamp(28px,8.5vw,46px)/1.05 'Caveat',cursive;color:#111;background:rgba(255,255,255,.85);padding:4px 12px}\n.mf9 .cap{top:6px;font:400 clamp(24px,7vw,40px)/1.1 'Luckiest Guy',cursive;color:#7bed9f;letter-spacing:1px;text-shadow:3px 3px 0 #1b1b1b,-2px 2px 0 #1b1b1b,2px -2px 0 #1b1b1b,-2px -2px 0 #1b1b1b}\n.gmeme.slots .sl{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;padding:2%;box-sizing:border-box;font-size:clamp(15px,4.6vw,26px);line-height:1.1;color:#fff;text-shadow:2px 2px 0 #000,-2px 2px 0 #000,2px -2px 0 #000,-2px -2px 0 #000;overflow:hidden;word-break:break-word}\n.gmeme.slots .sl.dk{color:#111;text-shadow:none}.gmeme.slots .sf0,.gmeme.slots .sf7{text-transform:uppercase}.gmeme.slots .sf5{font-size:clamp(10px,2.8vw,15px);line-height:1.5}\n";
 function memeHTML(m) {
   const M = MEMES[m.img] || {}, f = (m.f | 0) % 10;
   if (M.slots) { const parts = String(m.cap).split('|'); return `<div class="gmeme slots" style="font-family:${FONT_FAM[f]},system-ui,sans-serif"><img src="gram/${escH(m.img)}.jpg" loading="lazy" alt="">${M.slots.map((s, i) => parts[i] ? `<div class="sl ${M.dark && s[4] !== 'l' ? 'dk' : ''} sf${f}" style="left:${s[0]}%;top:${s[1]}%;width:${s[2]}%;height:${s[3]}%${M.sz ? ';font-size:calc(' + M.sz + ' * clamp(15px,4.6vw,26px))' : ''}">${escH(parts[i].trim())}</div>` : '').join('')}</div>`; }
@@ -7190,91 +7132,407 @@ function memeHTML(m) {
   return `<div class="gmeme ${MEMEFONT[f]}">${band ? `<div class="cap">${escH(m.cap)}</div>` : ''}<img src="gram/${escH(m.img)}.jpg" loading="lazy" alt="">${!band ? `<div class="cap">${escH(m.cap)}</div>` : ''}</div>`;
 }
 
+// ---------- profiles, photos and followers (Firebase onu/gramp and onu/gramf) ----------
+const OLD_APP = /EurasiaApp\/1\.0/.test(navigator.userAgent);   // that app version cannot open the phone's photo picker
+const PL = () => (SANDBOX ? JSON.parse(ls.get('eu_gram_prof') || '{}') : GPROF) || {};
+const FL = () => (SANDBOX ? JSON.parse(ls.get('eu_gram_fol') || '{}') : GFOL) || {};
+const fkey = id => String(id).replace(/[.#$\[\]\/]/g, '_');
+async function oPut(path, body) {
+  try { await fetch(`${DB}/onu/${path}.json`, { method: body === null ? 'DELETE' : 'PUT', body: body === null ? undefined : JSON.stringify(body) }); } catch (e) { toast('Sem conexão: não deu para salvar.'); }
+}
+const profOf = c => { const p = PL()[c] || {}; return { n: String(p.n || pName(c)).slice(0, 24), u: String(p.u || ('jogador.' + String(c).toLowerCase())).slice(0, 24), bio: String(p.bio || '').slice(0, 150), av: String(p.av || ''), cv: (p.cv | 0) % 6 }; };
+const playerAuthor = c => { const p = profOf(c), k = codeK(c); return { name: p.n, handle: p.u, k: k >= 0 ? k : 1, me: c === myCode, player: true, code: c }; };
+const followersSet = id => Object.keys(FL()[fkey(id)] || {});
+const iFollow = id => !!(myCode && (FL()[fkey(id)] || {})[myCode]);
+const followingCount = c => Object.values(FL()).filter(v => v && v[c]).length;
+// followers a player wins from the people of Eurásia: a few at the start, more with every post
+function organic(c, posts) { let n = 35; for (const P of posts) if (P.authorCode === c) n += Math.round((P.npc || 0) * 0.3) + 4; return n; }
+const playerFollowers = (c, posts) => organic(c, posts) + followersSet('p_' + c).length;
+const npcFollowers = h => 60 + hashS(h) % 3900 + followersSet('n_' + h).length;
+const LEVELS = [[0, '🌱 Novato'], [200, '✨ Em alta'], [800, '🔥 Popular'], [2500, '⭐ Influenciador'], [8000, '👑 Lenda da Eurásia']];
+const levelOf = n => LEVELS.filter(l => n >= l[0]).pop();
+const fmt = n => n >= 10000 ? (n / 1000).toFixed(1).replace('.', ',').replace(',0', '') + ' mil' : n.toLocaleString('pt-BR');
+
+// ---------- drawn faces (the avatar maker, and the people of Eurásia) ----------
+const AV = {
+  pele: ['#ffe0c2', '#f4c29b', '#dca073', '#b97a50', '#8d5634', '#5e3822'],
+  cabelo: ['#1c1410', '#4a2c17', '#8b5a2b', '#d9a441', '#c4412f', '#e8e8ee', '#ff5fa8', '#6a4bff'],
+  roupa: ['#2846dc', '#f5cd28', '#7b4fb8', '#78c8fa', '#e2475a', '#22a06b', '#222831', '#ff8a3d'],
+  fundo: [['#6a11cb', '#ff2fd0'], ['#ff8a5b', '#ff4f8b'], ['#1fa2ff', '#12d8fa'], ['#11998e', '#8ef58a'], ['#f7971e', '#ffd200'], ['#2c3e50', '#6c7a89'], ['#3a0ca3', '#4cc9f0'], ['#870000', '#ff5858']]
+};
+const AV_PARTS = [['Pele', AV.pele.length], ['Cabelo', 8], ['Cor do cabelo', AV.cabelo.length], ['Olhos', 4], ['Boca', 4], ['Acessório', 5], ['Roupa', AV.roupa.length], ['Fundo', AV.fundo.length]];
+function faceSVG(v) {
+  const [sk, hs, hc, ey, mo, ac, sh, bg] = v.map((x, i) => (x | 0) % AV_PARTS[i][1]), S = AV.pele[sk], H = AV.cabelo[hc], R = AV.roupa[sh], [b1, b2] = AV.fundo[bg];
+  const back = ['', '', '<path d="M24 44q-4 36 6 44h40q10-8 6-44z" fill="H"/>', '<circle cx="50" cy="38" r="31" fill="H"/>', '', '<circle cx="50" cy="14" r="11" fill="H"/>', '<path d="M27 40q-9 28-4 40l10-4zM73 40q9 28 4 40l-10-4z" fill="H"/>', ''][hs];
+  const front = ['', '<path d="M27 43q0-27 23-27t23 27q-6-13-23-14-17 1-23 14z" fill="H"/>', '<path d="M27 45q-2-29 23-29t23 29q-8-18-30-17-10 2-16 17z" fill="H"/>',
+    '<path d="M29 37q4-18 21-18t21 18q-21-9-42 0z" fill="H"/>', '<path d="M28 42q-3-20 14-25l4-9 6 8 9-5-1 10q14 6 12 22-12-18-44-1z" fill="H"/>', '<path d="M28 42q0-24 22-24t22 24q-22-18-44 0z" fill="H"/>', '<path d="M27 46q-3-31 23-31 27 0 23 31-4-20-13-22-12 9-33 22z" fill="H"/>', '<path d="M45 30V12q5-8 10 0v18z" fill="H"/>'][hs];
+  const eyes = ['<circle cx="41" cy="47" r="3"/><circle cx="59" cy="47" r="3"/>', '<path d="M37 48q4-6 8 0M55 48q4-6 8 0" stroke="#222" stroke-width="2.4" fill="none" stroke-linecap="round"/>', '<circle cx="41" cy="47" r="4.5" fill="#fff"/><circle cx="59" cy="47" r="4.5" fill="#fff"/><circle cx="42" cy="48" r="2.4"/><circle cx="60" cy="48" r="2.4"/>', '<circle cx="41" cy="47" r="3"/><path d="M55 47h8" stroke="#222" stroke-width="2.4" stroke-linecap="round"/>'][ey];
+  const mouth = ['<path d="M42 59q8 8 16 0" stroke="#7a2a2a" stroke-width="2.6" fill="none" stroke-linecap="round"/>', '<path d="M41 58q9 12 18 0z" fill="#7a2a2a"/>', '<path d="M43 61h14" stroke="#7a2a2a" stroke-width="2.6" stroke-linecap="round"/>', '<ellipse cx="50" cy="61" rx="4" ry="5" fill="#7a2a2a"/>'][mo];
+  const extra = ['', '<g stroke="#1b1b1b" stroke-width="2" fill="none"><circle cx="41" cy="47" r="7"/><circle cx="59" cy="47" r="7"/><path d="M48 47h4"/></g>', '<path d="M31 42h38l-2 9q-8 6-15-2h-4q-7 8-15 2z" fill="#111"/>', '<path d="M26 34q24-30 48 0z" fill="R"/><path d="M60 32h24v5H62z" fill="R"/>', '<circle cx="28" cy="57" r="3" fill="#ffd700"/><circle cx="72" cy="57" r="3" fill="#ffd700"/>'][ac];
+  const id = 'f' + bg;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${b1}"/><stop offset="1" stop-color="${b2}"/></linearGradient></defs><rect width="100" height="100" fill="url(#${id})"/>${back}<path d="M17 100q3-28 33-28t33 28z" fill="R"/><rect x="43" y="62" width="14" height="16" rx="5" fill="${S}"/><circle cx="28" cy="49" r="5" fill="${S}"/><circle cx="72" cy="49" r="5" fill="${S}"/><ellipse cx="50" cy="46" rx="22.5" ry="25" fill="${S}"/>${front}<g fill="#222">${eyes}</g>${mouth}${extra}</svg>`.replace(/"H"/g, `"${H}"`).replace(/"R"/g, `"${R}"`);
+}
+const faceURI = v => 'data:image/svg+xml,' + encodeURIComponent(faceSVG(v));
+const faceFrom = seed => { const r = gR(hashS(seed) + 5); return AV_PARTS.map(([, n], i) => i === 5 && r() < 0.5 ? 0 : Math.floor(r() * n)); };
+// only these three kinds of photo are ever shown (the database is open to the friends, so nothing else is trusted)
+function photoSrc(av, seed) {
+  if (/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]{100,60000}$/.test(av)) return av;
+  if (/^g:[a-z0-9_]{1,30}$/.test(av)) return `gram/${av.slice(2)}.jpg`;
+  if (/^a:\d(,\d){7}$/.test(av)) return faceURI(av.slice(2).split(',').map(Number));
+  return faceURI(faceFrom(seed));
+}
+const profKey = a => a.off ? 'o:' + a.off : a.player ? 'p:' + a.code : 'n:' + a.handle;
+const NPCS = new Map();
+function avatar(a, cls = '') {
+  if (a.off) { const o = offBy(a.off); return `<div class="gav off ${cls}" data-prof="o:${o.h}" style="background:linear-gradient(135deg,${o.col || NCOL[o.k]},#2a0066)">${o.ico}</div>`; }
+  if (!a.player && a.handle) NPCS.set(a.handle, a);
+  const src = a.player ? photoSrc(profOf(a.code).av, 'p' + a.code) : faceURI(faceFrom(a.handle || a.name));
+  return `<div class="gav ${cls}" data-prof="${escH(profKey(a))}"><img src="${src}" alt=""><i>${FLAGE[a.k] || ''}</i></div>`;
+}
+
+// ---------- the screen ----------
+const gcss = document.createElement('style');
+gcss.textContent = `
+#gram{position:fixed;inset:0;z-index:30;background:radial-gradient(130% 60% at 50% 0,#2a0660 0,#12032b 55%,#0b0219 100%);color:#f3ecff;display:none;flex-direction:column;font-family:system-ui,sans-serif}
+#gram *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+#gram button{font-family:inherit;cursor:pointer}
+#gram header{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;border-bottom:1px solid #ffffff17}
+#gram header img{width:38px;height:38px;border-radius:11px;box-shadow:0 0 14px #c52bff99}
+#gram header .logo{font:800 25px system-ui,sans-serif;letter-spacing:-.5px;background:linear-gradient(90deg,#fff,#f08bff);-webkit-background-clip:text;background-clip:text;color:transparent;flex:1}
+#gram header button{border:0;background:#ffffff17;color:#fff;border-radius:50%;width:40px;height:40px;font-size:17px}
+#gBody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:16px}
+#gram nav{display:flex;justify-content:space-around;align-items:center;padding:6px 6px calc(env(safe-area-inset-bottom) + 6px);background:#10022a;border-top:1px solid #ffffff17}
+#gram nav button{position:relative;border:0;background:none;color:#fff;font-size:22px;min-width:56px;min-height:46px;border-radius:14px;opacity:.55}
+#gram nav button.on{opacity:1;background:#ffffff14}
+#gram nav button.plus{opacity:1;background:linear-gradient(135deg,#8a2bff,#ff2fd0);box-shadow:0 0 16px #d02bff88;font-size:24px}
+#gram nav button b{position:absolute;top:2px;right:6px;background:#ff2f6d;border-radius:9px;min-width:17px;font-size:10px;line-height:17px}
+#gram nav .gav{width:28px;height:28px;margin:auto;border-width:1px}#gram nav .gav i{display:none}#gram nav .gav,#gram nav .gav img{pointer-events:none}
+.gav{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;position:relative;border:2px solid #ffffff55;font-size:20px}
+.gav img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.gav i{position:absolute;right:-5px;bottom:-5px;font-style:normal;font-size:13px}
+.gav.big{width:92px;height:92px;font-size:44px;border:4px solid #14042f}.gav.big i{font-size:22px}
+.gsto{display:flex;gap:10px;overflow-x:auto;padding:12px 10px 8px;scrollbar-width:none}.gsto button{flex:none;width:72px;background:none;border:0;color:#e9defc;font-size:11px;padding:0;display:flex;flex-direction:column;align-items:center;gap:5px}
+.gsto .rg{padding:3px;border-radius:50%;background:conic-gradient(#ff2fd0,#8a2bff,#ffd166,#ff2fd0)}.gsto .rg.seen{background:#ffffff2e}.gsto .rg .gav{width:58px;height:58px;border:3px solid #12032b}
+.gsto span{max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gchips{display:flex;gap:8px;padding:4px 12px 8px;max-width:560px;margin:0 auto}.gchips button{border:1px solid #ffffff24;background:none;color:#cbbbe8;border-radius:20px;min-height:36px;padding:0 16px;font-weight:700;font-size:13px}.gchips button.on{background:linear-gradient(90deg,#8a2bff,#e22bd9);border-color:transparent;color:#fff}
+.gp{background:#ffffff0a;border:1px solid #ffffff14;border-radius:18px;margin:10px auto;max-width:560px;width:calc(100% - 16px);padding:10px 0 8px;overflow:hidden}
+.gp .hd{display:flex;align-items:center;gap:10px;padding:0 12px 9px}
+.gp .nm{flex:1;min-width:0;font-weight:700;font-size:14px;line-height:1.25}.gp .nm small{display:block;font-weight:500;color:#a797c8;font-size:11.5px}
+.gp .fw{border:0;background:#8a2bff33;color:#e6c8ff;border-radius:10px;min-height:32px;padding:0 10px;font-weight:700;font-size:12px}
+.gp .pl{font-size:9.5px;background:#ffd166;color:#241a00;border-radius:6px;padding:1px 5px;margin-left:5px;font-weight:800}
+.vf{display:inline-block;background:#3897f0;color:#fff;border-radius:50%;width:14px;height:14px;font-size:9px;line-height:14px;text-align:center;margin-left:4px;vertical-align:1px}
+.gp .tx{padding:0 12px 9px;font-size:14.5px;line-height:1.45;white-space:pre-line;word-wrap:break-word}
+.gpic{position:relative}.gp img.ph{width:100%;display:block;max-height:540px;object-fit:cover;background:#0006}
+.gheart{position:absolute;left:50%;top:50%;font-size:96px;pointer-events:none;animation:gh .8s ease-out forwards;text-shadow:0 0 24px #ff2fd0}
+@keyframes gh{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}30%{transform:translate(-50%,-50%) scale(1.2);opacity:1}100%{transform:translate(-50%,-90%) scale(1);opacity:0}}
+.gp .act{display:flex;gap:10px;padding:6px 10px 0;align-items:center}
+.gp .act button{border:0;background:none;color:#fff;font-size:23px;min-width:40px;min-height:40px;padding:0}
+.gp .lk{padding:0 12px;font-weight:800;font-size:13.5px}
+.gp .cms{padding:4px 12px 0;font-size:13.5px;line-height:1.55}.gp .cms .pc b{color:#ffd166}.gp .cms .more{border:0;background:none;color:#a797c8;padding:2px 0;font-size:13px;min-height:30px}.gp .cms b{font-weight:700;margin-right:5px}
+.gp .tm{padding:3px 12px 0;color:#8b7bac;font-size:11px}
+.gp .go{margin:6px 12px 0;border:0;background:#2b1466;color:#d9c2ff;border-radius:10px;min-height:36px;padding:0 10px;font-weight:700;font-size:12.5px}
+.gp .ci{display:flex;gap:6px;padding:8px 10px 0}.gp .ci input{flex:1;min-width:0;min-height:40px;border-radius:20px;border:1px solid #ffffff22;background:#0000004d;color:#fff;padding:0 14px;font-size:14px}.gp .ci button{border:0;border-radius:20px;background:linear-gradient(90deg,#8a2bff,#e22bd9);color:#fff;font-weight:700;padding:0 14px}
+.gmore{display:block;margin:12px auto;border:0;border-radius:20px;background:#ffffff17;color:#fff;min-height:44px;padding:0 22px;font-weight:700}
+.gcover{height:110px}.gprof{max-width:560px;margin:0 auto;text-align:center;padding:0 14px 12px}.gprof .gav{margin:-48px auto 8px}
+.gprof h2{margin:0;font-size:20px}.gprof .at{color:#a797c8;font-size:13px}.gprof p{margin:8px 0;font-size:14px;white-space:pre-line}
+.gstats{display:flex;justify-content:space-around;margin:10px 0}.gstats b{display:block;font-size:19px}.gstats span{font-size:12px;color:#a797c8}
+.glvl{font-size:12.5px;font-weight:700;color:#ffd166}.gbar{height:6px;border-radius:4px;background:#ffffff1c;margin:6px 0 10px;overflow:hidden}.gbar i{display:block;height:100%;background:linear-gradient(90deg,#8a2bff,#ff2fd0)}
+.gbtns{display:flex;gap:8px}.gbtns button,.gsend{flex:1;min-height:44px;border:0;border-radius:13px;background:#ffffff1a;color:#fff;font-weight:800;font-size:14px}.gbtns button.main,.gsend{background:linear-gradient(90deg,#8a2bff,#ff2fd0)}
+.ggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;max-width:560px;margin:0 auto}.ggrid button{border:0;padding:0;aspect-ratio:1;overflow:hidden;background:#22094e;color:#fff;position:relative;font-size:12px;line-height:1.35}
+.ggrid img{width:100%;height:100%;object-fit:cover;display:block}.ggrid button span{display:block;padding:8px;max-height:100%;overflow:hidden}.ggrid button em{position:absolute;left:6px;bottom:4px;font-style:normal;font-weight:800;font-size:11px;text-shadow:0 1px 3px #000}
+.gsearch{display:block;width:calc(100% - 20px);max-width:540px;margin:10px auto;min-height:44px;border-radius:22px;border:1px solid #ffffff22;background:#0000004d;color:#fff;padding:0 16px;font-size:15px}
+.gh{max-width:560px;margin:12px auto 6px;padding:0 12px;font-weight:800;font-size:15px}
+.gevs{display:flex;gap:8px;overflow-x:auto;padding:0 10px 4px;scrollbar-width:none}.gevs button{flex:none;width:150px;text-align:left;border:1px solid #ffffff1c;background:#ffffff0d;color:#fff;border-radius:14px;padding:9px;font-size:12px;line-height:1.35}.gevs b{display:block;font-size:13px}
+.grow{display:flex;gap:11px;align-items:center;max-width:560px;margin:0 auto;padding:9px 12px;font-size:13.5px;line-height:1.4}.grow div.t{flex:1;min-width:0}.grow small{display:block;color:#a797c8}
+.gNew{max-width:560px;margin:0 auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.gNew textarea,.gNew input[type=text]{width:100%;border-radius:13px;border:1px solid #ffffff22;background:#0000004d;color:#fff;padding:11px;font-size:15px;font-family:inherit}.gNew textarea{min-height:84px;resize:vertical}
+.gNew .pics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:300px;overflow-y:auto}
+.gNew .pics button{border:2px solid transparent;border-radius:11px;padding:0;overflow:hidden;aspect-ratio:1;background:#22094e;color:#e6d8ff;font-size:12px;font-weight:700}
+.gNew .pics button img{width:100%;height:100%;object-fit:cover;display:block}.gNew .pics button.on{border-color:#ff2fd0}
+.gNew .fonts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.gNew .fonts button{min-height:44px;font-size:13px;padding:0 2px;border-radius:10px;border:2px solid #ffffff22;background:#22094e;color:#fff}.gNew .fonts button.on{border-color:#ff2fd0}
+.gNew label{font-size:13px;color:#b9a8dc;font-weight:700}
+.gstep{display:flex;align-items:center;gap:8px}.gstep span{flex:1;text-align:center;font-weight:700;font-size:13.5px}.gstep button{width:52px;min-height:40px;border:0;border-radius:11px;background:#ffffff1a;color:#fff;font-size:18px}
+.gcvs{display:flex;gap:8px}.gcvs button{flex:1;height:36px;border-radius:10px;border:2px solid transparent}.gcvs button.on{border-color:#fff}
+#gStory{position:absolute;inset:0;z-index:5;background:#000;display:none;flex-direction:column}
+#gStory .bar{height:3px;background:#ffffff33;margin:calc(env(safe-area-inset-top) + 8px) 10px 8px}#gStory .bar i{display:block;height:100%;background:#fff;width:0}
+#gStory .hd{display:flex;gap:10px;align-items:center;padding:0 12px}#gStory .hd b{flex:1;font-size:14px}#gStory .hd button{border:0;background:none;color:#fff;font-size:22px;width:44px;height:44px}
+#gStory .ct{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;overflow:hidden}#gStory .ct img.ph{width:100%;max-height:70vh;object-fit:contain}#gStory .ct p{padding:12px 18px;text-align:center;font-size:17px;white-space:pre-line}
+#gSplash{position:absolute;inset:0;z-index:8;background:#0b0219;display:flex;align-items:center;justify-content:center;animation:gs 1.1s forwards;pointer-events:none}#gSplash img{width:190px;border-radius:44px;box-shadow:0 0 60px #c52bff}
+@keyframes gs{0%,65%{opacity:1}100%{opacity:0;visibility:hidden}}
+` + MEME_CSS;
+document.head.appendChild(gcss);
+let fontsLoaded = false;
+function loadFonts() { if (fontsLoaded) return; fontsLoaded = true; for (const f of ['anton', 'bangers', 'permanent-marker', 'pacifico', 'lobster', 'oswald', 'press-start-2p', 'bebas-neue', 'caveat', 'luckiest-guy']) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `https://cdn.jsdelivr.net/npm/@fontsource/${f}@5/index.css`; document.head.appendChild(l); } }
+const gEl = document.createElement('div'); gEl.id = 'gram';
+gEl.innerHTML = `<header><img src="gram/icone.jpg" alt=""><div class="logo">Eurogram</div><button id="gClose" aria-label="Fechar">✕</button></header><div id="gBody"></div><nav></nav><div id="gStory"></div>`;
+document.body.appendChild(gEl);
+for (const ev of ['pointerdown', 'touchstart', 'wheel', 'mousedown']) gEl.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+
+let gTab = 'feed', gView = null, gFilter = 'all', shown = 25, rT = null, feedCache = [];
+const openCm = new Set();
+const gBody = () => document.getElementById('gBody');
+const gBusy = () => gTab === 'new' || gTab === 'edit' || (document.activeElement && document.activeElement.matches('#gram input, #gram textarea'));
+const renderSoon = () => { clearTimeout(rT); rT = setTimeout(rerender, 80); };
+const rerender = () => { const B = gBody(), st = B.scrollTop; render(); B.scrollTop = st; };
+function go(tab, view = null) { gTab = tab; gView = view; shown = 25; render(); gBody().scrollTop = 0; }
+const closeGram = () => { gEl.style.display = 'none'; stopStory(); window.__pauseMain = false; markDirty(); };
+document.getElementById('gClose').onclick = closeGram;
+window.openGram = () => {
+  loadFonts(); gEl.style.display = 'flex'; window.__pauseMain = true; go('feed');
+  const sp = document.createElement('div'); sp.id = 'gSplash'; sp.innerHTML = '<img src="gram/icone.jpg" alt="">'; gEl.appendChild(sp); setTimeout(() => sp.remove(), 1200);
+};
+
+function finish(list) { for (const P of list) { if (!P.player) addPlayerComments(P); npcReplies(P); P.cm.sort((a, b) => a.ts - b.ts); } return list.sort((a, b) => b.ts - a.ts); }
+function feed(slots = 60) {
+  const s1 = Math.floor(Date.now() / GSLOT), out = [];
+  for (let s = s1; s > s1 - slots; s--) { out.push(...slotPosts(s)); const o = offPost(s); if (o) out.push(o); }
+  out.push(...playerPosts()); return finish(out);
+}
+const likedOf = P => P.player ? P.liked : myLikes.has(P.id);
 function postHTML(P) {
-  const liked = P.player ? P.liked : myLikes.has(P.id), likes = P.likes + (!P.player && liked ? 1 : 0);
-  const all = (P.cm || []), open = openCm.has(P.id), list = open ? all : all.slice(-3);
-  const cms = (all.length > 3 ? `<div><button class="more" data-open="1">${open ? 'Mostrar menos' : `Ver todos os ${all.length} comentários`}</button></div>` : '') + list.map(c => `<div${c.a.player ? ' class="pc"' : ''}><b>${escH(c.a.name)}</b>${escH(c.t)}</div>`).join('');
-  return `<div class="gp" data-id="${escH(P.id)}"><div class="hd">${avatar(P.a)}<div class="nm"${P.a.off ? ` data-prof="${P.a.off}"` : ''}>${escH(P.a.name)}${P.a.off ? '<span class="vf">✔</span>' : ''}${P.player ? '<span class="pl">JOGADOR</span>' : ''}<small>@${escH(P.a.handle || '')} · ${escH(P.place || '')}</small></div></div>
+  const liked = likedOf(P), likes = P.likes + (!P.player && liked ? 1 : 0), all = P.cm || [], open = openCm.has(P.id), list = open ? all : all.slice(-2);
+  const cms = (all.length > 2 ? `<div><button class="more" data-open="1">${open ? 'Mostrar menos' : `Ver todos os ${all.length} comentários`}</button></div>` : '') + list.map(c => `<div${c.a.player ? ' class="pc"' : ''}><b>${escH(c.a.name)}</b>${escH(c.t)}</div>`).join('');
+  const key = P.a.off ? 'o_' + P.a.off : P.player ? 'p_' + P.a.code : 'n_' + P.a.handle, follow = myCode && !P.a.me ? `<button class="fw" data-follow="${escH(key)}">${iFollow(key) ? '✓ Seguindo' : '+ Seguir'}</button>` : '';
+  return `<div class="gp" data-id="${escH(P.id)}"><div class="hd">${avatar(P.a)}<div class="nm" data-prof="${escH(profKey(P.a))}">${escH(P.a.name)}${P.a.off || (P.player && playerFollowers(P.a.code, feedCache) >= 2500) ? '<span class="vf">✔</span>' : ''}${P.player ? '<span class="pl">JOGADOR</span>' : ''}<small>@${escH(P.a.handle || '')} · ${escH(P.place || '')}</small></div>${follow}</div>
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
-  ${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}
-  <div class="act"><button data-like="1">${liked ? '❤️' : '🤍'}</button><span class="lk">${likes.toLocaleString('pt-BR')} curtidas</span><span style="color:#8d9aab">💬 ${(P.cm || []).length}</span></div>
+  ${P.img || P.meme ? `<div class="gpic">${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
+  <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
+  <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
   ${cms ? `<div class="cms">${cms}</div>` : ''}
   ${P.ev ? `<button class="go" data-ev="1">📍 Ver ${escH(P.ev.name)} no mapa</button>` : P.prop ? `<button class="go" data-prop="1">📍 Ver no mapa</button>` : ''}
   ${myCode ? `<div class="ci"><input maxlength="140" placeholder="Comentar…"><button data-cm="1">Enviar</button></div>` : ''}
   <div class="tm">${ago(Date.now() - P.ts)}</div></div>`;
 }
-let feedCache = []; const openCm = new Set();
-function feed() {
-  const now = Date.now(), s1 = Math.floor(now / GSLOT), out = [];
-  if (gProf) out.push(...profilePosts(gProf));
-  else { for (let s = s1; s > s1 - 80; s--) { out.push(...slotPosts(s)); const o = offPost(s); if (o) out.push(o); } out.push(...playerPosts()); }
-  for (const P of out) { if (!P.player) addPlayerComments(P); npcReplies(P); P.cm.sort((a, b) => a.ts - b.ts); }
-  return out.sort((a, b) => b.ts - a.ts);
+const gridHTML = list => `<div class="ggrid">${list.map(P => `<button data-post="${escH(P.id)}">${P.img || P.meme ? `<img src="gram/${escH(P.img || P.meme.img)}.jpg" loading="lazy" alt="">` : `<span>${escH(P.t.slice(0, 90))}</span>`}<em>❤ ${fmt(P.likes)}</em></button>`).join('')}</div>`;
+
+// ---------- stories: the newest photo of each profile in the last hours ----------
+let seenSt = new Set((ls.get('eu_gram_seen') || '').split(' ')), stories = [], stT = null;
+function buildStories() {
+  const by = new Map();
+  for (const P of feedCache) { if (Date.now() - P.ts > 24 * 3600000 || !(P.img || P.meme || P.player)) continue; const k = profKey(P.a); if (!by.has(k)) by.set(k, P); }
+  const all = [...by.values()].filter(P => !P.a.me), first = all.filter(P => P.player), rest = all.filter(P => !P.player);
+  stories = first.concat(rest.filter(P => iFollow(P.a.off ? 'o_' + P.a.off : 'n_' + P.a.handle)), rest).filter((P, i, L) => L.indexOf(P) === i).slice(0, 16);
+  stories.sort((a, b) => seenSt.has(a.id) - seenSt.has(b.id));
+  const me = myCode ? `<button data-new="1"><div class="rg seen">${avatar(playerAuthor(myCode)).replace(/ data-prof="[^"]*"/, '')}</div><span>+ Seu post</span></button>` : '';
+  return `<div class="gsto">${me}${stories.map((P, i) => `<button data-story="${i}"><div class="rg${seenSt.has(P.id) ? ' seen' : ''}">${avatar(P.a).replace(/ data-prof="[^"]*"/, '')}</div><span>${escH(P.a.name.replace('Governo de ', 'Gov. ').split(' ').slice(0, P.a.off ? 3 : 1).join(' '))}</span></button>`).join('')}</div>`;
 }
-function render() {
-  const B = document.getElementById('gBody');
-  if (gTab === 'feed') {
-    feedCache = feed();
-    B.innerHTML = (gProf ? profHTML(offBy(gProf)) : stripHTML()) + feedCache.slice(0, shown).map(postHTML).join('') + (feedCache.length > shown ? '<div style="text-align:center;padding:14px"><button id="gMore" style="border:0;border-radius:12px;background:#1a2430;color:#fff;min-height:44px;padding:0 18px;font-weight:700">Ver mais posts</button></div>' : '');
-    const mb = document.getElementById('gMore'); if (mb) mb.onclick = () => { shown += 30; const st = B.scrollTop; render(); B.scrollTop = st; };
-  } else if (gTab === 'now') {
-    const evs = window.EVIDA ? window.EVIDA.events() : [], F = window.EVIDA ? window.EVIDA.found.size : 0, N = window.EVIDA ? window.EVIDA.PROPS.length : 0;
-    B.innerHTML = `<div class="gEv"><div class="ic">🗓️</div><div><b>${escH(monthLabel(Math.floor(gameFrac())))}</b><br>Festivais e protestos mudam todo mês do jogo.</div></div>` +
-      evs.map((e, i) => `<div class="gEv"><div class="ic">${e.ico}</div><div><b>${escH(e.name)}</b><br><span style="color:${NCOL[e.k]}">${escH(e.town[2])} · ${escH(kName(e.k))}</span><br><small style="color:#9aa7b6">${escH(e.d)}</small></div><button data-evi="${i}">Ver</button></div>`).join('') +
-      `<div class="gEv"><div class="ic">🧭</div><div><b>Descobertas: ${F} de ${N}</b><br><small style="color:#9aa7b6">Ande pelo continente (🚶 Andar) para achar batidas, outdoors, balões, faróis, naufrágios, um disco voador… e muito mais.</small></div></div>`;
-  } else {
-    if (!myCode) { B.innerHTML = '<div class="gNew"><b>Escolha seu país primeiro</b><div style="color:#9aa7b6">Para postar no Eurogram, entre com a sua letra no botão 👑 do mapa.</div></div>'; return; }
-    const pics = Object.keys(PLACED).concat(Object.keys(PHOTOS), Object.keys(MEMES));
-    B.innerHTML = `<div class="gNew"><label>O que está acontecendo em ${escH(kName(codeK(myCode)) || 'Eurásia')}?</label><textarea id="gTxt" maxlength="400" placeholder="Escreva aqui…"></textarea>
-      <label>Foto ou meme (opcional)</label><div class="pics"><button data-p="" class="on">Sem foto</button>${pics.map(p => `<button data-p="${p}"><img src="gram/${p}.jpg" alt=""></button>`).join('')}</div>
-      <div id="gMemeOpt" style="display:none;flex-direction:column;gap:8px"><label>Frase do meme</label><textarea id="gCap" maxlength="120" style="min-height:56px" placeholder="Ex.: Quando eu tô bravo"></textarea><div id="gSlotHelp" style="font-size:12.5px;color:#9aa7b6"></div><label>Letra (10 tipos)</label><div class="fonts">${FONT_NAMES.map((f, i) => `<button data-f="${i}" class="${i ? '' : 'on'}" style="font-family:${FONT_FAM[i]}">${f}</button>`).join('')}</div><div id="gPrev"></div></div>
-      <button class="send" id="gSend">Postar</button></div>`;
-    let pic = '', fnt = 0;
-    const prev = () => { if (MEMES[pic]) document.getElementById('gPrev').innerHTML = memeHTML({ img: pic, cap: document.getElementById('gCap').value || 'Sua frase aqui', f: fnt }); };
-    B.querySelector('.pics').onclick = e => { const b = e.target.closest('button'); if (!b) return; pic = b.dataset.p; B.querySelectorAll('.pics button').forEach(x => x.classList.toggle('on', x === b)); document.getElementById('gMemeOpt').style.display = MEMES[pic] ? 'flex' : 'none'; const M = MEMES[pic]; document.getElementById('gSlotHelp').textContent = M && M.slots ? `Esse meme tem ${M.slots.length} partes: separe com | (ex.: ${M.caps[0]})` : ''; prev(); };
-    B.querySelector('.fonts').onclick = e => { const b = e.target.closest('button'); if (!b) return; fnt = +b.dataset.f; B.querySelectorAll('.fonts button').forEach(x => x.classList.toggle('on', x === b)); prev(); };
-    document.getElementById('gCap').oninput = prev;
-    document.getElementById('gSend').onclick = async () => {
-      const t = document.getElementById('gTxt').value.trim(), cap = document.getElementById('gCap').value.trim();
-      if (!t && !pic) { toast('Escreva alguma coisa ou escolha uma foto.'); return; }
-      const v = { c: myCode, t: t.slice(0, 400), ts: Date.now() };
-      if (MEMES[pic]) v.meme = { img: pic, cap: (cap || '…').slice(0, 120), f: fnt }; else if (pic) v.img = pic;
-      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      GDATA[id] = v; await gW('PUT', id, v);
-      toast('📱 Postado no Eurogram!'); gTab = 'feed'; gEl.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.t === 'feed')); render();
-    };
+function stopStory() { clearTimeout(stT); const S = document.getElementById('gStory'); if (S) { S.style.display = 'none'; S.innerHTML = ''; } }
+function showStory(i) {
+  const P = stories[i], S = document.getElementById('gStory'); clearTimeout(stT); if (!P) { stopStory(); rerender(); return; }
+  seenSt.add(P.id); ls.set('eu_gram_seen', [...seenSt].slice(-200).join(' '));
+  S.style.display = 'flex'; S.innerHTML = `<div class="bar"><i></i></div><div class="hd">${avatar(P.a)}<b>${escH(P.a.name)} <small style="opacity:.6">${ago(Date.now() - P.ts)}</small></b><button data-x="1">✕</button></div><div class="ct">${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}<p>${escH(P.t || '')}</p></div>`;
+  const bar = S.querySelector('.bar i'); bar.getBoundingClientRect(); bar.style.transition = 'width 5s linear'; bar.style.width = '100%';
+  stT = setTimeout(() => showStory(i + 1), 5000);
+  S.onclick = e => { e.stopPropagation(); if (e.target.closest('[data-x]')) { stopStory(); rerender(); } else showStory(i + (e.clientX < innerWidth * 0.3 ? (i ? -1 : 0) : 1)); };
+}
+
+// ---------- the pages ----------
+const COVERS = ['linear-gradient(135deg,#8a2bff,#ff2fd0)', 'linear-gradient(135deg,#ff8a5b,#ff4f8b)', 'linear-gradient(135deg,#1fa2ff,#12d8fa)', 'linear-gradient(135deg,#11998e,#8ef58a)', 'linear-gradient(135deg,#f7971e,#ffd200)', 'linear-gradient(135deg,#141e30,#243b55)'];
+function profilePage(key) {
+  const t = key[0], id = key.slice(2), posts = feedCache;
+  let a, name, at, bio, followers, following, cover, list, fk, verified = false;
+  if (t === 'o') { const o = offBy(id); a = offAuthor(o); name = o.n; at = o.h; bio = o.bio; fk = 'o_' + id; followers = o.seg + followersSet(fk).length; following = 4; cover = `linear-gradient(135deg,${o.col || NCOL[o.k]},#1a0540)`; list = finish(profilePosts(id)).slice(0, 60); verified = true; }
+  else if (t === 'p') { const p = profOf(id); a = playerAuthor(id); name = p.n; at = p.u; bio = p.bio || `Presidente de ${kName(codeK(id))} no Eurásia.`; fk = 'p_' + id; followers = playerFollowers(id, posts); following = followingCount(id); cover = COVERS[p.cv]; list = posts.filter(P => P.authorCode === id); verified = followers >= 2500; }
+  else { a = NPCS.get(id) || { name: id, handle: id, k: 1 }; name = a.name; at = id; fk = 'n_' + id; const r = gR(hashS(id)); bio = PK(r, ['Amo minha cidade 💜', 'Fotos, memes e um pouco de tudo', 'Vivendo um dia de cada vez ✨', 'Só vim pelos memes', 'Explorando a Eurásia 🧭', 'Café primeiro, depois a gente conversa ☕']) + `\n📍 ${kName(a.k)}`; followers = npcFollowers(id); following = 40 + hashS(id) % 500; cover = COVERS[hashS(id) % 6]; list = posts.filter(P => !P.player && !P.a.off && P.a.handle === id); }
+  const mine = t === 'p' && id === myCode, lv = levelOf(followers), nx = LEVELS[LEVELS.indexOf(lv) + 1];
+  const likes = list.reduce((s, P) => s + P.likes, 0);
+  return `<div class="gcover" style="background:${cover}"></div><div class="gprof">${avatar(a, 'big')}<h2>${escH(name)}${verified ? '<span class="vf">✔</span>' : ''}</h2><div class="at">@${escH(at)}</div><p>${escH(bio)}</p>
+  <div class="gstats"><div><b>${list.length}</b><span>posts</span></div><div><b>${fmt(followers)}</b><span>seguidores</span></div><div><b>${fmt(following)}</b><span>seguindo</span></div><div><b>${fmt(likes)}</b><span>curtidas</span></div></div>
+  ${t === 'p' ? `<div class="glvl">${lv[1]}${nx ? ` · faltam ${fmt(nx[0] - followers)} para ${nx[1]}` : ''}</div><div class="gbar"><i style="width:${nx ? Math.round((followers - lv[0]) / (nx[0] - lv[0]) * 100) : 100}%"></i></div>` : ''}
+  <div class="gbtns">${mine ? '<button class="main" data-edit="1">✏️ Editar perfil</button><button data-new="1">➕ Novo post</button>' : `<button class="main" data-follow="${escH(fk)}">${iFollow(fk) ? '✓ Seguindo' : '+ Seguir'}</button>`}</div></div>
+  ${list.length ? gridHTML(list) : `<div class="gh" style="text-align:center;color:#a797c8">${mine ? 'Faça seu primeiro post para ganhar seguidores ✨' : 'Sem posts recentes.'}</div>`}`;
+}
+function peopleRows(q) {
+  const L = Object.keys(CODES).map(c => playerAuthor(c)).concat(OFF.map(offAuthor), [...NPCS.values()]);
+  const n = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return L.filter(a => n(a.name + ' ' + a.handle).includes(n(q))).slice(0, 25).map(a => `<div class="grow" data-prof="${escH(profKey(a))}">${avatar(a)}<div class="t"><b>${escH(a.name)}</b><small>@${escH(a.handle)}</small></div></div>`).join('') || '<div class="gh">Ninguém encontrado.</div>';
+}
+function explorePage() {
+  const evs = window.EVIDA ? window.EVIDA.events() : [];
+  const pics = feedCache.filter(P => P.img || P.meme).filter((P, i, L) => L.findIndex(Q => (Q.img || Q.meme.img) === (P.img || P.meme.img)) === i).sort((a, b) => b.likes / Math.pow(1 + (Date.now() - b.ts) / 3600000, .6) - a.likes / Math.pow(1 + (Date.now() - a.ts) / 3600000, .6)).slice(0, shown + 20);
+  return `<input class="gsearch" id="gFind" placeholder="🔍 Procurar pessoas e perfis"><div id="gFound"></div><div id="gDisc">
+  <div class="gh">🌍 Agora no mundo · ${escH(monthLabel(Math.floor(gameFrac())))}</div><div class="gevs">${evs.map((e, i) => `<button data-evi="${i}"><b>${e.ico} ${escH(e.name)}</b><span style="color:${NCOL[e.k]}">${escH(e.town[2])}</span></button>`).join('')}</div>
+  <div class="gh">🔥 Em alta</div>${gridHTML(pics)}<button class="gmore" data-more="1">Ver mais</button></div>`;
+}
+function activity() {
+  const L = [];
+  if (!myCode) return L;
+  for (const P of feedCache) {
+    if (P.authorCode === myCode) {
+      if (P.likes > 0) L.push({ ts: Math.min(Date.now(), P.ts + 60000), a: { name: '❤️ Curtidas', handle: '', k: codeK(myCode) }, t: `: ${fmt(P.likes)} pessoas curtiram seu post${P.t ? `: “${P.t.slice(0, 40)}”` : ''}`, post: P.id });
+      for (const c of P.cm) if (c.a.code !== myCode) L.push({ ts: c.ts, a: c.a, t: `comentou: ${c.t}`, post: P.id });
+      if (P.npc > 5) L.push({ ts: Math.min(Date.now(), P.ts + 120000), a: { name: 'Novos seguidores', handle: '', k: codeK(myCode) }, t: `+${fmt(Math.round(P.npc * 0.3) + 4)} pessoas começaram a seguir você`, post: P.id });
+    } else for (const c of P.cm) if (c.a.code !== myCode && /^@/.test(c.t) && c.t.startsWith('@' + profOf(myCode).n)) L.push({ ts: c.ts, a: c.a, t: `respondeu: ${c.t}`, post: P.id });
   }
+  for (const c of followersSet('p_' + myCode)) if (CODES[c]) L.push({ ts: +(FL()['p_' + myCode][c]) || 0, a: playerAuthor(c), t: 'começou a seguir você' });
+  return L.sort((a, b) => b.ts - a.ts).slice(0, 60);
 }
+const actSeen = () => +ls.get('eu_gram_act') || 0;
+function navHTML() {
+  const n = activity().filter(x => x.ts > actSeen()).length, on = t => gTab === t ? ' class="on"' : '';
+  return `<button data-t="feed"${on('feed')} aria-label="Início">🏠</button><button data-t="explore"${on('explore')} aria-label="Explorar">🔍</button><button data-t="new" class="plus" aria-label="Postar">＋</button><button data-t="act"${on('act')} aria-label="Atividade">❤️${n ? `<b>${n > 9 ? '9+' : n}</b>` : ''}</button><button data-t="me"${gTab === 'me' ? ' class="on"' : ''} aria-label="Meu perfil">${myCode ? avatar(playerAuthor(myCode)) : '👤'}</button>`;
+}
+const needLogin = '<div class="gNew"><b>Escolha seu país primeiro</b><div style="color:#b9a8dc">Para postar, seguir e ter perfil, entre com a sua letra no botão 👑 do mapa.</div></div>';
+function render() {
+  const B = gBody();
+  if (gTab !== 'new' && gTab !== 'edit') feedCache = feed(gTab === 'feed' && !gView ? 60 : 110);
+  if (gView && gView.post) { const P = feedCache.find(p => p.id === gView.post) || (gView.from && finish(profilePosts(gView.from)).find(p => p.id === gView.post)); if (P && !feedCache.includes(P)) feedCache.push(P); B.innerHTML = '<button class="gmore" data-back="1">← Voltar</button>' + (P ? postHTML(P) : ''); }
+  else if (gView && gView.prof) B.innerHTML = '<button class="gmore" data-back="1">← Voltar</button>' + profilePage(gView.prof);
+  else if (gTab === 'feed') {
+    const list = gFilter === 'fol' ? feedCache.filter(P => P.player || iFollow(P.a.off ? 'o_' + P.a.off : 'n_' + P.a.handle)) : feedCache;
+    B.innerHTML = buildStories() + `<div class="gchips"><button data-fil="all" class="${gFilter === 'all' ? 'on' : ''}">✨ Para você</button><button data-fil="fol" class="${gFilter === 'fol' ? 'on' : ''}">👥 Seguindo</button></div>` + list.slice(0, shown).map(postHTML).join('') + (list.length > shown ? '<button class="gmore" data-more="1">Ver mais posts</button>' : '');
+  } else if (gTab === 'explore') {
+    B.innerHTML = explorePage();
+    const f = document.getElementById('gFind'); f.oninput = () => { const q = f.value.trim(); document.getElementById('gDisc').style.display = q ? 'none' : ''; document.getElementById('gFound').innerHTML = q ? peopleRows(q) : ''; };
+  } else if (gTab === 'act') {
+    const L = activity();
+    B.innerHTML = !myCode ? needLogin : '<div class="gh">Atividade</div>' + (L.map(x => `<div class="grow"${x.post ? ` data-post="${escH(x.post)}"` : ''}>${avatar(x.a).replace(/ data-prof="[^"]*"/, '')}<div class="t"><b>${escH(x.a.name)}</b> ${escH(x.t)}${x.ts ? `<small>${ago(Date.now() - x.ts)}</small>` : ''}</div></div>`).join('') || '<div class="grow">Nada por aqui ainda. Poste algo para o pessoal reagir ✨</div>');
+    ls.set('eu_gram_act', String(Date.now()));
+  } else if (gTab === 'me') B.innerHTML = myCode ? profilePage('p:' + myCode) : needLogin;
+  else if (gTab === 'edit') editPage();
+  else newPage();
+  gEl.querySelector('nav').innerHTML = navHTML();
+}
+
+// ---------- edit my profile ----------
+function editPage() {
+  const B = gBody(), p = profOf(myCode);
+  let av = p.av, cv = p.cv, mode = /^g:/.test(av) ? 'g' : /^data:/.test(av) ? 'c' : 'a';
+  let face = /^a:/.test(av) ? av.slice(2).split(',').map(Number) : faceFrom('p' + myCode);
+  const galeria = Object.keys(PLACED).concat(Object.keys(PHOTOS));
+  B.innerHTML = `<div class="gNew"><b style="font-size:18px">✏️ Editar perfil</b><div class="gav big" style="margin:0 auto"><img id="gPv" alt=""></div>
+  <div class="gchips" style="justify-content:center"><button data-m="a">🧑 Avatar</button><button data-m="g">🖼️ Galeria</button><button data-m="c">📱 Do celular</button></div><div id="gMode" style="display:flex;flex-direction:column;gap:6px"></div>
+  <label>Nome</label><input type="text" id="gN" maxlength="24"><label>Usuário</label><input type="text" id="gU" maxlength="24"><label>Bio</label><textarea id="gB" maxlength="150" style="min-height:64px" placeholder="Fale sobre você"></textarea>
+  <label>Capa</label><div class="gcvs">${COVERS.map((c, i) => `<button data-cv="${i}" style="background:${c}" class="${i === cv ? 'on' : ''}"></button>`).join('')}</div>
+  <div class="gbtns"><button data-back="1">Cancelar</button><button class="main" id="gSave">Salvar</button></div></div>`;
+  const $ = id => document.getElementById(id);
+  $('gN').value = p.n; $('gU').value = p.u; $('gB').value = p.bio;
+  const pv = () => $('gPv').src = photoSrc(av, 'p' + myCode);
+  const draw = () => {
+    B.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
+    const M = $('gMode');
+    if (mode === 'a') {
+      M.innerHTML = AV_PARTS.map(([n], i) => `<div class="gstep"><button data-st="${i},-1">‹</button><span>${n} ${face[i] + 1}</span><button data-st="${i},1">›</button></div>`).join('');
+    } else if (mode === 'g') M.innerHTML = `<div class="pics">${galeria.map(k => `<button data-g="${k}" class="${av === 'g:' + k ? 'on' : ''}"><img src="gram/${k}.jpg" loading="lazy" alt=""></button>`).join('')}</div>`;
+    else M.innerHTML = OLD_APP ? '<label>Esta versão do app ainda não abre a galeria do celular. Por enquanto use o Avatar ou a Galeria, ou abra o jogo pelo navegador.</label>'
+      : '<input type="file" accept="image/*" id="gFile" style="color:#fff"><label>A foto vai para o jogo, que é público na internet. Use só fotos que você pode mostrar.</label>';
+    const f = $('gFile');
+    if (f) f.onchange = () => {
+      const file = f.files && f.files[0]; if (!file) return;
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 192; const s = Math.min(img.width, img.height); c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 192, 192); av = c.toDataURL('image/jpeg', 0.82); URL.revokeObjectURL(url); pv(); };
+      img.onerror = () => toast('Não deu para abrir essa foto.'); img.src = url;
+    };
+    pv();
+  };
+  draw();
+  B.querySelector('.gNew').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.m) { mode = b.dataset.m; if (mode === 'a') av = 'a:' + face.join(','); draw(); }
+    else if (b.dataset.st) { const [i, d] = b.dataset.st.split(',').map(Number); face[i] = (face[i] + d + AV_PARTS[i][1]) % AV_PARTS[i][1]; av = 'a:' + face.join(','); draw(); }
+    else if (b.dataset.g) { av = 'g:' + b.dataset.g; B.querySelectorAll('[data-g]').forEach(x => x.classList.toggle('on', x === b)); pv(); }
+    else if (b.dataset.cv) { cv = +b.dataset.cv; B.querySelectorAll('[data-cv]').forEach(x => x.classList.toggle('on', x === b)); }
+    else if (b.id === 'gSave') {
+      const v = { n: $('gN').value.trim().slice(0, 24) || pName(myCode), u: $('gU').value.trim().toLowerCase().replace(/[^a-z0-9._]/g, '').slice(0, 24) || 'jogador.' + myCode.toLowerCase(), bio: $('gB').value.trim().slice(0, 150), av, cv };
+      GPROF[myCode] = v;
+      if (SANDBOX) { const L = PL(); L[myCode] = v; ls.set('eu_gram_prof', JSON.stringify(L)); } else oPut('gramp/' + myCode, v);
+      toast('✨ Perfil salvo!'); go('me');
+    }
+  });
+}
+
+// ---------- new post ----------
+function newPage() {
+  const B = gBody();
+  if (!myCode) { B.innerHTML = needLogin; return; }
+  const pics = Object.keys(PLACED).concat(Object.keys(PHOTOS), Object.keys(MEMES));
+  B.innerHTML = `<div class="gNew"><b style="font-size:18px">➕ Novo post</b><textarea id="gTxt" maxlength="400" placeholder="O que está acontecendo em ${escH(kName(codeK(myCode)) || 'Eurásia')}?"></textarea>
+    <label>Foto ou meme (opcional)</label><div class="pics"><button data-p="" class="on">Sem foto</button>${pics.map(p => `<button data-p="${p}"><img src="gram/${p}.jpg" loading="lazy" alt=""></button>`).join('')}</div>
+    <div id="gMemeOpt" style="display:none;flex-direction:column;gap:8px"><label>Frase do meme</label><textarea id="gCap" maxlength="120" style="min-height:56px" placeholder="Ex.: Quando eu tô bravo"></textarea><div id="gSlotHelp" style="font-size:12.5px;color:#b9a8dc"></div><label>Letra (10 tipos)</label><div class="fonts">${FONT_NAMES.map((f, i) => `<button data-f="${i}" class="${i ? '' : 'on'}" style="font-family:${FONT_FAM[i]}">${f}</button>`).join('')}</div><div id="gPrev"></div></div>
+    <button class="gsend" id="gSend">Publicar no Eurogram</button></div>`;
+  let pic = '', fnt = 0;
+  const prev = () => { if (MEMES[pic]) document.getElementById('gPrev').innerHTML = memeHTML({ img: pic, cap: document.getElementById('gCap').value || 'Sua frase aqui', f: fnt }); };
+  B.querySelector('.pics').onclick = e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; pic = b.dataset.p; B.querySelectorAll('.pics button').forEach(x => x.classList.toggle('on', x === b)); document.getElementById('gMemeOpt').style.display = MEMES[pic] ? 'flex' : 'none'; const M = MEMES[pic]; document.getElementById('gSlotHelp').textContent = M && M.slots ? `Esse meme tem ${M.slots.length} partes: separe com | (ex.: ${M.caps[0]})` : ''; prev(); };
+  B.querySelector('.fonts').onclick = e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; fnt = +b.dataset.f; B.querySelectorAll('.fonts button').forEach(x => x.classList.toggle('on', x === b)); prev(); };
+  document.getElementById('gCap').oninput = prev;
+  document.getElementById('gSend').onclick = async e => {
+    e.stopPropagation();
+    const t = document.getElementById('gTxt').value.trim(), cap = document.getElementById('gCap').value.trim();
+    if (!t && !pic) { toast('Escreva alguma coisa ou escolha uma foto.'); return; }
+    const v = { c: myCode, t: t.slice(0, 400), ts: Date.now() };
+    if (MEMES[pic]) v.meme = { img: pic, cap: (cap || '…').slice(0, 120), f: fnt }; else if (pic) v.img = pic;
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    GDATA[id] = v; await gW('PUT', id, v);
+    toast('📱 Postado! Os seguidores já estão chegando.'); go('feed');
+  };
+}
+
+// ---------- taps ----------
+async function toggleFollow(key) {
+  if (!myCode) { toast('Entre com a sua letra para seguir.'); return; }
+  const k = fkey(key), on = !iFollow(key), ts = Date.now();
+  GFOL[k] = GFOL[k] || {}; if (on) GFOL[k][myCode] = ts; else delete GFOL[k][myCode];
+  if (SANDBOX) { const L = FL(); L[k] = L[k] || {}; if (on) L[k][myCode] = ts; else delete L[k][myCode]; ls.set('eu_gram_fol', JSON.stringify(L)); }
+  else oPut(`gramf/${k}/${myCode}`, on ? ts : null);
+  rerender();
+}
+async function like(P, on) {
+  if (P.player) {
+    if (!myCode) { toast('Entre com a sua letra para curtir.'); return; }
+    if (GDATA[P.id]) { GDATA[P.id].l = GDATA[P.id].l || {}; if (on) GDATA[P.id].l[myCode] = true; else delete GDATA[P.id].l[myCode]; }
+    await gW(on ? 'PUT' : 'DELETE', `${P.id}/l/${myCode}`, on ? true : undefined);
+  } else { if (on) myLikes.add(P.id); else myLikes.delete(P.id); saveLikes(); }
+}
+// updates one card in place, so the page does not jump
+function redraw(card, P) {
+  const fresh = feed(110).find(p => p.id === P.id), Q = fresh || P, i = feedCache.findIndex(p => p.id === P.id);
+  if (i >= 0) feedCache[i] = Q;
+  if (!fresh) Q.liked = !!(P.player && (GDATA[P.id] || {}).l && GDATA[P.id].l[myCode]);
+  card.outerHTML = postHTML(Q);
+}
+let lastTap = { id: '', t: 0 };
+gEl.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.t); };
 document.getElementById('gBody').onclick = async e => {
-  const pf = e.target.closest('[data-prof]'), back = e.target.closest('[data-back]');
-  if (pf || back) { gProf = pf ? pf.dataset.prof : null; shown = 30; render(); document.getElementById('gBody').scrollTop = 0; return; }
-  const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.evi != null) { const E = window.EVIDA.events()[+b.dataset.evi]; gEl.style.display = 'none'; window.__pauseMain = false; flyTo(E.x, E.z, 4); setTimeout(() => showInfo(`<b>${E.ico} ${escH(E.name)}</b><br>${escH(E.d)}`), 900); return; }
-  const card = b.closest('.gp'); if (!card) return; const P = feedCache.find(p => p.id === card.dataset.id); if (!P) return;
-  if (b.dataset.like) {
-    if (P.player) { if (!myCode) { toast('Entre com a sua letra para curtir.'); return; } const on = !P.liked; await gW(on ? 'PUT' : 'DELETE', `${P.id}/l/${myCode}`, on ? true : undefined); if (GDATA[P.id]) { GDATA[P.id].l = GDATA[P.id].l || {}; if (on) GDATA[P.id].l[myCode] = true; else delete GDATA[P.id].l[myCode]; } }
-    else { if (myLikes.has(P.id)) myLikes.delete(P.id); else myLikes.add(P.id); saveLikes(); }
-    const st = document.getElementById('gBody').scrollTop; render(); document.getElementById('gBody').scrollTop = st;
-  } else if (b.dataset.open) {
-    if (openCm.has(P.id)) openCm.delete(P.id); else openCm.add(P.id);
-    const st = document.getElementById('gBody').scrollTop; render(); document.getElementById('gBody').scrollTop = st;
-  } else if (b.dataset.cm) {
+  const $t = s => e.target.closest(s), card = $t('.gp'), P = card && feedCache.find(p => p.id === card.dataset.id);
+  if (P && $t('.gpic')) {   // two taps on the photo: like, with a heart
+    if (lastTap.id === P.id && Date.now() - lastTap.t < 350) {
+      const h = document.createElement('div'); h.className = 'gheart'; h.textContent = '❤️'; card.querySelector('.gpic').appendChild(h);
+      if (!likedOf(P)) { await like(P, true); setTimeout(() => { if (card.isConnected) redraw(card, P); }, 800); }
+      lastTap = { id: '', t: 0 };
+    } else lastTap = { id: P.id, t: Date.now() };
+    return;
+  }
+  const fw = $t('[data-follow]'); if (fw) { toggleFollow(fw.dataset.follow); return; }
+  if ($t('[data-back]')) { if (gTab === 'edit') go('me'); else go(gTab); return; }
+  const st = $t('[data-story]'); if (st) { showStory(+st.dataset.story); return; }
+  if ($t('[data-new]')) { go('new'); return; }
+  if ($t('[data-edit]')) { go('edit'); return; }
+  const pf = $t('[data-prof]'); if (pf && gTab !== 'edit') { go(gTab, { prof: pf.dataset.prof }); return; }
+  const po = $t('[data-post]'); if (po) { go(gTab, { post: po.dataset.post, from: gView && gView.prof && gView.prof[0] === 'o' ? gView.prof.slice(2) : null }); return; }
+  const b = $t('button'); if (!b) return;
+  if (b.dataset.more) { shown += 25; rerender(); return; }
+  if (b.dataset.fil) { gFilter = b.dataset.fil; shown = 25; rerender(); return; }
+  if (b.dataset.evi != null) { const E = window.EVIDA.events()[+b.dataset.evi]; closeGram(); flyTo(E.x, E.z, 4); setTimeout(() => showInfo(`<b>${E.ico} ${escH(E.name)}</b><br>${escH(E.d)}`), 900); return; }
+  if (!P) return;
+  if (b.dataset.like) { await like(P, !likedOf(P)); redraw(card, P); }
+  else if (b.dataset.open) { if (openCm.has(P.id)) openCm.delete(P.id); else openCm.add(P.id); card.outerHTML = postHTML(P); }
+  else if (b.dataset.focus) { const i = card.querySelector('.ci input'); if (i) i.focus(); else toast('Entre com a sua letra para comentar.'); }
+  else if (b.dataset.share) { const txt = `${P.a.name} no Eurogram: ${P.t || (P.meme && P.meme.cap) || ''}`; try { if (navigator.share) await navigator.share({ text: txt }); else { await navigator.clipboard.writeText(txt); toast('Texto copiado!'); } } catch (err) {} }
+  else if (b.dataset.cm) {
     const inp = card.querySelector('input'), t = inp.value.trim(); if (!t) return;
     const c = { c: myCode, t: t.slice(0, 140), ts: Date.now() }, cid = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-    if (P.player) { await gW('PUT', `${P.id}/cm/${cid}`, c); if (GDATA[P.id]) { GDATA[P.id].cm = GDATA[P.id].cm || {}; GDATA[P.id].cm[cid] = c; } }
-    else { await gC('PUT', P.id, cid, c); GCDATA[P.id] = GCDATA[P.id] || {}; GCDATA[P.id][cid] = c; }
-    toast('💬 Comentado! Daqui a pouco alguém responde.');
-    const st = document.getElementById('gBody').scrollTop; render(); document.getElementById('gBody').scrollTop = st;
+    if (P.player) { if (GDATA[P.id]) { GDATA[P.id].cm = GDATA[P.id].cm || {}; GDATA[P.id].cm[cid] = c; } await gW('PUT', `${P.id}/cm/${cid}`, c); }
+    else { GCDATA[P.id] = GCDATA[P.id] || {}; GCDATA[P.id][cid] = c; await gC('PUT', P.id, cid, c); }
+    toast('💬 Comentado! Daqui a pouco alguém responde.'); redraw(card, P);
   } else if (b.dataset.ev || b.dataset.prop) {
     let x, z; if (P.ev) { const E = window.EVIDA.events().find(e => e.name === P.ev.name && e.town === P.ev.town); if (E) { x = E.x; z = E.z; } } else { x = P.prop.x; z = P.prop.z; } if (x == null) { toast('Esse evento já acabou.'); return; }
-    gEl.style.display = 'none'; window.__pauseMain = false;
-    flyTo(x, z, P.ev ? 4 : 2.5); setTimeout(() => showInfo(P.ev ? `<b>${P.ev.ico} ${escH(P.ev.name)}</b><br>${escH(P.ev.d)}` : `<b>${P.prop.ico} ${escH(P.prop.t)}</b><br><small>${escH(P.prop.d)}</small>`), 900);
+    closeGram(); flyTo(x, z, P.ev ? 4 : 2.5); setTimeout(() => showInfo(P.ev ? `<b>${P.ev.ico} ${escH(P.ev.name)}</b><br>${escH(P.ev.d)}` : `<b>${P.prop.ico} ${escH(P.prop.t)}</b><br><small>${escH(P.prop.d)}</small>`), 900);
   }
 };
 document.getElementById('bGram').onclick = () => window.openGram();
 // a little bubble when a new post appears (generated or from a friend)
 let lastSeen = Date.now();
-setInterval(() => { if (gEl.style.display === 'flex') { lastSeen = Date.now(); if (gTab === 'feed' && !document.activeElement.matches('#gBody input')) { const B = document.getElementById('gBody'), st = B.scrollTop; render(); B.scrollTop = st; } return; } const s = Math.floor(Date.now() / GSLOT), n = slotPosts(s).filter(p => p.ts > lastSeen).length + playerPosts().filter(p => p.ts > lastSeen && !p.a.me).length; const b = document.getElementById('bGram'); if (b) b.dataset.n = n ? String(n) : ''; b && (b.textContent = n ? `📱 Eurogram (${n})` : '📱 Eurogram'); }, 20000);
+setInterval(() => { if (gEl.style.display === 'flex') { lastSeen = Date.now(); if (gTab === 'feed' && !gView && !gBusy() && document.getElementById('gStory').style.display !== 'flex') rerender(); return; } const s = Math.floor(Date.now() / GSLOT), n = slotPosts(s).filter(p => p.ts > lastSeen).length + playerPosts().filter(p => p.ts > lastSeen && !p.a.me).length; const b = document.getElementById('bGram'); b && b.lastChild && (b.lastChild.textContent = n ? `Eurogram (${n})` : 'Eurogram'); }, 20000);
 }
 
 // =====================================================================
@@ -8024,7 +8282,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797968459';
+const BUILD = '1797970824';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
