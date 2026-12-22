@@ -4879,7 +4879,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797952591').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797952591', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797953869').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797953869', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -6153,6 +6153,79 @@ function author(r, k) {
 }
 const townOf = (r, k) => { const L = TOWNS.filter((t, j) => townCountry[j] === k); return L.length ? PK(r, L) : null; };
 const stateOf = (r, k) => { const L = STATES.filter(t => t[3] === k); return L.length ? PK(r, L)[2].replace(' ★', '') : kName(k); };
+// ---------- official profiles: verified accounts that post in turns ----------
+const OFF = [
+  { h: 'gov.altamar', n: 'Governo de Altamar', ico: '🏔️', k: 0, seg: 48200, bio: 'Canal oficial do governo da República de Altamar. Avisos, obras, agenda e serviços.' },
+  { h: 'gov.solarius', n: 'Governo de Solarius', ico: '☀️', k: 2, seg: 51700, bio: 'Canal oficial do governo da República de Solarius. Avisos, obras, agenda e serviços.' },
+  { h: 'gov.asteria', n: 'Governo de Astéria', ico: '⭐', k: 3, seg: 46900, bio: 'Canal oficial do governo da República de Astéria. Avisos, obras, agenda e serviços.' },
+  { h: 'gov.zelkovia', n: 'Governo de Zelkovia', ico: '💜', k: 4, seg: 44300, bio: 'Canal oficial do governo da República de Zelkovia. Avisos, obras, agenda e serviços.' },
+  { h: 'opce.oficial', n: 'OPCE', ico: '🏛️', k: 1, col: '#2a6fd6', seg: 73100, bio: 'Perfil oficial da OPCE. Sessões, votações e comunicados aos países.' },
+  { h: 'floresta.eurasiana', n: 'Floresta Eurasiana', ico: '🌳', k: 1, seg: 38600, bio: 'Território neutro. Guardas florestais, ONGs e aldeias cuidando da mata.' },
+  { h: 'meteo.eurasia', n: 'Meteorologia da Eurásia', ico: '🌡️', k: 1, col: '#1598a8', seg: 61400, bio: 'Temperatura, previsão e avisos do Instituto de Meteorologia.' },
+  { h: 'memes.eurasia', n: 'Memes da Eurásia', ico: '😂', k: 1, col: '#e08a20', seg: 92800, bio: 'O continente ri aqui. Os memes mais populares do momento.' },
+  { h: 'make.eurasia', n: 'Beleza Eurásia', ico: '💄', k: 1, col: '#c2397a', seg: 57500, bio: 'Maquiagem, cabelo e autocuidado para os dias de festa (e os outros também).' },
+  { h: 'verdade.oculta', n: 'Verdade Oculta', ico: '👁️', k: 1, col: '#5a3d8a', seg: 29900, bio: 'O que ELES não querem que você saiba. Teorias, sinais e coisas estranhas da Eurásia. 🛸' }
+];
+const offBy = h => OFF.find(o => o.h === h);
+const offAuthor = o => ({ name: o.n, handle: o.h, k: o.k, off: o.h });
+const GOV_TXT = [
+  'Obras de recuperação de ruas começam esta semana em {cidade}. Atenção aos desvios. 🚧', 'Campanha de vagas abertas em {estado}: procure o posto de atendimento mais próximo.', 'Escolas de {cidade} abrem inscrições para atividades no contraturno. 📚', 'Patrulha reforçada nas estradas de {pais} neste fim de semana. Dirija com cuidado. 🚓', 'Coleta de lixo com novo horário em {cidade}. Coloque os sacos para fora à noite.', 'Feira de produtores de {estado} no centro de {cidade}. Prestigie quem planta aqui! 🍎', '{lider} visitou {cidade} hoje e ouviu os moradores de {estado}.', 'Mutirão de atendimento ao cidadão em {cidade}: documentos, orientação e serviços.', 'Turismo em alta! {pais} convida a Eurásia inteira para conhecer {estado}. 🗺️', 'Lembrete: praças e pontos turísticos são de todos. Cuide deles. 💚', 'Nova sinalização nas estradas perto de {cidade}. Fique atento às placas.', 'Canal do cidadão aberto: comente aqui o que precisa melhorar em {cidade}.'];
+const OPCE_TXT = ['A Tribuna da OPCE está aberta. Os países podem apresentar suas pautas. 🏛️', 'A OPCE pede diálogo entre {pais} e {pais2} sobre as rotas de comércio.', 'Relatório mensal: a OPCE acompanha a situação econômica dos quatro países.', 'A OPCE lembra: decisões que afetam o continente passam pela Tribuna.', 'Delegações de {pais} e {pais2} se reuniram hoje na sede da OPCE. 🤝', 'Comissão ambiental da OPCE volta a discutir a proteção da Floresta Eurasiana. 🌳', 'Inscrições abertas para observadores da OPCE nas próximas votações.', 'A OPCE não confirma relatos de objetos voadores. Pela décima vez.', 'Cooperação é o caminho: programa de intercâmbio entre estudantes de {pais} e {pais2}.', 'Comunicado: a OPCE reforça o pedido de paz nas fronteiras. 🕊️'];
+const FLOR_TXT = ['Ronda da manhã concluída. Trilhas abertas e rios limpos. 🌿', 'Pedimos silêncio nas aldeias depois das 22h. A floresta agradece. 🦉', 'Encontramos lixo na trilha hoje. Levou? Traga de volta! ♻️', 'Temporada de observação de aves aberta. Venha com um guia. 🦜', 'Fogueira só em área marcada. Uma faísca basta. 🔥🚫', 'A guarda florestal alerta: não sigam luzes estranhas na mata à noite.', 'Plantamos 300 mudas nesta semana junto com as aldeias. 🌱', 'Há segredos na floresta que mudam todo mês. Vá procurar (com respeito). 🔎', 'Pista de pouso clandestina é crime ambiental. Viu? Denuncie.', 'A floresta não pertence a nenhum país, e é responsabilidade de todos.'];
+const FLOR_SE = [['Verão: calor na mata, levem água. 💧', 'Chuvas de verão: cuidado com a cheia dos rios.'], ['Outono na floresta: tapete laranja nas trilhas. 🍂', 'Época de colher sementes com as aldeias. 🌰'], ['Neblina densa nas manhãs de inverno. Só andem com guia. 🌫️', 'Animais recolhidos no frio. Não alimentem os bichos.'], ['Primavera! A floresta está florida. 🌸', 'Filhotes na mata: mantenham distância. 🐾']];
+const MAKE_TXT = [['Protetor solar antes da make, sempre. ☀️', 'Make de verão: pele leve e à prova de suor. 💦', 'Gloss coral é a cor do verão em {cidade}. 🧡'], ['Tons de outono: cobre, terracota e vinho. 🍂', 'Batom marrom voltou com tudo. Quem usa? 🤎', 'Delineado dourado para combinar com as folhas. ✨'], ['Frio pede hidratante labial antes do batom. ❄️', 'Batom vinho: o favorito do inverno. 🍷', 'Pele seca no frio? Hidrate antes da base.'], ['Primavera: blush rosado e brilho nas pálpebras. 🌸', 'Make floral para os festivais. 💐', 'Rosa na boca, rosa na Baía Rosada. 💗']];
+const MAKE_GEN = ['Tutorial de hoje: delineado gatinho em 3 passos. 🐈', 'Lave os pincéis! Este é o seu lembrete da semana. 🖌️', 'Nunca durma de maquiagem. Sério. 😴', 'Arrumação para o {festa}: mostre sua make nos comentários! 💄', 'Cabelo com bobes e batom vermelho nunca sai de moda. 💋'];
+const CONSP = ['A estátua sentada de Altamar aponta para o céu. Para QUEM ela está apontando? 🛸', 'A baleia na montanha da Lagoa do Vulcão não é enfeite. É um AVISO. 🐋', 'Já repararam que ninguém nunca viu a Meteorologia e o disco voador no mesmo lugar? 🤔', 'A Baía Rosada é rosa por causa do "minério". Que minério, hein? 👀', 'A OPCE nega os óvnis TODA semana. Quem não deve não nega tanto.', 'Os pedágios de {pais} financiam um túnel secreto até a floresta. Eu SINTO.', 'Luzes na Floresta Eurasiana de novo. "Vagalume", disseram. Vagalume PISCA EM CÓDIGO?', 'O Orelha sabe de tudo. Por isso fizeram estátua: pra ele ficar quieto. 🐶', 'A neve de Astéria cai certinho no inverno. Coincidência demais. ❄️', 'As árvores ficam laranjas TODAS ao mesmo tempo. Quem mandou o sinal?', 'Contei os carros da Praia de Hórus. São sempre os mesmos 34. Eles dão a volta. PRA QUÊ? 🚗', 'Printem antes que apaguem: o mapa da Eurásia tem formato de recado.', 'Vi um balão em cima de {cidade}. Balão com antena. Balão com JANELA. 🎈'];
+const OFFCOMM = {
+  gov: ['obrigado pelo aviso', 'e a minha rua, quando? 😅', 'finalmente!', 'ótima notícia 👏', 'tomara que saia mesmo', 'já passou da hora', 'vou lá', 'compartilhando'],
+  opce: ['que haja diálogo', 'quero ver a votação', 'sei não hein 👀', 'paz sempre 🕊️', 'acompanhando daqui', 'e o nosso país?'],
+  floresta: ['viva a floresta 🌳', 'fui semana passada, lindo demais', 'parabéns, guardas', 'cuidem dos bichinhos 🥺', 'quero fazer a trilha', 'denunciem mesmo'],
+  meteo: ['vou levar casaco', 'que calor é esse 🥵', 'errou ontem hein kkkk', 'obrigada!', 'planos cancelados', 'adoro esse tempo'],
+  memes: ['KKKKKKKKKK', 'sou eu demais', 'roubei esse', 'mandei no grupo', 'o melhor de hoje 😂', 'marca o amigo'],
+  make: ['amei 😍', 'qual a marca?', 'faz tutorial!', 'testei e deu certo ✨', 'preciso', 'linda demais'],
+  consp: ['EU SABIA', 'fonte: confia', 'vai dormir kkkk', 'faz sentido…', 'isso é montagem', 'não apaga, por favor', 'minha tia viu também', 'a OPCE vai te ligar 👀']
+};
+const offKind = h => h.startsWith('gov.') ? 'gov' : { 'opce.oficial': 'opce', 'floresta.eurasiana': 'floresta', 'meteo.eurasia': 'meteo', 'memes.eurasia': 'memes', 'make.eurasia': 'make', 'verdade.oculta': 'consp' }[h];
+// one official post per time slot; each account posts once every OFF.length slots
+function offPost(slot) {
+  const o = OFF[((slot % OFF.length) + OFF.length) % OFF.length], r = gR(slot * 7919 + 101), ts = slot * GSLOT + Math.floor(r() * GSLOT); if (ts > Date.now() || ts < GAME_START) return null;
+  const month = Math.floor((ts - GAME_START) / MONTH_MS), se = SEASON_OF(month), kind = offKind(o.h), turn = Math.floor(slot / OFF.length);
+  const k = kind === 'gov' ? o.k : PK(r, [0, 2, 3, 4]), tw = townOf(r, k), evs = window.EVIDA ? window.EVIDA.eventsFor(month) : [], mine = evs.filter(e => e.k === k), fest = mine.find(e => e.type === 'fest');
+  const V = { cidade: tw ? tw[2] : kName(k), estado: stateOf(r, k), pais: kName(k), pais2: kName(PK(r, [0, 2, 3, 4].filter(x => x !== k))), lider: (window.EVIDA && window.EVIDA.leaderOf(k)) || 'O presidente', festa: fest ? fest.name : 'festival' };
+  const P = { id: 'of' + slot, ts, a: offAuthor(o), likes: 0, gen: true, place: 'Perfil oficial', kind: 'daily' };
+  const seq = L => L[(turn * 5 + slot) % L.length];
+  if (kind === 'gov') {
+    const fs = mine.filter(e => e.type === 'fest');
+    if (fs.length && r() < 0.25) { const e = PK(r, fs); P.ev = e; P.t = `📢 Agenda oficial: ${e.name} em ${e.town[2]}. ${e.d}`; }
+    else P.t = fill(PK(r, GOV_TXT), V);
+    P.place = 'Governo · ' + kName(k);
+  } else if (kind === 'opce') { P.t = fill(seq(OPCE_TXT), V); P.place = 'Sede da OPCE'; }
+  else if (kind === 'floresta') { P.t = r() < 0.3 ? PK(r, FLOR_SE[se]) : seq(FLOR_TXT); P.place = 'Floresta Eurasiana'; if (r() < 0.25) P.img = PK(r, ['piquenique', 'por_do_sol']); }
+  else if (kind === 'meteo') {
+    const T = window.__temps ? window.__temps(month) : null, hr = new Date(ts).getHours(), day = -Math.cos((hr - 3) / 24 * Math.PI * 2) * 3;
+    const tip = [['Dia quente. Bebam água! 💧', 'Pancadas de chuva à tarde. ⛈️'], ['Manhãs frescas e tardes amenas. 🍂', 'Vento aumentando no litoral. 🍃'], ['Frio no sul e no sudoeste, com chance de neve. ❄️', 'Geada nas serras. Cuidado nas estradas. 🧊'], ['Tempo agradável e flores por toda parte. 🌸', 'Chuva leve e passageira. 🌦️']][se];
+    P.t = '🌡️ Temperatura agora nas capitais:\n' + (T ? T.map(c => `${FLAGE[c.k]} ${c.cidade}: ${Math.round(c.t + day + (r() - 0.5) * 2)} °C`).join('\n') + '\n\n' : '\n') + PK(r, tip);
+    P.place = 'Instituto de Meteorologia';
+  } else if (kind === 'memes') { const keys = Object.keys(MEMES), mm = keys[(slot * 7) % keys.length]; P.meme = { img: mm, cap: fill(PK(r, MEMES[mm].caps), V), f: Math.floor(r() * 10) }; P.t = PK(r, ['Meme do momento 🔥', 'Quem nunca? 😂', 'O mais pedido de hoje', 'Marca alguém 👇', 'Não aguentamos esse']); P.kind = 'meme'; P.place = 'Memes populares'; }
+  else if (kind === 'make') { P.t = fill(r() < 0.55 ? PK(r, MAKE_TXT[se]) : seq(MAKE_GEN), V); if (r() < 0.65) { P.img = PK(r, ['maquiagem', 'batom']); P.kind = 'photo'; } P.place = 'Beleza e autocuidado'; }
+  else { P.t = fill(seq(CONSP), V); if (r() < 0.3) { P.img = 'ovni'; P.kind = 'photo'; } P.place = 'Local não revelado 🕵️'; }
+  const base = o.seg * (0.012 + r() * 0.03), age = (Date.now() - ts) / 3600000; P.likes = Math.floor(base * Math.min(1, 0.12 + age / 3));
+  const cm = [], n = 2 + Math.floor(r() * 6), seen = new Set();
+  for (let j = 0; j < n; j++) { const c = { a: author(r, PK(r, [0, 2, 3, 4])), t: PK(r, OFFCOMM[kind]), ts: ts + (j + 1) * (60000 + r() * 800000) }; if (c.ts <= Date.now() && !seen.has(c.t)) { seen.add(c.t); cm.push(c); } }
+  P.cm = cm; return P;
+}
+// the last posts of one profile
+function profilePosts(h) {
+  const i = OFF.findIndex(o => o.h === h), out = [], s1 = Math.floor(Date.now() / GSLOT);
+  for (let s = s1 - (((s1 - i) % OFF.length) + OFF.length) % OFF.length, n = 0; n < 40; s -= OFF.length, n++) { const P = offPost(s); if (P) out.push(P); }
+  if (h === 'meteo.eurasia') for (let s = s1; s > s1 - 700; s--) if (seasonSlot(s)) out.push(...slotPosts(s).filter(p => p.a.off === h));
+  return out;
+}
+const seasonSlot = slot => { const m0 = (slot * GSLOT - GAME_START) / MONTH_MS, m1 = ((slot + 1) * GSLOT - GAME_START) / MONTH_MS; return [11, 2, 5, 8].some(st => { const k0 = Math.ceil((m0 - st) / 12) * 12 + st; return k0 >= m0 && k0 < m1; }); };
+function profHTML(o) {
+  return `<div class="gprof"><button data-back="1">← Voltar ao feed</button><div class="top">${avatar(offAuthor(o))}<div><b>${escH(o.n)}</b><span class="vf">✔</span><small>@${o.h}</small></div></div><p>${escH(o.bio)}</p><small><b>${o.seg.toLocaleString('pt-BR')}</b> seguidores · Perfil oficial verificado</small></div>`;
+}
+const stripHTML = () => `<div class="goff">${OFF.map(o => `<button data-prof="${o.h}">${avatar(offAuthor(o))}<span>${escH(o.n.replace('Governo de ', 'Gov. ').replace(' da Eurásia', ''))}</span></button>`).join('')}</div>`;
 // all the generated posts of one time slot
 function slotPosts(slot) {
   const r = gR(slot * 977 + 31), n = 1 + (r() < 0.55 ? 1 : 0), out = [];
@@ -6178,7 +6251,7 @@ function slotPosts(slot) {
     const seen = new Set(); P.cm = cm.filter(c => c.ts <= Date.now() && !seen.has(c.t) && seen.add(c.t)); out.push(P);
   }
   { const m0 = (slot * GSLOT - GAME_START) / MONTH_MS, m1 = ((slot + 1) * GSLOT - GAME_START) / MONTH_MS;
-    for (const st of [11, 2, 5, 8]) { const k0 = Math.ceil((m0 - st) / 12) * 12 + st; if (k0 >= m0 && k0 < m1) { const ts = GAME_START + k0 * MONTH_MS + 60000; if (ts <= Date.now()) out.push({ id: 'gs' + slot, ts, a: { name: 'Meteorologia da Eurásia', handle: 'meteo.eurasia', k: 1 }, likes: 900 + Math.floor((Date.now() - ts) / 60000) % 400, gen: true, t: SEASON_NEWS[[11, 2, 5, 8].indexOf(st)], place: 'Instituto de Meteorologia · Eurásia', kind: 'daily', cm: [] }); } } }
+    for (const st of [11, 2, 5, 8]) { const k0 = Math.ceil((m0 - st) / 12) * 12 + st; if (k0 >= m0 && k0 < m1) { const ts = GAME_START + k0 * MONTH_MS + 60000; if (ts <= Date.now()) out.push({ id: 'gs' + slot, ts, a: offAuthor(offBy('meteo.eurasia')), likes: 900 + Math.floor((Date.now() - ts) / 60000) % 400, gen: true, t: SEASON_NEWS[[11, 2, 5, 8].indexOf(st)], place: 'Instituto de Meteorologia · Eurásia', kind: 'daily', cm: [] }); } } }
   return out;
 }
 // ---------- the players' own posts (Firebase onu/gram) ----------
@@ -6233,6 +6306,11 @@ gcss.textContent = `
 .gp .nm{font-weight:700;font-size:14px;line-height:1.2}.gp .nm small{display:block;font-weight:500;color:#8d9aab;font-size:11.5px}
 .gp .pl{font-size:10px;background:#ffd166;color:#241a00;border-radius:6px;padding:1px 5px;margin-left:4px;font-weight:800}
 .gp .tx{padding:0 12px 8px;font-size:14.5px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word}
+.goff{display:flex;gap:6px;overflow-x:auto;padding:10px 8px 6px;scrollbar-width:none}.goff button{flex:none;width:76px;background:none;border:0;color:#cfd8e3;font-size:11px;line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:5px;padding:0;cursor:pointer}
+.gav.off{font-size:20px;box-shadow:0 0 0 2px #3897f0;cursor:pointer}[data-prof]{cursor:pointer}
+.vf{display:inline-block;background:#3897f0;color:#fff;border-radius:50%;width:14px;height:14px;font-size:9px;line-height:14px;text-align:center;margin-left:4px;vertical-align:1px}
+.gprof{padding:12px 14px;border-bottom:1px solid #26313f;color:#e8edf3}.gprof>button{background:#1a2430;color:#fff;border:0;border-radius:10px;min-height:40px;padding:0 14px;font-weight:700;margin-bottom:12px}.gprof .top{display:flex;gap:12px;align-items:center}.gprof .top small{display:block;color:#8d9aab}.gprof p{margin:10px 0 6px}
+.gp .tx{white-space:pre-line}
 .gp img.ph{width:100%;display:block;max-height:560px;object-fit:cover;background:#111}
 .gmeme{position:relative;background:#000}.gmeme img{width:100%;display:block}
 .gmeme .cap{position:absolute;left:0;right:0;text-align:center;padding:6px 10px;pointer-events:none}
@@ -6274,12 +6352,12 @@ gEl.innerHTML = `<header><div class="logo">Eurogram</div><button id="gClose">✕
 <nav><button data-t="feed" class="on">🏠 Feed</button><button data-t="now">🌍 Agora no mundo</button><button data-t="new">➕ Postar</button></nav><div id="gBody"></div>`;
 document.body.appendChild(gEl);
 for (const ev of ['pointerdown', 'touchstart', 'wheel', 'mousedown']) gEl.addEventListener(ev, e => e.stopPropagation(), { passive: true });
-let gTab = 'feed', rT = null, shown = 30;
+let gTab = 'feed', rT = null, shown = 30, gProf = null;
 const renderSoon = () => { clearTimeout(rT); rT = setTimeout(render, 60); };
-gEl.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; gTab = b.dataset.t; gEl.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b)); document.getElementById('gBody').scrollTop = 0; render(); };
+gEl.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; gTab = b.dataset.t; gProf = null; shown = 30; gEl.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b)); document.getElementById('gBody').scrollTop = 0; render(); };
 document.getElementById('gClose').onclick = () => { gEl.style.display = 'none'; window.__pauseMain = false; markDirty(); };
-window.openGram = () => { loadFonts(); gEl.style.display = 'flex'; window.__pauseMain = true; shown = 30; render(); };
-const avatar = a => { const col = a.k >= 0 ? NCOL[a.k] : '#888', ini = a.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase(); return `<div class="gav" style="background:${col}">${escH(ini)}<i>${FLAGE[a.k] || ''}</i></div>`; };
+window.openGram = () => { loadFonts(); gEl.style.display = 'flex'; window.__pauseMain = true; shown = 30; gProf = null; render(); };
+const avatar = a => { if (a.off) { const o = offBy(a.off); return `<div class="gav off" data-prof="${o.h}" style="background:${o.col || NCOL[o.k]}">${o.ico}</div>`; } const col = a.k >= 0 ? NCOL[a.k] : '#888', ini = a.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase(); return `<div class="gav" style="background:${col}">${escH(ini)}<i>${FLAGE[a.k] || ''}</i></div>`; };
 function memeHTML(m) {
   const M = MEMES[m.img] || {}, f = (m.f | 0) % 10;
   if (M.slots) { const parts = String(m.cap).split('|'); return `<div class="gmeme slots" style="font-family:${FONT_FAM[f]},system-ui,sans-serif"><img src="gram/${escH(m.img)}.jpg" loading="lazy" alt="">${M.slots.map((s, i) => parts[i] ? `<div class="sl ${M.dark && s[4] !== 'l' ? 'dk' : ''} sf${f}" style="left:${s[0]}%;top:${s[1]}%;width:${s[2]}%;height:${s[3]}%${M.sz ? ';font-size:calc(' + M.sz + ' * clamp(15px,4.6vw,26px))' : ''}">${escH(parts[i].trim())}</div>` : '').join('')}</div>`; }
@@ -6292,7 +6370,7 @@ function postHTML(P) {
   const liked = P.player ? P.liked : myLikes.has(P.id), likes = P.likes + (!P.player && liked ? 1 : 0);
   const all = (P.cm || []), open = openCm.has(P.id), list = open ? all : all.slice(-3);
   const cms = (all.length > 3 ? `<div><button class="more" data-open="1">${open ? 'Mostrar menos' : `Ver todos os ${all.length} comentários`}</button></div>` : '') + list.map(c => `<div${c.a.player ? ' class="pc"' : ''}><b>${escH(c.a.name)}</b>${escH(c.t)}</div>`).join('');
-  return `<div class="gp" data-id="${escH(P.id)}"><div class="hd">${avatar(P.a)}<div class="nm">${escH(P.a.name)}${P.player ? '<span class="pl">JOGADOR</span>' : ''}<small>@${escH(P.a.handle || '')} · ${escH(P.place || '')}</small></div></div>
+  return `<div class="gp" data-id="${escH(P.id)}"><div class="hd">${avatar(P.a)}<div class="nm"${P.a.off ? ` data-prof="${P.a.off}"` : ''}>${escH(P.a.name)}${P.a.off ? '<span class="vf">✔</span>' : ''}${P.player ? '<span class="pl">JOGADOR</span>' : ''}<small>@${escH(P.a.handle || '')} · ${escH(P.place || '')}</small></div></div>
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}
   <div class="act"><button data-like="1">${liked ? '❤️' : '🤍'}</button><span class="lk">${likes.toLocaleString('pt-BR')} curtidas</span><span style="color:#8d9aab">💬 ${(P.cm || []).length}</span></div>
@@ -6304,8 +6382,8 @@ function postHTML(P) {
 let feedCache = []; const openCm = new Set();
 function feed() {
   const now = Date.now(), s1 = Math.floor(now / GSLOT), out = [];
-  for (let s = s1; s > s1 - 80; s--) out.push(...slotPosts(s));
-  out.push(...playerPosts());
+  if (gProf) out.push(...profilePosts(gProf));
+  else { for (let s = s1; s > s1 - 80; s--) { out.push(...slotPosts(s)); const o = offPost(s); if (o) out.push(o); } out.push(...playerPosts()); }
   for (const P of out) { if (!P.player) addPlayerComments(P); npcReplies(P); P.cm.sort((a, b) => a.ts - b.ts); }
   return out.sort((a, b) => b.ts - a.ts);
 }
@@ -6313,7 +6391,7 @@ function render() {
   const B = document.getElementById('gBody');
   if (gTab === 'feed') {
     feedCache = feed();
-    B.innerHTML = feedCache.slice(0, shown).map(postHTML).join('') + (feedCache.length > shown ? '<div style="text-align:center;padding:14px"><button id="gMore" style="border:0;border-radius:12px;background:#1a2430;color:#fff;min-height:44px;padding:0 18px;font-weight:700">Ver mais posts</button></div>' : '');
+    B.innerHTML = (gProf ? profHTML(offBy(gProf)) : stripHTML()) + feedCache.slice(0, shown).map(postHTML).join('') + (feedCache.length > shown ? '<div style="text-align:center;padding:14px"><button id="gMore" style="border:0;border-radius:12px;background:#1a2430;color:#fff;min-height:44px;padding:0 18px;font-weight:700">Ver mais posts</button></div>' : '');
     const mb = document.getElementById('gMore'); if (mb) mb.onclick = () => { shown += 30; const st = B.scrollTop; render(); B.scrollTop = st; };
   } else if (gTab === 'now') {
     const evs = window.EVIDA ? window.EVIDA.events() : [], F = window.EVIDA ? window.EVIDA.found.size : 0, N = window.EVIDA ? window.EVIDA.PROPS.length : 0;
@@ -6344,6 +6422,8 @@ function render() {
   }
 }
 document.getElementById('gBody').onclick = async e => {
+  const pf = e.target.closest('[data-prof]'), back = e.target.closest('[data-back]');
+  if (pf || back) { gProf = pf ? pf.dataset.prof : null; shown = 30; render(); document.getElementById('gBody').scrollTop = 0; return; }
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.evi != null) { const E = window.EVIDA.events()[+b.dataset.evi]; gEl.style.display = 'none'; window.__pauseMain = false; flyTo(E.x, E.z, 4); setTimeout(() => showInfo(`<b>${E.ico} ${escH(E.name)}</b><br>${escH(E.d)}`), 900); return; }
   const card = b.closest('.gp'); if (!card) return; const P = feedCache.find(p => p.id === card.dataset.id); if (!P) return;
@@ -6441,6 +6521,8 @@ function stateStats() {
   for (const k of [0, 2, 3, 4]) { const L = out.filter(s => s.k === k), sum = L.reduce((a, s) => a + s.pib, 0) || 1, tgt = mvals(CID[k]).pib; L.forEach(s => { s.pib *= tgt / sum; s.pc = s.pib * 1e9 / Math.max(1, s.pop); }); }
   return out;
 }
+// capital temperatures for the weather profile
+window.__temps = month => { baseData(); const season = Math.cos((month % 12 - 0.5) / 12 * Math.PI * 2) * 6; const C = cities(); return [0, 2, 3, 4].map(k => { const c = C.find(c => c.k === k && c.cap) || C.find(c => c.k === k); const x = Math.min(MW - 1, Math.round(c.px / SC)), y = Math.min(MH - 1, Math.round(c.py / SC)); return { k, cidade: c.name.replace(' ★', ''), t: tempAt(y * MW + x, x, y, season) }; }); };
 // ---- climate: latitude, height, distance to the sea and the season of the game month ----
 function tempAt(i, x, y, season) {
   const lat = y / MH, h = Math.max(0, HT[i]), alt = (typeof toMeters === 'function' ? toMeters(h) : h * 4800) / 1000;
@@ -6913,7 +6995,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797952591';
+const BUILD = '1797953869';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
