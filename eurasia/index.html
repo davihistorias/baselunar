@@ -1871,16 +1871,16 @@ const LAWS = [
   { id: 'law_censura', t: '🤐 Censura à imprensa', d: 'Proíbe críticas ao governo na internet.', cost: 0.1, g: -0.4, q: -3, a: 4, post: ['🤐', 'Não posso falar nada... mas vocês sabem.'] },
 ];
 const PROJECTS = [
-  { id: 'hosp', e: '🏥', t: 'Rede nacional de hospitais', d: 'Hospitais modernos em todos os estados.', cost: 0.6, months: 12, q: 3, saude: 10, a: 2 },
-  { id: 'univ', e: '🎓', t: 'Universidade nacional', d: 'Forma cientistas e engenheiros.', cost: 0.8, months: 18, g: 0.3, educ: 10 },
-  { id: 'porto', e: '⚓', t: 'Porto internacional', d: 'Navios do mundo todo chegam ao país.', cost: 1.0, months: 18, g: 0.5 },
-  { id: 'ferrovia', e: '🚄', t: 'Ferrovia nacional', d: 'Trens rápidos ligando os estados.', cost: 1.5, months: 24, g: 0.6, infra: 12, a: 2 },
-  { id: 'usina', e: '⚡', t: 'Usina de energia', d: 'Energia barata para casas e fábricas.', cost: 1.2, months: 20, g: 0.5, q: 1 },
-  { id: 'aero', e: '✈️', t: 'Aeroporto internacional', d: 'Mais turistas e negócios.', cost: 0.9, months: 15, g: 0.3, a: 2 },
-  { id: 'metro', e: '🚇', t: 'Metrô na capital', d: 'Menos trânsito na maior cidade.', cost: 1.0, months: 24, q: 2, a: 3, g: 0.2 },
-  { id: 'estadio', e: '🏟️', t: 'Estádio nacional', d: 'Palco de grandes jogos e shows.', cost: 0.5, months: 12, a: 5, q: 1 },
-  { id: 'base', e: '🛡️', t: 'Base militar', d: 'Defesa das fronteiras do país.', cost: 0.7, months: 12, mil: 15 },
-  { id: 'espaco', e: '🛰️', t: 'Programa espacial', d: 'Satélites e foguetes nacionais.', cost: 2.0, months: 36, g: 0.4, a: 4, mil: 5, educ: 5 },
+  { id: 'hosp', e: '🏥', t: 'Rede nacional de hospitais', d: 'Hospitais modernos em todos os estados.', cost: 0.3, months: 12, q: 3, saude: 10, a: 2 },
+  { id: 'univ', e: '🎓', t: 'Universidade nacional', d: 'Forma cientistas e engenheiros.', cost: 0.4, months: 18, g: 0.3, educ: 10 },
+  { id: 'porto', e: '⚓', t: 'Porto internacional', d: 'Navios do mundo todo chegam ao país.', cost: 0.5, months: 18, g: 0.5 },
+  { id: 'ferrovia', e: '🚄', t: 'Ferrovia nacional', d: 'Trens rápidos ligando os estados.', cost: 0.75, months: 24, g: 0.6, infra: 12, a: 2 },
+  { id: 'usina', e: '⚡', t: 'Usina de energia', d: 'Energia barata para casas e fábricas.', cost: 0.6, months: 20, g: 0.5, q: 1 },
+  { id: 'aero', e: '✈️', t: 'Aeroporto internacional', d: 'Mais turistas e negócios.', cost: 0.45, months: 15, g: 0.3, a: 2 },
+  { id: 'metro', e: '🚇', t: 'Metrô na capital', d: 'Menos trânsito na maior cidade.', cost: 0.5, months: 24, q: 2, a: 3, g: 0.2 },
+  { id: 'estadio', e: '🏟️', t: 'Estádio nacional', d: 'Palco de grandes jogos e shows.', cost: 0.25, months: 12, a: 5, q: 1 },
+  { id: 'base', e: '🛡️', t: 'Base militar', d: 'Defesa das fronteiras do país.', cost: 0.35, months: 12, mil: 15 },
+  { id: 'espaco', e: '🛰️', t: 'Programa espacial', d: 'Satélites e foguetes nacionais.', cost: 1, months: 36, g: 0.4, a: 4, mil: 5, educ: 5 },
 ];
 const MINISTRIES = [['vice', '🤝 Vice'], ['min_economia', '💰 Economia'], ['min_saude', '🏥 Saúde'], ['min_educ', '🎓 Educação'], ['min_defesa', '🪖 Defesa'], ['min_relext', '🌐 Relações Exteriores'], ['min_infra', '🏗️ Infraestrutura'], ['min_seg', '🚓 Segurança']];
 const SAL = ['', 'Muito baixo', 'Baixo', 'Médio', 'Alto', 'Muito alto'];
@@ -1900,9 +1900,9 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // fábricas e pedágio: ficam na "policy" do país (números de 0 a 100, já aceitos pelo banco)
 const FABS = [
-  { id: 'fab_mad', e: '🪵', t: 'Serraria (madeira)', d: 'Barata, mas derruba um pouco de floresta.', cost: 6, rende: 1.2, q: -0.15, a: 0, g: 0.03 },
-  { id: 'fab_car', e: '⚫', t: 'Mina de carvão', d: 'Rende bem, mas polui e o povo reclama.', cost: 10, rende: 2.5, q: -0.7, a: -0.5, g: 0.06 },
-  { id: 'fab_ene', e: '⚡', t: 'Fábrica de energia', d: 'Cara, limpa e ajuda a economia a crescer.', cost: 18, rende: 4.5, q: 0.15, a: 0.3, g: 0.1 },
+  { id: 'fab_mad', e: '🪵', t: 'Serraria (madeira)', d: 'Barata, mas derruba um pouco de floresta.', cost: 3, rende: 1.2, q: -0.15, a: 0, g: 0.03 },
+  { id: 'fab_car', e: '⚫', t: 'Mina de carvão', d: 'Rende bem, mas polui e o povo reclama.', cost: 5, rende: 2.5, q: -0.7, a: -0.5, g: 0.06 },
+  { id: 'fab_ene', e: '⚡', t: 'Fábrica de energia', d: 'Cara, limpa e ajuda a economia a crescer.', cost: 9, rende: 4.5, q: 0.15, a: 0.3, g: 0.1 },
 ];
 const FAB_MAX = 10;
 const GANHO = 1.6;   // o imposto rende 60% a mais no cofre (os preços continuam iguais)
@@ -2038,7 +2038,8 @@ async function advanceAll() {
   for (const c of ECON_C) {
     let s = E.sim[c];
     if (!s || typeof s.month !== 'number') s = newSim();
-    if (s.month >= now && E.sim[c]) continue;
+    const aux = !s.aux25; if (aux) { s.caixa += 25; s.aux25 = 1; }   // auxílio de 25 bi, uma vez só por país
+    if (s.month >= now && E.sim[c] && !aux) continue;
     const p = policyOf(c), ra = ratingAvg(c), db = dealBonus(c);
     const pj = projOf(c); let n = 0; while (s.month < now && n < 600) { stepMonth(s, p, c, ra, db, pj); n++; }
     E.sim[c] = s;
@@ -6187,7 +6188,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798046245').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798046245', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798046440').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798046440', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -9978,7 +9979,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798046245';
+const BUILD = '1798046440';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
