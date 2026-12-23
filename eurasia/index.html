@@ -2081,12 +2081,23 @@ const DIA_PAIS_DEF = { altamar: '02-15', solarius: '01-10', asteria: '03-15', ze
 const diaDoPais = c => { const v = ((E.econ[c] || {}).info || {}).dia; return /^\d\d-\d\d$/.test(v || '') ? v : DIA_PAIS_DEF[c]; };
 const PASCOAS = { 2027: [3, 28], 2028: [4, 16], 2029: [4, 1], 2030: [4, 21] };
 const mmdd = d => String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+// only the first Friday the 13th of each year counts
+const sexta13 = a => { for (let m = 0; m < 12; m++) if (new Date(a, m, 13).getDay() === 5) return String(m + 1).padStart(2, '0') + '-13'; return ''; };
+// April Fools: 3 true and 3 false headlines, the same for everyone in a given year: [[text, isTrue]]
+function abrilDe(semente) {
+  const r = rng(hashS('abril' + semente)), mistura = L => L.map(x => [r(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const V = ['Lazarus Kline foi visto outra vez carregando uma foice', 'Floresta Eurasiana segue como território neutro', 'Banda two.sinks muda de endereço todo mês', `${capName(2)} continua sendo a capital de Solarius`, `${capName(3)} continua sendo a capital de Astéria`, 'Quarta-feira é dia de Copa Eurasiana', 'OPCE mantém sala de reunião para os presidentes'];
+  const M = ['Executor troca a máscara por uma foice e aposenta o estilo antigo', `Capital de Solarius se muda para ${capName(3)}`, 'Floresta Eurasiana vira o quinto país do continente', 'two.sinks anuncia que nunca mais muda de lugar', 'Copa Eurasiana passa a ser disputada só aos domingos', 'Zelkovia compra o mar e vai cobrar pedágio de navios', 'OPCE decide que presidente agora trabalha de pijama'];
+  return mistura([...mistura(V).slice(0, 3).map(t => [t, true]), ...mistura(M).slice(0, 3).map(t => [t, false])]);
+}
 // the parties on at a given moment: [{id, c}]
 function festasDe(d = new Date()) {
   const out = [], a = d.getFullYear(), dia = mmdd(d), p = PASCOAS[a];
   if (dia >= '12-24' && dia <= '12-26') out.push({ id: 'natal' });
   if (p) { const dom = new Date(a, p[0] - 1, p[1], 23, 59, 59); if (d <= dom && dom - d < 3 * 864e5) out.push({ id: 'pascoa' }); }
   if (dia >= '10-29' && dia <= '10-31') out.push({ id: 'halloween' });
+  if (dia === sexta13(a)) out.push({ id: 'sexta13' });
+  if (dia === '04-01') out.push({ id: 'abril' });
   if (dia === '12-20' && a > 2026) out.push({ id: 'aniv' });
   for (const c of ECON_C) if (diaDoPais(c) === dia) out.push({ id: 'pais', c });
   return out;
@@ -6319,7 +6330,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798064433').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798064433', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798064750').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798064750', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8366,13 +8377,16 @@ function newsPosts() {
   try { for (const F of falas()) { const k = CID.indexOf(F.c), ts = F.ts + 30000; if (ts > now) continue;
     const trecho = F.txt.length > 70 ? F.txt.slice(0, 70).trim() + '…' : F.txt;
     add('fj' + F.id, ts, `${kName(k)}: “${trecho}”`, 'news_' + k, `🎤 ${F.nome} falou à nação:\n“${F.txt}”\n\nO assunto tomou conta da Eurásia.`, kName(k));
-    const P = out[out.length - 1]; P.vid = 'selo'; P.selo = 'PRONUNCIAMENTO'; P.cm.forEach((q, j) => q.t = ['parando tudo pra ver', 'o povo só fala disso', 'gostei do que ouvi 👏', 'quero ver na prática 👀'][j % 4]); } } catch (e) { console.warn(e); }
+    const P = out[out.length - 1]; P.vid = 'selo'; P.selo = 'PRONUNCIAMENTO'; P.cm.forEach((q, j) => q.t = ['parando tudo pra ver', 'o povo só fala disso', 'gostei do que ouvi 👏', 'quero ver na prática 👀'][j % 4]);
+    if (f.id === 'sexta13') P.cm.forEach((q, j) => q.t = ['tranquei a porta 😰', 'não saio de casa hoje', 'alguém mais ouviu passos?', 'meu celular tocou agora…'][j % 4]);
+    if (f.id === 'abril') abrilDe(d0.getFullYear()).forEach(([t], i) => { add(`ab${d0.getFullYear()}_${i}`, Math.max(GAME_START, d0.getTime()) + (9 * 60 + i * 7) * 60000, t, 'news_' + [0, 2, 3, 4][i % 4], '🗞️ Apurado pela nossa redação.', 'Eurásia'); const Q = out[out.length - 1]; Q.cm.forEach((q, j) => q.t = ['será?? 🤨', 'não acredito', 'isso é verdade?', 'eu já sabia'][(i + j) % 4]); });
+  } } catch (e) { console.warn(e); }
   try { const R = rankDoMes(); if (R) { const k = kOf(R.rico.c), nome = c => kName(kOf(c));
     add('rk' + R.m, GAME_START + R.m * MONTH_MS + 120000, `Ranking do mês: ${nome(R.rico.c)} é o país mais rico`, 'news_' + k, `💰 Mais rico: ${nome(R.rico.c)}\n❤️ Mais amado: ${nome(R.amado.c)}\n🌪️ Mais caótico: ${nome(R.caos.c)}`, 'Eurásia');
     const P = out[out.length - 1]; P.vid = 'selo'; P.selo = 'RANKING'; P.cm.forEach((q, j) => q.t = ['merecido 👏', 'ano que vem é nosso', 'esse caótico aí kkkk', 'quero revanche'][j % 4]); } } catch (e) { console.warn(e); }
   // o canal avisa quando é dia de festa
   try { const d0 = new Date(); d0.setHours(0, 0, 0, 0); for (const f of festasDe()) { const k = f.c ? kOf(f.c) : 0, nome = f.c ? kName(k) : 'Eurásia';
-    const T = { natal: ['É Natal na Eurásia!', '🎄 Árvores nas capitais e presente para cada país.'], pascoa: ['Começou a caça aos ovos!', '🐣 Tem ovo escondido pelo mapa inteiro.'], halloween: ['Noite de Halloween: Lazarus é procurado', '🎃 Fiquem atentos e avisem a polícia.'], aniv: ['Eurásia faz aniversário!', '🎂 Festa no continente inteiro.'], pais: [`Hoje é o Dia de ${nome}!`, '🎉 A capital amanheceu cheia de bandeiras.'] }[f.id];
+    const T = { natal: ['É Natal na Eurásia!', '🎄 Árvores nas capitais e presente para cada país.'], pascoa: ['Começou a caça aos ovos!', '🐣 Tem ovo escondido pelo mapa inteiro.'], halloween: ['Noite de Halloween: Lazarus é procurado', '🎃 Fiquem atentos e avisem a polícia.'], aniv: ['Eurásia faz aniversário!', '🎂 Festa no continente inteiro.'], pais: [`Hoje é o Dia de ${nome}!`, '🎉 A capital amanheceu cheia de bandeiras.'], sexta13: ['Sexta-feira 13: Executor é visto nas capitais', '🔪 Não atendam números desconhecidos.'], abril: ['Edição especial de hoje', '🗞️ Leia com atenção e não acredite em tudo.'] }[f.id];
     add(`fe${f.id}${f.c || ''}${mmdd(d0)}`, Math.max(GAME_START, d0.getTime()) + 8 * 3600000, T[0], 'news_' + k, T[1], nome);
     const P = out[out.length - 1]; P.vid = 'selo'; P.selo = 'FESTA'; P.cm.forEach((q, j) => q.t = ['eba!! 🎉', 'melhor dia do ano', 'já tô na rua', 'feliz festa, gente ❤️'][j % 4]); } } catch (e) { console.warn(e); }
   // avisos de segurança (antes eram da conta Alerta Eurásia), agora com vídeo feito com o modelo do Lazarus
@@ -9634,7 +9648,8 @@ const videoExecutor = () => {
 const setOpen = on => { if (!on && vEx) return; if (on) { tick(); closeMore(); $p('play').style.display = 'none'; } panel.classList.toggle('open', on); };
 window.__phone = setOpen;
 Object.defineProperty(window, '__phoneOpen', { get: () => panel.classList.contains('open') });
-$p('phFab').onclick = () => { setOpen(true); if (!vEx && Math.random() < 0.01) videoExecutor(); };
+$p('phFab').onclick = () => { setOpen(true); if (!vEx && Math.random() < (window.__sexta13 ? 0.13 : 0.01)) videoExecutor(); };
+window.susto = () => { setOpen(true); if (!vEx) videoExecutor(); };
 $p('phShade').onclick = $p('phHome').onclick = () => setOpen(false);
 panel.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -10296,6 +10311,8 @@ const FESTA = {
   pascoa: ['🐣', 'Páscoa', '26 a 28/3', 'Doze ovos escondidos pelo mapa. Cada ovo que você achar vale 0,5 bi.'],
   halloween: ['🎃', 'Halloween', '29 a 31/10', 'A noite cai, abóboras nas capitais e o Lazarus aparece no mapa. Avise a polícia.'],
   aniv: ['🌎', 'Aniversário da Eurásia', '20/12', 'Confete no continente e 10 bi de prêmio para o presidente mais aprovado.'],
+  sexta13: ['🔪', 'Sexta-feira 13', 'a primeira do ano', 'Tudo escurece, o Executor aparece no mapa e liga para o seu celular. Atenda se tiver coragem.'],
+  abril: ['🤡', '1º de abril', '1/4', 'O Eurásia Notícias mistura verdade com mentira. Acerte qual é qual: 1 bi por acerto.'],
   pais: ['🏳️', 'Dia de cada país', 'você escolhe', 'Desfile na capital: a festa custa 3 bi e dá +5 de aprovação.'],
 };
 let fTeste = null, fAte = 0;
@@ -10339,7 +10356,10 @@ function fMarcas() {
     }
     if (f.id === 'aniv') for (const c of ECON_C) { const p = xCap(c); if (p) vivos.add(fPoe('bolo' + c, p[0], p[1], '🎂', () => toast('🌎 Parabéns, Eurásia!'))); }
     if (f.id === 'pais') { const p = xCap(f.c); if (p) [[-3, 0], [3, 0], [0, -3]].forEach((o, i) => vivos.add(fPoe('band' + f.c + i, p[0] + o[0], p[1] + o[1], `<img src="${FLAG_URI[kOf(f.c)]}" alt="" style="width:38px;height:25px;border:1px solid #fff;box-shadow:none;border-radius:3px">`, () => toast('🎉 Viva ' + xNome(f.c) + '!')))); }
+    if (f.id === 'sexta13') { for (const c of ECON_C) { const p = xCap(c); if (p) vivos.add(fPoe('x13' + c, p[0] - 2.5, p[1] + 1, '<img src="nv/ex_cam.jpg" alt="Executor">', () => toast('Não olhe pra trás.'))); } }
   }
+  window.__sexta13 = festas.some(f => f.id === 'sexta13') && !teste;
+  if (window.__sexta13 && myCode && !SANDBOX && ls.get('eu_x13') !== String(ano) && !lOn && lLivre() && !document.getElementById('phEx')) { ls.set('eu_x13', String(ano)); liga13(); }
   for (const [id, b] of fMarc) if (!vivos.has(id)) { b.remove(); fMarc.delete(id); }
   fBan.style.display = festas.length && !document.getElementById('panel').classList.contains('open') ? 'block' : 'none';
   if (festas.length) fBan.textContent = festas.map(f => `${FESTA[f.id][0]} ${f.id === 'pais' ? 'Dia de ' + xNome(f.c) : FESTA[f.id][1]}`).join(' · ') + (teste ? ' (prévia)' : '');
@@ -10349,16 +10369,39 @@ let fUlt = 0;
 function fCai(t) {
   requestAnimationFrame(fCai); if (t - fUlt < 45) return; const k = fUlt ? Math.min(8, (t - fUlt) / 45) : 1; fUlt = t;
   const ids = !document.hidden && !window.__pauseMain ? fAgora().map(f => f.id) : [];
-  const neve = ids.includes('natal'), conf = ids.includes('aniv') || ids.includes('pais'), noite = ids.includes('halloween');
-  if (!neve && !conf && !noite) { if (fCv.style.display !== 'none') { fCv.style.display = 'none'; FLOCOS.length = 0; } return; }
+  const neve = ids.includes('natal'), conf = ids.includes('aniv') || ids.includes('pais'), noite = ids.includes('halloween'), treze = ids.includes('sexta13');
+  if (!neve && !conf && !noite && !treze) { if (fCv.style.display !== 'none') { fCv.style.display = 'none'; FLOCOS.length = 0; } return; }
   fCv.style.display = 'block'; if (fCv.width !== innerWidth || fCv.height !== innerHeight) { fCv.width = innerWidth; fCv.height = innerHeight; }
   const g = fCv.getContext('2d'); g.clearRect(0, 0, fCv.width, fCv.height);
+  if (treze) { g.fillStyle = 'rgba(28,0,0,.6)'; g.fillRect(0, 0, fCv.width, fCv.height); }
   if (noite) { g.fillStyle = 'rgba(30,6,48,.45)'; g.fillRect(0, 0, fCv.width, fCv.height); }
   if (neve || conf) while (FLOCOS.length < 90) FLOCOS.push({ x: Math.random() * fCv.width, y: -Math.random() * fCv.height, v: 1.2 + Math.random() * 2, r: 1.5 + Math.random() * 2.5, f: Math.random() * 6, cor: ['#ffd75e', '#ff5d8f', '#6ee7ff', '#8cff7a', '#c59bff'][Math.floor(Math.random() * 5)] });
   if (neve || conf) for (const p of FLOCOS) { p.y += p.v * k * (conf ? 1.6 : 1); p.x += Math.sin(t / 700 + p.f) * 0.6 * k; if (p.y > fCv.height) { p.y = -8; p.x = Math.random() * fCv.width; }
     g.fillStyle = conf ? p.cor : '#ffffffd0'; if (conf) g.fillRect(p.x, p.y, p.r * 2, p.r * 3); else { g.beginPath(); g.arc(p.x, p.y, p.r, 0, 6.3); g.fill(); } }
 }
 requestAnimationFrame(fCai); setInterval(fMarcas, 120);
+// the Executor calls: answering plays the scare
+function liga13() {
+  if (lOn) return; const d = document.createElement('div'); d.id = 'ring'; document.body.appendChild(d); lOn = d;
+  for (const ev of ['pointerdown', 'touchstart', 'wheel', 'mousedown']) d.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+  const para = toque(); d.style.background = 'linear-gradient(180deg,#2a0004,#000)';
+  d.innerHTML = '<div class="av">🔪</div><h2>Executor</h2><p>ligando…</p><button class="sim" data-at="1">📞 Atender</button><button class="nao" data-re="1">Recusar</button>';
+  const fim = () => { para(); clearTimeout(perde); d.remove(); lOn = null; };
+  const perde = setTimeout(fim, 25000);
+  d.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.at) { fim(); if (window.susto) window.susto(); }
+    else { fim(); toast('Você recusou. Ele sabe onde você mora…'); }
+  });
+}
+// April Fools quiz
+function abrilHtml(treino) {
+  const semente = treino ? 'treino' : fAno(), L13 = abrilDe(semente), R = treino ? abrilR : L('eu_abril' + semente, '{}'), n = Object.keys(R).length, ok = Object.entries(R).filter(([i, v]) => L13[i][1] === v).length;
+  const linhas = L13.map(([t, v], i) => `<div class="xl" style="display:block"><span>${escH(t)}</span>${i in R ? `<b style="display:block">${R[i] === v ? '✅ Acertou' : '❌ Errou'}: era ${v ? 'verdade' : 'mentira'}</b>` : `<div class="xr"><button data-ab="${i}" data-v="1">Verdade</button><button data-ab="${i}" data-v="0">Mentira</button></div>`}</div>`).join('');
+  const s = myCode ? E.sim[myC()] : null;
+  return linhas + (n < 6 ? `<small>${n} de 6 respondidas.</small>` : treino ? `<small>Treino: ${ok} acertos.</small>` : fTem(s, 'abril' + semente) ? `<small>${ok} acertos. Prêmio já recebido.</small>` : `<button class="go" data-abpago="${ok}">Receber ${ok} bi por ${ok} acertos</button>`);
+}
+let abrilR = {}, abrilTreino = false;
 const ny = mk('xny');
 const fQuando = () => { const d = new Date(), a = d.getFullYear(), p = PASCOAS[a] || PASCOAS[a + 1]; return p; };
 function nyDraw() {
@@ -10367,6 +10410,7 @@ function nyDraw() {
   const melhor = E.loaded ? [...ECON_C].sort((a, b) => ((E.sim[b] || {}).aprov || 0) - ((E.sim[a] || {}).aprov || 0))[0] : null;
   const extra = id => {
     if (id === 'aniv' && hoje.some(x => x.id === 'aniv') && c && c === melhor) return fTem(s, 'aniv' + ano) ? '<small>🏆 Prêmio já recebido.</small>' : '<button class="go" data-premio="1">🏆 Receber o prêmio de 10 bi</button>';
+    if (id === 'abril' && (abrilTreino || hoje.some(x => x.id === 'abril'))) return abrilHtml(abrilTreino);
     if (id !== 'pais') return '';
     const lista = ECON_C.map(x => { const [m, dd] = diaDoPais(x).split('-'); return `<div class="xl"><span>${escH(xNome(x))}</span><b>${dd}/${m}</b></div>`; }).join('');
     if (!c) return lista;
@@ -10374,16 +10418,21 @@ function nyDraw() {
     return lista + `<small>O dia do seu país:</small><div class="xr"><input id="fDia" type="date" value="${ano}-${m}-${dd}" style="min-width:0;border-radius:12px;border:0;padding:9px;font-size:15px;background:#fff;color:#111"><button data-salvar="1">Salvar</button></div>`
       + (hoje.some(x => x.id === 'pais' && x.c === c) ? (fTem(s, 'pais' + ano) ? '<small>🎉 A festa deste ano já foi feita.</small>' : '<button class="go" data-festa="1">🎉 Fazer o desfile (−3 bi, +5 de aprovação)</button>') : '');
   };
-  ny.innerHTML = xHead('Festas da Eurásia', 'Datas comemorativas') + `<div class="scroll">${Object.entries(FESTA).map(([id, F]) => `<div class="xc"><h3>${F[0]} ${F[1]}${hoje.some(x => x.id === id) ? ' · É HOJE!' : ''}</h3><small><b>${F[2]}</b> · ${F[3]}</small>${extra(id)}<button data-ver="${id}">Ver prévia (40 segundos)</button></div>`).join('')}
+  ny.innerHTML = xHead('Festas da Eurásia', 'Datas comemorativas') + `<div class="scroll">${Object.entries(FESTA).map(([id, F]) => `<div class="xc"><h3>${F[0]} ${F[1]}${hoje.some(x => x.id === id) ? ' · É HOJE!' : ''}</h3><small><b>${id === 'sexta13' ? sexta13(fAno() + (mmdd(new Date()) > sexta13(fAno()) ? 1 : 0)).split('-').reverse().join('/') : F[2]}</b> · ${F[3]}</small>${extra(id)}<button data-ver="${id}">${id === 'abril' ? 'Treinar (sem prêmio)' : 'Ver prévia (40 segundos)'}</button></div>`).join('')}
   <div class="xc"><h3>🎆 Ano Novo</h3><small>${nyAgora() ? 'É hoje! Os fogos estão no ar.' : `Faltam ${dias} dia${dias === 1 ? '' : 's'} e ${Math.floor(f / 36e5) % 24} h.`} Fogos nas quatro capitais no dia 31, das 18h às 2h.</small><button data-ver="ano">Ver prévia (30 segundos)</button><button data-disc="1">🎤 Fazer meu discurso de fim de ano</button></div></div>`;
 }
 ny.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset, c = myCode ? myC() : 'solarius';
-  if (d.x) closeApp(ny);
+  if (d.ab !== undefined) {
+    const R = abrilTreino ? abrilR : L('eu_abril' + fAno(), '{}'); R[d.ab] = d.v === '1'; if (!abrilTreino) ls.set('eu_abril' + fAno(), JSON.stringify(R));
+    const y = ny.querySelector('.scroll').scrollTop; nyDraw(); ny.querySelector('.scroll').scrollTop = y;
+  } else if (d.abpago !== undefined) { b.disabled = true; await fGanha('abril' + fAno(), +d.abpago, 0, `🤡 +${d.abpago} bi por não cair nas mentiras!`); nyDraw(); }
+  else if (d.ver === 'abril') { abrilTreino = !festasDe().some(x => x.id === 'abril'); abrilR = {}; const y = ny.querySelector('.scroll').scrollTop; nyDraw(); ny.querySelector('.scroll').scrollTop = y; }
+  else if (d.x) closeApp(ny);
   else if (d.ver) {
     closeApp(ny); const p = xCap(c);
     if (d.ver === 'ano') { nyTeste = Date.now() + 30000; if (p) flyTo(p[0], p[1], 60); fogos(); }
-    else { fTeste = { id: d.ver, c }; fAte = Date.now() + 40000; if (p) flyTo(p[0], p[1], 70); }
+    else { fTeste = { id: d.ver, c }; fAte = Date.now() + 40000; if (p) flyTo(p[0], p[1], 70); if (d.ver === 'sexta13') setTimeout(liga13, 2500); }
   } else if (d.disc) { if (needCode()) return; closeApp(ny); govSec = 'fala'; openEcon(myC()); }
   else if (d.festa) { b.disabled = true; await fGanha('pais' + fAno(), -3, 5, '🎉 Que desfile! Aprovação +5.'); nyDraw(); }
   else if (d.premio) { b.disabled = true; await fGanha('aniv' + fAno(), 10, 0, '🏆 Prêmio de melhor presidente: +10 bi!'); nyDraw(); }
@@ -10394,7 +10443,7 @@ ny.addEventListener('click', async e => {
     nyDraw();
   }
 });
-$a('bNY').onclick = async () => { openApp(ny); nyDraw(); if (!SANDBOX) { await refreshEcon(); if (ny.style.display === 'flex' && document.activeElement?.id !== 'fDia') nyDraw(); } };
+$a('bNY').onclick = async () => { abrilTreino = false; openApp(ny); nyDraw(); if (!SANDBOX) { await refreshEcon(); if (ny.style.display === 'flex' && document.activeElement?.id !== 'fDia') nyDraw(); } };
 let nyAviso = 0;
 setInterval(() => {
   if (nyAgora()) fogos();
@@ -10875,7 +10924,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798064433';
+const BUILD = '1798064750';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
