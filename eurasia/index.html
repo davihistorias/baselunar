@@ -583,7 +583,7 @@ const MOBILE = matchMedia('(pointer:coarse)').matches || Math.min(screen.width, 
 let qPref = null; try { qPref = localStorage.getItem('eu_qual'); } catch (e) {}
 const LITE = qPref ? qPref === 'leve' : MOBILE;   // light mode is the default on phones
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !LITE, powerPreference: LITE ? 'default' : 'high-performance' });
-let dpr = Math.min(window.devicePixelRatio, LITE ? 1.25 : (MOBILE ? 1.5 : 2));
+let dpr = Math.min(window.devicePixelRatio, LITE ? 1 : (MOBILE ? 1.5 : 2));
 renderer.setPixelRatio(dpr);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -6126,7 +6126,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797990274').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797990274', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797991570').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797991570', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7505,14 +7505,14 @@ function futDraw() {
 }
 fEl.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (d.x) { fEl.style.display = 'none'; clearInterval(fTimer); return; }
+  if (d.x) { fEl.style.display = 'none'; clearInterval(fTimer); window.__pauseMain = false; markDirty(); return; }
   if (d.tab) { fTab = d.tab; fEl.querySelector('.bd').scrollTop = 0; }
   if (d.k) { fK = +d.k; fRound = null; }
   if (d.sub) fSub = d.sub;
   if (d.r) fRound = Math.max(0, Math.min(37, fRound + +d.r));
   futDraw();
 });
-fBtn.addEventListener('click', () => { const mine = FK.find(k => FCODE[k] === (typeof myCountry === 'function' ? myCountry() : '')); if (mine != null) fK = mine; fRound = null; fEl.style.display = 'flex'; futDraw(); clearInterval(fTimer); fTimer = setInterval(futDraw, 20000); });
+fBtn.addEventListener('click', () => { const mine = FK.find(k => FCODE[k] === (typeof myCountry === 'function' ? myCountry() : '')); if (mine != null) fK = mine; fRound = null; window.__pauseMain = true; fEl.style.display = 'flex'; futDraw(); clearInterval(fTimer); fTimer = setInterval(futDraw, 20000); });
 
 // =====================================================================
 // ---------- EUROGRAM: the social network of Eurásia ----------
@@ -8916,6 +8916,7 @@ const tick = () => {
 const closeMore = () => { if (more.style.display !== 'none') { more.style.display = 'none'; els.bMore.classList.remove('on'); } };
 const setOpen = on => { if (on) { tick(); closeMore(); $p('play').style.display = 'none'; } panel.classList.toggle('open', on); };
 window.__phone = setOpen;
+Object.defineProperty(window, '__phoneOpen', { get: () => panel.classList.contains('open') });
 $p('phFab').onclick = () => setOpen(true);
 $p('phShade').onclick = $p('phHome').onclick = () => setOpen(false);
 panel.addEventListener('click', e => {
@@ -10033,10 +10034,13 @@ function tick(now) {
   const moving = dirty || !!fly || autoRot;
   // idle: water and ships animate at ~24 fps to save battery
   if (moving) lastMove = now;
-  if (LITE) { const want = now - lastMove < 350 ? Math.min(dpr, 0.85) : dpr; if (want !== renderer.getPixelRatio()) { renderer.setPixelRatio(want); dirty = true; } }
-  if (!moving && !dirty && now - lastR < (LITE ? 125 : 41)) return;
+  if (LITE) { const want = now - lastMove < 350 ? Math.min(dpr, 0.75) : dpr; if (want !== renderer.getPixelRatio()) { renderer.setPixelRatio(want); dirty = true; } }
+  if (LITE) {   // phones: at most 30 frames/s while moving, 4 while still, and less behind the open phone menu
+    const gap = moving ? 31 : (window.__phoneOpen ? 1000 : 250);
+    if (now - lastR < gap) return;
+  } else if (!moving && !dirty && now - lastR < 41) return;
   const frameMs = now - lastR; lastR = now;
-  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  const dt = Math.min(clock.getDelta(), LITE ? 0.25 : 0.05), t = clock.elapsedTime;
   if (fly) {
     fly.t = Math.min(1, fly.t + dt / 1.3); const k = 1 - Math.pow(1 - fly.t, 3);
     camera.position.lerpVectors(fly.p0, fly.p1, k); controls.target.lerpVectors(fly.t0, fly.t1, k);
@@ -10082,7 +10086,7 @@ function tick(now) {
   // adaptive resolution: lower pixel ratio if the device struggles, raise it back if it has headroom
   if (camMoved && frameMs < 500) {
     if (frameMs > 40) { slow++; fast = 0; } else if (frameMs < 20) { fast++; slow = 0; }
-    const maxD = Math.min(window.devicePixelRatio, LITE ? 1.25 : (MOBILE ? 1.5 : 2), window.__dprCap || 9);
+    const maxD = Math.min(window.devicePixelRatio, LITE ? 1 : (MOBILE ? 1.5 : 2), window.__dprCap || 9);
     if (slow > 20 && dpr > 0.75) { dpr = Math.max(0.75, dpr - 0.25); renderer.setPixelRatio(dpr); slow = 0; }
     if (fast > 90 && dpr < maxD) { dpr = Math.min(maxD, dpr + 0.25); renderer.setPixelRatio(dpr); fast = 0; }
   }
@@ -10099,7 +10103,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797990274';
+const BUILD = '1797991570';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
