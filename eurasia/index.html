@@ -6308,7 +6308,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798056407').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798056407', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798056665').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798056665', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -9793,28 +9793,39 @@ function tigDraw() {
   const c = myC(), s = E.sim[c];
   const head = `<header><button data-x="1" aria-label="Fechar">✕</button><h1>Tigrinho<small>Só dinheiro do jogo · cofre de ${escH(countryName(myCode))}</small></h1></header>`;
   if (!s) { tig.innerHTML = head + `<div class="znote">${SANDBOX ? 'Abra pelo jogo para jogar.' : 'Carregando…'}</div>`; return; }
-  const g = s.tig && s.tig.m === s.month ? s.tig : { n: 0, saldo: 0 }, resta = TIG_MAX - g.n;
+  const g = s.tig && s.tig.m === gameMonthNow() ? s.tig : { n: 0, saldo: 0 }, resta = TIG_MAX - g.n;
   tig.innerHTML = head + `<div class="scroll"><div class="tbox"><div class="treels">${tReels.map(r => `<i>${r}</i>`).join('')}</div><div class="tmsg">${tMsg || 'Boa sorte'}</div>
   <div class="tbets">${[0.5, 1, 2, 5].map(v => `<button data-bet="${v}" class="${v === tBet ? 'on' : ''}">${money(c, v)}</button>`).join('')}</div>
   <button class="tgo" data-spin="1" ${tBusy || resta <= 0 ? 'disabled' : ''}>${resta > 0 ? 'GIRAR' : 'Acabou por este mês'}</button>
   <small>Cofre: ${money(c, s.caixa)} · giros: ${resta}/${TIG_MAX} · neste mês você está ${g.saldo >= 0 ? '+' : '−'} ${money(c, Math.abs(g.saldo))}</small></div>
   <div class="znote">Três iguais: ${TIG.map(t => `${t[0]} ${t[2]}x`).join(' · ')}<br>Duas iguais: a aposta volta.<br><b>De cada 100 apostados voltam uns 90 em média: quanto mais joga, mais perde.</b> No tigrinho de verdade é o seu dinheiro que vai embora.</div></div>`;
 }
+// each spin reads and writes only this country's treasury, and gives up after 8 s: it can never spin forever
+const tFetch = async (path, opt = {}) => {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 8000);
+  try { const r = await fetch(`${DB}/${path}.json`, Object.assign({ signal: ac.signal }, opt)); if (!r.ok) throw new Error(r.status); return await r.json(); }
+  finally { clearTimeout(t); }
+};
 async function tigSpin() {
   const c = myC(); if (tBusy) return; tBusy = true; tMsg = 'Girando…'; tigDraw();
   const roda = setInterval(() => { tig.querySelectorAll('.treels i').forEach(i => i.textContent = TIG[Math.floor(Math.random() * 5)][0]); }, 80);
   try {
-    if (!(await syncEcon())) { tMsg = ''; return; }
-    const s = E.sim[c]; if (!s.tig || s.tig.m !== s.month) s.tig = { m: s.month, n: 0, saldo: 0 };
-    if (s.tig.n >= TIG_MAX) { tMsg = 'Acabou por este mês.'; return; }
+    if (SANDBOX) { tMsg = 'Abra pelo jogo para jogar.'; return; }
+    const s = await tFetch('sim/' + c);
+    if (!s || typeof s.month !== 'number') { tMsg = 'Abra o Banco uma vez e tente de novo.'; return; }
+    const mes = gameMonthNow(), g = s.tig && s.tig.m === mes ? s.tig : { m: mes, n: 0, saldo: 0 };
+    E.sim[c] = s;
+    if (g.n >= TIG_MAX) { tMsg = 'Acabou por este mês.'; return; }
     if (tBet > s.caixa) { tMsg = 'Não tem esse dinheiro no cofre.'; return; }
     const R = [tSort(), tSort(), tSort()], tres = R[0] === R[1] && R[1] === R[2], par = !tres && (R[0] === R[1] || R[1] === R[2] || R[0] === R[2]);
     const ganho = tres ? tBet * R[0][2] : par ? tBet : 0;
-    s.caixa += ganho - tBet; s.tig.n++; s.tig.saldo = Math.round((s.tig.saldo + ganho - tBet) * 10) / 10;
-    if (!(await putJ('sim/' + c, s).catch(() => false))) { tMsg = 'Sem conexão. Confira o cofre.'; return; }
-    await new Promise(r => setTimeout(r, 500));
+    const novo = { caixa: s.caixa + ganho - tBet, tig: { m: mes, n: g.n + 1, saldo: Math.round((g.saldo + ganho - tBet) * 10) / 10 } };
+    await tFetch('sim/' + c, { method: 'PATCH', body: JSON.stringify(novo) });
+    Object.assign(s, novo); bumpLive();
+    await new Promise(r => setTimeout(r, 700));
     tReels = R.map(x => x[0]); tMsg = tres ? `Três ${R[0][0]}! Voltou ${money(c, ganho)}` : par ? 'Duas iguais: sua aposta voltou.' : `Perdeu ${money(c, tBet)}.`;
-  } finally { clearInterval(roda); tBusy = false; tigDraw(); }
+  } catch (e) { console.warn(e); tMsg = 'A internet não respondeu. Confira o cofre e tente de novo.'; }
+  finally { clearInterval(roda); tBusy = false; tigDraw(); }
 }
 tig.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -10361,7 +10372,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798056407';
+const BUILD = '1798056665';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
