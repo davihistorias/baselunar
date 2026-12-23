@@ -6331,7 +6331,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798066600').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798066600', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798068088').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798068088', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -6507,6 +6507,7 @@ addEventListener('message', e => {
   const m = e.data; if (!m || !m.eurasiaCity || !curCity || e.source !== cityWin) return;
   if (m.t === 'pose') presence(curCity.id, { x: m.x, z: m.z, y: m.y, r: m.r, m: m.m, s: m.s, g: m.g || '', gs: m.gs || 0 });
   else if (m.t === 'exit') leaveCity(m);
+  else if (m.t === 'deb') { if (window.lugDebate) window.lugDebate(m, d => { if (cityWin) cityWin.postMessage(Object.assign({ eurasiaMap: true, t: 'deb' }, d), '*'); }); }
   else if (m.t === 'acao') { leaveCity(m); if (window.lugAcao) window.lugAcao(m.id, m.l, m.c); }
 });
 function pushPeers() {
@@ -10518,7 +10519,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798066600', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798068088', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -10550,9 +10551,7 @@ const TELAS = {
     return carta(`⚖️ Caso do mês: ${k.nome}`, `<small>Acusado(a) de <b>${k.crime}</b>. Leia as três provas: uma delas pode enganar.</small>` + k.provas.map((p, i) => `<div class="xl"><span>${i + 1}. ${p}</span></div>`).join('') + (feito ? `<b>${g.jr ? '✅ Você acertou' : '❌ Você errou'}: era ${k.culpado ? 'culpado(a)' : 'inocente'}.</b><small>Outro caso chega no mês que vem.</small>` : `<div class="xr">${bt('🔒 Culpado', { veredito: 1 })}${bt('🕊️ Inocente', { veredito: 0 })}</div>`) + bt('🚪 Ver dentro do tribunal', { entra: 'tribunal' }, 'go')); },
   radio: () => { const R = LUG.radio || {}; return carta(`📻 ${escH(nomeP(myC()))} FM`, `<textarea id="rdTxt" maxlength="110" rows="2" placeholder="Seu recado pro continente">${escH((R[myC()] || {}).txt || '')}</textarea><small>Música da sua rádio:</small><div class="lgG">${Object.entries(MUSICAS).map(([k, m]) => bt(m, { musica: k }, ((R[myC()] || {}).m || 'twosinks') === k ? 'on' : '')).join('')}</div>${bt('🎙️ Colocar no ar', { noar: 1 }, 'go')}`)
     + carta('🎧 Ouvir', ECON_C.map(c => R[c] ? `<div class="xl"><span><b>${escH(nomeP(c))} FM</b><br><small>“${escH(R[c].txt)}”</small></span>${bt('▶', { ouve: c })}</div>` : '').join('') || '<small>Nenhuma rádio no ar ainda.</small>') + bt('⏹ Parar o som', { para: 1 }) + bt('🚪 Entrar no estúdio', { entra: 'radio' }); },
-  debate: () => { const c = myC(), m = gameMonthNow(), D = LUG.debate || {}, meu = D[c] && D[c].m === m ? D[c] : null, Qs = perguntas(m);
-    if (meu) { const rival = meu.rival, p = placar(c, rival); return carta('🎤 Debate do mês', `<small>Você contra <b>${escH(nomeP(rival))}</b></small><h3 style="text-align:center">${p}% × ${100 - p}%</h3><small>${p > 50 ? '🏆 A plateia ficou com você.' : p < 50 ? '😬 A plateia preferiu o rival.' : 'Empate.'} Outro debate no mês que vem.</small>` + bt('🚪 Ver o estúdio', { entra: 'debate' })); }
-    return carta('🎤 Debate na TV', `<small>Responda às três perguntas. A plateia vota.</small>` + Qs.map((q, i) => `<b>${q[0]}</b>` + q[1].map((o, j) => bt(o, { resp: i + '_' + j }, respostas[i] === j ? 'on' : '')).join('')).join('') + `<small>Contra quem?</small><div class="lgG">${ECON_C.filter(o => o !== c).map(o => bt(nomeP(o), { rival: o }, '', Object.keys(respostas).length < 3)).join('')}</div>` + bt('🚪 Ver o estúdio', { entra: 'debate' })); },
+  debate: () => carta('🎤 Debate ao vivo', `<small>Vocês dois sobem nos púlpitos na mesma hora, frente a frente. São 3 perguntas, 25 segundos cada, com telão e plateia.</small>` + bt('📺 Entrar no estúdio', { entra: 'debate' })),
   trem: () => { const p = Math.min(TREM_TOTAL, tremPago()), c = myC(), meu = +((LUG.trem || {})[c] || 0);
     return carta('🚄 Trem-bala da Eurásia', tremPronto() ? `<small>A linha está pronta e liga as quatro capitais.</small>` + ECON_C.map(o => o === c ? '' : bt(`🎫 Viajar até ${nomeP(o)}`, { viaja: o }, 'go')).join('') : `<small>Obra em conjunto: ${TREM_TOTAL} bi no total. Qualquer país pode pagar quantas partes quiser.</small><div style="height:14px;border-radius:7px;background:#ffffff22"><div style="height:14px;border-radius:7px;background:#ffd75e;width:${p / TREM_TOTAL * 100}%"></div></div><small>${p} de ${TREM_TOTAL} bi · você já pagou ${meu} bi</small>${bt(`Pagar ${TREM_LOTE} bi`, { obra: 1 }, 'go')}`) + carta('', bt('🚪 Ir à estação', { entra: 'estacao' })); },
   espia: () => { const c = myC(), g = lugDe(c), n = g.ep && g.ep.m === gameMonthNow() ? g.ep.n : 0;
@@ -10588,6 +10587,45 @@ function placar(c, rival) {
   const nota = x => { const d = D[x] && D[x].m === m ? D[x] : null, ap = ((E.sim[x] || {}).aprov || 50) / 10; return (d ? d.r.reduce((a, j, i) => a + gostoDe(m, i, j), 0) : 15) + ap; };
   const a = nota(c), b = nota(rival); return Math.round(a / (a + b) * 100);
 }
+// o debate ao vivo, na TV: dois presidentes na mesma sala, ao mesmo tempo
+const DEB_R = 32, DEB_Q = 25, DEB_C = 6;
+let debResp = null, debTimer = 0, debPagou = '';
+function debVista(S, agora) {
+  const eu = myCode ? myC() : null, m = gameMonthNow();
+  if (!S || !S.a || (!S.b && agora - S.criada > 600e3)) return { fase: 'vazio', pode: !!eu, meu: -1 };
+  const v = { a: S.a, b: S.b || null, nomes: [nomeP(S.a), S.b ? nomeP(S.b) : ''], meu: eu === S.a ? 0 : eu && eu === S.b ? 1 : -1, pode: !!eu };
+  if (!S.b) return Object.assign(v, { fase: 'espera' });
+  const t = (agora - S.t0) / 1000;
+  if (t < 0) return Object.assign(v, { fase: 'contagem', resta: -t });
+  const n = Math.min(2, Math.floor(t / DEB_R)), dentro = t - n * DEB_R, Qs = perguntas(S.m), R = S.r || {};
+  const resp = (c, i) => { const x = (R[c] || {})['q' + i]; return x === 0 || x === 1 || x === 2 ? x : null; };
+  const gosto = (i, j) => rng(hashS(`gosto${S.m}_${Qs[i][0]}_${j}`))() * 10;
+  const pct = ate => { const nota = c => { let s = ((E.sim[c] || {}).aprov || 50) / 10; for (let i = 0; i < ate; i++) { const j = resp(c, i); if (j != null) s += gosto(i, j); } return s; }; const a = nota(S.a), b = nota(S.b); return Math.round(a / (a + b || 1) * 100); };
+  if (t >= DEB_R * 3) return Object.assign(v, { fase: 'fim', pct: pct(3) });
+  Object.assign(v, { rodada: n, q: Qs[n][0], ops: Qs[n][1], minha: v.meu >= 0 ? resp(eu, n) : null });
+  if (dentro < DEB_Q) return Object.assign(v, { fase: 'pergunta', resta: DEB_Q - dentro, pct: pct(n), ja: [resp(S.a, n) != null, resp(S.b, n) != null] });
+  return Object.assign(v, { fase: 'revela', resta: DEB_R - dentro, pct: pct(n + 1), falas: [S.a, S.b].map(c => resp(c, n) == null ? '(ficou em silêncio)' : Qs[n][1][resp(c, n)]) });
+}
+window.lugDebate = async (msg, devolve) => {
+  debResp = devolve;
+  const le = async () => { if (SANDBOX) return LUG.vivo || null; try { return (LUG.vivo = (await tFetch('onu/lugares/vivo')) || null); } catch (e) { return LUG.vivo || null; } };
+  const mostra = async () => {
+    const S = await le(), v = debVista(S, Date.now()); if (debResp) debResp({ v });
+    if (v.fase === 'fim' && v.meu >= 0 && debPagou !== S.id) {
+      debPagou = S.id; const c = myC(), meu = v.meu ? 100 - v.pct : v.pct, val = meu > 50 ? 4 : meu < 50 ? -2 : 0;
+      await lugMuda((s, g) => { if (g.dm === gameMonthNow()) return false; g.dm = gameMonthNow(); s.aprov += val; if (meu > 50) g.deb = (g.deb || 0) + 1; }, meu > 50 ? '🏆 Você venceu o debate: aprovação +4!' : meu < 50 ? '😬 Debate perdido: aprovação −2.' : 'Debate empatado.');
+      fez('debate'); if (v.meu === 0) await noticia(`Debate ao vivo: ${v.nomes[0]} ${v.pct}% × ${100 - v.pct}% ${v.nomes[1]}`, v.pct >= 50 ? `${v.nomes[0]} saiu aplaudido do estúdio.` : `${v.nomes[1]} levou a melhor na plateia.`, S.a);
+    }
+  };
+  if (msg.cmd === 'olha') { clearInterval(debTimer); debTimer = setInterval(() => { if (!window.__pauseMain) { clearInterval(debTimer); debResp = null; return; } mostra(); }, 1200); }
+  else if (msg.cmd === 'subir') {
+    if (needCode()) return; const c = myC(), S = await le(), v = debVista(S, Date.now());
+    if (v.fase === 'espera' && v.meu < 0) await lugPoe('vivo', Object.assign({}, S, { b: c, t0: Date.now() + DEB_C * 1000 }));
+    else if (v.fase === 'vazio' || v.fase === 'fim') { await lugPoe('vivo', { id: 'd' + Date.now().toString(36), m: gameMonthNow(), a: c, criada: Date.now() }); await noticia(`${nomeP(c)} chamou pro debate ao vivo!`, 'O estúdio da TV Eurásia está esperando um adversário.', c); }
+  } else if (msg.cmd === 'descer') { const S = await le(); if (S && !S.b && myCode && S.a === myC()) await lugPoe('vivo', { fim: Date.now() }); }
+  else if (msg.cmd === 'resp') { const S = await le(), v = debVista(S, Date.now()); if (v.fase === 'pergunta' && v.meu >= 0) await lugPoe(`vivo/r/${myC()}/q${v.rodada}`, msg.j); }
+  await mostra();
+};
 // rádio
 const MUSICAS = { twosinks: '🎸 two.sinks', hino: '🎺 Hino', festa: '🎉 Festa', calma: '🌙 Calmaria' };
 let som = null;
@@ -11294,7 +11332,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798066600';
+const BUILD = '1798068088';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
