@@ -2102,6 +2102,7 @@ function festasDe(d = new Date()) {
   for (const c of ECON_C) if (diaDoPais(c) === dia) out.push({ id: 'pais', c });
   return out;
 }
+let LUG = {};   // obras, rádios, medalhas e debates (onu/lugares)
 // ---------- data from the database ----------
 const E = { econ: {}, sim: {}, ratings: {}, comments: {}, deals: {}, loaded: false };
 const getJ = async p => { const r = await fetch(DB + '/' + p + '.json'); if (!r.ok) throw new Error(r.status); return (await r.json()) || {}; };
@@ -6330,7 +6331,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798064750').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798064750', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798066600').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798066600', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -6473,13 +6474,13 @@ let curCity = null, cityWin = null;
 function enterCity(C, from) {
   if (walk.on) stopWalk(true);
   curCity = C; window.__pauseMain = true;
-  frameBox.innerHTML = `<div class="ld"><div class="sp"></div>Entrando em ${escH(C.name)}…<small style="opacity:.7">${escH(C.sub)}</small></div><iframe allow="autoplay; fullscreen" src="${C.file}?v=${C.ver || BUILD}"></iframe>`;
+  frameBox.innerHTML = `<div class="ld"><div class="sp"></div>Entrando em ${escH(C.name)}…<small style="opacity:.7">${escH(C.sub)}</small></div><iframe allow="autoplay; fullscreen" src="${C.file}?v=${C.ver || BUILD}${C.hash || ''}"></iframe>`;
   frameBox.style.display = 'block';
   if (C.custom) { const x = document.createElement('button'); x.textContent = C.exitLabel || '← Sair do show'; x.style.cssText = 'position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 6px);transform:translateX(-50%);z-index:5;font:800 12px system-ui;color:#fff;background:rgba(0,0,0,.65);border:1px solid #fff5;border-radius:16px;padding:8px 14px'; x.onclick = () => leaveCity(); frameBox.appendChild(x); }
   const ifr = frameBox.querySelector('iframe'); cityWin = ifr.contentWindow;
   ifr.addEventListener('load', () => {
     setTimeout(() => { const ld = frameBox.querySelector('.ld'); if (ld) { ld.style.opacity = 0; setTimeout(() => ld.remove(), 600); } }, 1200);
-    cityWin.postMessage({ eurasiaMap: true, t: 'init', me: { code: meId(), name: meName(), color: meColor(), country: myCountry() }, from }, '*');
+    cityWin.postMessage({ eurasiaMap: true, t: 'init', me: { code: meId(), name: meName(), color: meColor(), country: myCountry() }, from, dados: C.dados }, '*');
     pushPeers();
   });
 }
@@ -6506,6 +6507,7 @@ addEventListener('message', e => {
   const m = e.data; if (!m || !m.eurasiaCity || !curCity || e.source !== cityWin) return;
   if (m.t === 'pose') presence(curCity.id, { x: m.x, z: m.z, y: m.y, r: m.r, m: m.m, s: m.s, g: m.g || '', gs: m.gs || 0 });
   else if (m.t === 'exit') leaveCity(m);
+  else if (m.t === 'acao') { leaveCity(m); if (window.lugAcao) window.lugAcao(m.id, m.l, m.c); }
 });
 function pushPeers() {
   if (curCity && cityWin) {
@@ -8384,6 +8386,8 @@ function newsPosts() {
   try { const R = rankDoMes(); if (R) { const k = kOf(R.rico.c), nome = c => kName(kOf(c));
     add('rk' + R.m, GAME_START + R.m * MONTH_MS + 120000, `Ranking do mês: ${nome(R.rico.c)} é o país mais rico`, 'news_' + k, `💰 Mais rico: ${nome(R.rico.c)}\n❤️ Mais amado: ${nome(R.amado.c)}\n🌪️ Mais caótico: ${nome(R.caos.c)}`, 'Eurásia');
     const P = out[out.length - 1]; P.vid = 'selo'; P.selo = 'RANKING'; P.cm.forEach((q, j) => q.t = ['merecido 👏', 'ano que vem é nosso', 'esse caótico aí kkkk', 'quero revanche'][j % 4]); } } catch (e) { console.warn(e); }
+  // o que acontece nos lugares (tribunal, debate, trem, espiões, mascotes)
+  try { for (const [id, n] of Object.entries((LUG && LUG.noticias) || {})) if (n && now - n.ts < 3 * 86400000) { add('lg' + id, n.ts, n.t, 'news_' + n.k, n.sub, kName(n.k)); const P = out[out.length - 1]; P.vid = 'selo'; P.selo = 'EURÁSIA'; } } catch (e) {}
   // o canal avisa quando é dia de festa
   try { const d0 = new Date(); d0.setHours(0, 0, 0, 0); for (const f of festasDe()) { const k = f.c ? kOf(f.c) : 0, nome = f.c ? kName(k) : 'Eurásia';
     const T = { natal: ['É Natal na Eurásia!', '🎄 Árvores nas capitais e presente para cada país.'], pascoa: ['Começou a caça aos ovos!', '🐣 Tem ovo escondido pelo mapa inteiro.'], halloween: ['Noite de Halloween: Lazarus é procurado', '🎃 Fiquem atentos e avisem a polícia.'], aniv: ['Eurásia faz aniversário!', '🎂 Festa no continente inteiro.'], pais: [`Hoje é o Dia de ${nome}!`, '🎉 A capital amanheceu cheia de bandeiras.'], sexta13: ['Sexta-feira 13: Executor é visto nas capitais', '🔪 Não atendam números desconhecidos.'], abril: ['Edição especial de hoje', '🗞️ Leia com atenção e não acredite em tudo.'] }[f.id];
@@ -9510,9 +9514,9 @@ const panel = document.getElementById('panel'), $p = id => document.getElementBy
 const APPS = {   // id: [icon, label, colour 1, colour 2]
   bReset: ['🧭', 'Início', '#5b6b82', '#232c3b'], bTop: ['🛰️', 'Vista de cima', '#3b4a63', '#0d1524'], bPlay: ['👑', null, '#f6c445', '#a86f05'], bEcon: ['🏛️', 'Painel', '#49a3e8', '#17527e'],
   bBuild: ['🏗️', 'Construir', '#f09a35', '#7d430a'], bTele: ['🌀', 'Teleporte', '#a873ff', '#431f86'], bProt: ['🚨', 'Crises', '#f0665a', '#801d14'], bEarth: ['🌐', 'Terra', '#35c3d6', '#0b4c63'], bMore: ['⚙️', 'Ajustes', '#a9b2bf', '#49525f'],
-  bGram: [null, 'Eurogram', '#8a2bff', '#ff2fd0'], bZap: ['💬', 'EuroZap', '#3be37a', '#0b7d55'], bBank: ['🏦', 'Eurabank', '#9a4dff', '#35107f'], bTig: ['🦁', 'Leãozinho', '#ff9a1f', '#d94f00'], bTrade: ['🤝', 'Comércio', '#23b08a', '#0c5a46'], bCall: ['📞', 'Telefone', '#4fd865', '#15803d'], bRank: ['🏆', 'Ranking', '#ffd34d', '#b7791f'], bNY: ['🎉', 'Festas', '#5b4bd6', '#1a1145'], bCam: ['📷', 'Câmera', '#8b93a1', '#1d2129'], bFut: ['⚽', 'Futebol', '#25b063', '#0b5a2e'], bNews: ['📰', 'Jornal', '#d9cfb6', '#7a6f55'], bOnu: ['🕊️', 'OPCE', '#6f8cf0', '#22307a'], bMapas: ['🗺️', 'Mapas', '#48d29c', '#125c46'], bWalk: ['🚶', 'Andar', '#5fd36f', '#1c6b35']
+  bGram: [null, 'Eurogram', '#8a2bff', '#ff2fd0'], bZap: ['💬', 'EuroZap', '#3be37a', '#0b7d55'], bBank: ['🏦', 'Eurabank', '#9a4dff', '#35107f'], bTig: ['🦁', 'Leãozinho', '#ff9a1f', '#d94f00'], bTrade: ['🤝', 'Comércio', '#23b08a', '#0c5a46'], bCall: ['📞', 'Telefone', '#4fd865', '#15803d'], bRank: ['🏆', 'Ranking', '#ffd34d', '#b7791f'], bLug: ['🏙️', 'Lugares', '#ff7a59', '#9c2f6a'], bNY: ['🎉', 'Festas', '#5b4bd6', '#1a1145'], bCam: ['📷', 'Câmera', '#8b93a1', '#1d2129'], bFut: ['⚽', 'Futebol', '#25b063', '#0b5a2e'], bNews: ['📰', 'Jornal', '#d9cfb6', '#7a6f55'], bOnu: ['🕊️', 'OPCE', '#6f8cf0', '#22307a'], bMapas: ['🗺️', 'Mapas', '#48d29c', '#125c46'], bWalk: ['🚶', 'Andar', '#5fd36f', '#1c6b35']
 };
-const GRID = ['bPlay', 'bEcon', 'bOnu', 'bFut', 'bNews', 'bTig', 'bTrade', 'bCall', 'bRank', 'bNY', 'bProt', 'bMapas', 'bBuild', 'bWalk', 'bTele', 'bReset', 'bTop', 'bEarth', 'bMore'], DOCK = ['bGram', 'bZap', 'bCam', 'bBank'];
+const GRID = ['bPlay', 'bEcon', 'bOnu', 'bFut', 'bNews', 'bTig', 'bTrade', 'bCall', 'bRank', 'bNY', 'bLug', 'bProt', 'bMapas', 'bBuild', 'bWalk', 'bTele', 'bReset', 'bTop', 'bEarth', 'bMore'], DOCK = ['bGram', 'bZap', 'bCam', 'bBank'];
 
 const css = document.createElement('style');
 css.textContent = `
@@ -10237,7 +10241,7 @@ function callDraw() {
 }
 call.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) closeApp(call); else if (b.dataset.pede) ligar(); });
 $a('bCall').onclick = async () => { if (needCode()) return; openApp(call); callDraw(); if (!SANDBOX) { await refreshEcon(); if (call.style.display === 'flex') callDraw(); } };
-const lLivre = () => !document.hidden && !document.body.classList.contains('camera') && ![...document.querySelectorAll('.app-full')].some(x => x.style.display === 'flex' || x.style.display === 'block') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '');
+const lLivre = () => !window.__pauseMain && !document.hidden && !document.body.classList.contains('camera') && ![...document.querySelectorAll('.app-full')].some(x => x.style.display === 'flex' || x.style.display === 'block') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '');
 let lTenta = Date.now() + 45000 + Math.random() * 90000;
 setInterval(() => { if (Date.now() < lTenta || !myCode || SANDBOX) return; lTenta = Date.now() + 60000; if (Date.now() - lUlt > 20 * 60000 && lLivre() && Math.random() < 0.25) ligar(); }, 5000);
 setInterval(ofLer, 60000); setTimeout(ofLer, 15000);
@@ -10451,6 +10455,372 @@ setInterval(() => {
   nyBan.style.display = virou && !window.__pauseMain ? 'block' : 'none'; if (virou) nyBan.textContent = '🎆 Feliz Ano Novo, Eurásia! 🎆';
   if (nyAgora() && !nyAviso) { nyAviso = 1; toast('🎆 Noite de Ano Novo: fogos nas capitais!'); }
 }, 2000);
+// ---------- Lugares: palácio, mascote, museu, tribunal, rádio, debate, olimpíadas, trem-bala, espionagem e missões ----------
+const lugCss = document.createElement('style');
+lugCss.textContent = `#xlug{background:linear-gradient(180deg,#3a1d46,#141a33 55%,#0b0f1f);color:#fff}
+#xlug .xc input,#xlug .xc textarea{width:100%;box-sizing:border-box;border:0;border-radius:12px;padding:11px;font:15px system-ui,sans-serif;background:#fff;color:#111}
+.lgG{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lgG button{min-height:52px}#xlug canvas{width:100%;border-radius:14px;touch-action:none;background:#0b1220}
+.lgL{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;border:1px solid #fff8;font:700 11.5px system-ui,sans-serif;color:#fff;padding:3px 8px;border-radius:11px;background:#1d2b55ee;pointer-events:auto;cursor:pointer}`;
+document.head.appendChild(lugCss);
+
+const PREDIOS = {
+  palacio: ['🏰', 'Palácio'], museu: ['🏛️', 'Museu'], tribunal: ['⚖️', 'Tribunal'], estadio: ['🏟️', 'Estádio Olímpico'], radio: ['📻', 'Rádio'], debate: ['🎤', 'Estúdio do Debate'], estacao: ['🚄', 'Estação'],
+};
+const DECOR = { tapete: ['🟥', 'Tapete real', 1], plantas: ['🪴', 'Plantas', 1], quadros: ['🖼️', 'Quadros dos turismos', 2], lustre: ['💡', 'Lustres de cristal', 3], aquario: ['🐠', 'Aquário', 4], piano: ['🎹', 'Piano com pianista', 5], estatua: ['🗿', 'Estátua de ouro', 6], trono: ['👑', 'Trono de ouro', 8] };
+const PETS = { cachorro: '🐶', gato: '🐱', coelho: '🐰', raposa: '🦊' };
+const TREM_TOTAL = 40, TREM_LOTE = 5;
+const lugDe = c => ((E.sim[c] || {}).lug) || {};
+const nomeP = c => xNome(c);
+const tremPago = () => Object.values((LUG && LUG.trem) || {}).reduce((a, b) => a + (+b || 0), 0);
+const tremPronto = () => tremPago() >= TREM_TOTAL;
+const hojeK = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+
+async function lugLe() { if (SANDBOX) return; try { LUG = (await tFetch('onu/lugares')) || {}; } catch (e) {} }
+const lugPoe = async (caminho, v) => { if (SANDBOX) return false; try { await tFetch('onu/lugares/' + caminho, { method: 'PUT', body: JSON.stringify(v) }); const p = caminho.split('/'); let o = LUG; p.slice(0, -1).forEach(k => o = o[k] = o[k] || {}); o[p[p.length - 1]] = v; bumpLive(); return true; } catch (e) { toast('A internet não respondeu.'); return false; } };
+const noticia = (t, sub, c) => lugPoe('noticias/n' + Date.now().toString(36), { t, sub, k: kOf(c), ts: Date.now() });
+// changes my country on fresh numbers; fn returns false to give up
+async function lugMuda(fn, msg) {
+  if (needCode()) return false;
+  if (SANDBOX) { toast('Abra pelo jogo para valer.'); return false; }
+  if (!(await xSync())) return false;
+  const c = myC(), s = E.sim[c], g = JSON.parse(JSON.stringify(s.lug || {}));
+  if (fn(s, g) === false) return false;
+  s.lug = g; s.aprov = Math.max(0, Math.min(100, s.aprov));
+  if (!(await xSave(c))) { toast('A internet falhou. Confira o cofre.'); return false; }
+  bumpLive(); if (msg) toast(msg); return true;
+}
+const paga = (s, v) => { if (s.caixa < v) { toast('Não tem esse dinheiro no cofre.'); return false; } s.caixa -= v; return true; };
+
+// ---------- missões do dia ----------
+const MISSOES = { entrar: ['Visitar um prédio por dentro', 1], olim: ['Competir numa prova olímpica', 1], juri: ['Julgar um caso no tribunal', 1], radio: ['Falar na rádio', 1], pet: ['Cuidar do mascote', 1], espia: ['Enviar um espião', 1], trem: ['Ajudar a obra ou andar no trem', 1], museu: ['Olhar o acervo do museu', 1], visita: ['Visitar o palácio de um amigo', 1], debate: ['Participar de um debate', 1] };
+const missHoje = () => { const r = rng(hashS('miss' + hojeK())), L3 = Object.keys(MISSOES).map(k => [r(), k]).sort((a, b) => a[0] - b[0]).map(x => x[1]); return L3.slice(0, 3); };
+const missFeitas = () => { const m = L('eu_miss', '{}'); return m.d === hojeK() ? m.f || [] : []; };
+const fez = k => { const f = missFeitas(); if (!f.includes(k)) { ls.set('eu_miss', JSON.stringify({ d: hojeK(), f: [...f, k] })); if (missHoje().includes(k)) toast('✅ Missão cumprida! Receba no app Lugares.'); } };
+
+// ---------- o acervo do museu ----------
+const PROVAS = { corrida: ['🏃', '100 metros', (a, b) => a - b, v => v.toFixed(2) + ' s'], penalti: ['⚽', 'Pênaltis', (a, b) => b - a, v => v + ' de 5'], alvo: ['🎯', 'Tiro ao alvo', (a, b) => b - a, v => v + ' pontos'] };
+const podio = k => ECON_C.map(c => [c, (((LUG.olim || {})[c]) || {})[k]]).filter(x => x[1] != null).sort((a, b) => PROVAS[k][2](a[1], b[1]));
+function acervoDe(c) {
+  const g = lugDe(c), s = E.sim[c] || {}, out = [];
+  for (const k in PROVAS) { const i = podio(k).findIndex(x => x[0] === c); if (i >= 0 && i < 3) out.push({ n: `${['Ouro', 'Prata', 'Bronze'][i]}: ${PROVAS[k][1]}`, t: 'medalha', cor: [0xffc33a, 0xd8dde6, 0xc47a3a][i] }); }
+  if (tremPronto()) out.push({ n: 'Trem-bala pronto', t: 'joia', cor: 0x5fe0ff });
+  if (g.ok) out.push({ n: `Justiça: ${g.ok}`, t: 'taca', cor: 0xd8dde6 });
+  if (g.deb) out.push({ n: `Debates: ${g.deb}`, t: 'taca' });
+  if (g.esp) out.push({ n: `Espionagens: ${g.esp}`, t: 'joia', cor: 0xb04aff });
+  if (s.festas) out.push({ n: `Festas: ${Object.keys(s.festas).length}`, t: 'joia', cor: 0xff5d8f });
+  if (g.mt) out.push({ n: `Missões: ${g.mt}`, t: 'taca', cor: 0x4fd89a });
+  if ((g.decor || []).length === Object.keys(DECOR).length) out.push({ n: 'Palácio completo', t: 'taca' });
+  return out.slice(0, 9);
+}
+
+// ---------- entrar nos prédios (o mesmo jeito dos turismos) ----------
+function entrar(l, c) {
+  const mine = myCode ? myC() : 'solarius', pais = c || mine;
+  closeApp(lug);
+  fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798066600', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+    dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
+}
+window.lugAcao = (id, l, c) => {
+  if (id === 'olimpiadas') return abrir('olim'); if (id === 'medalhas') return abrir('medalhas');
+  abrir({ decorar: 'decor', mascote: 'pet', visitar: 'visitar', acervo: 'museu', julgar: 'juri', falar: 'radio', ouvir: 'radio', debater: 'debate', trem: 'trem' }[id] || 'inicio', c);
+};
+
+// ---------- o app ----------
+const lug = mk('xlug');
+let tela = 'inicio', telaC = null, espAlvo = null, espRes = '', jogo = null;
+function abrir(t, c) { tela = t; telaC = c || null; openApp(lug); lugDraw(); if (!SANDBOX) Promise.all([lugLe(), refreshEcon()]).then(() => { if (lug.style.display === 'flex' && tela === t && !jogo && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) lugDraw(); }); }
+const carta = (h, corpo) => `<div class="xc">${h ? `<h3>${h}</h3>` : ''}${corpo}</div>`;
+const bt = (rot, d, cls = '', off = false) => `<button class="${cls}" ${Object.entries(d).map(([k, v]) => `data-${k}="${v}"`).join(' ')} ${off ? 'disabled' : ''}>${rot}</button>`;
+const TELAS = {
+  inicio: () => {
+    const c = myCode ? myC() : null, hoje = missHoje(), f = missFeitas(), pagas = c && lugDe(c).miss && lugDe(c).miss.d === hojeK() ? lugDe(c).miss.p : [];
+    return carta('✅ Missões de hoje', hoje.map(k => `<div class="xl"><span>${f.includes(k) ? '✔️' : '⬜'} ${MISSOES[k][0]}</span>${pagas.includes(k) ? '<b>recebido</b>' : f.includes(k) ? bt('+1 bi', { miss: k }, 'go') : '<small>1 bi</small>'}</div>`).join(''))
+      + carta('🏙️ Entrar', `<div class="lgG">${Object.entries(PREDIOS).map(([k, v]) => bt(`${v[0]} ${v[1]}`, { entra: k })).join('')}</div>`)
+      + carta('📋 Fazer', `<div class="lgG">${[['decor', '🛋️ Decorar'], ['pet', '🐾 Mascote'], ['visitar', '✈️ Visitar'], ['espia', '🕵️ Espionagem'], ['olim', '🏅 Olimpíadas'], ['debate', '🎤 Debate'], ['juri', '⚖️ Julgar'], ['radio', '📻 Rádio'], ['trem', '🚄 Trem-bala'], ['museu', '🏛️ Acervo']].map(([k, r]) => bt(r, { ir: k })).join('')}</div>`);
+  },
+  decor: () => { const tem = lugDe(myC()).decor || []; return carta('🛋️ Seu palácio', `<small>O que você comprar aparece lá dentro, e os amigos veem quando visitam.</small>` + Object.entries(DECOR).map(([k, v]) => `<div class="xl"><span>${v[0]} ${v[1]}</span>${tem.includes(k) ? '<b>✔️ já tem</b>' : bt(v[2] + ' bi', { compra: k })}</div>`).join('') + bt('🚪 Entrar no palácio', { entra: 'palacio' }, 'go')); },
+  pet: () => { const p = lugDe(myC()).pet; return carta('🐾 Mascote presidencial', p ? `<div style="font-size:64px;text-align:center">${PETS[p.tipo]}</div><h3 style="text-align:center">${escH(p.nome)}</h3><small>Ele anda com você dentro dos prédios e quando você caminha pelo mapa.</small>${bt('🍖 Dar comida e carinho', { carinho: 1 }, 'go')}${bt('🚪 Passear no palácio', { entra: 'palacio' })}`
+    : `<small>Escolha um nome e depois o bicho.</small><input id="petNome" maxlength="16" placeholder="Nome do mascote"><div class="lgG">${Object.entries(PETS).map(([k, e]) => bt(`${e} ${k}`, { adota: k })).join('')}</div>`); },
+  visitar: () => carta('✈️ Visita oficial', ECON_C.filter(c => c !== myC()).map(c => `<div class="xl"><span>${escH(nomeP(c))} · ${(lugDe(c).decor || []).length} itens</span>${bt('Visitar', { entra: 'palacio', c })}</div>`).join('')),
+  museu: () => { const c = telaC || myC(), a = acervoDe(c); return carta(`🏛️ Acervo de ${escH(nomeP(c))}`, (a.length ? a.map(i => `<div class="xl"><span>${{ medalha: '🏅', joia: '💎', taca: '🏆' }[i.t]} ${i.n}</span></div>`).join('') : '<small>Ainda vazio. Ganhe provas, julgue casos, faça missões.</small>') + bt('🚪 Ver dentro do museu', { entra: 'museu' }, 'go')); },
+  medalhas: () => carta('🥇 Quadro de medalhas', Object.entries(PROVAS).map(([k, P]) => `<b>${P[0]} ${P[1]}</b>` + (podio(k).map((x, i) => `<div class="xl"><span>${['🥇', '🥈', '🥉', '4º'][i]} ${escH(nomeP(x[0]))}</span><small>${P[3](x[1])}</small></div>`).join('') || '<small>Ninguém competiu ainda.</small>')).join('') + bt('🏅 Competir', { ir: 'olim' }, 'go')),
+  olim: () => { const m = lugDe(myC()).olm, pg = m && m.m === gameMonthNow() ? m : {}; return carta('🏅 Olimpíadas da Eurásia', `<small>Seu recorde vai pro quadro de medalhas. A primeira vez de cada prova no mês vale 1 bi.</small>` + Object.entries(PROVAS).map(([k, P]) => bt(`${P[0]} ${P[1]}${pg[k] ? '' : ' · vale 1 bi'}`, { prova: k })).join('') + bt('🥇 Quadro de medalhas', { ir: 'medalhas' })); },
+  juri: () => { const c = myC(), k = caso(c), g = lugDe(c), feito = g.juri === gameMonthNow();
+    return carta(`⚖️ Caso do mês: ${k.nome}`, `<small>Acusado(a) de <b>${k.crime}</b>. Leia as três provas: uma delas pode enganar.</small>` + k.provas.map((p, i) => `<div class="xl"><span>${i + 1}. ${p}</span></div>`).join('') + (feito ? `<b>${g.jr ? '✅ Você acertou' : '❌ Você errou'}: era ${k.culpado ? 'culpado(a)' : 'inocente'}.</b><small>Outro caso chega no mês que vem.</small>` : `<div class="xr">${bt('🔒 Culpado', { veredito: 1 })}${bt('🕊️ Inocente', { veredito: 0 })}</div>`) + bt('🚪 Ver dentro do tribunal', { entra: 'tribunal' }, 'go')); },
+  radio: () => { const R = LUG.radio || {}; return carta(`📻 ${escH(nomeP(myC()))} FM`, `<textarea id="rdTxt" maxlength="110" rows="2" placeholder="Seu recado pro continente">${escH((R[myC()] || {}).txt || '')}</textarea><small>Música da sua rádio:</small><div class="lgG">${Object.entries(MUSICAS).map(([k, m]) => bt(m, { musica: k }, ((R[myC()] || {}).m || 'twosinks') === k ? 'on' : '')).join('')}</div>${bt('🎙️ Colocar no ar', { noar: 1 }, 'go')}`)
+    + carta('🎧 Ouvir', ECON_C.map(c => R[c] ? `<div class="xl"><span><b>${escH(nomeP(c))} FM</b><br><small>“${escH(R[c].txt)}”</small></span>${bt('▶', { ouve: c })}</div>` : '').join('') || '<small>Nenhuma rádio no ar ainda.</small>') + bt('⏹ Parar o som', { para: 1 }) + bt('🚪 Entrar no estúdio', { entra: 'radio' }); },
+  debate: () => { const c = myC(), m = gameMonthNow(), D = LUG.debate || {}, meu = D[c] && D[c].m === m ? D[c] : null, Qs = perguntas(m);
+    if (meu) { const rival = meu.rival, p = placar(c, rival); return carta('🎤 Debate do mês', `<small>Você contra <b>${escH(nomeP(rival))}</b></small><h3 style="text-align:center">${p}% × ${100 - p}%</h3><small>${p > 50 ? '🏆 A plateia ficou com você.' : p < 50 ? '😬 A plateia preferiu o rival.' : 'Empate.'} Outro debate no mês que vem.</small>` + bt('🚪 Ver o estúdio', { entra: 'debate' })); }
+    return carta('🎤 Debate na TV', `<small>Responda às três perguntas. A plateia vota.</small>` + Qs.map((q, i) => `<b>${q[0]}</b>` + q[1].map((o, j) => bt(o, { resp: i + '_' + j }, respostas[i] === j ? 'on' : '')).join('')).join('') + `<small>Contra quem?</small><div class="lgG">${ECON_C.filter(o => o !== c).map(o => bt(nomeP(o), { rival: o }, '', Object.keys(respostas).length < 3)).join('')}</div>` + bt('🚪 Ver o estúdio', { entra: 'debate' })); },
+  trem: () => { const p = Math.min(TREM_TOTAL, tremPago()), c = myC(), meu = +((LUG.trem || {})[c] || 0);
+    return carta('🚄 Trem-bala da Eurásia', tremPronto() ? `<small>A linha está pronta e liga as quatro capitais.</small>` + ECON_C.map(o => o === c ? '' : bt(`🎫 Viajar até ${nomeP(o)}`, { viaja: o }, 'go')).join('') : `<small>Obra em conjunto: ${TREM_TOTAL} bi no total. Qualquer país pode pagar quantas partes quiser.</small><div style="height:14px;border-radius:7px;background:#ffffff22"><div style="height:14px;border-radius:7px;background:#ffd75e;width:${p / TREM_TOTAL * 100}%"></div></div><small>${p} de ${TREM_TOTAL} bi · você já pagou ${meu} bi</small>${bt(`Pagar ${TREM_LOTE} bi`, { obra: 1 }, 'go')}`) + carta('', bt('🚪 Ir à estação', { entra: 'estacao' })); },
+  espia: () => { const c = myC(), g = lugDe(c), n = g.ep && g.ep.m === gameMonthNow() ? g.ep.n : 0;
+    return carta('🕵️ Espionagem', `<small>Custa 2 bi. 60% de chance de voltar com os segredos. Se o espião for pego, vira escândalo (−4 de aprovação). Até 2 por mês do jogo: ${2 - n} restante(s).</small>` + ECON_C.filter(o => o !== c).map(o => bt(`Espionar ${nomeP(o)}`, { espiar: o }, '', n >= 2)).join('') + espRes); },
+};
+function lugDraw() {
+  if (jogo) return;
+  const precisa = tela !== 'inicio' && tela !== 'medalhas', semDados = precisa && (!myCode || !E.sim[myC()]);
+  lug.innerHTML = `<header><button data-volta="1" aria-label="Voltar">${tela === 'inicio' ? '✕' : '‹'}</button><h1>Lugares<small>${tela === 'inicio' ? 'Palácio, museu, estádio e mais' : escH(myCode ? nomeP(myC()) : '')}</small></h1></header><div class="scroll">${semDados ? carta('', `<small>${!myCode ? 'Entre com a sua letra no app 👑 primeiro.' : SANDBOX ? 'Abra pelo jogo para usar.' : 'Carregando…'}</small>`) : TELAS[tela]()}</div>`;
+}
+const redraw = () => { const sc = lug.querySelector('.scroll'), y = sc ? sc.scrollTop : 0; lugDraw(); const n = lug.querySelector('.scroll'); if (n) n.scrollTop = y; };
+
+// tribunal
+function caso(c) {
+  const r = rng(hashS('juri' + c + gameMonthNow())), pick = a => a[Math.floor(r() * a.length)];
+  const nome = pick(['Otávio Brandão', 'Lívia Sampaio', 'Caio Ventura', 'Marta Quintela', 'Dario Peixoto', 'Nina Valadares']), crime = pick(['corrupção', 'desvio de verba', 'fraude num contrato', 'roubo de um cofre público', 'vandalismo num ponto turístico']), culpado = r() < 0.5;
+  const G = ['Câmera mostra a pessoa no local na hora certa', 'Apareceu um dinheiro sem explicação na conta dela', 'Uma testemunha reconheceu sem hesitar', 'Mensagens combinando tudo foram achadas no celular', 'A assinatura no documento é dela'];
+  const I = ['Três pessoas confirmam que ela estava em outra cidade', 'As digitais encontradas são de outra pessoa', 'Perícia diz que a assinatura foi falsificada', 'O extrato do banco está limpo', 'A testemunha principal admitiu que se confundiu'];
+  const tira = L4 => L4.splice(Math.floor(r() * L4.length), 1)[0], certo = culpado ? G : I, errado = culpado ? I : G;
+  const provas = [tira(certo), tira(certo), tira(errado)].map(t => [r(), t]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  return { nome, crime, culpado, provas };
+}
+// debate
+const respostas = {};
+function perguntas(m) {
+  const P = [['O povo quer mais emprego. O que faz?', ['Abrir fábricas', 'Cortar impostos', 'Contratar no governo']], ['O Executor apareceu. E agora?', ['Mais polícia na rua', 'Toque de recolher', 'Recompensa pra quem ajudar']], ['Sobrou dinheiro no cofre. Vai pra onde?', ['Escolas e hospitais', 'Pontos turísticos', 'Guardar pra crise']],
+    ['Um país vizinho pede ajuda. Ajuda?', ['Ajudo já', 'Só em troca de comércio', 'Primeiro o meu povo']], ['A energia vai faltar no inverno.', ['Mais usinas', 'Comprar dos vizinhos', 'Campanha pra economizar']], ['Protesto na frente do palácio.', ['Sair e conversar', 'Mandar a polícia', 'Prometer mudanças']]];
+  const r = rng(hashS('deb' + m)); return P.map(q => [r(), q]).sort((a, b) => a[0] - b[0]).slice(0, 3).map(x => x[1]);
+}
+const gostoDe = (m, i, j) => rng(hashS(`gosto${m}_${perguntas(m)[i][0]}_${j}`))() * 10;
+function placar(c, rival) {
+  const m = gameMonthNow(), D = LUG.debate || {};
+  const nota = x => { const d = D[x] && D[x].m === m ? D[x] : null, ap = ((E.sim[x] || {}).aprov || 50) / 10; return (d ? d.r.reduce((a, j, i) => a + gostoDe(m, i, j), 0) : 15) + ap; };
+  const a = nota(c), b = nota(rival); return Math.round(a / (a + b) * 100);
+}
+// rádio
+const MUSICAS = { twosinks: '🎸 two.sinks', hino: '🎺 Hino', festa: '🎉 Festa', calma: '🌙 Calmaria' };
+let som = null;
+function paraSom() { if (som) { som(); som = null; } try { speechSynthesis.cancel(); } catch (e) {} }
+function toca(c) {
+  paraSom(); const R = (LUG.radio || {})[c]; if (!R) return;
+  try { const u = new SpeechSynthesisUtterance(`${nomeP(c)} F M. ${R.txt}`); u.lang = 'pt-BR'; speechSynthesis.speak(u); } catch (e) {}
+  if ((R.m || 'twosinks') === 'twosinks') { const a = new Audio('cidades/radio.mp3'); a.volume = 0.45; a.play().catch(() => {}); som = () => a.pause(); return; }
+  try {
+    const C = new (window.AudioContext || window.webkitAudioContext)(); const [notas, passo, onda] = { hino: [[392, 392, 523, 392, 587, 523, 659, 523], 0.45, 'sawtooth'], festa: [[523, 659, 784, 659, 880, 784, 659, 587], 0.19, 'square'], calma: [[262, 330, 392, 330, 294, 349, 440, 349], 0.7, 'sine'] }[R.m];
+    let i = 0; const nota = () => { const o = C.createOscillator(), g = C.createGain(); o.type = onda; o.frequency.value = notas[i++ % notas.length]; g.gain.setValueAtTime(0.06, C.currentTime); g.gain.exponentialRampToValueAtTime(0.001, C.currentTime + passo); o.connect(g).connect(C.destination); o.start(); o.stop(C.currentTime + passo); };
+    nota(); const t = setInterval(nota, passo * 1000), fim = setTimeout(() => paraSom(), 30000); som = () => { clearInterval(t); clearTimeout(fim); C.close().catch(() => {}); };
+  } catch (e) {}
+}
+// as provas olímpicas
+async function fimProva(k, v) {
+  jogo = null; const c = myC(), P = PROVAS[k]; fez('olim');
+  await lugLe(); const antes = (((LUG.olim || {})[c]) || {})[k], recorde = antes == null || P[2](v, antes) < 0;
+  if (recorde) await lugPoe(`olim/${c}/${k}`, v);
+  await lugMuda((s, g) => { const m = gameMonthNow(); g.olm = g.olm && g.olm.m === m ? g.olm : { m }; if (g.olm[k]) return false; g.olm[k] = 1; s.caixa += 1; });
+  tela = 'medalhas'; lugDraw(); toast(`${P[0]} ${P[3](v)}${recorde ? ' · recorde do país!' : ''}`);
+}
+function prova(k) {
+  if (needCode()) return; const P = PROVAS[k]; jogo = { k };
+  lug.innerHTML = `<header><button data-sai="1">‹</button><h1>${P[1]}<small id="jgS">Prepare-se…</small></h1></header><div class="scroll">${carta('', `<canvas id="jg" width="640" height="${k === 'corrida' ? 420 : 560}"></canvas>${k === 'corrida' ? bt('🏃 CORRE! (toque rápido)', { corre: 1 }, 'go') : ''}`)}</div>`;
+  const cv = lug.querySelector('#jg'), g = cv.getContext('2d'), J = jogo, info = t => { const e = lug.querySelector('#jgS'); if (e) e.textContent = t; };
+  const vivo = () => jogo === J && lug.style.display === 'flex';
+  if (k === 'corrida') {
+    const cores = ['#ffd75e', '#4fc3f7', '#ff5d8f', '#8cff7a'], rivais = [6.6, 6.1, 5.6].map(v => v * (0.94 + Math.random() * 0.12)); let eu = 0, t0 = 0; const ini = performance.now() + 2500, riv = [0, 0, 0]; let ult = ini;
+    J.toque = () => { if (performance.now() >= ini) eu = Math.min(100, eu + 1.9); };
+    const passo = now => {
+      if (!vivo()) return; const t = (now - ini) / 1000; if (t > 0) { const dt = Math.min(0.1, (now - ult) / 1000); riv.forEach((x, i) => riv[i] = Math.min(100, x + rivais[i] * dt)); info(`${t.toFixed(1)} s · ${eu.toFixed(0)} m`); } else info(`${Math.ceil(-t)}…`); ult = now;
+      g.fillStyle = '#b5462f'; g.fillRect(0, 0, 640, 420); g.strokeStyle = '#fff'; g.lineWidth = 3; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(0, 10 + i * 100); g.lineTo(640, 10 + i * 100); g.stroke(); } g.fillStyle = '#fff'; g.fillRect(596, 10, 8, 400);
+      [eu, ...riv].forEach((d, i) => { const x = 30 + d / 100 * 560, y = 60 + i * 100, a = Math.sin(d * 1.4) * 14; g.strokeStyle = cores[i]; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x - a, y + 32); g.moveTo(x, y); g.lineTo(x + a, y + 32); g.moveTo(x, y); g.lineTo(x + 6, y - 30); g.moveTo(x + 4, y - 20); g.lineTo(x + a, y - 4); g.moveTo(x + 4, y - 20); g.lineTo(x - a, y - 4); g.stroke(); g.fillStyle = cores[i]; g.beginPath(); g.arc(x + 9, y - 44, 11, 0, 7); g.fill(); });
+      if (eu >= 100) return fimProva(k, Math.round(t * 100) / 100);
+      if (t > 40) return fimProva(k, 40);
+      requestAnimationFrame(passo);
+    };
+    requestAnimationFrame(passo);
+  } else if (k === 'penalti') {
+    let n = 0, gols = 0, bola = null; const alvos = [[150, 170], [320, 160], [490, 170], [160, 290], [480, 290]];
+    const desenha = (gk, bx, by) => { g.fillStyle = '#2f7a38'; g.fillRect(0, 0, 640, 560); g.strokeStyle = '#fff'; g.lineWidth = 10; g.strokeRect(80, 100, 480, 250); g.lineWidth = 1; for (let x = 80; x <= 560; x += 30) { g.beginPath(); g.moveTo(x, 100); g.lineTo(x, 350); g.stroke(); } for (let y = 100; y <= 350; y += 30) { g.beginPath(); g.moveTo(80, y); g.lineTo(560, y); g.stroke(); }
+      g.font = '90px system-ui'; g.textAlign = 'center'; g.fillText('🧤', gk[0], gk[1] + 30); if (!bola) { g.fillStyle = '#ffd75e55'; for (const [x, y] of alvos) { g.beginPath(); g.arc(x, y, 34, 0, 7); g.fill(); } } g.font = '54px system-ui'; g.fillText('⚽', bx, by); };
+    desenha([320, 250], 320, 480); info('Toque num canto do gol · chute 1 de 5');
+    cv.addEventListener('pointerdown', e => {
+      if (bola || !vivo()) return; const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * 640 / r.width, y = (e.clientY - r.top) * 560 / r.height;
+      const i = alvos.findIndex(a => Math.hypot(a[0] - x, a[1] - y) < 60); if (i < 0) return;
+      const gk = Math.floor(Math.random() * 5), ini = performance.now(); bola = 1;
+      const anima = now => { if (!vivo()) return; const f = Math.min(1, (now - ini) / 450), A = alvos[i], K = alvos[gk]; desenha([320 + (K[0] - 320) * f, 250 + (K[1] - 250) * f], 320 + (A[0] - 320) * f, 480 + (A[1] - 480) * f);
+        if (f < 1) return requestAnimationFrame(anima);
+        const gol = gk !== i; if (gol) gols++; n++; info(`${gol ? '⚽ GOL!' : '🧤 Defendeu!'} · ${gols} em ${n}`);
+        setTimeout(() => { if (!vivo()) return; if (n >= 5) return fimProva(k, gols); bola = null; desenha([320, 250], 320, 480); info(`${gols} gols · chute ${n + 1} de 5`); }, 900); };
+      requestAnimationFrame(anima);
+    });
+  } else {
+    let n = 0, pts = 0; const marcas = []; let pos = [320, 280];
+    const passo = now => {
+      if (!vivo()) return; const t = now / 1000, v = 1 + n * 0.18; pos = [320 + Math.sin(t * 1.9 * v) * 190, 280 + Math.sin(t * 2.7 * v + 1) * 150];
+      g.fillStyle = '#16233f'; g.fillRect(0, 0, 640, 560); [[90, '#f5f5f5'], [68, '#222'], [48, '#2a7de1'], [30, '#e23b3b'], [13, '#ffd75e']].forEach(([r, c]) => { g.fillStyle = c; g.beginPath(); g.arc(pos[0], pos[1], r, 0, 7); g.fill(); });
+      g.fillStyle = '#fff'; for (const m of marcas) { g.beginPath(); g.arc(pos[0] + m[0], pos[1] + m[1], 5, 0, 7); g.fill(); }
+      info(`Tiro ${Math.min(n + 1, 8)} de 8 · ${pts} pontos`); requestAnimationFrame(passo);
+    };
+    cv.addEventListener('pointerdown', e => {
+      if (!vivo() || n >= 8) return; const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * 640 / r.width, y = (e.clientY - r.top) * 560 / r.height, d = Math.hypot(x - pos[0], y - pos[1]);
+      const p = d < 13 ? 10 : d < 30 ? 8 : d < 48 ? 6 : d < 68 ? 4 : d < 90 ? 2 : 0; pts += p; n++; if (p) marcas.push([x - pos[0], y - pos[1]]); toast(p ? `+${p}` : 'Errou!'); if (n >= 8) setTimeout(() => vivo() && fimProva(k, pts), 900);
+    });
+    requestAnimationFrame(passo);
+  }
+}
+// a viagem de trem, vista pela janela
+function viaja(dest) {
+  jogo = { k: 'trem' }; const J = jogo, ini = performance.now();
+  lug.innerHTML = `<header><button data-sai="1">‹</button><h1>Trem-bala<small>Destino: ${escH(nomeP(dest))}</small></h1></header><div class="scroll">${carta('', '<canvas id="jg" width="640" height="760"></canvas>')}</div>`;
+  const cv = lug.querySelector('#jg'), g = cv.getContext('2d'); fez('trem');
+  const passo = now => {
+    if (jogo !== J || lug.style.display !== 'flex') return; const t = (now - ini) / 1000, v = Math.min(1, t / 2, Math.max(0, (11 - t) / 2)), d = t * 420 * (0.4 + v * 0.6);
+    const ceu = g.createLinearGradient(0, 0, 0, 500); ceu.addColorStop(0, '#4a90e2'); ceu.addColorStop(1, '#ffe2b8'); g.fillStyle = ceu; g.fillRect(0, 0, 640, 760);
+    for (const [vel, base, alt, cor] of [[0.12, 440, 170, '#8aa3bd'], [0.35, 500, 110, '#4f7f58']]) { g.fillStyle = cor; g.beginPath(); g.moveTo(0, 760); for (let x = 0; x <= 640; x += 20) { const u = x + d * vel; g.lineTo(x, base - Math.abs(Math.sin(u / 170) * alt) - Math.sin(u / 61) * 18); } g.lineTo(640, 760); g.fill(); }
+    g.fillStyle = '#5c9140'; g.fillRect(0, 500, 640, 260); for (let i = 0; i < 9; i++) { const x = ((i * 137 - d * 1.6) % 900 + 900) % 900 - 100; g.fillStyle = '#5d4028'; g.fillRect(x, 520, 12, 60); g.fillStyle = '#2f6b2a'; g.beginPath(); g.arc(x + 6, 505, 36, 0, 7); g.fill(); }
+    g.strokeStyle = '#e9edf4'; g.lineWidth = 46; g.strokeRect(0, 0, 640, 660); g.fillStyle = '#2a3550'; g.fillRect(0, 660, 640, 100); g.fillStyle = '#fff'; g.font = '700 30px system-ui'; g.textAlign = 'center'; g.fillText(t < 11 ? `${Math.round(320 * v)} km/h` : 'Chegamos!', 320, 722);
+    if (t < 12) return requestAnimationFrame(passo);
+    jogo = null; closeApp(lug); const p = xCap(dest); if (p) flyTo(p[0], p[1], 30); toast(`🚉 Bem-vindo a ${nomeP(dest)}!`);
+  };
+  requestAnimationFrame(passo);
+}
+
+lug.addEventListener('pointerdown', e => { if (jogo && jogo.toque && e.target.closest('[data-corre]')) jogo.toque(); });
+lug.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
+  if (d.corre) return;
+  if (d.sai) { jogo = null; tela = 'olim'; if (b.closest('#xlug').textContent.includes('Destino:')) tela = 'trem'; lugDraw(); return; }
+  if (d.volta) { if (tela === 'inicio') { paraSom(); closeApp(lug); } else { tela = 'inicio'; lugDraw(); } return; }
+  if (d.ir) { if (d.ir !== 'medalhas' && needCode()) return; if (d.ir === 'museu') fez('museu'); espRes = ''; abrir(d.ir); }
+  else if (d.entra) entrar(d.entra, d.c);
+  else if (d.miss) { b.disabled = true; await lugMuda((s, g) => { const M = g.miss && g.miss.d === hojeK() ? g.miss : { d: hojeK(), p: [] }; if (M.p.includes(d.miss)) return false; M.p.push(d.miss); g.miss = M; g.mt = (g.mt || 0) + 1; s.caixa += 1; }, '✅ +1 bi pela missão!'); redraw(); }
+  else if (d.compra) { b.disabled = true; const it = DECOR[d.compra]; await lugMuda((s, g) => { g.decor = g.decor || []; if (g.decor.includes(d.compra) || !paga(s, it[2])) return false; g.decor.push(d.compra); }, `${it[0]} ${it[1]} no palácio!`); redraw(); }
+  else if (d.adota) {
+    const nome = (lug.querySelector('#petNome').value || '').replace(/[<>&"]/g, '').trim().slice(0, 16); if (!nome) return toast('Escreva o nome primeiro.');
+    b.disabled = true; if (await lugMuda((s, g) => { g.pet = { tipo: d.adota, nome }; s.aprov += 1; }, `${PETS[d.adota]} ${nome} chegou!`)) await noticia(`${nomeP(myC())} tem um novo mascote`, `${PETS[d.adota]} ${nome} já mora no palácio.`, myC()); redraw();
+  }
+  else if (d.carinho) { fez('pet'); toast(`${PETS[lugDe(myC()).pet.tipo]} ficou muito feliz ❤️`); }
+  else if (d.veredito !== undefined) {
+    b.disabled = true; const k = caso(myC()), certo = (d.veredito === '1') === k.culpado;
+    if (await lugMuda((s, g) => { if (g.juri === gameMonthNow()) return false; g.juri = gameMonthNow(); g.jr = certo ? 1 : 0; if (certo) { g.ok = (g.ok || 0) + 1; s.aprov += 3; s.caixa += 2; } else s.aprov -= 3; }, certo ? '⚖️ Justiça feita: aprovação +3 e 2 bi recuperados!' : '⚖️ Sentença errada: aprovação −3.')) { fez('juri'); await noticia(`Tribunal de ${nomeP(myC())} julga ${k.nome}`, certo ? 'A sentença foi elogiada.' : 'A decisão gerou revolta nas ruas.', myC()); } redraw();
+  }
+  else if (d.musica) { if (needCode()) return; const R = (LUG.radio || {})[myC()] || {}, txt = lug.querySelector('#rdTxt').value; LUG.radio = LUG.radio || {}; LUG.radio[myC()] = Object.assign({ txt: '', ts: 0 }, R, { m: d.musica }); redraw(); lug.querySelector('#rdTxt').value = txt; }
+  else if (d.noar) {
+    if (needCode()) return; const txt = lug.querySelector('#rdTxt').value.replace(/[<>&]/g, '').trim().slice(0, 110); if (!txt) return toast('Escreva um recado.');
+    const m = ((LUG.radio || {})[myC()] || {}).m || 'twosinks'; if (await lugPoe('radio/' + myC(), { txt, m, ts: Date.now() })) { fez('radio'); toast('🎙️ No ar!'); redraw(); }
+  }
+  else if (d.ouve) toca(d.ouve);
+  else if (d.para) paraSom();
+  else if (d.resp) { const [i, j] = d.resp.split('_').map(Number); respostas[i] = j; redraw(); }
+  else if (d.rival) {
+    b.disabled = true; const c = myC(), m = gameMonthNow(); await lugLe(); if (((LUG.debate || {})[c] || {}).m === m) return redraw();
+    if (!(await lugPoe('debate/' + c, { m, r: [respostas[0], respostas[1], respostas[2]], rival: d.rival }))) return;
+    const p = placar(c, d.rival), v = p > 50 ? 4 : p < 50 ? -2 : 0;
+    await lugMuda((s, g) => { if (g.dm === m) return false; g.dm = m; s.aprov += v; if (p > 50) g.deb = (g.deb || 0) + 1; }, p > 50 ? '🏆 Você venceu o debate: aprovação +4!' : p < 50 ? '😬 Debate perdido: aprovação −2.' : 'Debate empatado.');
+    fez('debate'); await noticia(`Debate: ${nomeP(c)} ${p}% × ${100 - p}% ${nomeP(d.rival)}`, p >= 50 ? `${nomeP(c)} saiu aplaudido do estúdio.` : `${nomeP(d.rival)} levou a melhor na plateia.`, c); for (const k in respostas) delete respostas[k]; redraw();
+  }
+  else if (d.obra) {
+    b.disabled = true; await lugLe(); if (tremPronto()) return redraw(); const c = myC();
+    if (await lugMuda(s => paga(s, TREM_LOTE), `🚧 ${TREM_LOTE} bi pra obra do trem!`)) { await lugPoe('trem/' + c, +((LUG.trem || {})[c] || 0) + TREM_LOTE); fez('trem'); if (tremPronto()) { toast('🚄 O trem-bala está pronto!'); await noticia('Trem-bala da Eurásia é inaugurado', '🚄 Agora dá pra ir de capital em capital.', c); } } redraw();
+  }
+  else if (d.viaja) viaja(d.viaja);
+  else if (d.prova) prova(d.prova);
+  else if (d.espiar) {
+    b.disabled = true; const alvo = d.espiar, ok = Math.random() < 0.6;
+    const foi = await lugMuda((s, g) => { const m = gameMonthNow(); g.ep = g.ep && g.ep.m === m ? g.ep : { m, n: 0 }; if (g.ep.n >= 2 || !paga(s, 2)) return false; g.ep.n++; if (ok) g.esp = (g.esp || 0) + 1; else s.aprov -= 4; });
+    if (!foi) return redraw(); fez('espia');
+    if (ok) { const a = E.sim[alvo] || {}, x = lugDe(alvo); espRes = `<div class="xc"><h3>📁 Relatório de ${escH(nomeP(alvo))}</h3><small>Cofre: <b>$ ${(a.caixa || 0).toFixed(1)} bi</b><br>Aprovação: <b>${Math.round(a.aprov || 0)}%</b><br>Palácio: <b>${(x.decor || []).map(k => DECOR[k] ? DECOR[k][1] : '').join(', ') || 'sem decoração'}</b><br>Mascote: <b>${x.pet ? escH(x.pet.nome) : 'nenhum'}</b></small></div>`; toast('🕵️ O espião voltou com tudo!'); }
+    else { espRes = ''; toast('🚨 Seu espião foi pego!'); await noticia(`Escândalo: espião de ${nomeP(myC())} é pego em ${nomeP(alvo)}`, '🕵️ O governo vai ter que se explicar.', myC()); }
+    redraw();
+  }
+});
+$a('bLug').onclick = () => abrir('inicio');
+setTimeout(lugLe, 6000); setInterval(lugLe, 60000);
+
+// ---------- os prédios e o trem no mapa ----------
+const lugGrupo = new THREE.Group(); scene.add(lugGrupo);
+const chaoY = (x, z) => yOf(Math.max(hAtW(x, z), 0.004));
+const janelas = (parede, moldura) => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); g.fillStyle = parede; g.fillRect(0, 0, 256, 128); for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) { g.fillStyle = moldura; g.fillRect(12 + i * 41, 18 + j * 55, 24, 38); g.fillStyle = '#24405e'; g.fillRect(15 + i * 41, 21 + j * 55, 18, 32); g.fillStyle = '#9cc4ee55'; g.fillRect(15 + i * 41, 21 + j * 55, 18, 12); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshLambertMaterial({ map: t, emissiveMap: t, emissive: 0x777777 }); };
+const lm = c => new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.3 });   // readable at night, like the tourist miniatures
+let MAT = null;
+function maquete(tipo, c) {
+  MAT = MAT || { bege: janelas('#e8ddc4', '#fff'), tij: janelas('#b9654a', '#e8d8c0'), azul: janelas('#3b4a6b', '#c8d4ee'), branco: lm(0xf2efe6), pedra: lm(0xbcb6a8), ouro: lm(0xe8b64a), telha: lm(0x9a3f30), verde: lm(0x4d8a38), pista: lm(0xb5462f), ferro: lm(0x555b66), vidro: lm(0x7fc4ee) };
+  const G = new THREE.Group(), cor = lm(NCOL[CID.indexOf(c)] || '#2f55d4');
+  const put = (geo, m, x, y, z, ry = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.y = ry; o.castShadow = o.receiveShadow = SH; G.add(o); return o; };
+  MAT.copa = MAT.copa || [lm(0x3f7d2c), lm(0x55953a), lm(0x2f6428)]; MAT.tronco = MAT.tronco || lm(0x5d4028); MAT.piso = MAT.piso || lm(0xd8cfb8); MAT.agua = MAT.agua || lm(0x4fb4e8); MAT.gente = MAT.gente || [lm(0xd94848), lm(0x3a6fd8), lm(0xf2c33a), lm(0x333a48)]; MAT.pele = MAT.pele || lm(0xe0ac82);
+  const bx = (w, h, d, m, x, y, z, ry) => put(new THREE.BoxGeometry(w, h, d), m, x, y + h / 2, z, ry), cl = (r1, r2, h, m, x, y, z, n = 14) => put(new THREE.CylinderGeometry(r1, r2, h, n), m, x, y + h / 2, z);
+  bx(1.9, 0.3, 1.55, MAT.pedra, 0, -0.25, 0); bx(1.84, 0.012, 1.49, MAT.verde, 0, 0.05, 0); bx(0.3, 0.014, 0.5, MAT.piso, 0, 0.052, 0.5);
+  // the garden around: trees in the same shapes as the tourist spots, hedges, lamps, a fountain and people
+  let sd = hashS(tipo + c) % 9973 + 1; const rd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const arv = (x, z, k) => { cl(0.012 * k, 0.018 * k, 0.09 * k, MAT.tronco, x, 0.06, z, 5); const m = MAT.copa[(rd() * 3) | 0]; if (rd() < 0.35) { put(new THREE.ConeGeometry(0.075 * k, 0.17 * k, 8), m, x, 0.06 + 0.15 * k, z); put(new THREE.ConeGeometry(0.055 * k, 0.12 * k, 8), m, x, 0.06 + 0.22 * k, z); } else for (let i = 0; i < 3; i++) put(new THREE.IcosahedronGeometry((0.05 + rd() * 0.025) * k, 1), m, x + (rd() - 0.5) * 0.06 * k, 0.06 + (0.12 + rd() * 0.05) * k, z + (rd() - 0.5) * 0.06 * k); };
+  const ge = (x, z) => { cl(0.012, 0.016, 0.05, MAT.gente[(rd() * 4) | 0], x, 0.06, z, 6); put(new THREE.SphereGeometry(0.014, 8, 6), MAT.pele, x, 0.124, z); };
+  for (let i = 0; i < 9; i++) { arv(-0.86 + rd() * 0.08, -0.68 + i * 0.17, 0.8 + rd() * 0.6); arv(0.86 - rd() * 0.08, -0.68 + i * 0.17, 0.8 + rd() * 0.6); }
+  for (let i = 0; i < 7; i++) arv(-0.6 + i * 0.2 + rd() * 0.05, -0.68, 0.8 + rd() * 0.5);
+  if (tipo !== 'estadio' && tipo !== 'estacao') { for (const s of [-1, 1]) for (let i = 0; i < 6; i++) put(new THREE.IcosahedronGeometry(0.032, 0), MAT.copa[1], s * (0.22 + i * 0.075), 0.078, 0.66); cl(0.11, 0.12, 0.035, MAT.piso, -0.48, 0.06, 0.5, 18); cl(0.09, 0.09, 0.008, MAT.agua, -0.48, 0.092, 0.5, 18); cl(0.012, 0.018, 0.08, MAT.piso, -0.48, 0.06, 0.5, 8); put(new THREE.SphereGeometry(0.022, 8, 6), MAT.agua, -0.48, 0.152, 0.5); }
+  for (const s of [-1, 1]) for (const z of [0.36, 0.64]) { cl(0.005, 0.007, 0.13, MAT.ferro, s * 0.18, 0.06, z, 5); put(new THREE.SphereGeometry(0.016, 8, 6), MAT.ouro, s * 0.18, 0.2, z); }
+  for (let i = 0; i < 8; i++) ge(-0.55 + rd() * 1.1, 0.46 + rd() * 0.24);
+  if (tipo === 'palacio') { bx(0.9, 0.34, 0.45, MAT.bege, 0, 0.06, -0.1); for (const s of [-1, 1]) { bx(0.3, 0.26, 0.65, MAT.bege, s * 0.55, 0.06, 0); bx(0.34, 0.04, 0.69, cor, s * 0.55, 0.32, 0); } bx(0.95, 0.05, 0.5, MAT.branco, 0, 0.4, -0.1); for (let i = 0; i < 6; i++) cl(0.022, 0.026, 0.28, MAT.branco, -0.25 + i * 0.1, 0.06, 0.19); const f = put(new THREE.ConeGeometry(0.34, 0.14, 4), MAT.branco, 0, 0.42, 0.16, Math.PI / 4); f.scale.z = 0.25; cl(0.16, 0.17, 0.12, MAT.branco, 0, 0.45, -0.12); put(new THREE.SphereGeometry(0.16, 18, 10, 0, 6.29, 0, 1.58), MAT.ouro, 0, 0.57, -0.12); cl(0.006, 0.006, 0.22, MAT.ferro, 0, 0.72, -0.12, 6); bx(0.14, 0.085, 0.006, cor, 0.075, 0.85, -0.12); bx(0.34, 0.03, 0.2, MAT.pedra, 0, 0.06, 0.32); }
+  else if (tipo === 'museu') { bx(0.9, 0.36, 0.55, MAT.bege, 0, 0.06, -0.05); for (let i = 0; i < 7; i++) cl(0.028, 0.032, 0.32, MAT.branco, -0.36 + i * 0.12, 0.06, 0.28); bx(0.96, 0.06, 0.72, MAT.branco, 0, 0.39, 0.02); const f = put(new THREE.ConeGeometry(0.62, 0.2, 4), MAT.pedra, 0, 0.55, 0.02, Math.PI / 4); f.scale.z = 0.62; }
+  else if (tipo === 'tribunal') { bx(0.8, 0.45, 0.55, MAT.tij, 0, 0.06, -0.05); put(new THREE.ConeGeometry(0.6, 0.26, 4), MAT.telha, 0, 0.64, -0.05, Math.PI / 4).scale.z = 0.7; for (let i = 0; i < 4; i++) cl(0.03, 0.035, 0.4, MAT.branco, -0.22 + i * 0.147, 0.06, 0.26); bx(0.6, 0.05, 0.16, MAT.branco, 0, 0.46, 0.26); cl(0.012, 0.012, 0.24, MAT.ouro, 0, 0.7, -0.05, 6); bx(0.22, 0.015, 0.015, MAT.ouro, 0, 0.9, -0.05); }
+  else if (tipo === 'estadio') { const a = put(new THREE.CylinderGeometry(0.72, 0.58, 0.26, 28, 1, true), MAT.azul, 0, 0.17, 0); a.scale.z = 0.72; a.material.side = THREE.DoubleSide; const t = put(new THREE.TorusGeometry(0.72, 0.035, 8, 36), MAT.branco, 0, 0.3, 0); t.rotation.x = Math.PI / 2; t.scale.y = 0.72; cl(0.52, 0.52, 0.02, MAT.pista, 0, 0.06, 0, 28).scale.z = 0.66; bx(0.6, 0.012, 0.34, MAT.verde, 0, 0.082, 0); for (const x of [-0.66, 0.66]) for (const z of [-0.44, 0.44]) { cl(0.012, 0.016, 0.6, MAT.ferro, x, 0.06, z, 6); bx(0.11, 0.06, 0.02, MAT.branco, x, 0.66, z, Math.atan2(-x, -z)); } }
+  else if (tipo === 'radio') { bx(0.6, 0.26, 0.45, MAT.azul, -0.15, 0.06, 0); bx(0.64, 0.04, 0.49, cor, -0.15, 0.32, 0); for (let i = 0; i < 5; i++) cl(0.09 - i * 0.016, 0.106 - i * 0.016, 0.2, i % 2 ? MAT.branco : MAT.pista, 0.42, 0.06 + i * 0.2, 0, 4); put(new THREE.SphereGeometry(0.03, 8, 6), MAT.pista, 0.42, 1.12, 0); for (const r of [0.12, 0.2]) put(new THREE.TorusGeometry(r, 0.006, 6, 24), MAT.ouro, 0.42, 1.12, 0); }
+  else if (tipo === 'debate') { bx(0.75, 0.38, 0.55, MAT.azul, 0, 0.06, 0); bx(0.79, 0.05, 0.59, MAT.ferro, 0, 0.44, 0); bx(0.34, 0.2, 0.03, MAT.vidro, 0, 0.14, 0.29); const d = put(new THREE.SphereGeometry(0.16, 14, 8, 0, 6.29, 0, 1.2), MAT.branco, 0.18, 0.64, -0.05); d.rotation.x = 2.3; cl(0.01, 0.01, 0.12, MAT.ferro, 0.18, 0.49, -0.05, 6); }
+  else { bx(1.3, 0.06, 0.4, MAT.pedra, 0, 0.06, 0.05); for (let i = 0; i < 5; i++) cl(0.018, 0.018, 0.24, MAT.ferro, -0.52 + i * 0.26, 0.12, 0.12, 6); bx(1.34, 0.045, 0.46, cor, 0, 0.36, 0.05); bx(0.5, 0.26, 0.22, MAT.bege, 0, 0.06, 0.38); }
+  return G;
+}
+const LOCAIS = [];
+function monta() {
+  if (LOCAIS.length) return; const usados = [];
+  const acha = (c, ang) => { const p = xCap(c); if (!p) return null; for (let r = 3.2; r < 14; r += 0.9) for (let k = 0; k < 12; k++) { const a = ang + k * Math.PI / 6, x = p[0] + Math.cos(a) * r, z = p[1] + Math.sin(a) * r;
+    if ([[0, 0], [0.9, 0.7], [-0.9, 0.7], [0.9, -0.7], [-0.9, -0.7]].some(([dx, dz]) => hAtW(x + dx, z + dz) < 0.006) || window.__inCity(x, z, 1.5) || usados.some(u => Math.hypot(u[0] - x, u[1] - z) < 2.4)) continue;
+    const hs = [[0.7, 0.5], [-0.7, 0.5], [0.7, -0.5], [-0.7, -0.5]].map(([dx, dz]) => chaoY(x + dx, z + dz)); if (Math.max(...hs) - Math.min(...hs) > 0.35) continue; usados.push([x, z]); return [x, z]; } return null; };
+  const poe = (tipo, c, ang) => { const p = acha(c, ang); if (!p) return; const m = maquete(tipo, c); m.position.set(p[0], chaoY(p[0], p[1]) + 0.02, p[1]); lugGrupo.add(m);
+    const el = document.createElement('button'); el.className = 'lgL'; el.textContent = `${PREDIOS[tipo][0]} ${PREDIOS[tipo][1]}`; el.onclick = e => { e.stopPropagation(); entrar(tipo, tipo === 'palacio' || tipo === 'estacao' ? c : null); }; document.getElementById('labels').appendChild(el); LOCAIS.push({ tipo, c, x: p[0], z: p[1], el }); };
+  for (const c of ECON_C) { poe('palacio', c, 0.6); poe('estacao', c, 2.7); }
+  poe('museu', 'solarius', 4.4); poe('tribunal', 'zelkovia', 4.4); poe('estadio', 'asteria', 4.4); poe('radio', 'altamar', 4.4); poe('debate', 'asteria', 5.6);
+  // open a lot for each building: no automatic towers or trees around it
+  for (const l of LOCAIS) STOPS.push([l.x, l.z, 2.3]); refreshObjects();
+  linha(); markDirty(true);
+}
+// the bullet train line: stakes while it is being paid for, rails and a moving train when it is done
+let via = null, viaFeita = null, comboio = [], curva = null;
+function linha() {
+  const pts = ECON_C.map(c => LOCAIS.find(l => l.tipo === 'estacao' && l.c === c)).filter(Boolean); if (pts.length < 4) return;
+  const meio = [pts.reduce((a, p) => a + p.x, 0) / 4, pts.reduce((a, p) => a + p.z, 0) / 4];
+  pts.sort((a, b) => Math.atan2(a.z - meio[1], a.x - meio[0]) - Math.atan2(b.z - meio[1], b.x - meio[0]));
+  curva = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p.x, 0, p.z - 0.35)), true, 'catmullrom', 0.35);
+}
+function viaDesenha(feita) {
+  if (!curva) return; if (via) { lugGrupo.remove(via); via.traverse(o => o.geometry && o.geometry.dispose()); } via = new THREE.Group(); lugGrupo.add(via); viaFeita = feita; comboio = [];
+  const n = Math.min(900, Math.ceil(curva.getLength() / 0.7)), P = curva.getSpacedPoints(n), alt = P.map(p => Math.max(yOf(Math.max(hAtW(p.x, p.z), 0.004)), yOf(0.004)));
+  for (let k = 0; k < 3; k++) alt.forEach((v, i) => alt[i] = Math.max(v, (alt[(i + n) % (n + 1)] + v * 2 + alt[(i + 1) % (n + 1)]) / 4));   // never under the hills
+  curva.__P = P.map((p, i) => new THREE.Vector3(p.x, alt[i] + 0.28, p.z));
+  const poste = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 1, 0.07), new THREE.MeshLambertMaterial({ color: feita ? 0x9aa0aa : 0xffb020 }), Math.ceil(n / 3)), m4 = new THREE.Matrix4();
+  for (let i = 0, j = 0; i < n; i += 3, j++) { const p = curva.__P[i], base = chaoY(p.x, p.z) - 0.1, h = feita ? p.y - base : 0.32; m4.makeScale(1, Math.max(0.05, h), 1).setPosition(p.x, base + h / 2, p.z); poste.setMatrixAt(j, m4); }
+  via.add(poste); if (!feita) return;
+  const faixa = (larg, y, cor, dx = 0) => { const pos = [], idx = []; curva.__P.forEach((p, i) => { const q = curva.__P[(i + 1) % curva.__P.length], tx = q.x - p.x, tz = q.z - p.z, l = Math.hypot(tx, tz) || 1, nx = -tz / l, nz = tx / l; pos.push(p.x + nx * (dx - larg), p.y + y, p.z + nz * (dx - larg), p.x + nx * (dx + larg), p.y + y, p.z + nz * (dx + larg)); if (i) { const a = i * 2 - 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const o = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: cor, side: THREE.DoubleSide })); o.receiveShadow = SH; via.add(o); };
+  faixa(0.17, 0, 0x8a857c); faixa(0.015, 0.012, 0xe8ecf2, -0.07); faixa(0.015, 0.012, 0xe8ecf2, 0.07);
+  for (let i = 0; i < 4; i++) { const v = new THREE.Group(), b = (w, h, d, c, y) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: c })); o.position.y = y; o.castShadow = SH; v.add(o); }; b(0.17, 0.14, 0.5, 0xf4f7fb, 0.09); b(0.175, 0.045, 0.44, 0x14304a, 0.12); b(0.178, 0.02, 0.5, 0x2f55d4, 0.055); if (!i) { const bico = new THREE.Mesh(new THREE.ConeGeometry(0.098, 0.26, 4), new THREE.MeshLambertMaterial({ color: 0xf4f7fb })); bico.rotation.set(Math.PI / 2, Math.PI / 4, 0); bico.position.set(0, 0.09, 0.37); v.add(bico); } via.add(v); comboio.push(v); }
+}
+// the pet that follows the president walking on the map
+let petMapa = null, petTipo = '';
+function petNoMapa() {
+  const w = window.__walk, p = myCode ? lugDe(myC()).pet : null;
+  if (!w || !w.on || w.car || !p) { if (petMapa) petMapa.visible = false; return; }
+  if (petTipo !== p.tipo) { if (petMapa) scene.remove(petMapa); petTipo = p.tipo; petMapa = new THREE.Group(); const m = new THREE.MeshLambertMaterial({ color: { cachorro: 0xb5793d, gato: 0x6e6e78, coelho: 0xf2efe8, raposa: 0xd9622b }[p.tipo] });
+    const b = (geo, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); petMapa.add(o); }; b(new THREE.BoxGeometry(0.008, 0.008, 0.017), 0, 0.01, 0); b(new THREE.SphereGeometry(0.0055, 8, 6), 0, 0.017, 0.01); for (const s of [-1, 1]) { b(new THREE.ConeGeometry(0.0022, p.tipo === 'coelho' ? 0.009 : 0.005, 5), s * 0.003, 0.024, 0.01); for (const z of [-0.006, 0.006]) b(new THREE.BoxGeometry(0.0022, 0.007, 0.0022), s * 0.003, 0.0035, z); } scene.add(petMapa); petMapa.position.set(w.x, w.y, w.z); }
+  petMapa.visible = true;
+  const tx = w.x - Math.cos(w.yaw) * 0.035 + Math.sin(w.yaw) * 0.02, tz = w.z + Math.sin(w.yaw) * 0.035 + Math.cos(w.yaw) * 0.02;
+  petMapa.position.x += (tx - petMapa.position.x) * 0.12; petMapa.position.z += (tz - petMapa.position.z) * 0.12; petMapa.position.y = w.y + Math.abs(Math.sin(Date.now() / 110)) * 0.004; petMapa.rotation.y = w.yaw;
+}
+const lv = new THREE.Vector3();
+function lugQuadro(t) {
+  requestAnimationFrame(lugQuadro);
+  if (window.__pauseMain) { for (const l of LOCAIS) l.el.style.display = 'none'; return; }
+  petNoMapa(); const andando = window.__walk && window.__walk.on;
+  for (const l of LOCAIS) {
+    lv.set(l.x, chaoY(l.x, l.z) + 1.05, l.z); const d = camera.position.distanceTo(lv); lv.project(camera);
+    const vis = !andando ? d < 55 : d < 8; const on = vis && lv.z < 1 && Math.abs(lv.x) < 1 && Math.abs(lv.y) < 1;
+    l.el.style.display = on ? '' : 'none'; if (on) { l.el.style.left = (lv.x + 1) / 2 * innerWidth + 'px'; l.el.style.top = (1 - lv.y) / 2 * innerHeight + 'px'; }
+  }
+  if (curva && LOCAIS.length && viaFeita !== tremPronto()) viaDesenha(tremPronto());
+  if (comboio.length) {
+    const P = curva.__P, N = P.length, base = (t / 1000 * 6) % N;
+    comboio.forEach((v, i) => { const u = (base - i * 0.78 + N * 4) % N, a = Math.floor(u), f = u - a, p = P[a % N], q = P[(a + 1) % N]; v.position.lerpVectors(p, q, f); v.rotation.y = Math.atan2(q.x - p.x, q.z - p.z); });
+    if (camera.position.y < 40) markDirty();
+  }
+}
+setTimeout(() => { monta(); requestAnimationFrame(lugQuadro); }, 2500);
+window.__lugares = { LOCAIS, entrar, abrir };
 }
 
 // ---------- every screen opened from the phone looks like an app of the phone: status bar, coloured header, round cards and a home bar ----------
@@ -10924,7 +11294,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798064750';
+const BUILD = '1798066600';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
