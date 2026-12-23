@@ -26,9 +26,16 @@
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128 + 8, 32);
     var t = new THREE.CanvasTexture(c); if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace; return t;
   }
+  /* Caramelo (R) tem personagem próprio; onde os bonecos olham para -z, o corpo vira */
+  function meuBoneco(C) {
+    var a = window.avatarCaramelo(1.75);
+    a.face = C.face || (C.yawOffset ? 1 : -1);
+    if (a.face < 0) a.gente.m.rotation.y = Math.PI;
+    return a;
+  }
   function makePeer(id, p) {
     var C = window.CITY, col = parseInt(String(p.c || '#ffd166').replace('#', ''), 16) || 0xffd166;
-    var a = C.avatar(col);
+    var a = id === 'R' && window.avatarCaramelo ? meuBoneco(C) : C.avatar(col);
     var spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTexture(p.n || id, p.c), depthTest: false, transparent: true }));
     spr.scale.set(C.tagScale * 4, C.tagScale, 1); spr.position.y = C.tagY; spr.renderOrder = 10;
     a.g.add(spr); C.scene.add(a.g);
