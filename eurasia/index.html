@@ -257,7 +257,8 @@ const CITY_SPOTS = [
     lakeR: a => 1 / Math.hypot(Math.cos(a) / 165, Math.sin(a) / 125) },
   // pontos turísticos que ficam onde o mapa já é (sem mexer no relevo): entra-se num círculo em volta
   { id: 'baia', name: 'Baía Rosada', sub: 'Serpenal · Astéria', ck: 'asteria', file: 'cidades/baia.html', px: 361.8, py: 831.8, rot: 0, x0: -5.6, x1: 5.6, z0: -5.6, z1: 5.6, mx: 0, spot: true },
-  { id: 'praca', name: 'Praça da Bandeira', sub: 'Halirbo · Zelkovia', ck: 'zelkovia', file: 'cidades/praca.html', px: 1258, py: 486, rot: 0, x0: -1.75, x1: 1.75, z0: -1.75, z1: 1.75, mx: 0.6, spot: true, flat: true }
+  { id: 'praca', name: 'Praça da Bandeira', sub: 'Halirbo · Zelkovia', ck: 'zelkovia', file: 'cidades/praca.html', px: 1258, py: 486, rot: 0, x0: -1.75, x1: 1.75, z0: -1.75, z1: 1.75, mx: 0.6, spot: true, flat: true },
+  { id: 'castelo', name: 'Castelo do Gelo', sub: 'Serra nevada · Solarius', ck: 'solarius', file: 'cidades/castelo.html', px: 1428, py: 712, rot: Math.PI, x0: -2.6, x1: 2.6, z0: -2.6, z1: 2.6, mx: 0, spot: true }
 ];
 CITY_SPOTS.forEach(C => { [C.ox, C.oz] = px2w(C.px, C.py); C.c = Math.cos(C.rot); C.s = Math.sin(C.rot); });
 const cityL2W = (C, lx, lz) => [C.ox + lx * C.c + lz * C.s, C.oz - lx * C.s + lz * C.c];
@@ -6130,9 +6131,9 @@ function buildScan(C, D, tex) {
   markDirty();
 }
 function loadScan(C) {
-  if (C._scan) return; C._scan = 1;
+  if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798007088').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798007088', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798043603').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798043603', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -6158,6 +6159,20 @@ setTimeout(() => CITY_SPOTS.forEach(loadScan), 20000);                          
   const fimg = new Image(), ftex = new THREE.Texture(fimg); fimg.onload = () => { ftex.needsUpdate = true; markDirty(); }; fimg.src = FLAG_URI[2]; ftex.colorSpace = THREE.SRGBColorSpace;
   const fgeo = new THREE.PlaneGeometry(ph * 0.45, ph * 0.27, 12, 6).translate(ph * 0.23, 0, 0), flagM = new THREE.Mesh(fgeo, new THREE.MeshStandardMaterial({ map: ftex, side: THREE.DoubleSide, roughness: 0.8 }));
   flagM.position.set(fx, fy + ph * 0.84, fz); flagM.rotation.y = C.rot; cityGroup.add(flagM); C.flag = { geo: fgeo, base: fgeo.attributes.position.array.slice() };
+}
+
+// Castelo do Gelo: miniatura simples (vila no morro verde, rio, bondinho e castelo na montanha de gelo)
+{
+  const C = CITY_SPOTS.find(c => c.id === 'castelo');
+  const mat = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+  const add = (geo, c, lx, lz, up) => { const [x, z] = L2W(C, lx, lz), m = new THREE.Mesh(geo, mat(c)); m.position.set(x, tH(x, z) + up, z); m.rotation.y = C.rot; m.castShadow = true; cityGroup.add(m); return m; };
+  add(new THREE.ConeGeometry(1.15, 0.75, 9), 0x4f8a35, -1.25, 0, 0.3);
+  [[-1.5, 0.55], [-1.05, 0.7], [-0.7, 0.45], [-1.75, 0.15]].forEach(([x, z]) => { add(new THREE.BoxGeometry(0.2, 0.15, 0.2), 0xe8dcc0, x, z, 0.24); add(new THREE.ConeGeometry(0.18, 0.13, 4), 0xa8432f, x, z, 0.37).rotation.y = C.rot + Math.PI / 4; });
+  add(new THREE.ConeGeometry(1.2, 1.25, 8), 0xdfeaf5, 1.25, 0, 0.55);
+  add(new THREE.BoxGeometry(0.55, 0.3, 0.4), 0x8f8b86, 1.25, 0, 1.27);
+  for (const dx of [-0.3, 0.3]) for (const dz of [-0.22, 0.22]) { add(new THREE.CylinderGeometry(0.09, 0.1, 0.55, 7), 0x9a968f, 1.25 + dx, dz, 1.38); add(new THREE.ConeGeometry(0.13, 0.22, 7), 0x3b4f7a, 1.25 + dx, dz, 1.76); }
+  add(new THREE.BoxGeometry(0.28, 0.04, 2.2), 0x3f86c4, 0, 0, 0.04);
+  add(new THREE.BoxGeometry(1.7, 0.015, 0.02), 0x222222, 0, 0, 0.98); add(new THREE.BoxGeometry(0.14, 0.13, 0.1), 0xc0392b, -0.15, 0, 0.87);
 }
 
 // ---------- labels over the cities, tap to visit ----------
@@ -6212,7 +6227,7 @@ const card = document.createElement('div'); card.id = 'cityCard'; document.body.
 function openCityCard(C) {
   const here = Object.keys(cityPeers(C.id)).length;
   card.innerHTML = `<h3>🏙️ ${escH(C.name)}</h3><div style="opacity:.85">${escH(C.sub)} · cidade turística</div>
-  <div style="margin-top:6px">${C.id === 'lagoa' ? 'Uma lagoa azul dentro da cratera de um vulcão extinto: trilhas, píeres com barcos, cabanas, quiosques e dois mirantes lá no alto.' : C.id === 'baia' ? 'Uma lagoa cor-de-rosa no fim do rio, entre a cidade branca da falésia e o mar: praia, bondinho até o mirante, barcos a remo e um navio de cruzeiro na baía.' : C.id === 'praca' ? 'A praça mais querida de Zelkovia: fonte de jatos, parquinho, canteiros floridos, pérgola, cafés e a bandeira do país.' : C.id === 'aurora' ? 'Um lago escuro aos pés de montanhas nevadas, ao pôr do sol: trilha em volta, barco até a ilha dos pinheiros, cachoeira com mirante, cabana, acampamento e turistas de verdade passeando.' : C.id === 'deodoro' ? 'Porto, praia em crescente, igreja de pedra, centro de prédios e a estátua gigante do globo no fim da avenida.' : 'Calçadão de ondas, palmeiras, quiosques, prédios com terraço e a bandeira gigante de Solarius na praça.'}</div>
+  <div style="margin-top:6px">${C.id === 'lagoa' ? 'Uma lagoa azul dentro da cratera de um vulcão extinto: trilhas, píeres com barcos, cabanas, quiosques e dois mirantes lá no alto.' : C.id === 'baia' ? 'Uma lagoa cor-de-rosa no fim do rio, entre a cidade branca da falésia e o mar: praia, bondinho até o mirante, barcos a remo e um navio de cruzeiro na baía.' : C.id === 'praca' ? 'A praça mais querida de Zelkovia: fonte de jatos, parquinho, canteiros floridos, pérgola, cafés e a bandeira do país.' : C.id === 'castelo' ? 'Uma vila num morro de grama e, do outro lado do rio, uma montanha de gelo com um castelo antigo: bondinho, ponte, escalada, neve e bola de neve.' : C.id === 'aurora' ? 'Um lago escuro aos pés de montanhas nevadas, ao pôr do sol: trilha em volta, barco até a ilha dos pinheiros, cachoeira com mirante, cabana, acampamento e turistas de verdade passeando.' : C.id === 'deodoro' ? 'Porto, praia em crescente, igreja de pedra, centro de prédios e a estátua gigante do globo no fim da avenida.' : 'Calçadão de ondas, palmeiras, quiosques, prédios com terraço e a bandeira gigante de Solarius na praça.'}</div>
   ${here ? `<div style="margin-top:6px;color:#9fe0a8">👥 ${here} ${here > 1 ? 'amigos estão' : 'amigo está'} lá agora</div>` : ''}
   <div class="row"><button class="go" data-go="1">🚶 Entrar na cidade</button><button data-look="1">👀 Ver de perto</button></div>
   <div class="row" style="margin-top:6px"><button data-walk="1">🚗 Andar por aqui</button><button data-x="1">Fechar</button></div>`;
@@ -9909,7 +9924,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798007088';
+const BUILD = '1798043603';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
