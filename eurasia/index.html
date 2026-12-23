@@ -30,7 +30,7 @@
   .nrow .st{font-size:12px;opacity:.85;display:block;font-weight:500}
   .nrow button{padding:7px 10px}
   #net{font-size:11px;opacity:.6;text-align:center;margin-top:4px}
-  #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translateX(-50%);background:rgba(184,134,11,.95);padding:8px 14px;border-radius:12px;font-size:13px;font-weight:700;display:none;z-index:7;max-width:85vw;text-align:center}
+  #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translateX(-50%);background:rgba(184,134,11,.95);padding:8px 14px;border-radius:12px;font-size:13px;font-weight:700;display:none;z-index:99;max-width:85vw;text-align:center}
   .fi{display:none!important}body.flagmode .fi{display:inline-block!important}body.flagmode .sw{display:none!important}
   #legend{position:fixed;left:10px;top:calc(env(safe-area-inset-top) + 58px);background:rgba(10,18,26,.72);border:1px solid rgba(255,255,255,.14);border-radius:7px;padding:3px 6px;font-size:8.5px;line-height:1.35;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
   #legend i{display:inline-block;width:6px;height:6px;border-radius:2px;margin-right:4px;vertical-align:0}
@@ -2531,7 +2531,8 @@ panel.addEventListener('click', async e => {
     const s = E.sim[c], first = infoOf(c).lastSpeech !== String(s.month);
     if (first) { s.shA += s.aprov < 40 ? 4 : 2; await putJ('sim/' + c, s).catch(() => {}); await patchJ('econ/' + c + '/info', { lastSpeech: String(s.month) }).catch(() => {}); }
     const ok = await decree(t, 'fala');
-    toast(ok ? (first ? '📢 O povo ouviu! A aprovação subiu.' : '📢 Pronunciamento publicado.') : 'Não consegui publicar.'); await refreshEcon(); return;
+    if (ok) { feedPut(gameMonthNow(), 'fala_' + c + '_' + Date.now(), { k: 'fala', c, t: '🎤 Pronunciamento de ' + NATIONS[kOf(c)].name.replace('República de ', ''), x: t.slice(0, 120), ts: Date.now() }); }
+    toast(ok ? (first ? '📢 O povo ouviu! A aprovação subiu. Veja no Eurogram.' : '📢 Pronunciamento publicado. Veja no Eurogram.') : 'Não consegui publicar.'); await refreshEcon(); return;
   }
   if (b.id === 'sendAid' && myCountry() === c) {
     const to = document.getElementById('aidTo').value, amt = parseFloat((document.getElementById('aidAmt').value || '').replace(',', '.'));
@@ -6285,7 +6286,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798055301').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798055301', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798055537').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798055537', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8264,6 +8265,28 @@ function vidHTML(P) {
   if (P.vid === 'cam') { const d = new Date(P.ts).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }); return `<div class="vscan"></div><div class="vrec"><b></b>REC · CAM 03</div><div class="vhora">${escH(d)}</div>`; }
   return '';
 }
+// ---------- a president speaks: the government posts it, the channel covers it and people talk ----------
+function falas() {
+  const L = [], min = Date.now() - 4 * 86400000;
+  try { for (const c of ECON_C) for (const [id, x] of Object.entries(E.comments[c] || {})) if (x && x.kind === 'fala' && x.t > min) L.push({ id, c, ts: +x.t, txt: String(x.text || ''), nome: String(x.name || 'O presidente') }); } catch (e) {}
+  try { for (const f of oList('fala')) if (f.ts > min && CID.indexOf(f.c) >= 0 && f.t) L.push({ id: 'o' + f.id, c: f.c, ts: +f.ts, txt: String(f.t), nome: 'O presidente de ' + kName(CID.indexOf(f.c)) }); } catch (e) {}
+  return L.sort((a, b) => b.ts - a.ts).slice(0, 8);
+}
+const FALA_DAQUI = ['vocês viram o pronunciamento? 👀', 'discurso bonito... quero ver cumprir', 'finalmente o governo falou alguma coisa', 'não acredito em uma palavra 🙄', 'assisti do começo ao fim 👏', 'falou, falou e não disse nada kkkk', 'tô com o presidente nessa 🤝', 'e o imposto, ninguém fala? 😒', 'me arrepiei, sério'];
+const FALA_FORA = ['até aqui tão comentando o discurso de {p}', 'o que isso muda pra gente? 🤔', 'o nosso presidente vai responder?', '{p} mandando recado, hein 👀', 'queria um discurso assim no meu país'];
+function falaPosts() {
+  const out = [], now = Date.now();
+  for (const F of falas()) {
+    const k = CID.indexOf(F.c), gov = OFF.find(o => o.k === k && o.h.startsWith('gov.')); if (!gov) continue;
+    const r = gR(hashS('fala' + F.id)), oficial = { id: 'fg_' + F.id, ts: F.ts, a: offAuthor(gov), t: `📢 PRONUNCIAMENTO À NAÇÃO\n\n“${F.txt}”\n\n${F.nome}`, place: kName(k), likes: Math.floor((2000 + r() * 9000) * Math.min(1, 0.1 + (now - F.ts) / 7200000)), cm: [], kind: 'daily', gen: true };
+    const grave = serioDe(F.txt), usados = new Set();
+    for (let j = 0; j < 8; j++) { const ts = F.ts + (j + 0.5) * 50000, ck = r() < 0.6 ? k : PK(r, [0, 2, 3, 4]); const t = grave && j % 3 === 0 ? PK(r, grave[2]) : PK(r, ck === k ? FALA_DAQUI : FALA_FORA).replace('{p}', kName(k)); if (ts <= now && !usados.has(t)) { usados.add(t); oficial.cm.push({ a: author(r, ck), t, ts }); } }
+    out.push(oficial);
+    for (let j = 0; j < 5; j++) { const ts = F.ts + (1.5 + j * 3 + r() * 2) * 60000; if (ts > now) continue; const ck = j < 3 ? k : PK(r, [0, 2, 3, 4].filter(x => x !== k));
+      out.push({ id: `fn_${F.id}_${j}`, ts, a: author(r, ck), t: PK(r, ck === k ? FALA_DAQUI : FALA_FORA).replace('{p}', kName(k)), q: quoteOf(oficial), place: kName(ck), likes: Math.floor(5 + r() * 400), cm: [], kind: 'daily', gen: true }); }
+  }
+  return out;
+}
 function newsPosts() {
   const out = [], now = Date.now();
   const add = (id, ts, manchete, img, t, place) => {
@@ -8296,6 +8319,10 @@ function newsPosts() {
       for (const n of jornal(m - 1)) if (n.errata) { const k = kOf(n.c), ts = GAME_START + (m + 0.01) * MONTH_MS; if (ts <= now)
         add(`jr${m}_e${n.i}`, ts, `ERRATA: era falso que "${n.tit}"`, 'news_' + k, `O canal errou. Metade do estrago em ${kName(k)} volta no fim deste mês.`, kName(k)); }
     } } catch (e) { console.warn(e); }
+  try { for (const F of falas()) { const k = CID.indexOf(F.c), ts = F.ts + 30000; if (ts > now) continue;
+    const trecho = F.txt.length > 70 ? F.txt.slice(0, 70).trim() + '…' : F.txt;
+    add('fj' + F.id, ts, `${kName(k)}: “${trecho}”`, 'news_' + k, `🎤 ${F.nome} falou à nação:\n“${F.txt}”\n\nO assunto tomou conta da Eurásia.`, kName(k));
+    const P = out[out.length - 1]; P.vid = 'selo'; P.selo = 'PRONUNCIAMENTO'; P.cm.forEach((q, j) => q.t = ['parando tudo pra ver', 'o povo só fala disso', 'gostei do que ouvi 👏', 'quero ver na prática 👀'][j % 4]); } } catch (e) { console.warn(e); }
   // avisos de segurança (antes eram da conta Alerta Eurásia)
   try { lorePosts(author, 14).filter(p => p.a.off === NEWS_OFF.h).forEach(p => out.push(Object.assign({}, p, { vid: 'cam', manchete: `Lazarus Kline é visto em ${p.place}` }))); } catch (e) {}
   return out.filter(P => P.ts >= GAME_START).sort((a, b) => b.ts - a.ts);
@@ -8641,6 +8668,7 @@ const closeGram = () => { gEl.style.display = 'none'; stopStory(); window.__paus
 document.getElementById('gClose').onclick = closeGram;
 window.openGram = () => {
   loadFonts(); gEl.style.display = 'flex'; window.__pauseMain = true; go('feed');
+  loadEcon().then(() => { if (gEl.style.display === 'flex' && gTab === 'feed' && !gView && !gBusy()) rerender(); }).catch(() => {});
   const sp = document.createElement('div'); sp.id = 'gSplash'; sp.innerHTML = '<img src="gram/icone.jpg" alt="">'; gEl.appendChild(sp); setTimeout(() => sp.remove(), 1200);
 };
 
@@ -8648,7 +8676,7 @@ function finish(list) { for (const P of list) { if (!P.player) addPlayerComments
 function feed(slots = 60) {
   const s1 = Math.floor(Date.now() / GSLOT), out = [];
   for (let s = s1; s > s1 - slots; s--) { out.push(...slotPosts(s)); const o = offPost(s); if (o) out.push(o); }
-  out.push(...futPosts(author, null, 1)); out.push(...lorePosts(author, 3).filter(p => p.a.off !== NEWS_OFF.h)); const jn = newsPosts(), jg = playerPosts(); out.push(...jn, ...jg); out.push(...quotePosts(out)); return finish(out);
+  out.push(...futPosts(author, null, 1)); out.push(...lorePosts(author, 3).filter(p => p.a.off !== NEWS_OFF.h)); const jn = newsPosts(), jg = playerPosts(); out.push(...jn, ...jg, ...falaPosts()); out.push(...quotePosts(out)); return finish(out);
 }
 const likedOf = P => P.player ? P.liked : myLikes.has(P.id);
 // ---------- quoting a post, like on Twitter ----------
@@ -9358,6 +9386,7 @@ function newsDraw() {
   if (nEl.style.display !== 'flex') return;
   const c = myCountry(), d = disNow(), items = [];
   oList('log').slice(0, 30).forEach(l => items.push({ ts: l.ts || 0, tag: nTag(l.t || ''), t: l.t || '' }));
+  try { falas().filter(f => f.id[0] !== 'o').slice(0, 5).forEach(f => items.push({ ts: f.ts, tag: 'PRONUNCIAMENTO', t: `${oShort(f.c)}: “${f.txt.slice(0, 90)}${f.txt.length > 90 ? '…' : ''}”` })); } catch (e) {}
   oList('fala').slice(0, 5).forEach(f => items.push({ ts: f.ts || 0, tag: 'PALAVRAS DO PRESIDENTE', t: `${oShort(f.c)}: “${(f.t || '').slice(0, 90)}${(f.t || '').length > 90 ? '…' : ''}”` }));
   Object.values(nProt || {}).forEach(p => { if (p && p.txt) { const ts = (p.pol && p.pol.t) || p.t || p.ts; if (ts) items.push({ ts, tag: 'NAS RUAS', t: p.txt }); } });
   if (window.__lore) items.push(...window.__lore.news());
@@ -10244,7 +10273,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798055301';
+const BUILD = '1798055537';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
