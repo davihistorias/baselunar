@@ -6246,7 +6246,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798048722').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798048722', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798049036').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798049036', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8251,7 +8251,8 @@ function profilePosts(h) {
   for (let s = s1 - (((s1 - i) % OFF.length) + OFF.length) % OFF.length, n = 0; n < 40; s -= OFF.length, n++) { const P = offPost(s); if (P) out.push(P); }
   if (LORE_OFF.some(o => o.h === h)) return lorePosts(author, 14).filter(p => p.a.off === h);
   if (FUT_OFF.some(o => o.h === h)) return futPosts(author, h, h === 'futebol.eurasia' ? 2 : 8, true);
-  if (h === 'meteo.eurasia') for (let s = s1; s > s1 - 700; s--) if (seasonSlot(s)) out.push(...slotPosts(s).filter(p => p.a.off === h));
+  if (h === 'meteo.eurasia') for (let s = s1; s > s1 - 700; s--) if (seasonSlot(s)) out.push(...slotPosts(s).filter(p => p.a.off === h && !p.id.startsWith('clima')));
+  if (h === 'meteo.eurasia') out.push(...climaPosts());
   return out;
 }
 const seasonSlot = slot => { const m0 = (slot * GSLOT - GAME_START) / MONTH_MS, m1 = ((slot + 1) * GSLOT - GAME_START) / MONTH_MS; return [11, 2, 5, 8].some(st => { const k0 = Math.ceil((m0 - st) / 12) * 12 + st; return k0 >= m0 && k0 < m1; }); };
@@ -8259,6 +8260,22 @@ function profHTML(o) {
   return `<div class="gprof"><button data-back="1">← Voltar ao feed</button><div class="top">${avatar(offAuthor(o))}<div><b>${escH(o.n)}</b><span class="vf">✔</span><small>@${o.h}</small></div></div><p>${escH(o.bio)}</p><small><b>${o.seg.toLocaleString('pt-BR')}</b> seguidores · Perfil oficial verificado</small></div>`;
 }
 const stripHTML = () => `<div class="goff">${[...FUT_OFF, ...OFF].map(o => `<button data-prof="${o.h}">${avatar(offAuthor(o))}<span>${escH(o.n.replace('Governo de ', 'Gov. ').replace(' da Eurásia', ''))}</span></button>`).join('')}</div>`;
+// antes e depois das estações, postado pela Meteorologia (fotos tiradas do próprio mapa)
+const CLIMA = [
+  ['Hórus', '🌡️ Hórus: verão x inverno. A neve chega até a parte sul da região! ☀️➡️❄️'],
+  ['Altamar', '❄️ Altavela antes e depois: o campo verde fica todo branco.'],
+  ['Castelo do Gelo', '🏔️ Serra do Castelo: no verão ainda tem pedra à mostra, no inverno é só neve.'],
+  ['Oeste da Eurásia', '🛰️ Vista de cima: no meio do inverno a neve avança pelo oeste até Altamar.'],
+];
+function climaPosts() {
+  return CLIMA.map(([lugar, t], i) => {
+    const ts = Date.UTC(2026, 11, 23, 17, 40) + i * 240000, r = gR(7700 + i);
+    const P = { id: 'clima' + (i + 1), ts, a: offAuthor(offBy('meteo.eurasia')), img: 'clima' + (i + 1), t, place: lugar, kind: 'photo', gen: true };
+    P.likes = Math.floor((700 + r() * 900) * Math.min(1, 0.2 + Math.max(0, Date.now() - ts) / 10800000));
+    P.cm = [0, 1].map(j => npcComment(r, P, ts + (j + 1) * 90000)).filter(c => c.ts <= Date.now());
+    return P;
+  }).filter(P => P.ts <= Date.now());
+}
 // all the generated posts of one time slot
 function slotPosts(slot) {
   const r0 = gR(slot * 977 + 31), n = 1 + (r0() < 0.55 ? 1 : 0), rx = gR(slot * 6151 + 977), extra = 2 + (rx() < 0.5 ? 1 : 0), out = [];
@@ -8294,6 +8311,7 @@ function slotPosts(slot) {
   }
   { const m0 = (slot * GSLOT - GAME_START) / MONTH_MS, m1 = ((slot + 1) * GSLOT - GAME_START) / MONTH_MS;
     for (const st of [11, 2, 5, 8]) { const k0 = Math.ceil((m0 - st) / 12) * 12 + st; if (k0 >= m0 && k0 < m1) { const ts = GAME_START + k0 * MONTH_MS + 60000; if (ts <= Date.now()) out.push({ id: 'gs' + slot, ts, a: offAuthor(offBy('meteo.eurasia')), likes: 900 + Math.floor((Date.now() - ts) / 60000) % 400, gen: true, t: SEASON_NEWS[[11, 2, 5, 8].indexOf(st)], place: 'Instituto de Meteorologia · Eurásia', kind: 'daily', cm: [] }); } } }
+  out.push(...climaPosts().filter(p => Math.floor(p.ts / GSLOT) === slot));
   return out;
 }
 // ---------- the players' own posts (Firebase onu/gram) ----------
@@ -10055,7 +10073,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798048722';
+const BUILD = '1798049036';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
