@@ -6308,7 +6308,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798057347').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798057347', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798057569').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798057569', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -9535,10 +9535,23 @@ const tick = () => {
   const total = ['bGram', 'bZap'].reduce((s, id) => s + (parseInt(els[id].dataset.n, 10) || 0), 0), n = total > 9 ? '9+' : total ? String(total) : '', badge = $p('phFab').querySelector('b'); badge.textContent = n; badge.style.display = n ? 'block' : 'none';
 };
 const closeMore = () => { if (more.style.display !== 'none') { more.style.display = 'none'; els.bMore.classList.remove('on'); } };
-const setOpen = on => { if (on) { tick(); closeMore(); $p('play').style.display = 'none'; } panel.classList.toggle('open', on); };
+// 5% das vezes que o celular é aberto, o vídeo do Executor toma a tela; no fim o celular fecha sozinho
+let vEx = null, vExT = 0;
+const fimVideo = () => { if (!vEx) return; const v = vEx; vEx = null; clearTimeout(vExT); v.pause(); v.removeAttribute('src'); v.load(); v.remove(); };
+const videoExecutor = () => {
+  const v = vEx = document.createElement('video');
+  v.src = 'executor.mp4'; v.playsInline = true; v.disablePictureInPicture = true;
+  v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:20';
+  v.onended = () => setOpen(false);
+  v.onerror = fimVideo;                 // sem o arquivo ou sem internet: o celular abre normal
+  $p('phScr').appendChild(v);
+  v.play().catch(() => { if (vEx !== v) return; v.muted = true; v.play().catch(fimVideo); });
+  vExT = setTimeout(fimVideo, 45000);   // se travar carregando, não prende o celular
+};
+const setOpen = on => { if (!on) fimVideo(); if (on) { tick(); closeMore(); $p('play').style.display = 'none'; } panel.classList.toggle('open', on); };
 window.__phone = setOpen;
 Object.defineProperty(window, '__phoneOpen', { get: () => panel.classList.contains('open') });
-$p('phFab').onclick = () => setOpen(true);
+$p('phFab').onclick = () => { setOpen(true); if (!vEx && Math.random() < 0.05) videoExecutor(); };
 $p('phShade').onclick = $p('phHome').onclick = () => setOpen(false);
 panel.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -10402,7 +10415,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798057347';
+const BUILD = '1798057569';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
