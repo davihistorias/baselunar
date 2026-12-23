@@ -486,8 +486,8 @@ const l=document.createElement('div');l.style.cssText='position:fixed;left:0;top
 a.p=p;a.l.textContent=String(p.n||'Amigo').slice(0,24);a.l.style.borderColor=/^#[0-9a-f]{3,8}$/i.test(p.c)?p.c:'#ffd166'}
 for(const[id,a]of AM)if(!vivos.has(id)){scene.remove(a.g.m);a.l.remove();AM.delete(id)}});
 let cara=null,caraPh=0,caraT=0;
-function npcCara(dt){if(!window.genteCaramelo)return;caraT+=dt;if(caraT<3)return;
- if(!cara){const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);cara=genteCaramelo(T);cara.m.position.set(P.x+fx*3-fz*1.1,P.y,P.z+fz*3+fx*1.1);cara.m.rotation.y=P.yaw+Math.PI;scene.add(cara.m)}
+function npcCara(dt){if(!window.caraTextura)return;caraT+=dt;if(caraT<3)return;
+ if(!cara){const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);cara=new Gente(0,{});const g=cara;g.m.visible=false;window.caraTextura(T,g.G.t).then(t=>{g.mt.uniforms.map.value=t;g.m.visible=true});g.m.rotation.order='YXZ';cara.m.position.set(P.x+fx*3-fz*1.1,P.y,P.z+fz*3+fx*1.1);cara.m.rotation.y=P.yaw+Math.PI;scene.add(cara.m)}
  caraPh+=dt;dança(cara,0,caraPh%1,1)}
 function amigos(dt){npcCara(dt);if(eu){const m=eu.m,anda=P.v>.3;m.position.set(P.x,P.y,P.z);m.rotation.y=P.yaw+Math.PI;euPh+=dt*(anda?1.8:1);dança(eu,0,euPh%1,1);if(anda){const s=Math.sin(euPh*6.2832)*.55;eu.r('thighL',s);eu.r('thighR',-s)}}for(const a of AM.values()){const m=a.g.m,p=a.p,dx=p.x-m.position.x,dz=p.z-m.position.z,anda=Math.hypot(dx,dz)>.12,k=Math.min(1,dt*5);
 m.position.x+=dx*k;m.position.z+=dz*k;m.position.y+=((p.y||0)-m.position.y)*k;m.rotation.y=(p.r||0)+Math.PI;a.ph+=dt*(anda?1.8:1);

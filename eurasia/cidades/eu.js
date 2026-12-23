@@ -140,6 +140,25 @@ function shape(P) {
 var VS = '#include <common>\n#include <skinning_pars_vertex>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 n,o;varying vec2 u;void main(){u=uv;o=position;\n#include <beginnormal_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\nn=normalize(mat3(modelMatrix)*objectNormal);gl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.0);\n#include <logdepthbuf_vertex>\n}';
 var FS = '#include <logdepthbuf_pars_fragment>\nuniform sampler2D m;varying vec3 n,o;varying vec2 u;void main(){\n#include <logdepthbuf_fragment>\nvec4 t=texture2D(m,u);if(t.a<0.42)discard;vec3 N=normalize(n);if(!gl_FrontFacing)N=-N;float d=max(dot(N,normalize(vec3(0.25,0.55,0.8))),0.0);float l=0.74+0.22*d+0.07*(0.5+0.5*N.y);float tz=exp(-pow(o.x/0.016,2.0)-pow((o.y-1.548)/0.02,2.0))+0.7*exp(-pow(o.x/0.035,2.0)-pow((o.y-1.622)/0.016,2.0));float br=pow(max(dot(N,normalize(vec3(0.2,0.5,0.85))),0.0),24.0)*tz*0.20*step(0.09,o.z);gl_FragColor=vec4(t.rgb*l*vec3(1.02,1.0,0.98)+br,1.0);}';
 /* devolve {m, r(osso,x,y,z), legs} como os visitantes; a malha entra assim que a textura fica pronta */
+/* textura pintada, para vestir os visitantes que cada lugar já tem */
+window.caraTextura = function (T, modelo) {
+  return load(T).then(function () {
+    var t = new T.CanvasTexture(texCv); t.flipY = false; t.anisotropy = 4;
+    if (modelo && modelo.colorSpace !== undefined) t.colorSpace = modelo.colorSpace; else if (modelo && modelo.encoding !== undefined) t.encoding = modelo.encoding;
+    return t;
+  });
+};
+/* um tipo novo de visitante: o mesmo corpo e jeito de andar do primeiro modelo, com o rosto e o cabelo dele */
+window.caraNG = function (T, G0) {
+  return window.caraTextura(T, G0.t).then(function (tex) {
+    var g = new T.BufferGeometry(), k; for (k in G0.g.attributes) g.setAttribute(k, G0.g.attributes[k]); g.setIndex(G0.g.index);
+    var Q = shape(G0.g.attributes.position.array), F = G0.g.attributes.aF.array;
+    for (var i = 0; i < F.length; i++) if (F[i] === 0 && Q[i * 3 + 1] > 1.645) { var v = sm(1.645, 1.675, Q[i * 3 + 1]) * (0.006 + 0.005 * hash(Math.round(Q[i * 3] * 300), Math.round(Q[i * 3 + 1] * 300), Math.round(Q[i * 3 + 2] * 300))); Q[i * 3 + 1] += v; Q[i * 3 + 2] += v * 0.3; }
+    g.setAttribute('position', new T.BufferAttribute(Q, 3));
+    var gl = new T.BufferGeometry(); for (k in g.attributes) gl.setAttribute(k, g.attributes[k]); gl.setIndex(G0.gl.index);
+    var G = {}; for (k in G0) G[k] = G0[k]; G.g = g; G.gl = gl; G.t = tex; return G;
+  });
+};
 window.genteCaramelo = window.genteCaramelo || function (T3) {
   var T = T3 || THREE, root = new T.Group(), bones = {}, list = [];
   D.B.forEach(function (b, i) { var B = new T.Bone(); B.name = b[0]; var j = D.j[i], p = b[1] < 0 ? [0, 0, 0] : D.j[b[1]]; B.position.set(j[0] - p[0], j[1] - p[1], j[2] - p[2]); list.push(B); bones[b[0]] = B; if (b[1] >= 0) list[b[1]].add(B); });

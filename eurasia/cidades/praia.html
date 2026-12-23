@@ -921,10 +921,10 @@ const l=document.createElement('div');l.style.cssText='position:fixed;left:0;top
 a.p=p;a.l.textContent=String(p.n||'Amigo').slice(0,24);a.l.style.borderColor=/^#[0-9a-f]{3,8}$/i.test(p.c)?p.c:'#ffd166'}
 for(const[id,a]of AM)if(!vivos.has(id)){scene.remove(a.g.m);a.l.remove();AM.delete(id)}});
 let cara=null,caraT=0;
-function npcCara(dt){if(!window.genteCaramelo||!$('start').hidden)return;caraT+=dt;if(caraT<3)return;
- if(!cara){const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),pt=d=>({x:P.x+fx*d-fz*1.2,z:P.z+fz*d+fx*1.2});cara={g:genteCaramelo(T),A:pt(5),B:pt(12),y:P.y,f:0,d:1,espera:2,r:P.yaw};scene.add(cara.g.m)}
+function npcCara(dt){if(!window.caraTextura||!$('start').hidden)return;caraT+=dt;if(caraT<3)return;
+ if(!cara){const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),pt=d=>({x:P.x+fx*d-fz*1.2,z:P.z+fz*d+fx*1.2});const g=new Gente(0,{});passada(g);g.ph=0;g.m.visible=false;window.caraTextura(T,g.G.t).then(t=>{g.mt.uniforms.map.value=t;g.m.visible=true});g.m.rotation.order='YXZ';cara={g,A:pt(5),B:pt(12),y:P.y,f:0,d:1,espera:2,r:P.yaw};scene.add(g.m)}
  const c=cara;let andando=false;if(c.espera>0)c.espera-=dt;else{andando=true;c.f+=c.d*dt*1.1/7;if(c.f>=1||c.f<=0){c.f=clamp(c.f,0,1);c.d=-c.d;c.espera=4}c.r=Math.atan2((c.B.x-c.A.x)*c.d,(c.B.z-c.A.z)*c.d)}
- const x=c.A.x+(c.B.x-c.A.x)*c.f,z=c.A.z+(c.B.z-c.A.z)*c.f;c.g.m.position.set(x,c.y,z);c.g.m.rotation.y=c.r;c.g.anda(dt,andando)}
+ const x=c.A.x+(c.B.x-c.A.x)*c.f,z=c.A.z+(c.B.z-c.A.z)*c.f;c.g.m.position.set(x,c.y,z);c.g.m.rotation.y=c.r;if(andando){c.g.ph=(c.g.ph+dt*.95)%1;anda(c.g,1,1)}else parado(c.g,1)}
 function amigos(dt){npcCara(dt);for(const a of AM.values()){const g=a.g,m=g.m,p=a.p,dx=p.x-m.position.x,dz=p.z-m.position.z,d=Math.hypot(dx,dz),k=Math.min(1,dt*5);
 if(d>20)m.position.set(p.x,p.y||0,p.z);else{m.position.x+=dx*k;m.position.z+=dz*k;m.position.y+=((p.y||0)-m.position.y)*k}m.rotation.y=(p.r||0)+Math.PI;
 if(d>.15){g.ph=(g.ph+dt*Math.min(2,.6+d*.6))%1;anda(g,1,1)}else parado(g,1);

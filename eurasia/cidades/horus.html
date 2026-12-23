@@ -82,7 +82,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 </div>
 
 <script src="three160.js"></script>
-<script src="eu.js"></script><script src="ponte.js?v=3"></script>
+<script src="eu.js"></script><script src="ponte.js?v=4"></script>
 <script>
 /* ===== GLSL compartilhado: céu, luz, sombra, névoa e tom ===== */
 const COMMON=`
@@ -578,6 +578,7 @@ async function people(){
  const st0=trail.reduce((b,p,i)=>{const d=Math.hypot(p[0]-START[0],p[1]-START[1]);return d<b[1]?[i,d]:b},[0,1e9])[0];
  const st=st0,face=(x,z,X,Z)=>Math.atan2(X-x,Z-z),L={lean:1};
  const add=async(k,o)=>{new Npc(k,{...L,...o});await step()};
+ if(window.caraNG){NG.push(await window.caraNG(T,NG[0]));await add(NG.length-1,{walk:1,s0:st+9,dir:1,lane:.9,sp:1.2})}
  await add(0,{walk:1,s0:st+16,dir:-1,lane:.55,sp:1.2,pair:1});await add(1,{walk:1,s0:st+16,dir:-1,lane:-.55,sp:1.2,pair:1});
  await add(3,{walk:1,s0:st-58,dir:1,lane:.2,sp:1.42,});await add(4,{walk:1,s0:st+105,dir:-1,lane:.3,sp:1.25});
  await add(5,{x:-7,z:164,yaw:face(-7,164,flag[0],flag[1]),photo:1});

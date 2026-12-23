@@ -244,7 +244,7 @@
 <button id="rotateBtn" class="plate" aria-label="Virar pra horizontal" aria-pressed="false" title="Virar pra horizontal"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="2.2"/><path d="M18.5 12.5h.01"/></svg></button>
 
 <script src="three.js"></script>
-<script src="eu.js"></script><script src="ponte.js?v=3"></script>
+<script src="eu.js"></script><script src="ponte.js?v=4"></script>
 <script src="aurora_npcs.js"></script>
 <script src="realpeople.js"></script>
 <script>
@@ -2894,8 +2894,8 @@ return function(shirt, skin, pants, hat, scale){ var h = human(shirt, pants, ski
   var shirtCols=[0xc0392b,0x3a6ea5,0xf2b64f,0x2e7d6b,0xf0ead8,0xd96a7a,0x7a5aa0,0xe08a2e];
   var skinCols=[0xe8b98d,0xc98d5f,0x9a6a44,0xf0c8a0];
   var pantsCols=[0x4a4a55,0x6e5a44,0x3a5a7d,0x8a8a7a,0x5e4a3a];
-  function addWalker(route, speed, scale){
-    var p=personMesh(pick(shirtCols), pick(skinCols), pick(pantsCols),
+  function addWalker(route, speed, scale, cara){
+    var p=cara?personMesh(0,0,0,'none',1):personMesh(pick(shirtCols), pick(skinCols), pick(pantsCols),
       pick(['straw','cap','bun','none','none']), scale||rr(0.92,1.05));
     if(rand()<0.4){
       var bag=new THREE.Mesh(boxGeo, std(pick(shirtCols),.9));
@@ -2923,6 +2923,7 @@ return function(shirt, skin, pants, hat, scale){ var h = human(shirt, pants, ski
   var promRoute=[];
   for(var px3=-72;px3<=72;px3+=18) promRoute.push([px3, shoreZ(px3)-7.8]);
   for(var i=0;i<4;i++) addWalker(laneRoute(promRoute,0.9));
+  if(window.caraTextura){ var eu=addWalker(laneRoute(promRoute,0.9), 1.2, 1, true); eu.g.traverse(function(m){ if(m.isSkinnedMesh){ m.visible=false; window.caraTextura(THREE, m.material.map).then(function(tx){ var mm=m.material.clone(); mm.map=tx; mm.onBeforeCompile=function(){}; mm.customProgramCacheKey=function(){return 'cara';}; mm.alphaTest=0.42; m.material=mm; m.visible=true; }); } }); }
   /* volta na praça */
   var plazaRoute=[];
   for(var pa=0;pa<8;pa++) plazaRoute.push([16+Math.cos(pa/8*6.283)*10.5, -24+Math.sin(pa/8*6.283)*10.5]);
