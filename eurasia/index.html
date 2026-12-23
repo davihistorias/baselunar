@@ -6331,7 +6331,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798069085').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798069085', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798069338').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798069338', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -6582,6 +6582,7 @@ function roadAt(x, z) {
   return best;
 }
 const riverAt = (x, z) => { const px = Math.round((x / WW + 0.5) * HW), pz = Math.round((z / WH + 0.5) * HH); return px >= 0 && pz >= 0 && px < HW && pz < HH && RIVM[pz * HW + px]; };
+window.__viaOuRio = (x, z) => !!(roadAt(x, z) || riverAt(x, z));
 function groundY(x, z) {
   const h = hAtW(x, z), t = yOf(Math.max(h, 0)), r = roadAt(x, z);
   if (r) return { y: Math.max(r.y, t), road: r, water: false };
@@ -8802,7 +8803,7 @@ function postHTML(P) {
   return `<div class="gp" data-id="${escH(P.id)}"><div class="hd">${avatar(P.a)}<div class="nm" data-prof="${escH(profKey(P.a))}">${escH(P.a.name)}${(P.a.off && !offBy(P.a.off)?.anon) || (P.player && playerFollowers(P.a.code, feedCache) >= 2500) ? '<span class="vf">✔</span>' : ''}${P.player ? '<span class="pl">JOGADOR</span>' : ''}<small>@${escH(P.a.handle || '')} · ${escH(P.place || '')}</small></div>${follow}</div>
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798069085" poster="nv/${escH(P.video)}.jpg?v=1798069085" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798069338" poster="nv/${escH(P.video)}.jpg?v=1798069338" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
@@ -10528,7 +10529,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798069085', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798069338', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -10804,22 +10805,31 @@ function maquete(tipo, c) {
   else { bx(1.3, 0.06, 0.4, MAT.pedra, 0, 0.06, 0.05); for (let i = 0; i < 5; i++) cl(0.018, 0.018, 0.24, MAT.ferro, -0.52 + i * 0.26, 0.12, 0.12, 6); bx(1.34, 0.045, 0.46, cor, 0, 0.36, 0.05); bx(0.5, 0.26, 0.22, MAT.bege, 0, 0.06, 0.38); }
   return G;
 }
-const LOCAIS = [];
+const LOCAIS = []; let curva = null;
 function monta() {
   if (LOCAIS.length) return; const usados = [];
-  const acha = (c, ang) => { const p = xCap(c); if (!p) return null; for (let r = 3.2; r < 14; r += 0.9) for (let k = 0; k < 12; k++) { const a = ang + k * Math.PI / 6, x = p[0] + Math.cos(a) * r, z = p[1] + Math.sin(a) * r;
-    if ([[0, 0], [0.9, 0.7], [-0.9, 0.7], [0.9, -0.7], [-0.9, -0.7]].some(([dx, dz]) => hAtW(x + dx, z + dz) < 0.006) || window.__inCity(x, z, 1.5) || usados.some(u => Math.hypot(u[0] - x, u[1] - z) < 2.4)) continue;
-    const hs = [[0.7, 0.5], [-0.7, 0.5], [0.7, -0.5], [-0.7, -0.5]].map(([dx, dz]) => chaoY(x + dx, z + dz)); if (Math.max(...hs) - Math.min(...hs) > 0.35) continue; usados.push([x, z]); return [x, z]; } return null; };
+  // a lot is only good if the WHOLE miniature, with a margin, is on dry land and away from rivers, roads and everything else
+  const livre = (x, z) => { for (let dz = -1.3; dz <= 1.301; dz += 0.13) for (let dx = -1.4; dx <= 1.401; dx += 0.14) {
+    if (hAtW(x + dx, z + dz) < 0.006 || window.__viaOuRio(x + dx, z + dz) || cleared(x + dx, z + dz)) return false; } return true; };
+  const acha = (c, ang) => { const p = xCap(c); if (!p) return null; for (const folga of [0.35, 0.8]) for (let r = 3.2; r < 34; r += 0.6) { const n = Math.ceil(r * 4); for (let k = 0; k < n; k++) { const a = ang + k * 2 * Math.PI / n, x = p[0] + Math.cos(a) * r, z = p[1] + Math.sin(a) * r;
+    if (window.__inCity(x, z, 2) || usados.some(u => Math.hypot(u[0] - x, u[1] - z) < 3.2)) continue;
+    if (curva && curvaPts.some(q => Math.hypot(q.x - x, q.z - z) < 1.8)) continue;
+    const hs = [[1.1, 0.9], [-1.1, 0.9], [1.1, -0.9], [-1.1, -0.9], [0, 0]].map(([dx, dz]) => chaoY(x + dx, z + dz)); if (Math.max(...hs) - Math.min(...hs) > folga || !livre(x, z)) continue; usados.push([x, z]); return [x, z]; } } return null; };
+  let curvaPts = []; const t0 = performance.now();
   const poe = (tipo, c, ang) => { const p = acha(c, ang); if (!p) return; const m = maquete(tipo, c); m.position.set(p[0], chaoY(p[0], p[1]) + 0.02, p[1]); lugGrupo.add(m);
     const el = document.createElement('button'); el.className = 'lgL'; el.textContent = `${PREDIOS[tipo][0]} ${PREDIOS[tipo][1]}`; el.onclick = e => { e.stopPropagation(); entrar(tipo, tipo === 'palacio' || tipo === 'estacao' ? c : null); }; document.getElementById('labels').appendChild(el); LOCAIS.push({ tipo, c, x: p[0], z: p[1], el }); };
-  for (const c of ECON_C) { poe('palacio', c, 0.6); poe('estacao', c, 2.7); }
+  // stations first, so that the other buildings stay clear of the train line
+  for (const c of ECON_C) poe('estacao', c, 2.7);
+  linha(); if (curva) curvaPts = curva.getSpacedPoints(Math.ceil(curva.getLength() / 0.5));
+  for (const c of ECON_C) poe('palacio', c, 0.6);
   poe('museu', 'solarius', 4.4); poe('tribunal', 'zelkovia', 4.4); poe('estadio', 'asteria', 4.4); poe('radio', 'altamar', 4.4); poe('debate', 'asteria', 5.6);
+  window.__loteMs = performance.now() - t0;
   // open a lot for each building: no automatic towers or trees around it
-  for (const l of LOCAIS) STOPS.push([l.x, l.z, 2.3]); refreshObjects();
-  linha(); markDirty(true);
+  for (const l of LOCAIS) STOPS.push([l.x, l.z, 3.2]); refreshObjects();
+  markDirty(true);
 }
 // the bullet train line: stakes while it is being paid for, rails and a moving train when it is done
-let via = null, viaFeita = null, comboio = [], curva = null;
+let via = null, viaFeita = null, comboio = [];
 function linha() {
   const pts = ECON_C.map(c => LOCAIS.find(l => l.tipo === 'estacao' && l.c === c)).filter(Boolean); if (pts.length < 4) return;
   const meio = [pts.reduce((a, p) => a + p.x, 0) / 4, pts.reduce((a, p) => a + p.z, 0) / 4];
@@ -11341,7 +11351,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798069085';
+const BUILD = '1798069338';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
