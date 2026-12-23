@@ -434,23 +434,39 @@ let lento=0,q=coarse?1.2:1.5,fr=0,acc=0,tick=0,icam=new T.PerspectiveCamera(30,4
 function size(){const w=innerWidth,h=innerHeight;ren.setPixelRatio(Math.min(devicePixelRatio,q));ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}addEventListener('resize',size);
 function frame(dt){U.uTime.value+=dt;show(dt);publico(dt);amigos(dt);const por=cam.aspect<1;
  cam.fov=AIR.on?(por?62:Math.max(46,2*Math.atan(.76/cam.aspect)*57.3)):(por?72:62);cam.updateProjectionMatrix();const by=Math.abs(Math.sin(P.bob))*.03*Math.min(1,P.v/2.5),tr=(SH.K*.35+SH.fl*.5)*.006;
- if(AIR.on)cam.position.set(AIR.x,AIR.y,AIR.z);else cam.position.set(P.x,P.y+1.66+by,P.z);cam.rotation.set(P.pitch+Math.sin(U.uTime.value*37)*tr,P.yaw+Math.cos(U.uTime.value*31)*tr,0);cam.updateMatrixWorld();PX.value=canvas.height*cam.projectionMatrix.elements[5]*.5;
+ if(AIR.on)cam.position.set(AIR.x,AIR.y,AIR.z);else if(eu)cam.position.set(P.x+Math.sin(P.yaw)*2.5,P.y+2.15,P.z+Math.cos(P.yaw)*2.5);else cam.position.set(P.x,P.y+1.66+by,P.z);cam.rotation.set(P.pitch+Math.sin(U.uTime.value*37)*tr,P.yaw+Math.cos(U.uTime.value*31)*tr,0);cam.updateMatrixWorld();PX.value=canvas.height*cam.projectionMatrix.elements[5]*.5;
  if(tick++%((coarse?4:2)*(1+lento))==0||!dt){const g=band[lead],t=U.uTime.value,pe=SH.fase=='show'&&lead==2;g.b.head.getWorldPosition(_v);const ya=SH.fase=='saida'?g.yaw:0,dd=pe?3.3:2.7;icam.position.set(_v.x+Math.sin(ya+Math.sin(t*.4)*.42)*dd,_v.y+(pe?.55:-.05)+.12*Math.sin(t*.5),_v.z+Math.cos(ya+Math.sin(t*.4)*.42)*dd);icam.lookAt(_v.x,_v.y-(pe?.32:.16),_v.z);icam.updateMatrixWorld();U.uCam.value.copy(icam.position);U.uTone.value=0;const ti=led.tI.value;led.tI.value=null;ren.setRenderTarget(imag);ren.render(scene,icam);ren.setRenderTarget(null);led.tI.value=ti;U.uTone.value=1}
  U.uCam.value.copy(cam.position);ren.render(scene,cam)}
 let last=0,sd=.016,paused=true;
+/* ===== código T: virar um dos cantores (os amigos veem assim) ===== */
+let SOU=0,eu=null,euPh=0;
+function cantor(i){const g=band[i],m=g.m.clone(true),mapa=new Map,a=[],b=[];g.m.traverse(o=>a.push(o));m.traverse(o=>b.push(o));a.forEach((o,k)=>mapa.set(o,b[k]));
+const sk=g.m.skeleton;m.bind(new T.Skeleton(sk.bones.map(o=>mapa.get(o)),sk.boneInverses.map(x=>x.clone())),g.m.bindMatrix);
+for(const o of[g.inst,g.papel,g.caneta,...(g.st||[])])if(o&&mapa.get(o))mapa.get(o).visible=false;
+const c=Object.create(Gente.prototype);c.G=g.G;c.r0=g.r0;c.b={};for(const n in g.b)c.b[n]=mapa.get(g.b[n]);c.m=m;m.visible=true;m.rotation.order='YXZ';return c}
+function virar(n){if(eu){scene.remove(eu.m);eu=null}SOU=n;if(n){if(AIR.on)ares(false);eu=cantor(n-1);scene.add(eu.m)}}
+const bCod=document.createElement('button'),cx=document.createElement('div');bCod.textContent='⌨️ Código';
+bCod.style.cssText='position:fixed;right:12px;top:126px;z-index:3;font:800 13px system-ui;color:#fff;background:rgba(0,0,0,.6);border:1px solid #fff6;border-radius:18px;padding:8px 12px';
+cx.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:6;display:none;flex-direction:column;gap:6px;align-items:center;background:rgba(0,0,0,.9);border:1px solid #fff5;border-radius:16px;padding:12px;max-height:74%;overflow:auto;color:#fff;font:700 14px system-ui;touch-action:pan-y';
+document.body.append(bCod,cx);
+const bt=(t,f)=>{const e=document.createElement('button');e.textContent=t;e.style.cssText='font:800 14px system-ui;color:#fff;background:#a3131d;border:0;border-radius:14px;padding:8px 16px;min-width:190px';e.onclick=f;return e};
+bCod.onclick=()=>{if(!band.length)return;cx.textContent='';const t=document.createElement('input');t.maxLength=8;t.placeholder='Escreva o código';t.autocomplete='off';t.style.cssText='font:800 16px system-ui;text-align:center;width:190px;padding:8px;border-radius:10px;border:0;user-select:text;-webkit-user-select:text';
+const ok=()=>{if(t.value.trim().toUpperCase()!=='T'){t.value='';t.placeholder='Código errado';return}cx.textContent='Quem você quer ser?';NOMES.forEach((n,i)=>cx.append(bt(n,()=>{virar(i+1);cx.style.display='none'})));cx.append(bt('Voltar ao normal',()=>{virar(0);cx.style.display='none'}))};
+t.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')ok()});t.addEventListener('keyup',e=>e.stopPropagation());
+cx.append(t,bt('OK',ok),bt('Fechar',()=>cx.style.display='none'));cx.style.display='flex';t.focus()};
 /* ===== amigos online (o mapa da Eurásia manda quem está no show) ===== */
 const AM=new Map();let amT=0;
 addEventListener('message',e=>{const m=e.data;if(!m||!m.eurasiaMap||m.t!=='peers'||e.source!==parent)return;const vivos=new Set;
-for(const p of(m.list||[]).slice(0,6)){if(!isFinite(p.x)||!isFinite(p.z))continue;vivos.add(p.id);let a=AM.get(p.id);
-if(!a){let h=0;for(const c of String(p.id))h=(h*31+c.charCodeAt(0))>>>0;const g=new Gente(h%6,{});g.m.rotation.order='YXZ';g.m.position.set(p.x,p.y||0,p.z);scene.add(g.m);
-const l=document.createElement('div');l.style.cssText='position:fixed;left:0;top:0;transform:translate(-50%,-100%);z-index:3;pointer-events:none;font:800 12px system-ui;color:#fff;background:rgba(0,0,0,.7);border:2px solid;border-radius:10px;padding:2px 8px;white-space:nowrap;display:none';document.body.appendChild(l);a={g,l,ph:0};AM.set(p.id,a)}
+for(const p of(m.list||[]).slice(0,6)){if(!isFinite(p.x)||!isFinite(p.z))continue;vivos.add(p.id);let a=AM.get(p.id);const quer=p.s>=1&&p.s<=5&&band.length===5?p.s|0:0;if(a&&a.s!==quer){scene.remove(a.g.m);a.l.remove();AM.delete(p.id);a=null}
+if(!a){let h=0;for(const c of String(p.id))h=(h*31+c.charCodeAt(0))>>>0;const g=quer?cantor(quer-1):new Gente(h%6,{});g.m.rotation.order='YXZ';g.m.position.set(p.x,p.y||0,p.z);scene.add(g.m);
+const l=document.createElement('div');l.style.cssText='position:fixed;left:0;top:0;transform:translate(-50%,-100%);z-index:3;pointer-events:none;font:800 12px system-ui;color:#fff;background:rgba(0,0,0,.7);border:2px solid;border-radius:10px;padding:2px 8px;white-space:nowrap;display:none';document.body.appendChild(l);a={g,l,ph:0,s:quer};AM.set(p.id,a)}
 a.p=p;a.l.textContent=String(p.n||'Amigo').slice(0,24);a.l.style.borderColor=/^#[0-9a-f]{3,8}$/i.test(p.c)?p.c:'#ffd166'}
 for(const[id,a]of AM)if(!vivos.has(id)){scene.remove(a.g.m);a.l.remove();AM.delete(id)}});
-function amigos(dt){for(const a of AM.values()){const m=a.g.m,p=a.p,dx=p.x-m.position.x,dz=p.z-m.position.z,anda=Math.hypot(dx,dz)>.12,k=Math.min(1,dt*5);
+function amigos(dt){if(eu){const m=eu.m,anda=P.v>.3;m.position.set(P.x,P.y,P.z);m.rotation.y=P.yaw+Math.PI;euPh+=dt*(anda?1.8:1);dança(eu,0,euPh%1,1);if(anda){const s=Math.sin(euPh*6.2832)*.55;eu.r('thighL',s);eu.r('thighR',-s)}}for(const a of AM.values()){const m=a.g.m,p=a.p,dx=p.x-m.position.x,dz=p.z-m.position.z,anda=Math.hypot(dx,dz)>.12,k=Math.min(1,dt*5);
 m.position.x+=dx*k;m.position.z+=dz*k;m.position.y+=((p.y||0)-m.position.y)*k;m.rotation.y=(p.r||0)+Math.PI;a.ph+=dt*(anda?1.8:1);
 dança(a.g,0,a.ph%1,1);if(anda){const s=Math.sin(a.ph*6.2832)*.55;a.g.r('thighL',s);a.g.r('thighR',-s)}
 const v=new T.Vector3(m.position.x,m.position.y+1.85,m.position.z).project(cam),ver=v.z<1&&Math.abs(v.x)<1&&Math.abs(v.y)<1;a.l.style.display=ver?'':'none';if(ver){a.l.style.left=(v.x+1)/2*innerWidth+'px';a.l.style.top=(1-v.y)/2*innerHeight+'px'}}}
-setInterval(()=>{if(!last||document.hidden||parent===window)return;parent.postMessage({eurasiaCity:true,t:'pose',x:+P.x.toFixed(2),z:+P.z.toFixed(2),y:+P.y.toFixed(2),r:+P.yaw.toFixed(2),m:'',s:0},'*')},600);
+setInterval(()=>{if(!last||document.hidden||parent===window)return;parent.postMessage({eurasiaCity:true,t:'pose',x:+P.x.toFixed(2),z:+P.z.toFixed(2),y:+P.y.toFixed(2),r:+P.yaw.toFixed(2),m:'',s:SOU},'*')},600);
 
 function loop(n){requestAnimationFrame(loop);if(window.__stop||document.hidden||(coarse&&n-last<31))return;const raw=(n-last)/1000;last=n;sd+=(clamp(raw,.004,.05)-sd)*.25;const dt=raw>.12?.016:sd;const e=1-Math.exp(-dt*(coarse?26:60));P.yaw+=lk.x*e;P.pitch=clamp(P.pitch+lk.y*e,-1.3,1.3);lk.x*=1-e;lk.y*=1-e;if(!paused){move(dt);if(tick%8==0)acts()}else if(!$('start').hidden)P.yaw=Math.sin(U.uTime.value*.12)*(cam.aspect<1?.12:.03);frame(dt);if(raw<.4){acc+=raw;if(++fr==30){const a=acc/30;if(a>.029){if(q>.95){q=Math.max(.95,q*.88);size()}else if(lento<2)lento++;else if(a>.040&&q>.72){q=Math.max(.72,q*.9);size()}}acc=fr=0}}}
 /* ===== controles ===== */
