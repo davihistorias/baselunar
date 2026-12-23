@@ -6285,7 +6285,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798054121').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798054121', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798055301').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798055301', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8084,7 +8084,7 @@ const TOPICS = [
   ['protesto', /protest|salvem|manifest|greve|✊|ninguem vai calar/, /^protesto/, ['tô junto nessa ✊', 'o governo precisa ouvir o povo', 'força pra quem tá na rua', 'protesto pacífico é o caminho', 'alguém já respondeu vocês?', 'amanhã eu vou também'], ['a gente só quer ser ouvido ✊', 'vem junto, quanto mais gente melhor', 'seguimos até o governo responder']],
   ['conspira', /codigo|simulacao|mapa 3d|programad|eles nao querem|acordei/, null, ['isso explica muita coisa 👁️', 'para, agora fiquei com medo de ser código', 'cadê a prova?', 'eu reparei nisso ontem também', 'alguém desliga o wi-fi dela kkkk'], ['pensa bem antes de rir 👁️', 'a prova tá no mapa, é só olhar', 'bem-vindo ao grupo dos acordados']],
   ['ovni', /ovni|disco voador|alien|balao meteorologico|cupula/, /^ovni/, ['isso é disco voador SIM 🛸', 'montagem ou não, eu fiquei arrepiado', 'chama a OPCE!', 'não chega perto disso não', 'onde foi? quero ver (de longe)'], ['eu juro que vi com esses olhos 🛸', 'também não sei explicar', 'voltei lá e já tinha sumido']],
-  ['gato', /gato|gatinho|cachorro|burr|onca|bicho|pet\b|🧡 gat/, /^(gato|burro)/, ['que fofura 🥹', 'qual o nome?', 'quero um igualzinho', 'aperta ele por mim', 'quem é o dono de quem aí? kkkk', 'bichinho mais lindo'], ['ele manda em mim kkkk', 'aceito sugestões de nome', 'pode vir conhecer 🥰']],
+  ['gato', /gato|gatinho|cachorro|burrinho|onca|bicho|pet\b|🧡 gat/, /^(gato|burro)/, ['que fofura 🥹', 'qual o nome?', 'quero um igualzinho', 'aperta ele por mim', 'quem é o dono de quem aí? kkkk', 'bichinho mais lindo'], ['ele manda em mim kkkk', 'aceito sugestões de nome', 'pode vir conhecer 🥰']],
   ['make', /make\b|maquia|batom|delineado|pincel|bobes|gloss|skincare|beleza|cabelo/, /^(maquiagem|batom)/, ['arrasou na make 💄', 'passa o nome desse batom!', 'me ensina esse delineado', 'que produção, hein ✨', 'deusa demais', 'tá pronta pra festa'], ['depois faço um tutorial 💄', 'é o vinho de sempre hehe', 'obrigada, demorei uma hora kkkk']],
   ['neve', /neve|frio|geada|gelad|inverno|lareira|quentao|chocolate quente|neblina|graus 🥶/, null, ['que frio!! ❄️', 'pede um quentão que passa', 'aqui também amanheceu gelado', 'eu não saía do cobertor', 'quero ver essa neve de perto'], ['tá congelando, sério 🥶', 'traz casaco se for vir', 'com chocolate quente melhora']],
   ['chuva', /chuva|chov|tempest|temporal|guarda-chuva|vento/, null, ['leva guarda-chuva ☔', 'aqui o céu tá fechando também', 'chuva assim dá um sono', 'cuidado na rua com esse tempo', 'as plantas agradecem'], ['pegou todo mundo de surpresa ☔', 'já tô em casa, ufa', 'molhei até a alma kkkk']],
@@ -8131,6 +8131,9 @@ function subjectOf(t, P) {
 // serious subjects come first: a post about fear, loss or danger never gets applause
 // [name, words, comments, answers when a player writes about it]
 const SERIO = [
+  ['fakexingando', /^(?=.*(?:montagem|photoshop|\bfake\b|e mentira|inteligencia artificial|editad|(?:e|de|por|com) ia\b))(?=.*(?:(?:(?:^|[,.!?] *)|(?:seu|sua|voce e|tu e|vc e|que|deixa de ser) )(?:burr[oa]|idiota|otari[oa]|imbecil|trouxa|jumento|anta|lerd[oa])\b))/, ['calma, não precisa xingar 😅 mas parece IA mesmo', 'é montagem sim, a sombra tá toda errada', 'eita, pegou pesado kkkk', 'briga no Eurogram 🍿', 'eu achei real, e não sou burro não 🙄'], ['pode ser montagem, mas sem xingar né', 'calma aí 😅']],
+  ['fake', /montagem|photoshop|\bfake\b|e mentira|inteligencia artificial|editad|(?:e|de|por|com) ia\b/, ['também achei que é IA 🤖', 'olha a sombra, tá muito estranho', 'eu achei real, viu 👀', 'hoje em dia não dá pra confiar em foto', 'e se for de verdade?', 'alguém tem o vídeo original?'], ['será? ficou muito bem feito', 'eu também desconfiei 👀']],
+  ['xingo', /(?:(?:^|[,.!?] *)|(?:seu|sua|voce e|tu e|vc e|que|deixa de ser) )(?:burr[oa]|idiota|otari[oa]|imbecil|trouxa|jumento|anta|lerd[oa])\b/, ['calma, não precisa xingar 😅', 'eita, pegou pesado', 'sem ofensa, gente', 'vixe, começou a treta 🍿', 'respira um pouco kkkk'], ['pra que isso? 😕', 'sem xingar, vai']],
   ['corajoso', /(nao (tenho|to com|estou com)|sem) medo/, ['coragem, hein... mas tranca a porta mesmo assim', 'fala isso agora, quero ver de noite 👀', 'cuidado pra não dar mole', 'eu já não tenho essa coragem'], ['mesmo assim, não dá mole', 'tomara que você esteja certo']],
   ['lazarus', /lazarus|kline|homem de azul|assassin|serial/, ['eu também tô com medo 😰', 'tranca as portas, por favor', 'ele muda de lugar rápido, não relaxa não', 'não anda sozinho à noite', 'a polícia precisa pegar esse cara logo', 'qualquer coisa estranha, chama a polícia 🚨', 'nem consigo dormir direito pensando nisso'], ['se cuida, sério 🙏', 'não sai sozinho até pegarem ele', 'também tô com medo, fica atento', 'ver o homem de azul é correr, não filmar']],
   ['executor', /executor|homem de vermelho|sumiu|desaparec/, ['isso é muito sério 😟', 'alguém já avisou a polícia?', 'não responde perfil estranho, hein', 'tomara que esteja todo mundo bem', 'me dá um arrepio isso'], ['cuidado com quem te chama no Eurogram', 'avisa alguém de confiança 🙏']],
@@ -10241,7 +10244,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798054121';
+const BUILD = '1798055301';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
