@@ -6318,7 +6318,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798062216').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798062216', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798062959').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798062959', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8291,6 +8291,17 @@ const MANCHETE = {
   'Acusado de matar um homem': 'é suspeito(a) de assassinato', 'Crime ambiental': 'é investigado(a) por lixo jogado no rio',
 };
 const NEWS_CM = ['meu Deus 😱', 'alguém faz alguma coisa!', 'tô passado', 'acompanhando daqui 👀', 'força pro povo de lá 🙏', 'se cuidem, pessoal', 'e o governo, não vai falar nada?', 'que situação...'];
+// [video, style, stamp, headlines, text]
+const GRAVACOES = [
+  ['lz_cam', 'cam', '', ['Câmera registra Lazarus Kline em beco de {c}', 'Lazarus Kline aparece em câmera de {c}'], '📹 Imagens de segurança mostram o homem de azul andando sozinho. A recomendação é não se aproximar.'],
+  ['ex_luz', 'selo', 'EXCLUSIVO', ['O Executor é filmado parado sob um poste em {c}', 'Executor encara câmera em {c}'], '🔴 Ele ficou imóvel por vários minutos, segurando a foice. Moradores apagaram as luzes.'],
+  ['lz_mata', 'urg', '', ['Morador flagra Lazarus Kline na mata perto de {c}', 'Vídeo de celular mostra Lazarus na mata de {c}'], '🌲 A gravação foi feita à noite. A polícia faz buscas na região.'],
+  ['ex_cam', 'cam', '', ['Câmera mostra o Executor caminhando por {c}', 'Executor é visto carregando uma foice em {c}'], '📹 A imagem circula desde cedo. Evite ruas escuras e avise a polícia.'],
+  ['lz_rua', 'selo', 'ALERTA', ['Lazarus Kline é visto debaixo de um poste em {c}', 'Homem de azul assusta moradores de {c}'], '⚠️ Testemunhas dizem que ele não disse uma palavra.'],
+  ['ex_mata', 'urg', '', ['Flagra: o Executor saindo da mata em {c}', 'Executor aparece entre as árvores perto de {c}'], '🌲 Quem gravou correu logo em seguida. Ninguém se feriu.'],
+];
+// the videos in the feed only play while they are on screen
+setInterval(() => { for (const v of document.querySelectorAll('video.nvid')) { const r = v.getBoundingClientRect(), ve = r.height > 0 && r.bottom > 80 && r.top < innerHeight - 80 && !document.hidden; if (ve) { if (v.paused) v.play().catch(() => {}); } else if (!v.paused) v.pause(); } }, 600);
 function vidHTML(P) {
   if (P.vid === 'selo') return `<div class="vselo">${escH(P.selo)}</div>`;
   if (P.vid === 'urg') { const t = escH((P.t || '') + ' • ' + (P.place || '') + ' • ').repeat(2); return `<div class="vurg">URGENTE</div><div class="vtick"><span>${t}</span></div>`; }
@@ -8358,8 +8369,18 @@ function newsPosts() {
   try { const R = rankDoMes(); if (R) { const k = kOf(R.rico.c), nome = c => kName(kOf(c));
     add('rk' + R.m, GAME_START + R.m * MONTH_MS + 120000, `Ranking do mês: ${nome(R.rico.c)} é o país mais rico`, 'news_' + k, `💰 Mais rico: ${nome(R.rico.c)}\n❤️ Mais amado: ${nome(R.amado.c)}\n🌪️ Mais caótico: ${nome(R.caos.c)}`, 'Eurásia');
     const P = out[out.length - 1]; P.vid = 'selo'; P.selo = 'RANKING'; P.cm.forEach((q, j) => q.t = ['merecido 👏', 'ano que vem é nosso', 'esse caótico aí kkkk', 'quero revanche'][j % 4]); } } catch (e) { console.warn(e); }
-  // avisos de segurança (antes eram da conta Alerta Eurásia)
-  try { lorePosts(author, 14).filter(p => p.a.off === NEWS_OFF.h).forEach(p => out.push(Object.assign({}, p, { vid: 'cam', manchete: `Lazarus Kline é visto em ${p.place}` }))); } catch (e) {}
+  // avisos de segurança (antes eram da conta Alerta Eurásia), agora com vídeo feito com o modelo do Lazarus
+  try { lorePosts(author, 14).filter(p => p.a.off === NEWS_OFF.h).forEach((p, i) => { const v = ['lz_cam', 'lz_mata', 'lz_rua'][hashS(String(p.id)) % 3];
+    out.push(Object.assign({}, p, { vid: 'cam', video: v, img: '../nv/' + v, manchete: `Lazarus Kline é visto em ${p.place}` })); }); } catch (e) {}
+  // a cada 6 horas, uma gravação nova do Lazarus ou do Executor, cada vez numa cidade
+  try { const passo = 6 * 3600000, ult = Math.floor((now - GAME_START) / passo), towns = TOWNS;
+    for (let n = Math.max(0, ult - 5); n <= ult; n++) {
+      const G = GRAVACOES[n % GRAVACOES.length], r = gR(hashS('grav' + n)), T = towns[Math.floor(r() * towns.length)], cidade = T[2], man = G[3][Math.floor(r() * G[3].length)].replace('{c}', cidade);
+      const ts = GAME_START + n * passo + 7 * 60000; if (ts > now) continue;
+      add('gv' + n, ts, man, '../nv/' + G[0], `${G[4]}\n\n📍 ${cidade}`, cidade);
+      const P = out[out.length - 1]; P.video = G[0]; P.vid = G[1]; if (G[2]) P.selo = G[2];
+      P.cm.forEach((q, j) => q.t = ['não saio de casa hoje 😨', 'alguém chama a polícia!!', 'isso é na minha rua?', 'tranquem as portas, gente', 'arrepiei aqui', 'e o governo?? faz alguma coisa'][(n + j) % 6]);
+    } } catch (e) { console.warn(e); }
   return out.filter(P => P.ts >= GAME_START).sort((a, b) => b.ts - a.ts);
 }
 const offBy = h => h === NEWS_OFF.h || h === 'alerta.eurasia' ? NEWS_OFF : OFF.find(o => o.h === h) || FUT_OFF.find(o => o.h === h) || LORE_OFF.find(o => o.h === h);
@@ -8622,7 +8643,7 @@ gcss.textContent = `
 .gp .pl{font-size:9.5px;background:#ffd166;color:#241a00;border-radius:6px;padding:1px 5px;margin-left:5px;font-weight:800}
 .vf{display:inline-block;background:#3897f0;color:#fff;border-radius:50%;width:14px;height:14px;font-size:9px;line-height:14px;text-align:center;margin-left:4px;vertical-align:1px}
 .gp .tx{padding:0 12px 9px;font-size:14.5px;line-height:1.45;white-space:pre-line;word-wrap:break-word}
-.gp .gnews{aspect-ratio:4/5;overflow:hidden}.gp .gnews img.ph{height:100%;max-height:none}
+.gp .gnews{aspect-ratio:4/5;overflow:hidden}.gp .gnews img.ph,.gp .gnews video.ph{width:100%;display:block;height:100%;max-height:none;object-fit:cover}
 .gnews:after{content:'';position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(transparent,rgba(0,0,0,.55) 45%,rgba(0,0,0,.9));pointer-events:none}
 .gp .gnews img.selo{position:absolute;top:10px;right:10px;z-index:1;width:64px;height:64px;border-radius:50%;box-shadow:0 2px 8px #0009}
 .gnh{text-align:center;padding:8px 18px}.gnh img{width:110px;height:110px;border-radius:50%;display:block;margin:0 auto 8px}.gnh b{display:block;font-size:19px}.gnh small{opacity:.7}.gnh p{margin:8px 0 4px;font-size:13px}
@@ -8747,7 +8768,7 @@ function postHTML(P) {
   return `<div class="gp" data-id="${escH(P.id)}"><div class="hd">${avatar(P.a)}<div class="nm" data-prof="${escH(profKey(P.a))}">${escH(P.a.name)}${(P.a.off && !offBy(P.a.off)?.anon) || (P.player && playerFollowers(P.a.code, feedCache) >= 2500) ? '<span class="vf">✔</span>' : ''}${P.player ? '<span class="pl">JOGADOR</span>' : ''}<small>@${escH(P.a.handle || '')} · ${escH(P.place || '')}</small></div>${follow}</div>
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt=""><img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4" poster="nv/${escH(P.video)}.jpg" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
@@ -10739,7 +10760,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798062216';
+const BUILD = '1798062959';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
