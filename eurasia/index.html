@@ -1900,17 +1900,18 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // fábricas e pedágio: ficam na "policy" do país (números de 0 a 100, já aceitos pelo banco)
 const FABS = [
-  { id: 'fab_mad', e: '🪵', t: 'Serraria (madeira)', d: 'Barata, mas derruba um pouco de floresta.', cost: 6, rende: 0.5, q: -0.15, a: 0, g: 0.03 },
-  { id: 'fab_car', e: '⚫', t: 'Mina de carvão', d: 'Rende bem, mas polui e o povo reclama.', cost: 10, rende: 1.1, q: -0.7, a: -0.5, g: 0.06 },
-  { id: 'fab_ene', e: '⚡', t: 'Fábrica de energia', d: 'Cara, limpa e ajuda a economia a crescer.', cost: 18, rende: 1.6, q: 0.15, a: 0.3, g: 0.1 },
+  { id: 'fab_mad', e: '🪵', t: 'Serraria (madeira)', d: 'Barata, mas derruba um pouco de floresta.', cost: 6, rende: 1.2, q: -0.15, a: 0, g: 0.03 },
+  { id: 'fab_car', e: '⚫', t: 'Mina de carvão', d: 'Rende bem, mas polui e o povo reclama.', cost: 10, rende: 2.5, q: -0.7, a: -0.5, g: 0.06 },
+  { id: 'fab_ene', e: '⚡', t: 'Fábrica de energia', d: 'Cara, limpa e ajuda a economia a crescer.', cost: 18, rende: 4.5, q: 0.15, a: 0.3, g: 0.1 },
 ];
 const FAB_MAX = 10;
+const GANHO = 1.6;   // o imposto rende 60% a mais no cofre (os preços continuam iguais)
 const pedagiosDe = c => ROADS.tolls.filter(([px, py]) => countryAt(px, py) === kOf(c)).length;
 // quanto entra por mês (bilhões): fábricas acompanham o tamanho da economia; pedágio caro afasta motoristas
 function arrecada(s, p, c) {
   const esc_ = s.pib / 800, fab = {}; let total = 0;
   for (const F of FABS) { fab[F.id] = Math.min(FAB_MAX, p[F.id] || 0) * F.rende * esc_; total += fab[F.id]; }
-  const preco = p.pedagio || 0, fluxo = Math.max(0.15, 1 - preco / 25), ped = pedagiosDe(c) * preco * fluxo * 0.12 * esc_;
+  const preco = p.pedagio || 0, fluxo = Math.max(0.15, 1 - preco / 25), ped = pedagiosDe(c) * preco * fluxo * 0.3 * esc_;
   return { fab, ped, total: total + ped };
 }
 
@@ -1972,7 +1973,7 @@ function stepMonth(s, p, c, ratingAvg, dealBonus, proj) {
   s.pib *= 1 + growth / 1200;
   // public money (billions per month)
   const revenue = p.tax / 100 * s.pib / 12, spend = spendPct / 100 * s.pib / 12, printed = p.print / 100 * s.pib / 12;
-  s.caixa += revenue - spend + printed + arrecada(s, p, c).total;
+  s.caixa += revenue * GANHO - spend + printed + arrecada(s, p, c).total;
   s.divida *= 1 + (Math.max(1, J * 0.5) + Math.max(0, s.infl - 3) * 0.5) / 1200;
   if (s.caixa < 0) { s.divida += -s.caixa; s.caixa = 0; }
   else if (s.divida > 0) { const pay = Math.min(s.caixa * 0.2, s.divida); s.caixa -= pay; s.divida -= pay; }
@@ -2254,7 +2255,7 @@ function policyPreview(c) {
   const s = E.sim[c] || newSim(); const v = id => +document.getElementById('p_' + id).value;
   const p = Object.assign({}, policyOf(c), { tax: v('tax'), print: v('print'), juros: v('juros'), salario: v('salario') }); SECTORS.forEach(([id]) => p[id] = v(id));
   const lawCost = LAWS.reduce((a, L) => a + (p[L.id] ? L.cost : 0), 0);
-  const rev = p.tax / 100 * s.pib + arrecada(s, p, c).total * 12, sp = (SECTORS.reduce((a, [id]) => a + p[id], 0) + lawCost) / 100 * s.pib, pr = p.print / 100 * s.pib, sal = rev - sp;
+  const rev = p.tax / 100 * s.pib * GANHO + arrecada(s, p, c).total * 12, sp = (SECTORS.reduce((a, [id]) => a + p[id], 0) + lawCost) / 100 * s.pib, pr = p.print / 100 * s.pib, sal = rev - sp;
   document.getElementById('preview').innerHTML = `<div class="kv"><div><small>Arrecadação por ano</small><b>${money(c, rev)}</b></div><div><small>Gastos por ano${lawCost ? ' (com leis)' : ''}</small><b>${money(c, sp)}</b></div>
    <div><small>Saldo</small><b class="${sal >= 0 ? 'up' : 'dn'}">${sal >= 0 ? '+' : ''}${money(c, sal)}</b></div><div><small>Dinheiro impresso</small><b class="${pr > 0 ? 'dn' : ''}">${money(c, pr)}</b></div></div>
    <div class="note" style="margin-top:6px">${sal < 0 ? '⚠️ Gastando mais do que arrecada: o país vai fazer dívida e a inflação pode subir.' : p.tax > 40 ? '⚠️ Imposto muito alto: a aprovação vai cair.' : p.print > 3 ? '⚠️ Imprimir muito dinheiro vai trazer inflação.' : p.juros > 15 ? '⚠️ Juros muito altos vão frear a economia.' : '👍 Contas equilibradas.'}</div>`;
@@ -6186,7 +6187,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798045929').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798045929', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798046245').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798046245', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -9977,7 +9978,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798045929';
+const BUILD = '1798046245';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
