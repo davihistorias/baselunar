@@ -6126,7 +6126,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797986477').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797986477', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797987357').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797987357', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -9188,11 +9188,18 @@ window.__nightTick = (dt, t) => {
 }
 
 // ---------- "BONITO" GRAPHICS: whole-map colours, light, sea and sky; extra scenery around Hórus. Switched on by a button ----------
-{
+graficos: {
 const HC = (window.__cities ? window.__cities.CITY_SPOTS : []).find(c => c.id === 'horus');
 const [hx, hz] = HC ? [HC.ox, HC.oz] : px2w(1514, 621.7);
 let level = 'leve'; try { level = localStorage.getItem('eu_graf') || 'leve'; } catch (e) {}
 let on = level !== 'leve', ultra = level === 'max';
+// the button comes first: at "leve" nothing else in this block runs, so the game is exactly the plain one
+{ const btn = document.createElement('button');
+  btn.id = 'grafBtn'; btn.style.cssText = 'position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 142px);z-index:5;background:rgba(10,16,26,.82);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:11px;padding:6px 10px;font:700 11px system-ui';
+  btn.textContent = level === 'max' ? '💎 Gráficos: máximo' : level === 'bonito' ? '✨ Gráficos: bonito' : '🍃 Gráficos: leve';
+  btn.onclick = () => { const next = level === 'leve' ? 'bonito' : level === 'bonito' ? 'max' : 'leve'; try { localStorage.setItem('eu_graf', next); } catch (e) {} btn.textContent = '⏳ Trocando…'; btn.disabled = true; setTimeout(() => location.reload(), 150); };
+  document.body.appendChild(btn); }
+if (level !== 'bonito' && level !== 'max') break graficos;
 const U = { value: new THREE.Vector4(hx, hz, 0, 22) };     // x, z, strength, radius
 const BG = { value: on ? 1 : 0 };                          // the whole map
 const chain = (mat, fn) => { const old = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => { if (old) old.call(mat, s, r); s.uniforms.uBon = U; s.uniforms.uBG = BG; fn(s); }; mat.customProgramCacheKey = () => 'bon' + mat.id; mat.needsUpdate = true; };
@@ -9234,7 +9241,7 @@ chain(terrainMat, s => {
 });
 // while the mirror is drawn, the sea bed is thrown away (seen from below it would cover the reflection)
 const uMirCut = { value: 0 };
-chain(terrainMat, sh => { sh.uniforms.uMirCut = uMirCut; sh.fragmentShader = 'uniform float uMirCut;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>').replace('void main() {', 'void main() {\n  if (uMirCut > .5 && (vH <= 0. || vWP.y <= .006)) discard;'); });
+if (ultra) chain(terrainMat, sh => { sh.uniforms.uMirCut = uMirCut; sh.fragmentShader = 'uniform float uMirCut;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>').replace('void main() {', 'void main() {\n  if (uMirCut > .5 && (vH <= 0. || vWP.y <= .006)) discard;'); });
 // sea: turquoise shallows, clouds mirrored on the water, sun sparkle (no second render pass)
 waterMat.uniforms.uBG = BG;
 waterMat.fragmentShader = 'uniform float uBG;\n' + waterMat.fragmentShader.replace('gl_FragColor=vec4(col,a);', `gl_FragColor=vec4(col,a);
@@ -9499,17 +9506,14 @@ function tickB(dt, t) {
   }
 }
 const nt = window.__nightTick; window.__nightTick = (dt, t) => { if (nt) nt(dt, t); tickB(dt, t); };
-const btn = document.createElement('button');
-btn.id = 'grafBtn'; btn.style.cssText = 'position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 142px);z-index:5;background:rgba(10,16,26,.82);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:11px;padding:6px 10px;font:700 11px system-ui';
-const label = () => { btn.textContent = ultra ? '💎 Gráficos: máximo' : on ? '✨ Gráficos: bonito' : '🍃 Gráficos: leve'; }; label();
-btn.onclick = () => { level = !on ? 'bonito' : !ultra ? 'max' : 'leve'; on = level !== 'leve'; ultra = level === 'max'; try { localStorage.setItem('eu_graf', level); } catch (e) {} label(); markDirty(true);
-  if (on) toast(ultra ? '💎 Máximo: sombras e reflexo. Pesado, só pra celular bom.' : '✨ Gráficos bonitos ligados. Se travar, toque até voltar ao leve.'); };
-document.body.appendChild(btn);
 window.__graf = () => ({ on, built, swapped, wallsDone, w, n: G.children.reduce((a, m) => a + m.count * m.geometry.attributes.position.count / 3, 0) | 0 });
 }
 
 // ---------- detailed houses, flats and towers close to the camera (far away the simple blocks stay) ----------
-{
+detalhe: {
+// only on "bonito" and "máximo": on a weak phone the extra models are too heavy
+let lvl = 'leve'; try { lvl = localStorage.getItem('eu_graf') || 'leve'; } catch (e) {}
+if (lvl !== 'bonito' && lvl !== 'max') break detalhe;
 const dMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75, metalness: 0 });
 const uNt = NIGHTU;
 dMat.onBeforeCompile = s => {
@@ -9575,7 +9579,7 @@ const tower = v => { const l = [bx(1, 1, 1, 0, .5, 0, 0xffffff, 0), bx(1.12, .03
   l.push(bx(.34, .04, .3, .12, 1.015, -.1, 0x8a8f96), bx(.02, .09, .02, -.28, 1.04, .28, 0xbfc3c8));
   return mk(l); };
 const APT = [[.95, .88, .72], [.93, .74, .58], [.82, .88, .93], [.96, .95, .9], [.86, .68, .55], [.82, .9, .78], [.95, .82, .5]];
-const CAP = LITE ? 420 : 900;
+const CAP = LITE ? 240 : 800;
 const pool = (geo, cap) => { const m = new THREE.InstancedMesh(geo, dMat, cap); m.count = 0; m.frustumCulled = false; m.userData.det = true; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); DG.add(m); return m; };
 const DG = new THREE.Group(); DG.userData.flat = true; scene.add(DG);
 const H1 = [0, 1, 2].map(v => pool(house(v, false), CAP >> 1)), H2 = [0, 1, 2].map(v => pool(house(v, true), CAP >> 2)), RF = [0, 1].map(v => pool(roof(v), CAP)),
@@ -9588,11 +9592,11 @@ const hide = (m, i) => { if (!m) return; const mx = new THREE.Matrix4(); m.getMa
 const put = (pool, b, y, c) => { const i = pool.count; if (i >= pool.instanceMatrix.count) return false; o3.position.set(b.x, y, b.z); o3.rotation.set(0, b.rot, 0); o3.scale.set(b.w, b.h, b.d); o3.updateMatrix(); pool.setMatrixAt(i, o3.matrix); pool.setColorAt(i, col.setRGB(...c, THREE.SRGBColorSpace)); pool.count = i + 1; return true; };
 const hv = (b, n) => Math.floor(Math.abs(Math.sin(b.x * 127.1 + b.z * 311.7) * 43758.5453) % 1 * n);
 function tick() {
-  const now = performance.now(); if (now - last < 220) return; last = now;
-  const lv = localStorage.getItem('eu_graf') || 'leve', R = lv === 'max' ? (LITE ? 6.5 : 10) : LITE ? 4.5 : 8;
+  const now = performance.now(); if (now - last < 450) return; last = now;
+  const lv = lvl, R = lv === 'max' ? (LITE ? 4.5 : 9) : LITE ? 3.2 : 7;
   const t = controls.target, close = camera.position.distanceTo(t) < (LITE ? 16 : 24);
   const tiles = close ? [...objTiles.entries()].filter(([, g]) => Math.hypot(g.userData.cx - t.x, g.userData.cz - t.z) < R + TILE * .75) : [];
-  const key = close ? Math.round(t.x / 1.2) + ',' + Math.round(t.z / 1.2) + lv + tiles.map(([k, g]) => k + ':' + g.id).join() : '';
+  const key = close ? Math.round(t.x / 2) + ',' + Math.round(t.z / 2) + lv + tiles.map(([k, g]) => k + ':' + g.id).join() : '';
   for (const m of ALL) if (m.castShadow !== (lv === 'max' || SH)) m.castShadow = m.receiveShadow = lv === 'max' || SH;
   if (key === sig) return; sig = key; restore(); for (const m of ALL) m.count = 0;
   const near = [];
@@ -9908,7 +9912,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797986477';
+const BUILD = '1797987357';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
