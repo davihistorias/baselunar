@@ -6132,7 +6132,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797995168').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797995168', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797998934').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797998934', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7568,7 +7568,7 @@ fBtn.addEventListener('click', () => { const mine = FK.find(k => FCODE[k] === (t
 const LORE0 = Math.floor(Date.UTC(2026, 11, 20) / DAY_MS), HACK0 = Math.floor(Date.UTC(2026, 11, 22) / DAY_MS);
 const LORE_OFF = [
   { h: 'alerta.eurasia', n: 'Alerta Eurásia', ico: '🚨', k: 1, col: '#b3261e', seg: 66600, bio: 'Avisos de segurança do continente. Se você vir o homem de azul, não se aproxime.' },
-  { h: 'two.sinks', n: 'two.sinks', ico: '<img src="gram/npc_sinks_logo.jpg" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover">', k: 3, col: '#7a0b16', seg: 4820000, bio: 'Banda oficial. Palco em Astéria 🎤' },
+  { h: 'two.sinks', n: 'two.sinks', ico: '<img src="gram/npc_sinks_logo.jpg" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover">', k: 3, col: '#7a0b16', seg: 4820000, bio: 'Banda oficial. Um lugar novo a cada mês 🎤' },
   { h: 'executor', n: 'EXECUTOR', ico: '<img src="gram/npc_exec.jpg" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover">', k: 1, col: '#5a0008', seg: 13, anon: true, bio: '...' }
 ];
 const loreAcc = h => { const o = LORE_OFF.find(x => x.h === h); return { name: o.n, handle: o.h, k: o.k, off: o.h }; };
@@ -7580,7 +7580,7 @@ const LAZ = [   // one sighting a day, in this order
   ['laz_cam3', 'Nova gravação, de madrugada. A polícia pede que ninguém saia sozinho.'],
   ['laz_cam2', 'Gravado indo embora, arrastando um saco preto. Ninguém sabe pra onde.']
 ];
-const BANDP = [['sinks_art', 'two.sinks. Os quatro. 🖤'], ['sinks_show', 'Astéria, vocês foram absurdos. Que noite. 🔴'], ['sinks_logo', 'Nosso palco em Astéria tá ligado. Chega perto pra ouvir. 🎧']];
+const BANDP = [['sinks_art', 'two.sinks. Os quatro. 🖤'], ['sinks_show', 'Astéria, vocês foram absurdos. Que noite. 🔴'], ['sinks_logo', 'Procurem a gente no mapa. Todo mês num lugar novo. 🎧']];
 const BAND_SAY = ['MELHOR BANDA DA EURÁSIA', 'essa música não sai da minha cabeça 🔁', 'quando vem pra Altamar??', 'eu estava no show!!', 'quem é quem no desenho?', 'chorei na primeira música 😭', 'meu ingresso, por favor', '🖤🖤🖤'];
 const LAZ_SAY = ['não saio mais de casa 😰', 'isso é na minha rua???', 'parece montagem... né?', 'alguém chama a polícia!', 'meu cachorro latiu a noite toda ontem', 'o nome dele é Lazarus mesmo?', 'tranquei tudo aqui', 'como ninguém prendeu ainda'];
 const HACK_SAY = ['gente, meu Eurogram abriu sozinho de madrugada. Fui hackeada?? 😟', 'alguém tá mexendo na minha conta. Apareceu mensagem que eu não escrevi.', 'minha câmera ligou sozinha. Sério. Não é brincadeira.', 'troquei a senha três vezes e ele continua entrando. Quem tá fazendo isso?'];
@@ -7608,6 +7608,12 @@ function lorePosts(who, back = 6) {
     if (step === 1) add('ex' + c, atH(d, 21), loreAcc('executor'), EXEC_SAY[c % EXEC_SAY.length], 'exec', 666, 'no canal de ' + victim.name, loreComments(frng(c, 6), who, atH(d, 21), EXEC_REACT, 6), victim.handle);
     if (step === 2) { const [im, t] = EXEC_SEEN[c % EXEC_SEEN.length], w = who(frng(c, 7), FK[(c + 1) % 4]); add('es' + c, atH(d, 3), w, t, im, 1900, 'Local desconhecido', loreComments(frng(c, 8), who, atH(d, 3), ['é ele??', 'que medo desse capuz', 'apaga, vai que ele vem atrás de você', 'isso é o Executor?', 'o quarto é um lixão kkkk', 'manda pra polícia'], 5)); }
   }
+  // every game month the band moves and tags the new place
+  if (window.__sinks) for (let m = Math.floor(gameFrac()); m >= 0; m--) {
+    const ts = GAME_START + m * MONTH_MS; if (ts < now - back * DAY_MS) break;
+    const p = window.__sinks.spotAt(m), k = p.k;
+    add('mv' + m, ts, loreAcc('two.sinks'), `📍 two.sinks agora em ${p.name}, ${FNAME[k]}. Vem!`, 'sinks_show', 96000, p.name + ', ' + FNAME[k], loreComments(frng(m, 909), who, ts, ['tô indo agora!!', 'na minha cidade, não acredito 😭', 'fica mais um mês', 'já achei no mapa', 'longe demais 💔', '🖤🖤🖤'], 5));
+  }
   return out;
 }
 window.__lore = {   // for the Jornal
@@ -7616,23 +7622,34 @@ window.__lore = {   // for the Jornal
     t: p.id[0] === 'l' ? p.t.split('\n')[0].replace('🚨 ', '') : p.id[0] === 'h' ? 'Conta do Eurogram pode ter sido invadida' : 'Imagem do “Executor” aparece em perfil invadido' }))
 };
 
-// ---------- two.sinks: a famous band of Eurásia, with a stage in Astéria that plays their song when you get close ----------
-const BAND = (() => {
-  const [px, py] = capitalPx(3), [cx, cz] = px2w(px, py);
-  const built = (x, z) => { const hx = Math.floor((x / WW + 0.5) * HW), hy = Math.floor((z / WH + 0.5) * HH); return urbanHere(hy * HW + hx, hx, hy)[0] > 0.05; };
-  for (let d = 2.2; d < 30; d += 0.4) for (let a = 0; a < 6.28; a += 0.2) {          // the first dry, open spot (no buildings) near the capital
+// ---------- two.sinks: a tourist spot that moves to another of 25 places every game month; inside it is their 3D show ----------
+const built = (x, z) => { const hx = Math.floor((x / WW + 0.5) * HW), hy = Math.floor((z / WH + 0.5) * HH); return urbanHere(hy * HW + hx, hx, hy)[0] > 0.05; };
+function openSpot(cx, cz) {   // dry ground without buildings near a state's town
+  for (let d = 2.2; d < 30; d += 0.5) for (let a = 0; a < 6.28; a += 0.25) {
     const x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
-    if ([[0, 0], [.7, 0], [-.7, 0], [0, .7], [0, -.7], [1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4], [1, 1], [-1, -1], [1, -1], [-1, 1]].every(([u, v]) => hAtW(x + u, z + v) > 0.008 && !built(x + u, z + v)) && !(window.__inCity && window.__inCity(x, z, 0.8))) return { x, z };
+    if ([[0, 0], [.8, 0], [-.8, 0], [0, .8], [0, -.8], [1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4]].every(([u, v]) => hAtW(x + u, z + v) > 0.008 && !built(x + u, z + v))) return { x, z };
   }
-  return { x: cx, z: cz };
-})();
+  return null;
+}
+let SPOTS = null;
+function spots() {
+  if (SPOTS) return SPOTS;
+  const byK = [0, 2, 3, 4].map(k => STATES.filter(s => s[3] === k)), list = [];
+  for (let i = 0; i < 20; i++) for (const L of byK) if (L[i]) list.push(L[i]);
+  SPOTS = [];
+  for (const [px, py, name, k] of list) { if (SPOTS.length === 25) break; const p = openSpot(...px2w(px, py)); if (p) SPOTS.push({ ...p, name: name.replace(' \u2605', ''), k }); }
+  return SPOTS;
+}
+// every round of 25 months visits each place once, in a new order
+function spotAt(m) { const L = spots(), r = frng(Math.floor(m / L.length), 2525), o = L.map((_, i) => i); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return L[o[m % L.length]]; }
+const BAND = { x: 0, z: 0, name: '', month: -1 };
 const bandStage = new THREE.Group(); scene.add(bandStage);
 const bandLbl = document.createElement('div'); bandLbl.className = 'evLbl fest'; bandLbl.textContent = '🎤 two.sinks'; document.getElementById('labels').appendChild(bandLbl);
-bandLbl.onclick = e => { e.stopPropagation(); flyTo(BAND.x, BAND.z, 2.2); bandAudio(true); };
+bandLbl.onclick = e => { e.stopPropagation(); flyTo(BAND.x, BAND.z, 3); };
 let bandBuilt = false;
 function buildBand() {
   bandBuilt = true;
-  const y = yOf(Math.max(0, hMeshW(BAND.x, BAND.z))) + 0.02, dark = new THREE.MeshBasicMaterial({ color: 0x14151a }), steel = new THREE.MeshBasicMaterial({ color: 0x555a66 });
+  const dark = new THREE.MeshBasicMaterial({ color: 0x14151a }), steel = new THREE.MeshBasicMaterial({ color: 0x555a66 });
   const box = (w, h, d, m, x, yy, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, yy, z); bandStage.add(o); return o; };
   box(1.1, 0.12, 0.6, dark, 0, 0.04, 0);
   for (const s of [-1, 1]) box(0.04, 0.6, 0.04, steel, 0.53 * s, 0.38, -0.25);
@@ -7644,28 +7661,37 @@ function buildBand() {
   const skin = new THREE.MeshBasicMaterial({ color: 0x0b0b0f }), red = new THREE.MeshBasicMaterial({ color: 0xff2a3d });
   for (let i = 0; i < 4; i++) { const x = -0.3 + i * 0.2; box(0.05, 0.1, 0.035, skin, x, 0.15, 0.06); const h = new THREE.Mesh(new THREE.IcosahedronGeometry(0.032, 0), skin); h.position.set(x, 0.23, 0.06); bandStage.add(h); }
   for (let i = 0; i < 6; i++) box(0.05, 0.035, 0.035, red, -0.45 + i * 0.18, 0.66, -0.21);
-  bandStage.position.set(BAND.x, y, BAND.z); markDirty();
+  placeBand();
 }
-// the song: loaded only when you are close; louder the closer you are
-let song = null, songWant = 0;
-function bandAudio(force) {
-  const w = window.__walkState && window.__walkState();
-  const d = w ? Math.hypot(walk.x - BAND.x, walk.z - BAND.z) : camera.position.distanceTo(bandStage.position), far = w ? 2.5 : 5;
-  songWant = document.hidden || window.__pauseMain ? 0 : force ? 1 : Math.max(0, Math.min(1, (far - d) / (far * 0.6)));
-  if (songWant > 0.02) {
-    if (!song) { song = new Audio('music/two_sinks.mp3'); song.loop = true; }
-    song.volume = Math.max(0.05, songWant); if (song.paused) song.play().catch(() => {});       // phones only allow it after a touch: tried again below
-  } else if (song && !song.paused) song.pause();
+function placeBand() {
+  const m = Math.floor(gameFrac()), p = spotAt(m); Object.assign(BAND, p, { month: m });
+  bandStage.position.set(p.x, yOf(Math.max(0, hMeshW(p.x, p.z))) + 0.02, p.z); markDirty();
 }
-setInterval(() => { if (bandBuilt) bandAudio(false); }, 600);
-addEventListener('pointerup', () => { if (bandBuilt && songWant > 0.02 && song && song.paused) song.play().catch(() => {}); });
+// the "enter" button shows up when you are close; the show (its own page, with the songs) is only loaded then
+const bandBtn = document.createElement('button'); bandBtn.id = 'bSinks'; bandBtn.textContent = '🎤 Entrar em two.sinks';
+bandBtn.style.cssText = 'position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 150px);transform:translateX(-50%);z-index:20;display:none;font:800 14px system-ui;color:#fff;background:#b3121f;border:0;border-radius:24px;padding:13px 22px;white-space:nowrap';
+document.body.appendChild(bandBtn);
+const bandBox = document.createElement('div'); bandBox.style.cssText = 'position:fixed;inset:0;z-index:60;background:#000;display:none'; document.body.appendChild(bandBox);
+function enterShow() {
+  if (window.__walkState && window.__walkState()) stopWalk(true);
+  window.__pauseMain = true; bandBox.style.display = 'block';
+  bandBox.innerHTML = '<iframe allow="autoplay; fullscreen" src="cidades/twosinks.html?v=1" style="width:100%;height:100%;border:0"></iframe><button style="position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 6px);transform:translateX(-50%);z-index:2;font:800 12px system-ui;color:#fff;background:rgba(0,0,0,.65);border:1px solid #fff5;border-radius:16px;padding:8px 14px">← Sair do show</button>';
+  bandBox.querySelector('button').onclick = () => { bandBox.style.display = 'none'; bandBox.innerHTML = ''; window.__pauseMain = false; markDirty(true); };
+}
+bandBtn.onclick = enterShow;
+setInterval(() => {
+  if (!bandBuilt) return;
+  if (Math.floor(gameFrac()) !== BAND.month) placeBand();
+  const w = window.__walkState && window.__walkState(), d = w ? Math.hypot(walk.x - BAND.x, walk.z - BAND.z) : camera.position.distanceTo(bandStage.position);
+  bandBtn.style.display = d < (w ? 2 : 7) && !window.__pauseMain ? 'block' : 'none';
+}, 600);
 window.__bandTick = () => {
   if (!bandBuilt) buildBand();
   const v = new THREE.Vector3(BAND.x, bandStage.position.y + 0.85, BAND.z), d = camera.position.distanceTo(v); v.project(camera);
   const vis = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && d < 90 && !(window.__walkState && window.__walkState());
   bandLbl.style.display = vis ? '' : 'none'; if (vis) { bandLbl.style.left = ((v.x + 1) / 2 * innerWidth) + 'px'; bandLbl.style.top = ((1 - v.y) / 2 * innerHeight) + 'px'; }
 };
-window.__band = { ...BAND, state: () => ({ playing: !!song && !song.paused, vol: song && song.volume }) };
+window.__band = BAND; window.__sinks = { spotAt, spots, enterShow };
 
 // =====================================================================
 // ---------- EUROGRAM: the social network of Eurásia ----------
@@ -9830,7 +9856,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797995168';
+const BUILD = '1797998934';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
