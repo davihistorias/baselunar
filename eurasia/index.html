@@ -2066,6 +2066,16 @@ function stepMonth(s, p, c, ratingAvg, dealBonus, proj) {
   return s;
 }
 
+// ranking do último mês fechado: igual para todo mundo, porque sai do histórico salvo de cada país
+function rankDoMes() {
+  const H = ECON_C.map(c => ({ c, h: (E.sim[c] || {}).hist || [] })).filter(x => x.h.length);
+  if (H.length < 2) return null;
+  const m = Math.min(...H.map(x => x.h[x.h.length - 1][0]));
+  const todos = H.map(x => { const e = x.h.find(v => v[0] === m); return e && { c: x.c, pib: e[1], infl: e[2], aprov: e[3], qv: e[4] }; }).filter(Boolean);
+  if (todos.length < 2) return null;
+  const top = f => todos.reduce((a, b) => (f(b) > f(a) ? b : a));
+  return { m, todos, rico: top(x => x.pib), amado: top(x => x.aprov), caos: top(x => x.infl * 2 + (100 - x.aprov) * 0.5 + (100 - x.qv) * 0.3) };
+}
 // ---------- data from the database ----------
 const E = { econ: {}, sim: {}, ratings: {}, comments: {}, deals: {}, loaded: false };
 const getJ = async p => { const r = await fetch(DB + '/' + p + '.json'); if (!r.ok) throw new Error(r.status); return (await r.json()) || {}; };
@@ -6308,7 +6318,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798058761').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798058761', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798062216').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798062216', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8345,6 +8355,9 @@ function newsPosts() {
     const trecho = F.txt.length > 70 ? F.txt.slice(0, 70).trim() + '…' : F.txt;
     add('fj' + F.id, ts, `${kName(k)}: “${trecho}”`, 'news_' + k, `🎤 ${F.nome} falou à nação:\n“${F.txt}”\n\nO assunto tomou conta da Eurásia.`, kName(k));
     const P = out[out.length - 1]; P.vid = 'selo'; P.selo = 'PRONUNCIAMENTO'; P.cm.forEach((q, j) => q.t = ['parando tudo pra ver', 'o povo só fala disso', 'gostei do que ouvi 👏', 'quero ver na prática 👀'][j % 4]); } } catch (e) { console.warn(e); }
+  try { const R = rankDoMes(); if (R) { const k = kOf(R.rico.c), nome = c => kName(kOf(c));
+    add('rk' + R.m, GAME_START + R.m * MONTH_MS + 120000, `Ranking do mês: ${nome(R.rico.c)} é o país mais rico`, 'news_' + k, `💰 Mais rico: ${nome(R.rico.c)}\n❤️ Mais amado: ${nome(R.amado.c)}\n🌪️ Mais caótico: ${nome(R.caos.c)}`, 'Eurásia');
+    const P = out[out.length - 1]; P.vid = 'selo'; P.selo = 'RANKING'; P.cm.forEach((q, j) => q.t = ['merecido 👏', 'ano que vem é nosso', 'esse caótico aí kkkk', 'quero revanche'][j % 4]); } } catch (e) { console.warn(e); }
   // avisos de segurança (antes eram da conta Alerta Eurásia)
   try { lorePosts(author, 14).filter(p => p.a.off === NEWS_OFF.h).forEach(p => out.push(Object.assign({}, p, { vid: 'cam', manchete: `Lazarus Kline é visto em ${p.place}` }))); } catch (e) {}
   return out.filter(P => P.ts >= GAME_START).sort((a, b) => b.ts - a.ts);
@@ -9456,9 +9469,9 @@ const panel = document.getElementById('panel'), $p = id => document.getElementBy
 const APPS = {   // id: [icon, label, colour 1, colour 2]
   bReset: ['🧭', 'Início', '#5b6b82', '#232c3b'], bTop: ['🛰️', 'Vista de cima', '#3b4a63', '#0d1524'], bPlay: ['👑', null, '#f6c445', '#a86f05'], bEcon: ['🏛️', 'Painel', '#49a3e8', '#17527e'],
   bBuild: ['🏗️', 'Construir', '#f09a35', '#7d430a'], bTele: ['🌀', 'Teleporte', '#a873ff', '#431f86'], bProt: ['🚨', 'Crises', '#f0665a', '#801d14'], bEarth: ['🌐', 'Terra', '#35c3d6', '#0b4c63'], bMore: ['⚙️', 'Ajustes', '#a9b2bf', '#49525f'],
-  bGram: [null, 'Eurogram', '#8a2bff', '#ff2fd0'], bZap: ['💬', 'EuroZap', '#3be37a', '#0b7d55'], bBank: ['🏦', 'Eurabank', '#9a4dff', '#35107f'], bTig: ['🦁', 'Leãozinho', '#ff9a1f', '#d94f00'], bCam: ['📷', 'Câmera', '#8b93a1', '#1d2129'], bFut: ['⚽', 'Futebol', '#25b063', '#0b5a2e'], bNews: ['📰', 'Jornal', '#d9cfb6', '#7a6f55'], bOnu: ['🕊️', 'OPCE', '#6f8cf0', '#22307a'], bMapas: ['🗺️', 'Mapas', '#48d29c', '#125c46'], bWalk: ['🚶', 'Andar', '#5fd36f', '#1c6b35']
+  bGram: [null, 'Eurogram', '#8a2bff', '#ff2fd0'], bZap: ['💬', 'EuroZap', '#3be37a', '#0b7d55'], bBank: ['🏦', 'Eurabank', '#9a4dff', '#35107f'], bTig: ['🦁', 'Leãozinho', '#ff9a1f', '#d94f00'], bTrade: ['🤝', 'Comércio', '#23b08a', '#0c5a46'], bCall: ['📞', 'Telefone', '#4fd865', '#15803d'], bRank: ['🏆', 'Ranking', '#ffd34d', '#b7791f'], bNY: ['🎆', 'Ano Novo', '#5b4bd6', '#1a1145'], bCam: ['📷', 'Câmera', '#8b93a1', '#1d2129'], bFut: ['⚽', 'Futebol', '#25b063', '#0b5a2e'], bNews: ['📰', 'Jornal', '#d9cfb6', '#7a6f55'], bOnu: ['🕊️', 'OPCE', '#6f8cf0', '#22307a'], bMapas: ['🗺️', 'Mapas', '#48d29c', '#125c46'], bWalk: ['🚶', 'Andar', '#5fd36f', '#1c6b35']
 };
-const GRID = ['bPlay', 'bEcon', 'bOnu', 'bFut', 'bNews', 'bTig', 'bProt', 'bMapas', 'bBuild', 'bWalk', 'bTele', 'bReset', 'bTop', 'bEarth', 'bMore'], DOCK = ['bGram', 'bZap', 'bCam', 'bBank'];
+const GRID = ['bPlay', 'bEcon', 'bOnu', 'bFut', 'bNews', 'bTig', 'bTrade', 'bCall', 'bRank', 'bNY', 'bProt', 'bMapas', 'bBuild', 'bWalk', 'bTele', 'bReset', 'bTop', 'bEarth', 'bMore'], DOCK = ['bGram', 'bZap', 'bCam', 'bBank'];
 
 const css = document.createElement('style');
 css.textContent = `
@@ -9506,6 +9519,8 @@ css.textContent = `
 #phBoot{position:absolute;inset:0;z-index:4;background:#000;display:flex;align-items:center;justify-content:center;font-weight:800;letter-spacing:.35em;font-size:17px;pointer-events:none;opacity:0;visibility:hidden}
 #panel.open #phBoot{animation:phBoot .55s forwards}@keyframes phBoot{0%{opacity:1;visibility:visible}55%{opacity:1}100%{opacity:0;visibility:hidden}}
 body:has(#play[style*="block"]) #phFab{opacity:0;pointer-events:none}
+#phWid{margin:8px 16px 2px;padding:7px 16px}#phWid b{font-size:30px}#phGrid{row-gap:8px;padding-top:9px}
+#phone #phGrid button.app:before,#phone #phGrid button.app>img{width:50px;height:50px}
 `;
 document.head.appendChild(css);
 
@@ -10041,6 +10056,216 @@ cam.addEventListener('click', e => {
   else if (b.id === 'camZoom') { const d = camera.position.clone().sub(controls.target), len = d.length(); flyView(controls.target.clone().add(d.multiplyScalar(len > 4 ? 0.55 : 6 / len)), controls.target.clone()); }
 });
 $a('bCam').onclick = () => camOpen();
+// ================= Comércio, Telefone, Ranking e Ano Novo =================
+const xCss = document.createElement('style');
+xCss.textContent = `#xtrade{background:linear-gradient(180deg,#0f6b52,#06231c)}#xcall{background:linear-gradient(180deg,#14522a,#06160c)}#xrank{background:linear-gradient(180deg,#8a5a00,#1f1400)}#xny{background:linear-gradient(180deg,#24165c,#070414)}
+.xc{margin:0 14px 12px;padding:14px;border-radius:18px;background:#ffffff14;display:flex;flex-direction:column;gap:9px}.xc h3{margin:0;font-size:16px}.xc small{opacity:.8;line-height:1.35}
+.app-full .xc button,#ring button{border:2px solid transparent;border-radius:14px;background:#ffffff22;padding:11px 8px;font-weight:700;font-size:13.5px}.app-full .xc button.on{border-color:#ffd75e}.app-full .xc button.go{background:#ffd75e;color:#2a1c00}.app-full .xc button:disabled{opacity:.45}
+.xr{display:grid;grid-auto-flow:column;gap:7px}.xl{display:flex;justify-content:space-between;gap:10px;font-size:13.5px}
+#ring{position:fixed;inset:0;z-index:2147482000;background:linear-gradient(180deg,#101827,#04070d);color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:26px;text-align:center}
+#ring .av{width:104px;height:104px;border-radius:50%;background:#ffffff18;display:flex;align-items:center;justify-content:center;font-size:54px;animation:xPulse 1s infinite}@keyframes xPulse{50%{box-shadow:0 0 0 18px #ffffff10}}
+#ring h2{margin:0;font-size:25px}#ring p{margin:0;font-size:16px;line-height:1.45;max-width:340px}#ring button{color:#fff;width:100%;max-width:340px;font-family:inherit;font-size:15px}#ring .sim{background:#16a34a}#ring .nao{background:#dc2626}
+#fogos{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+#trofeu{position:fixed;z-index:1;pointer-events:none;transform:translate(-50%,-100%);text-align:center;font:800 11px system-ui,sans-serif;color:#ffe9a8;text-shadow:0 1px 4px #000;display:none}#trofeu i{display:block;font-style:normal;font-size:30px}
+#nyBan{position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:3;pointer-events:none;font:900 27px system-ui,sans-serif;color:#ffe9a8;text-shadow:0 2px 12px #000;text-align:center;width:92%;display:none}`;
+document.head.appendChild(xCss);
+const xNome = c => NATIONS[kOf(c)].name.replace('República de ', '');
+const xHead = (t, sub) => `<header><button data-x="1" aria-label="Fechar">✕</button><h1>${t}<small>${sub}</small></h1></header>`;
+// reads the treasuries (never waits more than 10 s), changes them and saves; false = nothing was saved
+const xSync = () => Promise.race([syncEcon(), new Promise(r => setTimeout(() => r(false), 10000))]);
+const xSave = async c => (await putJ('sim/' + c, E.sim[c]).catch(() => false)) !== false;
+
+// ---------- Comércio ----------
+const ITENS = {
+  fab_mad: { e: '🪵', t: 'madeira', base: 2, ganha: { shQ: 1.5, shA: 0.5 }, txt: 'melhora a vida do povo' },
+  fab_car: { e: '⚫', t: 'carvão', base: 4, ganha: { shG: 1.5, shQ: -0.5 }, txt: 'acelera a economia, mas polui um pouco' },
+  fab_ene: { e: '⚡', t: 'energia', base: 7, ganha: { shG: 1.2, shA: 1.5 }, txt: 'ajuda a economia e a aprovação' },
+};
+const PRECOS = [['Barato', 0.7], ['Justo', 1], ['Caro', 1.5]];
+const trade = mk('xtrade'); let OF = {}, tPara = '', tItem = 'fab_mad', tPr = 1, tOcup = false;
+const ofLista = () => Object.entries(OF || {}).filter(([, o]) => o && ITENS[o.item]).map(([id, o]) => Object.assign({ id }, o)).sort((a, b) => b.ts - a.ts);
+const ofViva = o => o.st === 'aberta' && gameMonthNow() - o.m < 3;
+const vendidos = (c, item) => ofLista().filter(o => o.de === c && o.item === item && o.m === gameMonthNow() && o.st !== 'recusada').length;
+const ofLer = async () => { if (SANDBOX) return; try { OF = (await tFetch('onu/comercio')) || {}; } catch (e) {} if (myCode) badge('bTrade', ofLista().filter(o => o.para === myC() && ofViva(o)).length); };
+function tradeDraw() {
+  const c = myC(), s = E.sim[c], head = xHead('Comércio', `Entre os países · ${escH(xNome(c))}`);
+  if (!s) { trade.innerHTML = head + `<div class="znote">${SANDBOX ? 'Abra pelo jogo para usar.' : 'Carregando…'}</div>`; return; }
+  const outros = ECON_C.filter(x => x !== c); if (!outros.includes(tPara)) tPara = outros[0];
+  const I = ITENS[tItem], fabs = policyOf(c)[tItem] || 0, livre = Math.max(0, fabs - vendidos(c, tItem)), preco = Math.round(I.base * PRECOS[tPr][1] * 10) / 10;
+  const chegou = ofLista().filter(o => o.para === c && ofViva(o)), meus = ofLista().filter(o => o.de === c || (o.para === c && o.st !== 'aberta')).slice(0, 8);
+  trade.innerHTML = head + `<div class="scroll">${chegou.map(o => `<div class="xc"><h3>${ITENS[o.item].e} ${escH(xNome(o.de))} quer te vender ${ITENS[o.item].t}</h3><small>Preço: <b>${money(c, o.preco)}</b>. Se comprar, ${ITENS[o.item].txt}.</small><div class="xr"><button class="go" data-ac="${o.id}" ${tOcup ? 'disabled' : ''}>Comprar</button><button data-rec="${o.id}" ${tOcup ? 'disabled' : ''}>Recusar</button></div></div>`).join('')}
+  <div class="xc"><h3>Vender um lote</h3><div class="xr">${Object.entries(ITENS).map(([k, i]) => `<button data-item="${k}" class="${k === tItem ? 'on' : ''}">${i.e} ${i.t}</button>`).join('')}</div>
+  <small>Para quem</small><div class="xr">${outros.map(o => `<button data-para="${o}" class="${o === tPara ? 'on' : ''}">${escH(xNome(o))}</button>`).join('')}</div>
+  <small>Preço</small><div class="xr">${PRECOS.map((p, i) => `<button data-pr="${i}" class="${i === tPr ? 'on' : ''}">${p[0]}<br>${money(c, Math.round(I.base * p[1] * 10) / 10)}</button>`).join('')}</div>
+  ${fabs ? `<button class="go" data-of="1" ${tOcup || !livre ? 'disabled' : ''}>${livre ? `Oferecer por ${money(c, preco)}` : 'Lotes deste mês já oferecidos'}</button><small>Cada fábrica faz 1 lote por mês do jogo. Livres: ${livre} de ${fabs}.</small>` : `<small>Você ainda não tem fábrica de ${I.t}.</small><button data-fab="1">Construir em Painel → Fábricas</button>`}</div>
+  <div class="xc"><h3>Negócios</h3>${meus.map(o => `<div class="xl"><span>${ITENS[o.item].e} ${escH(xNome(o.de))} → ${escH(xNome(o.para))} · ${money(c, o.preco)}</span><b>${o.st === 'aceita' ? '✅' : o.st === 'recusada' ? '❌' : ofViva(o) ? '⏳' : 'venceu'}</b></div>`).join('') || '<small>Nenhum ainda.</small>'}</div></div>`;
+}
+async function tradeFaz(tipo, id) {
+  const c = myC(); if (tOcup || SANDBOX) return; tOcup = true; tradeDraw();
+  try {
+    OF = (await tFetch('onu/comercio')) || {};   // fresh list, so an offer is never used twice
+    if (tipo === 'of') {
+      if (vendidos(c, tItem) >= (policyOf(c)[tItem] || 0)) return toast('Não tem lote livre este mês.');
+      const o = { de: c, para: tPara, item: tItem, preco: Math.round(ITENS[tItem].base * PRECOS[tPr][1] * 10) / 10, m: gameMonthNow(), ts: Date.now(), st: 'aberta' }, k = uid();
+      await tFetch('onu/comercio/' + k, { method: 'PUT', body: JSON.stringify(o) }); OF[k] = o; toast('🤝 Oferta enviada!');
+    } else {
+      const o = OF[id]; if (!o || o.para !== c || !ofViva(o)) return toast('Essa oferta não vale mais.');
+      if (tipo === 'ac') {
+        if (!(await xSync())) return;
+        const s = E.sim[c], v = E.sim[o.de]; if (!v || o.preco > s.caixa) return toast('Não tem esse dinheiro no cofre.');
+        s.caixa -= o.preco; v.caixa += o.preco; for (const [k, n] of Object.entries(ITENS[o.item].ganha)) s[k] = (s[k] || 0) + n;
+        await tFetch('onu/comercio/' + id + '/st', { method: 'PUT', body: '"aceita"' }); o.st = 'aceita';
+        if (!(await xSave(c)) || !(await xSave(o.de))) return toast('A internet falhou. Confira o cofre.');
+        bumpLive(); toast(`✅ Comprou ${ITENS[o.item].t} de ${xNome(o.de)}!`);
+      } else { await tFetch('onu/comercio/' + id + '/st', { method: 'PUT', body: '"recusada"' }); o.st = 'recusada'; }
+    }
+  } catch (e) { console.warn(e); toast('A internet não respondeu. Tente de novo.'); }
+  finally { tOcup = false; await ofLer(); tradeDraw(); }
+}
+trade.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.x) closeApp(trade); else if (d.item) { tItem = d.item; tradeDraw(); } else if (d.para) { tPara = d.para; tradeDraw(); } else if (d.pr) { tPr = +d.pr; tradeDraw(); }
+  else if (d.fab) { closeApp(trade); govSec = 'fab'; openEcon(myC()); } else if (d.of) tradeFaz('of'); else if (d.ac) tradeFaz('ac', d.ac); else if (d.rec) tradeFaz('rec', d.rec);
+});
+$a('bTrade').onclick = async () => { if (needCode()) return; openApp(trade); tradeDraw(); if (!SANDBOX) { await Promise.all([refreshEcon(), ofLer()]); if (trade.style.display === 'flex') tradeDraw(); } };
+
+// ---------- Telefone: ligações que chegam do nada ----------
+// each answer: [button, approval, treasury (bi), what they say back]
+const LIGS = [
+  ['👩‍💼', 'Ministra da Fazenda', 'Presidente, os funcionários pedem um bônus de fim de ano. Pago?', [['Pagar o bônus', 4, -6, 'Feito. Eles ficaram muito felizes.'], ['Só metade', 1, -3, 'Aceitaram, meio de cara feia.'], ['Não dá', -4, 0, 'Vou avisar. Vai dar reclamação…']]],
+  ['🎙️', 'Repórter da Eurásia Notícias', 'Ao vivo! O povo diz que o senhor só passeia. O que responde?', [['Mostrar as obras', 3, 0, 'Boa resposta. Vai pro ar agora.'], ['Desligar na cara', -5, 0, '“Presidente foge da pergunta.” Já é manchete.'], ['Fazer piada', 1, 0, 'O público riu. Dessa vez passou.']]],
+  ['❓', 'Número desconhecido', 'Psiu… tenho um esquema pra dobrar o cofre. Só preciso de 5 bilhões adiantados.', [['Denunciar à polícia', 3, 0, '…tu-tu-tu. A polícia agradeceu.'], ['Mandar os 5 bi', -3, -5, 'Obrigado, chefe! (Era golpe.)'], ['Desligar', 0, 0, '…']]],
+  ['🧑‍🚒', 'Chefe dos Bombeiros', 'Um caminhão quebrou e a temporada de incêndio está chegando.', [['Comprar outro', 3, -4, 'Obrigado! Agora dá pra trabalhar.'], ['Consertar o velho', 0, -1, 'Vai aguentando… por enquanto.'], ['Depois vemos', -3, 0, 'Entendido. Que não pegue fogo.']]],
+  ['🏫', 'Diretora de uma escola', 'Presidente, as crianças queriam uma quadra nova.', [['Construir a quadra', 4, -3, 'Vão colocar seu nome no placar!'], ['Mandar bolas e redes', 2, -1, 'Já ajuda bastante, obrigada.'], ['Sem verba', -3, 0, 'Que pena. Elas vão ficar tristes.']]],
+  ['🎪', 'Organizador de festival', 'Quer patrocinar o maior festival da Eurásia?', [['Patrocinar', 6, -8, 'Vai ser histórico!'], ['Só ceder a praça', 2, 0, 'Fechado, a gente se vira.'], ['Nada de festa', -2, 0, 'Vamos procurar outro país.']]],
+  ['👵', 'Dona Zulmira', 'Meu filho, o ônibus da minha rua não passa mais!', [['Voltar a linha', 3, -2, 'Deus te abençoe! Vou te levar um bolo.'], ['Vou verificar', 0, 0, 'Sei… vou esperar sentada.'], ['Não é comigo', -4, 0, 'Vou contar pra rua inteira!']]],
+  ['🕵️', 'Delegado', 'Temos uma pista do Executor. Preciso de verba pra investigar.', [['Liberar a verba', 4, -4, 'Ótimo. Vamos atrás dele hoje.'], ['Só mais patrulha', 1, -1, 'Melhor que nada.'], ['Deixa pra lá', -4, 0, 'O povo não vai gostar disso…']]],
+  ['💼', 'Empresário', 'Abro uma fábrica aí se o senhor perdoar meus impostos.', [['Aceitar', -2, 7, 'Negócio fechado. O dinheiro entra hoje.'], ['Pagar como todo mundo', 3, 0, 'Então vou pensar…']]],
+  ['📱', 'Seu melhor amigo', 'E aí, presidente! Me arruma um cargo no governo?', [['Arrumar o cargo', -5, -1, 'Valeu demais! (O jornal já soube.)'], ['Só com concurso', 3, 0, 'Poxa… tá bom, vou estudar.']]],
+];
+let lOn = null, lUlt = +ls.get('eu_lig_t') || 0;
+const lHist = () => L('eu_lig', '[]');
+const lGuarda = (quem, fim) => ls.set('eu_lig', JSON.stringify([{ quem, fim, ts: Date.now() }, ...lHist()].slice(0, 15)));
+const LIG_MAX = 2;
+const lResta = () => { const s = E.sim[myC()], m = gameMonthNow(); return s && s.lig && s.lig.m === m ? Math.max(0, LIG_MAX - s.lig.n) : LIG_MAX; };
+function toque() {
+  try {
+    const C = new (window.AudioContext || window.webkitAudioContext)(); const bip = () => { for (let i = 0; i < 4; i++) { const o = C.createOscillator(), g = C.createGain(); o.frequency.value = i % 2 ? 660 : 880; g.gain.value = 0.09; o.connect(g).connect(C.destination); o.start(C.currentTime + i * 0.14); o.stop(C.currentTime + i * 0.14 + 0.12); } navigator.vibrate?.([300, 150, 300]); };
+    bip(); const t = setInterval(bip, 1800); return () => { clearInterval(t); C.close().catch(() => {}); };
+  } catch (e) { return () => {}; }
+}
+// applies the answer and counts the call, always on fresh numbers
+async function lAplica(aprov, caixa) {
+  const c = myC(); if (!(await xSync())) return false;
+  const s = E.sim[c], m = gameMonthNow(), g = s.lig && s.lig.m === m ? s.lig : { m, n: 0 };
+  if (caixa < 0 && s.caixa < -caixa) return 'pobre';
+  s.lig = { m, n: g.n + 1 }; s.aprov = Math.max(0, Math.min(100, s.aprov + aprov)); s.caixa += caixa;
+  const ok = await xSave(c); if (ok) bumpLive(); return ok;
+}
+function ligar() {
+  if (lOn || !myCode || SANDBOX || lResta() <= 0 || document.getElementById('phEx')) return false;
+  const vistos = lHist().slice(0, 6).map(h => h.quem), livres = LIGS.filter(x => !vistos.includes(x[1])), P = livres[Math.floor(Math.random() * livres.length)] || LIGS[0];
+  const d = document.createElement('div'); d.id = 'ring'; document.body.appendChild(d);
+  for (const ev of ['pointerdown', 'touchstart', 'wheel', 'mousedown']) d.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+  const para = toque(); lUlt = Date.now(); ls.set('eu_lig_t', String(lUlt));
+  const topo = `<div class="av">${P[0]}</div><h2>${P[1]}</h2>`;
+  d.innerHTML = topo + `<p>ligando…</p><button class="sim" data-at="1">📞 Atender</button><button class="nao" data-re="1">Recusar</button>`;
+  const fim = () => { para(); clearTimeout(perde); d.remove(); lOn = null; if (call.style.display === 'flex') callDraw(); };
+  const perde = setTimeout(async () => { lGuarda(P[1], 'perdida'); fim(); toast(`📵 Chamada perdida: ${P[1]}`); await lAplica(0, 0); }, 25000);
+  lOn = d;
+  d.addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.dataset.at) { para(); clearTimeout(perde); d.innerHTML = topo + `<p>“${P[2]}”</p>` + P[3].map((o, i) => `<button data-op="${i}">${o[0]}${o[2] ? ` (${o[2] > 0 ? '+' : '−'}${Math.abs(o[2])} bi)` : ''}</button>`).join(''); }
+    else if (b.dataset.re) { const pena = P[0] === '❓' ? 0 : -1; lGuarda(P[1], 'recusada'); fim(); await lAplica(pena, 0); if (pena) toast('Recusar pegou um pouco mal: aprovação −1.'); }
+    else if (b.dataset.op) {
+      const o = P[3][+b.dataset.op]; d.querySelectorAll('button').forEach(x => x.disabled = true);
+      const ok = await lAplica(o[1], o[2]);
+      if (ok === 'pobre') { d.querySelectorAll('button').forEach(x => x.disabled = x === b); toast('Não tem esse dinheiro no cofre.'); return; }
+      lGuarda(P[1], o[0]);
+      d.innerHTML = topo + `<p>“${o[3]}”</p><p><b>${!ok ? 'Sem internet: nada mudou.' : [o[1] ? `Aprovação ${o[1] > 0 ? '+' : '−'}${Math.abs(o[1])}` : '', o[2] ? `Cofre ${o[2] > 0 ? '+' : '−'}${Math.abs(o[2])} bi` : ''].filter(Boolean).join(' · ') || 'Nada mudou.'}</b></p><button data-ok="1">Desligar</button>`;
+    } else if (b.dataset.ok) fim();
+  });
+  return true;
+}
+const call = mk('xcall');
+function callDraw() {
+  call.innerHTML = xHead('Telefone', 'O povo, o governo e uns estranhos') + `<div class="scroll"><div class="xc"><h3>📞 Ligações</h3><small>Elas chegam do nada enquanto você joga: até ${LIG_MAX} por mês do jogo. Sua resposta muda a aprovação e o cofre.</small>
+  <button class="go" data-pede="1" ${lResta() ? '' : 'disabled'}>${lResta() ? 'Ver se alguém quer falar comigo' : 'Ninguém mais liga este mês'}</button></div>
+  <div class="xc"><h3>Recentes</h3>${lHist().map(h => `<div class="xl"><span>${escH(h.quem)}</span><small>${escH(h.fim)}</small></div>`).join('') || '<small>Nenhuma ligação ainda.</small>'}</div></div>`;
+}
+call.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) closeApp(call); else if (b.dataset.pede) ligar(); });
+$a('bCall').onclick = async () => { if (needCode()) return; openApp(call); callDraw(); if (!SANDBOX) { await refreshEcon(); if (call.style.display === 'flex') callDraw(); } };
+const lLivre = () => !document.hidden && !document.body.classList.contains('camera') && ![...document.querySelectorAll('.app-full')].some(x => x.style.display === 'flex' || x.style.display === 'block') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '');
+let lTenta = Date.now() + 45000 + Math.random() * 90000;
+setInterval(() => { if (Date.now() < lTenta || !myCode || SANDBOX) return; lTenta = Date.now() + 60000; if (Date.now() - lUlt > 20 * 60000 && lLivre() && Math.random() < 0.25) ligar(); }, 5000);
+setInterval(ofLer, 60000); setTimeout(ofLer, 15000);
+
+// ---------- posição de uma capital na tela ----------
+const xCap = c => { const k = kOf(c), t = STATES.find(x => x[3] === k && x[2].replace(' ★', '') === capName(k)); return t ? px2w(t[0], t[1]) : null; };
+const xV = new THREE.Vector3();
+const xTela = (x, z) => { xV.set(x, 2, z).project(camera); return xV.z < 1 && Math.abs(xV.x) < 1.1 && Math.abs(xV.y) < 1.1 ? [(xV.x + 1) / 2 * innerWidth, (1 - xV.y) / 2 * innerHeight] : null; };
+
+// ---------- Ranking do mês ----------
+const rank = mk('xrank');
+function rankDraw() {
+  const R = rankDoMes(), c = myCode ? myC() : 'solarius';
+  rank.innerHTML = xHead('Ranking do mês', R ? `Fechamento de ${monthLabel(R.m - 1)}` : 'A Eurásia em números') + `<div class="scroll">${!R ? `<div class="znote">${SANDBOX ? 'Abra pelo jogo para ver.' : 'Ainda não há um mês fechado.'}</div>` : [['💰 Mais rico', R.rico, x => `PIB ${money(c, x.pib)}`], ['❤️ Mais amado', R.amado, x => `${Math.round(x.aprov)}% de aprovação`], ['🌪️ Mais caótico', R.caos, x => `inflação ${x.infl.toFixed(1)}% · aprovação ${Math.round(x.aprov)}%`]].map(([t, x, f]) => `<div class="xc"><small>${t}</small><h3>${escH(xNome(x.c))}</h3><small>${f(x)}</small></div>`).join('') + `<div class="xc"><h3>Tabela</h3>${[...R.todos].sort((a, b) => b.pib - a.pib).map((x, i) => `<div class="xl"><span>${i + 1}º ${escH(xNome(x.c))}</span><small>${money(c, x.pib)} · ${Math.round(x.aprov)}%</small></div>`).join('')}</div><div class="znote">O país mais rico ganha um 🏆 em cima da capital.</div>`}</div>`;
+}
+rank.addEventListener('click', e => { if (e.target.closest('button[data-x]')) closeApp(rank); });
+$a('bRank').onclick = async () => { openApp(rank); rankDraw(); if (!SANDBOX) { await refreshEcon(); if (rank.style.display === 'flex') rankDraw(); } };
+const trofeu = document.createElement('div'); trofeu.id = 'trofeu'; document.body.appendChild(trofeu);
+setInterval(() => {
+  const R = !document.hidden && !window.__pauseMain && rankDoMes(), p = R && xCap(R.rico.c), t = p && xTela(p[0], p[1]);
+  if (!t) { trofeu.style.display = 'none'; return; }
+  const h = `<i>🏆</i>Mais rico`; if (trofeu.innerHTML !== h) trofeu.innerHTML = h;
+  trofeu.style.cssText = `display:block;left:${t[0]}px;top:${t[1] - 14}px`;
+}, 120);
+
+// ---------- Ano Novo: fogos nas capitais de 31/12 às 18h até 1/1 às 2h ----------
+const nyAgora = (d = new Date()) => (d.getMonth() === 11 && d.getDate() === 31 && d.getHours() >= 18) || (d.getMonth() === 0 && d.getDate() === 1 && d.getHours() < 2);
+let nyTeste = 0, fg = null;
+const nyBan = document.createElement('div'); nyBan.id = 'nyBan'; document.body.appendChild(nyBan);
+function fogos() {
+  if (fg) return;
+  const cv = document.createElement('canvas'); cv.id = 'fogos'; document.body.appendChild(cv);
+  const g = cv.getContext('2d'), P = [], F = [], COR = ['#ffd75e', '#ff5d8f', '#6ee7ff', '#8cff7a', '#c59bff', '#ff9a3c', '#ffffff'];
+  let prox = 0, somC = null, ultimo = 0; fg = cv;
+  try { somC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+  const bum = () => { if (!somC) return; const n = somC.sampleRate * 0.5, buf = somC.createBuffer(1, n, somC.sampleRate), a = buf.getChannelData(0); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); const s = somC.createBufferSource(), f = somC.createBiquadFilter(), v = somC.createGain(); s.buffer = buf; f.type = 'lowpass'; f.frequency.value = 500; v.gain.value = 0.25; s.connect(f).connect(v).connect(somC.destination); s.start(); };
+  const anda = t => {
+    if (!(nyAgora() || Date.now() < nyTeste)) { cv.remove(); fg = null; somC?.close().catch(() => {}); return; }
+    requestAnimationFrame(anda); if (t - ultimo < 30) return; const k = ultimo ? Math.min(12, (t - ultimo) / 33) : 1; ultimo = t;   // k keeps the speed on slow phones
+    if (cv.width !== innerWidth) { cv.width = innerWidth; cv.height = innerHeight; }
+    g.clearRect(0, 0, cv.width, cv.height);
+    if (window.__pauseMain) return;
+    if (t > prox) { prox = t + 280 + Math.random() * 500; const c = ECON_C[Math.floor(Math.random() * 4)], p = xCap(c), s = p && xTela(p[0], p[1]); if (s) F.push({ x: s[0] + Math.random() * 80 - 40, y: s[1], alvo: s[1] - 90 - Math.random() * 130, cor: COR[Math.floor(Math.random() * COR.length)] }); }
+    for (let i = F.length - 1; i >= 0; i--) { const f = F[i]; f.y -= 8 * k; g.fillStyle = '#ffe9a8'; g.fillRect(f.x - 1, f.y, 2, 9);
+      if (f.y <= f.alvo) { F.splice(i, 1); bum(); for (let j = 0; j < 46; j++) { const a = j / 46 * 6.283, v = 1.8 + Math.random() * 3.4; P.push({ x: f.x, y: f.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vida: 1, cor: f.cor }); } } }
+    for (let i = P.length - 1; i >= 0; i--) { const q = P[i]; q.x += q.vx * k; q.y += q.vy * k; q.vy += 0.05 * k; q.vx *= Math.pow(0.975, k); q.vy *= Math.pow(0.975, k); q.vida -= 0.022 * Math.min(k, 3); if (q.vida <= 0) { P.splice(i, 1); continue; } g.globalAlpha = q.vida; g.fillStyle = q.cor; g.beginPath(); g.arc(q.x, q.y, 3, 0, 6.3); g.fill(); }
+    g.globalAlpha = 1;
+  };
+  requestAnimationFrame(anda);
+}
+const ny = mk('xny');
+function nyDraw() {
+  const d = new Date(), alvo = new Date(d.getMonth() === 0 && d.getDate() === 1 ? d.getFullYear() : d.getFullYear() + 1, 0, 1), f = Math.max(0, alvo - d), dias = Math.floor(f / 864e5);
+  ny.innerHTML = xHead('Ano Novo na Eurásia', 'Fogos nas quatro capitais') + `<div class="scroll"><div class="xc"><h3>${nyAgora() ? '🎆 É hoje! Os fogos estão no ar' : `Faltam ${dias} dia${dias === 1 ? '' : 's'}, ${Math.floor(f / 36e5) % 24} h e ${Math.floor(f / 6e4) % 60} min`}</h3><small>No dia 31, das 18h até as 2h da manhã, todo mundo vê os fogos no mapa. Afaste o mapa pra ver as quatro capitais.</small><button class="go" data-ver="1">Ver uma prévia de 30 segundos</button></div>
+  <div class="xc"><h3>🎤 Discurso de fim de ano</h3><small>Cada presidente pode falar à nação. O discurso sai nos jornais e no Eurogram.</small><button data-disc="1">Fazer meu discurso</button></div></div>`;
+}
+ny.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.x) closeApp(ny);
+  else if (b.dataset.ver) { closeApp(ny); nyTeste = Date.now() + 30000; const p = xCap(myCode ? myC() : 'solarius'); if (p) flyTo(p[0], p[1], 60); fogos(); }
+  else if (b.dataset.disc) { if (needCode()) return; closeApp(ny); govSec = 'fala'; openEcon(myC()); }
+});
+$a('bNY').onclick = () => { openApp(ny); nyDraw(); };
+let nyAviso = 0;
+setInterval(() => {
+  if (nyAgora()) fogos();
+  const d = new Date(), virou = d.getMonth() === 0 && d.getDate() === 1 && d.getHours() === 0 && d.getMinutes() < 10;
+  nyBan.style.display = virou && !window.__pauseMain ? 'block' : 'none'; if (virou) nyBan.textContent = '🎆 Feliz Ano Novo, Eurásia! 🎆';
+  if (nyAgora() && !nyAviso) { nyAviso = 1; toast('🎆 Noite de Ano Novo: fogos nas capitais!'); }
+}, 2000);
 }
 
 // ---------- every screen opened from the phone looks like an app of the phone: status bar, coloured header, round cards and a home bar ----------
@@ -10514,7 +10739,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798058761';
+const BUILD = '1798062216';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
