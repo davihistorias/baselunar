@@ -6132,7 +6132,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798000552').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798000552', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798000918').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798000918', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -6263,7 +6263,7 @@ function enterCity(C, from) {
   curCity = C; window.__pauseMain = true;
   frameBox.innerHTML = `<div class="ld"><div class="sp"></div>Entrando em ${escH(C.name)}…<small style="opacity:.7">${escH(C.sub)}</small></div><iframe allow="autoplay; fullscreen" src="${C.file}?v=${C.ver || BUILD}"></iframe>`;
   frameBox.style.display = 'block';
-  if (C.custom) { const x = document.createElement('button'); x.textContent = '← Sair do show'; x.style.cssText = 'position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 6px);transform:translateX(-50%);z-index:5;font:800 12px system-ui;color:#fff;background:rgba(0,0,0,.65);border:1px solid #fff5;border-radius:16px;padding:8px 14px'; x.onclick = () => leaveCity(); frameBox.appendChild(x); }
+  if (C.custom) { const x = document.createElement('button'); x.textContent = C.exitLabel || '← Sair do show'; x.style.cssText = 'position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 6px);transform:translateX(-50%);z-index:5;font:800 12px system-ui;color:#fff;background:rgba(0,0,0,.65);border:1px solid #fff5;border-radius:16px;padding:8px 14px'; x.onclick = () => leaveCity(); frameBox.appendChild(x); }
   const ifr = frameBox.querySelector('iframe'); cityWin = ifr.contentWindow;
   ifr.addEventListener('load', () => {
     setTimeout(() => { const ld = frameBox.querySelector('.ld'); if (ld) { ld.style.opacity = 0; setTimeout(() => ld.remove(), 600); } }, 1200);
@@ -7689,6 +7689,62 @@ window.__bandTick = () => {
   bandLbl.style.display = vis ? '' : 'none'; if (vis) { bandLbl.style.left = ((v.x + 1) / 2 * innerWidth) + 'px'; bandLbl.style.top = ((1 - v.y) / 2 * innerHeight) + 'px'; }
 };
 window.__band = BAND; window.__sinks = { spotAt, spots, enterShow };
+
+// ---------- Praia da Baleia: the tourist beach on Altamar's coast (its own page, cidades/praia.html) ----------
+{
+  const G = new THREE.Group(); scene.add(G);
+  const lbl = document.createElement('div'); lbl.className = 'evLbl fest'; lbl.textContent = '🏖️ Praia da Baleia · turística'; document.getElementById('labels').appendChild(lbl);
+  const btn = document.createElement('button'); btn.id = 'bPraia'; btn.textContent = '🏖️ Entrar na Praia da Baleia';
+  btn.style.cssText = 'position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 200px);transform:translateX(-50%);z-index:20;display:none;font:800 14px system-ui;color:#fff;background:#0b6b8a;border:0;border-radius:24px;padding:12px 20px;white-space:nowrap;box-shadow:0 4px 18px #0008';
+  document.body.appendChild(btn);
+  let spot = null;
+  // Altamar's shore: dry, low ground with the sea next to it, no buildings and away from the other tourist spots
+  function find() {
+    const cities = window.__cities.CITY_SPOTS; let sx = 0, sz = 0, n = 0; const all = [];
+    for (let px = 8; px < IMG_W; px += 6) for (let py = 8; py < IMG_H; py += 6) {
+      if (countryAt(px, py) !== 0) continue; const [x, z] = px2w(px, py), h = hAtW(x, z); sx += x; sz += z; n++;
+      if (h < 0.006 || h > 0.06) continue;
+      let sea = null; for (let a = 0; a < 6.28 && !sea; a += 0.39) { const u = Math.cos(a), v = Math.sin(a); if (hAtW(x + u * 1.8, z + v * 1.8) < 0.002 && hAtW(x + u * 4, z + v * 4) < 0.002) sea = [u, v]; }
+      if (!sea) continue;
+      if (cities.some(c => Math.hypot(c.ox - x, c.oz - z) < 9) || built(x, z) || built(x - sea[0], z - sea[1])) continue;
+      all.push({ x, z, u: sea[0], v: sea[1] });
+    }
+    all.sort((a, b) => Math.hypot(a.x - sx / n, a.z - sz / n) - Math.hypot(b.x - sx / n, b.z - sz / n));
+    return all[0] || null;
+  }
+  function make() {
+    spot = find(); if (!spot) return;
+    const mat = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+    const add = (geo, c, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat(c)); m.position.set(x, y, z); m.scale.set(sx, sy, sz); G.add(m); return m; };
+    // local frame: +z goes to the sea, +x along the shore
+    add(new THREE.BoxGeometry(2.4, 0.06, 0.8), 0xefd9a6, 0, 0.02, 0.1);
+    add(new THREE.ConeGeometry(0.5, 0.6, 8), 0x4f7a35, 0.95, 0.3, 0);
+    add(new THREE.IcosahedronGeometry(0.16, 1), 0x35607a, 0.95, 0.72, 0, 1.9, 0.85, 0.9).rotation.z = 0.35;
+    add(new THREE.ConeGeometry(0.13, 0.06, 4), 0x35607a, 0.64, 0.66, 0, 0.6, 1, 2).rotation.z = 1.2;
+    add(new THREE.BoxGeometry(0.75, 0.03, 0.1), 0x87592f, 0.3, 0.09, 0.1);
+    for (let i = 0; i < 5; i++) add(new THREE.ConeGeometry(0.09, 0.05, 8), [0xd9433b, 0xf2b134, 0x2a6fb0][i % 3], -0.85 + i * 0.27, 0.16, 0.25);
+    for (let i = 0; i < 6; i++) { const x = -1 + i * 0.3; add(new THREE.CylinderGeometry(0.012, 0.018, 0.24, 5), 0x77593a, x, 0.16, -0.22); add(new THREE.IcosahedronGeometry(0.09, 0), 0x3f8f2e, x, 0.3, -0.22, 1, 0.45, 1); }
+    for (let i = 0; i < 6; i++) add(new THREE.IcosahedronGeometry(0.1 + (i % 3) * 0.03, 0), 0x7d756a, -1.15 + (i % 3) * 0.1, 0.07, -0.05 + i * 0.08);
+    G.position.set(spot.x, yOf(Math.max(0, hMeshW(spot.x, spot.z))) + 0.02, spot.z);
+    G.rotation.y = Math.atan2(spot.u, spot.v); markDirty();
+  }
+  const enter = () => window.__cities.enterCity({ id: 'baleia', name: 'Praia da Baleia', sub: 'Altamar', file: 'cidades/praia.html', custom: true, exitLabel: '← Sair da praia' });
+  btn.onclick = enter;
+  lbl.onclick = e => { e.stopPropagation(); flyTo(spot.x, spot.z, 4, 'Praia da Baleia'); };
+  const before = window.__bandTick; let made = false;
+  window.__bandTick = () => {
+    before(); if (!made) { made = true; make(); } if (!spot) return;
+    const v = new THREE.Vector3(spot.x, G.position.y + 1.1, spot.z), d = camera.position.distanceTo(v); v.project(camera);
+    const vis = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && d < 600 && !(window.__walkState && window.__walkState());
+    lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((v.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - v.y) / 2 * innerHeight) + 'px'; }
+  };
+  setInterval(() => {
+    if (!spot) return;
+    const w = window.__walkState && window.__walkState(), d = w ? Math.hypot(walk.x - spot.x, walk.z - spot.z) : camera.position.distanceTo(G.position);
+    btn.style.display = d < (w ? 2.5 : 8) && !window.__pauseMain ? 'block' : 'none';
+  }, 600);
+  window.__praia = { enter, get spot() { return spot; } };
+}
 
 // =====================================================================
 // ---------- EUROGRAM: the social network of Eurásia ----------
@@ -9853,7 +9909,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798000552';
+const BUILD = '1798000918';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
