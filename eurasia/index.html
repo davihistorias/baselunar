@@ -2165,7 +2165,7 @@ function renderFicha(c) {
   <div class="card"><h3>🗺️ Estados (${states.length})</h3><div>${states.map(esc).join(' · ')}</div></div>`;
 }
 let govSec = 'eco';
-const GOV_SECS = [['eco', '💰 Economia'], ['leis', '📜 Leis'], ['obras', '🏗️ Obras'], ['fab', '🏭 Fábricas e pedágio'], ['pref', '🏙️ Prefeitos'], ['cap', '★ Capital'], ['gab', '👔 Gabinete'], ['fala', '🎤 Pronunciamento'], ['diplo', '🤝 Diplomacia'], ['ficha', '📝 Ficha']];
+const GOV_SECS = [['eco', '💰 Economia'], ['leis', '📜 Leis'], ['obras', '🏗️ Obras'], ['fab', '🏭 Fábricas e pedágio'], ['cap', '★ Capital'], ['gab', '👔 Gabinete'], ['fala', '🎤 Pronunciamento'], ['diplo', '🤝 Diplomacia'], ['ficha', '📝 Ficha']];
 const leaderTitle = c => infoOf(c).titulo || 'Governante';
 function nextElection(m) { return Math.floor(m / ELEC) * ELEC + ELEC - 1; }
 // ---------- prefeitos: um caso novo por país a cada 2 meses do jogo, igual para todos os jogadores ----------
@@ -2192,6 +2192,27 @@ function casoDe(c) {
   return { id, j, cr, feito, nome: prefNome(j, prefGen(c, j) - (feito === 'p' || feito === 't_' ? 1 : 0)) };
 }
 
+function prefHTML(c) {
+  const k_ = casoDe(c); if (!k_) return '';
+  return `<div class="card"><div style="font-size:12px;opacity:.75">${k_.cr.e} ${k_.cr.t}</div><div style="margin-top:6px"><b>${esc(k_.nome)}</b>, prefeito(a) de <b>${esc(TOWNS[k_.j][2])}</b>, ${k_.cr.d}</div>
+    ${k_.feito && k_.cr[k_.feito] ? `<div class="res">✅ ${k_.cr[k_.feito][3]}</div>`
+      : `<button class="opt" data-caso="d_" data-id="${k_.id}">🤷 Deixar ele lá</button><button class="opt" data-caso="p" data-id="${k_.id}">🚔 Prender</button><button class="opt" data-caso="t_" data-id="${k_.id}">📤 Só tirar do cargo</button>`}
+    <details style="margin-top:10px"><summary>Ver todos os prefeitos</summary>${cidadesDe(c).map(j => `<div style="margin-top:6px"><b>${esc(TOWNS[j][2])}</b>: ${esc(prefNome(j, prefGen(c, j)))}</div>`).join('')}</details></div>`;
+}
+async function decidirCaso(ch, id) {
+  const c = myCountry(); if (!c || SANDBOX) return toast('As decisões só funcionam pelo jogo, com seu país.');
+  if (!(await syncEcon())) return;
+  const k_ = casoDe(c); if (!k_ || k_.feito || k_.id !== id) return;
+  const [din, apr, qv, msg] = k_.cr[ch], s = E.sim[c];
+  s.caixa += din; if (s.caixa < 0) { s.divida += -s.caixa; s.caixa = 0; }
+  s.aprov = clamp(s.aprov + apr, 0, 100); s.qv = clamp(s.qv + qv, 0, 100);
+  const novo = { pcaso: k_.id + ':' + ch }; if (ch !== 'd_') novo['pg' + k_.j] = String(prefGen(c, k_.j) + 1);
+  const ok = (await patchJ('econ/' + c + '/info', novo).catch(() => false)) && (await putJ('sim/' + c, s).catch(() => false));
+  if (ok) await postJ('comments/' + c, { text: `${k_.cr.e} Caso do(a) prefeito(a) de ${TOWNS[k_.j][2]}: ${ch === 'd_' ? 'continua no cargo' : ch === 'p' ? 'foi preso' : 'foi afastado'}.`.slice(0, 200), kind: 'gov', name: (leaderTitle(c) + ' ' + dn(myCode)).trim(), from: c, t: Date.now(), gm: gameMonthNow() }).catch(() => false);
+  toast(ok ? `${msg} Aprovação ${apr >= 0 ? '+' : ''}${apr}%${din ? `, cofre ${din > 0 ? '+' : ''}${din} bi` : ''}` : 'Não consegui salvar.');
+  await loadEcon().catch(() => {});
+}
+
 function alertsOf(c) {
   const s = E.sim[c] || newSim(), p = policyOf(c), out = [];
   if (s.infl > 10) out.push(['🔥', 'Inflação alta', `Os preços sobem ${fmt(s.infl, 0)}% ao ano. Suba os juros ou pare de imprimir dinheiro.`]);
@@ -2201,7 +2222,7 @@ function alertsOf(c) {
   if (s.aprov < 35) out.push(['🪧', 'Povo insatisfeito', 'A aprovação está baixa. Faça um pronunciamento ou aprove leis populares.']);
   if (s.qv < 40) out.push(['🏚️', 'Vida difícil', 'Invista em saúde, educação e segurança.']);
   if (s.growth < 0) out.push(['📉', 'Recessão', 'A economia está encolhendo.']);
-  const caso = casoDe(c); if (caso && !caso.feito) out.push([caso.cr.e, 'Prefeito denunciado', `${esc(caso.nome)}, de ${esc(TOWNS[caso.j][2])}. Veja na aba Prefeitos.`]);
+  const caso = casoDe(c); if (caso && !caso.feito) out.push([caso.cr.e, 'Prefeito denunciado', `${esc(caso.nome)}, de ${esc(TOWNS[caso.j][2])}. Decida no app Crises.`]);
   const ne = nextElection(s.month); if (ne - s.month <= 6) out.push(['🗳️', 'Eleição chegando', `Eleição em ${monthLabel(ne)}. Aprovação atual: ${fmt(s.aprov)}%.`]);
   return out;
 }
@@ -2241,11 +2262,6 @@ function renderGov(c) {
     <div class="card"><h3>🛣️ Imposto de pedágio</h3><div class="note">${nP} praças de pedágio no país. Mais caro rende mais até certo ponto, depois os motoristas somem. O povo também reclama.</div>
       <label class="sl"><span><b>Preço por passagem</b><em id="v_pedagio">${info.simbolo || '$'} ${p.pedagio || 0}</em></span><input type="range" id="p_pedagio" min="0" max="20" step="1" value="${p.pedagio || 0}" oninput="document.getElementById('v_pedagio').textContent='${esc(info.simbolo || '$').replace(/'/g, '')} '+this.value"></label>
       <button class="big on" id="savePed">✅ Cobrar este pedágio</button></div>`; }
-  if (govSec === 'pref') { const k_ = casoDe(c);
-    body = (!k_ ? '' : `<div class="card" style="border-color:rgba(255,120,120,.45)"><h3>${k_.cr.e} ${k_.cr.t}</h3><div><b>${esc(k_.nome)}</b>, prefeito(a) de <b>${esc(TOWNS[k_.j][2])}</b>, ${k_.cr.d}</div>
-      ${k_.feito && k_.cr[k_.feito] ? `<div class="note" style="margin-top:8px">✅ Decidido: ${k_.cr[k_.feito][3]}</div><div class="note">Um novo caso pode surgir mais tarde.</div>`
-        : `<button class="big" data-caso="d_">🤷 Deixar ele lá</button><button class="big" data-caso="p">🚔 Prender</button><button class="big" data-caso="t_">📤 Só tirar do cargo</button>`}</div>`)
-      + `<div class="card"><h3>🏙️ Prefeitos</h3>${cidadesDe(c).map(j => `<div class="post"><div class="txt"><b>${esc(TOWNS[j][2])}</b></div><div class="meta">${esc(prefNome(j, prefGen(c, j)))}</div></div>`).join('')}</div>`; }
   if (govSec === 'obras') { const busy = Object.entries(pj).filter(([id, st]) => { const P = PROJECTS.find(x => x.id === id); return P && s.month < st + P.months; }).length;
     body = `<div class="card"><h3>🏗️ Ministério da Infraestrutura</h3><div class="note">Obras são pagas com o cofre do governo (${money(c, s.caixa)}). Se não tiver dinheiro, o país pega empréstimo. No máximo 3 obras ao mesmo tempo (${busy}/3).</div></div>
    ${PROJECTS.map(P => { const st = pj[P.id]; const done = st != null && s.month >= st + P.months; const doing = st != null && !done; const cost = P.cost / 100 * s.pib;
@@ -2423,18 +2439,6 @@ panel.addEventListener('click', async e => {
     const ok = await patchJ('econ/' + c + '/policy', { [L.id]: on ? 0 : 1 }).catch(() => false);
     if (ok) await decree(`${on ? '❌ Lei revogada' : '📜 Lei sancionada'}: ${L.t.replace(/^\S+ /, '')}`);
     toast(ok ? (on ? 'Lei revogada.' : '📜 Lei aprovada! Já está em vigor.') : 'Não consegui salvar.'); await refreshEcon(); return;
-  }
-  if (b.dataset.caso && myCountry() === c) {
-    const antes = casoDe(c); b.disabled = true;
-    if (!(await syncEcon(b))) return;
-    const k_ = casoDe(c); if (!k_ || k_.feito || !antes || k_.id !== antes.id) { await refreshEcon(); return; }
-    const ch = b.dataset.caso, [din, apr, qv, msg] = k_.cr[ch], s = E.sim[c];
-    s.caixa += din; if (s.caixa < 0) { s.divida += -s.caixa; s.caixa = 0; }
-    s.aprov = clamp(s.aprov + apr, 0, 100); s.qv = clamp(s.qv + qv, 0, 100);
-    const novo = { pcaso: k_.id + ':' + ch }; if (ch !== 'd_') novo['pg' + k_.j] = String(prefGen(c, k_.j) + 1);
-    const ok = (await patchJ('econ/' + c + '/info', novo).catch(() => false)) && (await putJ('sim/' + c, s).catch(() => false));
-    if (ok) await decree(`${k_.cr.e} Caso do(a) prefeito(a) de ${TOWNS[k_.j][2]}: ${ch === 'd_' ? 'continua no cargo' : ch === 'p' ? 'foi preso' : 'foi afastado'}.`);
-    toast(ok ? `${msg} Aprovação ${apr >= 0 ? '+' : ''}${apr}%${din ? `, cofre ${din > 0 ? '+' : ''}${din} bi` : ''}` : 'Não consegui salvar.'); await refreshEcon(); return;
   }
   if (b.dataset.fab && myCountry() === c) {
     const F = FABS.find(x => x.id === b.dataset.fab); b.disabled = true;
@@ -5292,7 +5296,16 @@ const pCost = (c, a) => PCOST[a] / 100 * simOf(c).pib;
 function pRender() {
   const list = window.__prot ? window.__prot.list() : [], me = myCountry();
   const money = v => '$ ' + pNum(v, 1) + ' bi';
-  pel.innerHTML = `<header><h2>✊ Protestos na Eurásia</h2><button data-x>✕ Fechar</button></header><main>` + (SANDBOX ? '<div class="card">Aqui dá para ver, mas as decisões só funcionam pelo site ou pelo app Eurásia 3D.</div>' : '') +
+  let dis = '<div class="card">Nenhum desastre agora. 🌤️</div>';
+  try {
+    const d = disNow();
+    if (d) { const sum = disSum(d.n), full = sum >= d.custo - 0.05, horas = Math.max(1, Math.ceil((d.fim - Date.now()) / 3600000));
+      dis = `<div class="card"><h3 style="margin:0 0 6px">${d.e} ${d.nome} em ${escH(cShort(d.c))}</h3><div>${d.txt} em ${escH(disCity(d.c))}. ${full ? '<b>O conserto já foi pago!</b>' : `Faltam <b>${money(d.custo - sum)}</b> e restam ${horas} h.`}</div>` +
+        (!full && me && !SANDBOX ? [1, 3, 99].map(v => `<button class="opt" data-help="${v}">${v === 99 ? 'Pagar o resto' : (d.c === me ? 'Investir ' : 'Ajudar com ') + money(v)}</button>`).join('') : '') + '</div>'; }
+  } catch (e) {}
+  const h4 = t => `<h3 style="margin:16px 4px 4px">${t}</h3>`;
+  pel.innerHTML = `<header><h2>🚨 Central de Crises</h2><button data-x>✕ Fechar</button></header><main>` + h4('🌪️ Desastre natural') + dis +
+  h4('🏙️ Prefeitos') + (me ? prefHTML(me) : '<div class="card">Escolha um país para julgar os prefeitos.</div>') + h4('✊ Protestos') + (SANDBOX ? '<div class="card">Aqui dá para ver, mas as decisões só funcionam pelo site ou pelo app Eurásia 3D.</div>' : '') +
   (list.length ? '' : '<div class="card">Nenhum protesto agora. 🕊️</div>') + list.sort((a, b) => (CID[b.k] === me) - (CID[a.k] === me)).map(p => {
     const c = CID[p.k], x = p.x, mine = c === me && !SANDBOX;
     const tag = p.ended ? '<span class="tag" style="background:#1f7a45">✅ Encerrado</span>' : p.violent ? '<span class="tag" style="background:#b0261a">🔥 Violento, com crime</span>' : '<span class="tag" style="background:#2c5f8a">🕊️ Pacífico</span>';
@@ -5349,7 +5362,10 @@ async function pAct(id, a) {
     else window.feedPut && feedPut(p.m, `prot_${id}_${rec.n}`, { k: 'evento', c, t: `✊ ${p.name} (${p.town})`, x: rec.txt });
   } finally { pBusy = false; pOpen = id; pRender(); }
 }
-pel.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-x')) { pel.style.display = 'none'; return; } pAct(b.dataset.id, b.dataset.a); });
+pel.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-x')) { pel.style.display = 'none'; return; }
+  if (b.dataset.caso) { b.disabled = true; await decidirCaso(b.dataset.caso, +b.dataset.id); pRender(); return; }
+  if (b.dataset.help) { b.disabled = true; await disHelp(+b.dataset.help); pRender(); return; }
+  pAct(b.dataset.id, b.dataset.a); });
 window.openProtestos = async id => {
   pOpen = id || null; pel.style.display = 'flex'; pRender();
   if (!SANDBOX) { try { await loadEcon(); } catch (e) {} await pRead(); }
@@ -6230,7 +6246,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798048319').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798048319', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798048722').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798048722', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -9197,7 +9213,7 @@ setInterval(() => {
 const panel = document.getElementById('panel'), $p = id => document.getElementById(id);
 const APPS = {   // id: [icon, label, colour 1, colour 2]
   bReset: ['🧭', 'Início', '#5b6b82', '#232c3b'], bTop: ['🛰️', 'Vista de cima', '#3b4a63', '#0d1524'], bPlay: ['👑', null, '#f6c445', '#a86f05'], bEcon: ['🏛️', 'Painel', '#49a3e8', '#17527e'],
-  bBuild: ['🏗️', 'Construir', '#f09a35', '#7d430a'], bTele: ['🌀', 'Teleporte', '#a873ff', '#431f86'], bProt: ['✊', 'Protestos', '#f0665a', '#801d14'], bEarth: ['🌐', 'Terra', '#35c3d6', '#0b4c63'], bMore: ['⚙️', 'Ajustes', '#a9b2bf', '#49525f'],
+  bBuild: ['🏗️', 'Construir', '#f09a35', '#7d430a'], bTele: ['🌀', 'Teleporte', '#a873ff', '#431f86'], bProt: ['🚨', 'Crises', '#f0665a', '#801d14'], bEarth: ['🌐', 'Terra', '#35c3d6', '#0b4c63'], bMore: ['⚙️', 'Ajustes', '#a9b2bf', '#49525f'],
   bGram: [null, 'Eurogram', '#8a2bff', '#ff2fd0'], bZap: ['💬', 'EuroZap', '#3be37a', '#0b7d55'], bBank: ['🏦', 'Banco', '#9a4dff', '#35107f'], bCam: ['📷', 'Câmera', '#8b93a1', '#1d2129'], bFut: ['⚽', 'Futebol', '#25b063', '#0b5a2e'], bNews: ['📰', 'Jornal', '#d9cfb6', '#7a6f55'], bOnu: ['🕊️', 'OPCE', '#6f8cf0', '#22307a'], bMapas: ['🗺️', 'Mapas', '#48d29c', '#125c46'], bWalk: ['🚶', 'Andar', '#5fd36f', '#1c6b35']
 };
 const GRID = ['bPlay', 'bEcon', 'bOnu', 'bFut', 'bNews', 'bProt', 'bMapas', 'bBuild', 'bWalk', 'bTele', 'bReset', 'bTop', 'bEarth', 'bMore'], DOCK = ['bGram', 'bZap', 'bCam', 'bBank'];
@@ -10039,7 +10055,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798048319';
+const BUILD = '1798048722';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
