@@ -1235,19 +1235,21 @@ function genObjTile(ti, tj) {
         if (tall) {
           const w = LOT * (0.7 + hl * 0.18), dd = LOT * (0.66 + hl2 * 0.2), h = (0.28 + g * (0.5 + hl * 1.1) + Math.max(0, core) * hl2 * 1.2) * OBJ / 1.6, col = TOWC[Math.floor(hl * 97) % TOWC.length];
           const kind = Math.floor(hl2 * 1000) % 4;
+          const main = bld.length + (kind === 3 ? 1 : 0);
           if (kind === 1 && h > 0.5) { bld.push({ x: wx, z: wz, y: yb, rot: C.th, w, d: dd, h: h * 0.62, c: col }); bld.push({ x: wx, z: wz, y: yb + h * 0.62, rot: C.th, w: w * 0.68, d: dd * 0.68, h: h * 0.38, c: col }); }
           else if (kind === 2 && h > 0.6) { bld.push({ x: wx, z: wz, y: yb, rot: C.th, w, d: dd, h, c: col }); bld.push({ x: wx, z: wz, y: yb + h, rot: C.th, w: w * 0.12, d: w * 0.12, h: h * 0.25, c: [0.8, 0.8, 0.82] }); }
           else if (kind === 3) { bld.push({ x: wx, z: wz, y: yb, rot: C.th, w: w * 1.05, d: dd * 1.05, h: 0.09, c: [0.85, 0.83, 0.8] }); bld.push({ x: wx, z: wz, y: yb + 0.09, rot: C.th, w: w * 0.8, d: dd * 0.8, h: h, c: col }); }
           else { bld.push({ x: wx, z: wz, y: yb, rot: C.th, w, d: dd, h, c: col }); bld.push({ x: wx, z: wz, y: yb + h, rot: C.th, w: w * 0.4, d: dd * 0.35, h: 0.03, c: [0.55, 0.56, 0.58] }); }
+          bld[main].k = 't';
         } else if (cls >= 1 && hl2 < 0.35 + g * 1.5 + (cls >= 2 ? 0.25 : 0)) {
           const w = LOT * (0.72 + hl * 0.1), dd = LOT * (0.55 + hl2 * 0.25), h = (0.12 + hl * 0.18 + g * 0.15) * OBJ / 1.6, col = APTC[Math.floor(hl * 61) % APTC.length];
-          bld.push({ x: wx, z: wz, y: yb, rot: C.th + (hl2 < 0.5 ? 0 : Math.PI / 2), w, d: dd, h, c: col });
+          bld.push({ x: wx, z: wz, y: yb, rot: C.th + (hl2 < 0.5 ? 0 : Math.PI / 2), w, d: dd, h, c: col, k: 'a' });
           bld.push({ x: wx + (hl - 0.5) * w * 0.3, z: wz, y: yb + h, rot: C.th, w: w * 0.22, d: dd * 0.22, h: 0.025, c: [0.6, 0.6, 0.6] });
         } else {
           // houses: walls + gable roof, one or two floors, a little garden tree
           const w = LOT * (0.48 + hl * 0.16), dd = LOT * (0.4 + hl2 * 0.12), h = (hl2 < 0.25 ? 0.1 : 0.065) * OBJ / 1.6, rot = C.th + (hl < 0.5 ? 0 : Math.PI / 2);
           const ox = (hl - 0.5) * LOT * 0.15, oz = (hl2 - 0.5) * LOT * 0.15, hx = wx + ox, hz = wz + oz;
-          bld.push({ x: hx, z: hz, y: yb, rot, w, d: dd, h, c: WALLC[Math.floor(hl * 89) % WALLC.length] });
+          bld.push({ x: hx, z: hz, y: yb, rot, w, d: dd, h, c: WALLC[Math.floor(hl * 89) % WALLC.length], k: 'h', roof: roofs.length });
           roofs.push({ x: hx, z: hz, y: yb + h, rot, w: w * 1.12, d: dd * 1.14, h: 0.045 * OBJ / 1.6 + w * 0.15, c: ROOFT[Math.floor(hl2 * 53) % ROOFT.length] });
           if (hl < 0.3) rounds.push({ x: wx - Math.cos(rot) * LOT * 0.36, z: wz + Math.sin(rot) * LOT * 0.36, s: 0.55 + hl2 * 0.4, c: [0.14, 0.32 + hl * 0.2, 0.1] });
         }
@@ -1272,7 +1274,7 @@ function genObjTile(ti, tj) {
   const flat = b => { _q.setFromAxisAngle(_up, b.rot); _m.compose(_p.set(b.x, b.y - 0.1, b.z), _q, _s.set(b.w, 0.12 + b.y * 0, b.d)); };
   const roofM = b => { _q.setFromAxisAngle(_up, b.rot); _m.compose(_p.set(b.x, b.y, b.z), _q, _s.set(b.w, b.h, b.d)); };
   const tree = t => { _q.setFromAxisAngle(_up, t.x * 13.1 + t.z * 7.3); _m.compose(_p.set(t.x, yOf(hAtW(t.x, t.z)) - 0.02, t.z), _q, _s.setScalar(cleared(t.x, t.z) ? 0 : t.s)); };
-  const grp = new THREE.Group(); grp.userData = { cx: x0 + TILE / 2, cz: z0 + TILE / 2, n: bld.length, t: pines.length + rounds.length, cols: bld.map(b => ({ x: b.x, z: b.z, w: b.w, d: b.d, rot: b.rot })).concat(pines, rounds).map(b => b.w ? b : { x: b.x, z: b.z, r: 0.012 * b.s }) };
+  const grp = new THREE.Group(); grp.userData = { bld, roofs, cx: x0 + TILE / 2, cz: z0 + TILE / 2, n: bld.length, t: pines.length + rounds.length, cols: bld.map(b => ({ x: b.x, z: b.z, w: b.w, d: b.d, rot: b.rot })).concat(pines, rounds).map(b => b.w ? b : { x: b.x, z: b.z, r: 0.012 * b.s }) };
   const parts = {
     tower: inst(boxGeo, towerMat, bld, b => b.c, box), roof: inst(gableGeo, roofMat, roofs, b => b.c, roofM), low: drape(ground),
     pine: inst(pineGeo, treeMat, pines, t => t.c, tree), round: inst(roundGeo, treeMat, rounds, t => [t.c[0] * 1.15, t.c[1] * 1.1, t.c[2]], tree)
@@ -6124,7 +6126,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797986001').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797986001', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797986477').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797986477', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -9418,7 +9420,7 @@ water.onBeforeRender = (ren, sc, cam) => {
   const cc = ren.getClearColor(new THREE.Color()), ca = ren.getClearAlpha(); ren.setRenderTarget(rt); ren.setClearColor(fogColor, 1); ren.clear(); ren.setClearColor(cc, ca); // only the land, the sky and (close up) houses and trees are mirrored: streets, roads and cloud puffs showed up as black blots
   const near = camera.position.distanceTo(controls.target) <= 45, off = [];
   sc.traverseVisible(o => { if (!(o.isMesh || o.isPoints || o.isSprite || o.isLine) || o === water || o === sky || o.material === terrainMat) return;
-    if (near && (o.material === towerMat || o.material === roofMat || o.material === treeMat || (o.geometry && o.geometry.attributes.aWin))) return; off.push(o); });
+    if (near && (o.material === towerMat || o.material === roofMat || o.material === window.__detMat || o.material === treeMat || (o.geometry && o.geometry.attributes.aWin))) return; off.push(o); });
   for (const o of off) o.visible = false;
   uMirCut.value = 1; ren.render(sc, mcam); uMirCut.value = 0; terrainMat.side = ts;
   for (const o of off) o.visible = true; ren.setRenderTarget(old); water.visible = true; ren.shadowMap.needsUpdate = sm;
@@ -9491,7 +9493,7 @@ function tickB(dt, t) {
   const n = NIGHTU.value, k = w * (1 - n);
   if (k > .001 || lit) {       // warm, golden light while looking at the region
     lit = k > .001;
-    hemi.color.lerpColors(hemiD, hemiN, n).lerp(C(0xa9c8ff), k * .7); hemi.groundColor.lerpColors(grD, grN, n); hemi.intensity = 0.9 - 0.25 * n + .22 * k;
+    hemi.color.lerpColors(hemiD, hemiN, n).lerp(C(0xa9c8ff), k * .7); hemi.groundColor.lerpColors(grD, grN, n); hemi.intensity = 0.9 - 0.25 * n + .45 * k;
     sunL.color.lerpColors(sunD, sunN, n).lerp(C(0xffe0b4), k); sunL.intensity = 3.2 - 2.55 * n + .7 * k;
     renderer.toneMappingExposure = .88 + .01 * k;
   }
@@ -9504,6 +9506,110 @@ btn.onclick = () => { level = !on ? 'bonito' : !ultra ? 'max' : 'leve'; on = lev
   if (on) toast(ultra ? '💎 Máximo: sombras e reflexo. Pesado, só pra celular bom.' : '✨ Gráficos bonitos ligados. Se travar, toque até voltar ao leve.'); };
 document.body.appendChild(btn);
 window.__graf = () => ({ on, built, swapped, wallsDone, w, n: G.children.reduce((a, m) => a + m.count * m.geometry.attributes.position.count / 3, 0) | 0 });
+}
+
+// ---------- detailed houses, flats and towers close to the camera (far away the simple blocks stay) ----------
+{
+const dMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75, metalness: 0 });
+const uNt = NIGHTU;
+dMat.onBeforeCompile = s => {
+  s.uniforms.uNight = uNt; s.uniforms.uWin = SEAS.uWin;
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aFix; varying float vFx; varying float vUp;')
+    .replace('#include <color_vertex>', `#include <color_vertex>
+vFx = aFix; if (aFix > .5) vColor.rgb = color.rgb;
+vUp = normal.y;`);
+  s.fragmentShader = 'varying float vFx, vUp; uniform float uNight, uWin;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `if (vFx < .5 && vUp > .3) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .89, .94), uWin * .6);
+#include <emissivemap_fragment>
+if (vFx > 1.5) totalEmissiveRadiance += vec3(1., .68, .32) * uNight * .9;`);
+};
+// a building is a list of boxes in a unit cube (x, z in -.5..5, y in 0..1). fix: 0 takes the building colour, 1 own colour, 2 glass that lights up
+const mk = list => { const P = [], N = [], C = [], F = [];
+  for (const [g, col, fix = 1] of list) { const q = g.index ? g.toNonIndexed() : g, p = q.attributes.position, c = new THREE.Color(col);
+    P.push(...p.array); N.push(...q.attributes.normal.array); for (let i = 0; i < p.count; i++) { C.push(c.r, c.g, c.b); F.push(fix); } }
+  const o = new THREE.BufferGeometry(); for (const [n, a, k] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['aFix', F, 1]]) o.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); return o; };
+const bx = (w, h, d, x, y, z, col, fix = 1) => [new THREE.BoxGeometry(w, h, d).translate(x, y, z), col, fix];
+// flat panel on a wall: side 0 front, 1 back, 2 right, 3 left (two triangles each, so detail stays cheap)
+const pn = (side, u, y, w, h, out, col, fix = 1) => [new THREE.PlaneGeometry(w, h).translate(u, y, .5 + out).rotateY([0, Math.PI, Math.PI / 2, -Math.PI / 2][side]), col, fix];
+const win = (l, side, u, y, w, h, frame = 0xf4f1e8, shut = null) => { l.push(pn(side, u, y, w * 1.3, h * 1.25, .006, frame), pn(side, u, y, w, h, .011, 0x39536b, 2), pn(side, u, y, w * .09, h, .015, frame), bx(w * 1.5, h * .13, .05, ...(side < 2 ? [side ? -u : u, y - h * .68, side ? -.51 : .51] : [0, 0, 0]), 0xd9d3c4));
+  if (side > 1) l[l.length - 1] = pn(side, u, y - h * .68, w * 1.5, h * .13, .018, 0xd9d3c4);
+  if (shut) for (const s of [-1, 1]) l.push(pn(side, u + s * w * .86, y, w * .36, h * 1.12, .012, shut)); };
+const house = (v, two) => { const l = [bx(1, 1, 1, 0, .5, 0, 0xffffff, 0), bx(1.04, .1, 1.04, 0, .05, 0, 0x8d867a)];
+  const H = two ? .24 : .46, ys = two ? [.3, .76] : [.55], shut = [0x2f6f5a, 0x8a4a32, 0x35608c][v];
+  for (const y of ys) { for (const u of [-.3, .3]) win(l, 0, u, y, .16, H, 0xf4f1e8, shut); for (const u of [-.24, .24]) win(l, 1, u, y, .17, H); win(l, 2, 0, y, .2, H, 0xf4f1e8, shut); win(l, 3, 0, y, .2, H); }
+  const dh = two ? .4 : .66;
+  l.push(pn(0, 0, dh / 2, .2, dh, .012, 0xf4f1e8), pn(0, 0, dh / 2 - .015, .14, dh - .04, .018, 0x6b4327), pn(0, .045, dh * .45, .02, .03, .024, 0xe8c35a), bx(.3, .05, .14, 0, .025, .56, 0xb8b0a2));
+  if (v === 1) l.push(bx(.5, .035, .22, 0, dh + .06, .6, 0x9a5a3c), bx(.035, dh + .05, .035, -.22, (dh + .05) / 2, .69, 0xf4f1e8), bx(.035, dh + .05, .035, .22, (dh + .05) / 2, .69, 0xf4f1e8));
+  if (v === 2) { if (two) { l.push(bx(.92, .035, .16, 0, .55, .57, 0xcfc8ba), bx(.92, .03, .02, 0, .68, .64, 0x4a4540)); for (let i = -4; i <= 4; i += 2) l.push(bx(.02, .12, .02, i * .11, .62, .64, 0x4a4540)); }
+    else for (const u of [-.3, .3]) l.push(bx(.24, .09, .07, u, .2, .54, 0x7a4a2c), bx(.2, .07, .06, u, .27, .545, 0x4f9a3c)); }
+  if (two) l.push(bx(1.03, .035, 1.03, 0, .53, 0, 0xe9e3d4));
+  return mk(l); };
+// gable roof with eaves, rows of tiles, a ridge and a chimney (or a dormer window)
+const roof = v => { const l = [], tri = (a, col, fix) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a.flat(), 3)); g.computeVertexNormals(); return [g, col, fix]; };
+  const rows = 4, hw = .5, E = .14, top = [], alt = [];
+  for (let i = 0; i < rows; i++) { const a = i / rows, b = (i + 1) / rows, za = .5 * (1 - a), zb = .5 * (1 - b), ya = a, yb = b, xa = v ? hw - (hw - E) * a : hw, xb = v ? hw - (hw - E) * b : hw, t = i % 2 ? alt : top, lip = .035;
+    t.push([-xa, ya + lip, za], [xa, ya + lip, za], [xb, yb, zb], [-xa, ya + lip, za], [xb, yb, zb], [-xb, yb, zb]);
+    t.push([xa, ya + lip, -za], [-xa, ya + lip, -za], [-xb, yb, -zb], [xa, ya + lip, -za], [-xb, yb, -zb], [xb, yb, -zb]);
+    if (v) t.push([xa, ya, za], [xa, ya, -za], [xb, yb, -zb], [xa, ya, za], [xb, yb, -zb], [xb, yb, zb], [-xa, ya, -za], [-xa, ya, za], [-xb, yb, zb], [-xa, ya, -za], [-xb, yb, zb], [-xb, yb, -zb]); }
+  l.push(tri(top, 0xffffff, 0), tri(alt, 0xd4cbc4, 0));
+  if (!v) l.push(tri([[.46, 0, .46], [.46, 0, -.46], [.46, .94, 0], [-.46, 0, -.46], [-.46, 0, .46], [-.46, .94, 0]], 0xe8dfcc, 1));
+  l.push(bx(v ? E * 2 + .04 : 1.03, .08, .05, 0, 1.01, 0, 0x6e3328));
+  if (!v) l.push(bx(.1, .62, .12, .24, .78, -.2, 0x9a5b45), bx(.13, .08, .15, .24, 1.12, -.2, 0x55413a));
+  else l.push(bx(.24, .36, .2, 0, .5, .28, 0xe8dfcc), bx(.3, .08, .26, 0, .72, .29, 0x6e3328), pn(0, 0, .5, .13, .22, -.11, 0x39536b, 2));
+  return mk(l); };
+const flats = v => { const l = [bx(1, 1, 1, 0, .5, 0, 0xffffff, 0), bx(1.03, .06, 1.03, 0, .03, 0, 0x8d867a), bx(1.07, .045, 1.07, 0, .985, 0, 0xe9e3d4), bx(.9, .05, .9, 0, 1.02, 0, 0x8f8b84)];
+  for (let f = 0; f < 3; f++) { const y = .42 + f * .22;
+    for (const u of [-.3, 0, .3]) { win(l, 0, u, y, .15, .12); win(l, 1, u, y, .15, .12); }
+    for (const u of [-.22, .22]) { win(l, 2, u, y, .18, .12); win(l, 3, u, y, .18, .12); }
+    if (v) for (const u of [-.3, .3]) l.push(bx(.24, .014, .12, u, y - .085, .56, 0xd9d3c4), bx(.24, .045, .012, u, y - .055, .615, 0x45505c)); }
+  l.push(pn(0, 0, .11, .34, .21, .01, 0xf4f1e8), pn(0, 0, .105, .28, .19, .016, 0x39536b, 2), pn(0, 0, .105, .018, .19, .022, 0xf4f1e8), bx(.46, .025, .16, 0, .235, .57, v ? 0x2f6f5a : 0x9a3f32));
+  if (!v) for (const u of [-.34, .34]) l.push(pn(0, u, .12, .2, .14, .012, 0x39536b, 2), bx(.24, .04, .1, u, .215, .53, 0xc96a3a));
+  l.push(bx(.22, .09, .2, -.2, 1.08, -.18, 0x7a8791), bx(.16, .03, .16, -.2, 1.14, -.18, 0x5c666e), bx(.12, .05, .16, .24, 1.06, .2, 0xc9c9c4));
+  return mk(l); };
+const tower = v => { const l = [bx(1, 1, 1, 0, .5, 0, 0xffffff, 0), bx(1.12, .03, 1.12, 0, .085, 0, 0xd9d3c4), bx(1.06, .02, 1.06, 0, .99, 0, 0xc9cdd2)];
+  for (let s = 0; s < 4; s++) { l.push(pn(s, 0, .04, .7, .065, .008, 0x2c4258, 2));
+    if (v) { for (let f = 0; f < 9; f++) l.push(pn(s, 0, .15 + f * .093, .9, .052, .008, 0x3a5a78, f % 3 === s % 3 ? 2 : 1));
+      for (const u of [-.3, 0, .3]) l.push(pn(s, u, .53, .022, .88, .014, 0xdfe4e8)); }
+    else { for (let c = -1.5; c <= 1.5; c++) for (let h = 0; h < 2; h++) l.push(pn(s, c * .23, .33 + h * .43, .14, .4, .008, 0x36536f, (c + h + s) % 3 ? 1 : 2));
+      for (const u of [-.465, -.23, 0, .23, .465]) l.push(bx(.035, .88, .045, ...(s < 2 ? [u, .54, (s ? -1 : 1) * .515] : [(s === 2 ? 1 : -1) * .515, .54, u]), 0xeeeae0));
+      for (const y of [.11, .545, .965]) l.push(pn(s, 0, y, 1, .022, .02, 0xeeeae0)); } }
+  l.push(bx(.34, .04, .3, .12, 1.015, -.1, 0x8a8f96), bx(.02, .09, .02, -.28, 1.04, .28, 0xbfc3c8));
+  return mk(l); };
+const APT = [[.95, .88, .72], [.93, .74, .58], [.82, .88, .93], [.96, .95, .9], [.86, .68, .55], [.82, .9, .78], [.95, .82, .5]];
+const CAP = LITE ? 420 : 900;
+const pool = (geo, cap) => { const m = new THREE.InstancedMesh(geo, dMat, cap); m.count = 0; m.frustumCulled = false; m.userData.det = true; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); DG.add(m); return m; };
+const DG = new THREE.Group(); DG.userData.flat = true; scene.add(DG);
+const H1 = [0, 1, 2].map(v => pool(house(v, false), CAP >> 1)), H2 = [0, 1, 2].map(v => pool(house(v, true), CAP >> 2)), RF = [0, 1].map(v => pool(roof(v), CAP)),
+  FL = [0, 1].map(v => pool(flats(v), CAP >> 2)), TW = [0, 1].map(v => pool(tower(v), CAP >> 2)), ALL = [...H1, ...H2, ...RF, ...FL, ...TW];
+window.__detMat = dMat;
+let hidden = [], sig = '', last = 0;
+const zero = new THREE.Matrix4().makeScale(0, 0, 0), o3 = new THREE.Object3D(), col = new THREE.Color();
+const restore = () => { for (const [m, i, mx] of hidden) { m.setMatrixAt(i, mx); m.instanceMatrix.needsUpdate = true; } hidden = []; };
+const hide = (m, i) => { if (!m) return; const mx = new THREE.Matrix4(); m.getMatrixAt(i, mx); hidden.push([m, i, mx]); m.setMatrixAt(i, zero); m.instanceMatrix.needsUpdate = true; };
+const put = (pool, b, y, c) => { const i = pool.count; if (i >= pool.instanceMatrix.count) return false; o3.position.set(b.x, y, b.z); o3.rotation.set(0, b.rot, 0); o3.scale.set(b.w, b.h, b.d); o3.updateMatrix(); pool.setMatrixAt(i, o3.matrix); pool.setColorAt(i, col.setRGB(...c, THREE.SRGBColorSpace)); pool.count = i + 1; return true; };
+const hv = (b, n) => Math.floor(Math.abs(Math.sin(b.x * 127.1 + b.z * 311.7) * 43758.5453) % 1 * n);
+function tick() {
+  const now = performance.now(); if (now - last < 220) return; last = now;
+  const lv = localStorage.getItem('eu_graf') || 'leve', R = lv === 'max' ? (LITE ? 6.5 : 10) : LITE ? 4.5 : 8;
+  const t = controls.target, close = camera.position.distanceTo(t) < (LITE ? 16 : 24);
+  const tiles = close ? [...objTiles.entries()].filter(([, g]) => Math.hypot(g.userData.cx - t.x, g.userData.cz - t.z) < R + TILE * .75) : [];
+  const key = close ? Math.round(t.x / 1.2) + ',' + Math.round(t.z / 1.2) + lv + tiles.map(([k, g]) => k + ':' + g.id).join() : '';
+  for (const m of ALL) if (m.castShadow !== (lv === 'max' || SH)) m.castShadow = m.receiveShadow = lv === 'max' || SH;
+  if (key === sig) return; sig = key; restore(); for (const m of ALL) m.count = 0;
+  const near = [];
+  for (const [, g] of tiles) { const u = g.userData, tm = g.children.find(m => m.userData.kind === 'tower'), rm = g.children.find(m => m.userData.kind === 'roof');
+    (u.bld || []).forEach((b, i) => { if (!b.k) return; const d = Math.hypot(b.x - t.x, b.z - t.z); if (d < R) near.push([d, b, tm, i, rm]); }); }
+  near.sort((a, b) => a[0] - b[0]);
+  for (const [, b, tm, i, rm] of near) {
+    if (b.k === 'h') { const two = b.h > .08 * OBJ / 1.6, pl = (two ? H2 : H1)[hv(b, 3)]; if (!put(pl, b, b.y, b.c)) continue; hide(tm, i);
+      if (b.roof != null && u_roof(rm)) { const r = u_roof(rm)[b.roof]; if (put(RF[hv(b, 7) < 2 ? 1 : 0], r, r.y, r.c)) hide(rm, b.roof); } }
+    else if (put((b.k === 'a' ? FL : TW)[hv(b, 2)], b, b.y, b.k === 'a' ? APT[hv(b, APT.length)] : b.c)) hide(tm, i);
+  }
+  for (const m of ALL) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
+  shadowDirty = true; markDirty(true);
+}
+function u_roof(rm) { return rm && rm.parent && rm.parent.userData.roofs; }
+const nt = window.__nightTick; window.__nightTick = (dt, t) => { if (nt) nt(dt, t); tick(); };
+window.__det = () => ({ n: ALL.reduce((a, m) => a + m.count, 0), tris: ALL.reduce((a, m) => a + m.count * m.geometry.attributes.position.count / 3, 0) });
 }
 
 // =====================================================================
@@ -9802,7 +9908,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797986001';
+const BUILD = '1797986477';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
