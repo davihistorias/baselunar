@@ -6246,7 +6246,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798049882').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798049882', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798050269').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798050269', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8615,6 +8615,8 @@ function profilePage(key) {
 }
 function peopleRows(q) {
   const L = Object.keys(CODES).map(c => playerAuthor(c)).concat(OFF.map(offAuthor), [offAuthor(NEWS_OFF)], LORE_OFF.map(o => loreAcc(o.h)), [...NPCS.values()]);
+  // quem aparece na história (vítimas do Executor) também pode ser procurado
+  lorePosts(author, 14).forEach(p => { const x = p.a; if (!x.off && !x.player && !L.some(y => y.handle === x.handle)) { NPCS.set(x.handle, x); L.push(x); } });
   const n = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   return L.filter(a => n(a.name + ' ' + a.handle).includes(n(q))).slice(0, 25).map(a => `<div class="grow" data-prof="${escH(profKey(a))}">${avatar(a)}<div class="t"><b>${escH(a.name)}</b><small>@${escH(a.handle)}</small></div></div>`).join('') || '<div class="gh">Ninguém encontrado.</div>';
 }
@@ -10119,7 +10121,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798049882';
+const BUILD = '1798050269';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
