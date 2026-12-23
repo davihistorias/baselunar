@@ -124,7 +124,7 @@ const ridge=(x,y,o)=>{let s=0,a=.5,w=1;for(let k=0;k<o;k++){let r=1-Math.abs(vn(
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t;
 
 /* ===== renderizador ===== */
-const canvas=$('c'),ren=new T.WebGLRenderer({canvas,antialias:!coarse,powerPreference:'high-performance'});
+const canvas=$('c'),ren=new T.WebGLRenderer({canvas,antialias:!coarse,powerPreference:'high-performance',alpha:true});ren.setClearColor(0,1);
 ren.outputColorSpace=T.LinearSRGBColorSpace;ren.info.autoReset=false;
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(62,1,.07,600),vcam=new T.PerspectiveCamera();
 cam.rotation.order=vcam.rotation.order='YXZ';cam.layers.enable(1);
@@ -266,7 +266,7 @@ void main(){vec3 c;float t=uTime;
  vec2 g=u*vec2(160.*uAsp,160.);float D=length(p-uCam);vec2 e=abs(fract(g)-.5);vec2 fw=fwidth(g);float px=max(fw.x,fw.y);c*=mix(1.,smoothstep(.5,.30,max(e.x,e.y))*1.25,smoothstep(.34,.12,px));gl_FragColor=outc(c,1.);}`;
 {const c=document.createElement('canvas');c.width=1024;c.height=96;const g=c.getContext('2d');g.fillStyle='#14100f';g.fillRect(0,0,1024,96);g.fillStyle='#fff1d8';g.font='600 62px Zilla Slab,Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Saída dos artistas',512,52);const t=tex(c),m=new T.Mesh(new T.PlaneGeometry(5.4,.5),mat(LV,`uniform sampler2D m;varying vec2 u;varying vec3 p;void main(){gl_FragColor=outc(fog(texture2D(m,u).rgb*(.25+.75*uFim),p),1.);}`,{},{m:{value:t}}));m.position.set(17.4,2.62,-7.44);scene.add(m)}
 const tela=(w,h,x,y,z,side)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),mat(LV,LF,{},{...LU,uAsp:{value:w/h},uSide:{value:side}}));m.position.set(x,y,z);scene.add(m);return m};
-const bk=new Bag;const wall=tela(9.4,4.7,0,S.h+.75+2.35,-17.9,0);bk.box(9.7,5,.2,0,S.h+.75+2.35,-18.05,K0);wall.layers.enable(2);telaL=tela(3.5,2.63,-10.45,4.75,-10.3,1);telaR=tela(3.5,2.63,10.45,4.75,-10.3,1);for(const x of[-10.45,10.45])bk.box(3.75,2.88,.18,x,4.75,-10.42,K0);scene.add(bk.mesh());await step();
+const bk=new Bag;const wall=tela(9.4,4.7,0,S.h+.75+2.35,-17.9,0);bk.box(9.7,5,.2,0,S.h+.75+2.35,-18.05,K0);wall.layers.enable(2);telaoF=wall;telaL=tela(3.5,2.63,-10.45,4.75,-10.3,1);telaR=tela(3.5,2.63,10.45,4.75,-10.3,1);for(const x of[-10.45,10.45])bk.box(3.75,2.88,.18,x,4.75,-10.42,K0);scene.add(bk.mesh());await step();
 /* ===== refletores, feixes, fumaça e fogo ===== */
 const add={transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide};
 {const g=new T.CylinderGeometry(.10,1.25,13,20,1,true);g.translate(0,-6.5,0);
@@ -436,7 +436,7 @@ function frame(dt){U.uTime.value+=dt;show(dt);publico(dt);amigos(dt);const por=c
  cam.fov=AIR.on?(por?62:Math.max(46,2*Math.atan(.76/cam.aspect)*57.3)):(por?72:62);cam.updateProjectionMatrix();const by=Math.abs(Math.sin(P.bob))*.03*Math.min(1,P.v/2.5),tr=(SH.K*.35+SH.fl*.5)*.006;
  if(AIR.on)cam.position.set(AIR.x,AIR.y,AIR.z);else if(eu)cam.position.set(P.x+Math.sin(P.yaw)*2.5,P.y+2.15,P.z+Math.cos(P.yaw)*2.5);else cam.position.set(P.x,P.y+1.66+by,P.z);cam.rotation.set(P.pitch+Math.sin(U.uTime.value*37)*tr,P.yaw+Math.cos(U.uTime.value*31)*tr,0);cam.updateMatrixWorld();PX.value=canvas.height*cam.projectionMatrix.elements[5]*.5;
  if(tick++%((coarse?4:2)*(1+lento))==0||!dt){const g=band[lead],t=U.uTime.value,pe=SH.fase=='show'&&lead==2;g.b.head.getWorldPosition(_v);const ya=SH.fase=='saida'?g.yaw:0,dd=pe?3.3:2.7;icam.position.set(_v.x+Math.sin(ya+Math.sin(t*.4)*.42)*dd,_v.y+(pe?.55:-.05)+.12*Math.sin(t*.5),_v.z+Math.cos(ya+Math.sin(t*.4)*.42)*dd);icam.lookAt(_v.x,_v.y-(pe?.32:.16),_v.z);icam.updateMatrixWorld();U.uCam.value.copy(icam.position);U.uTone.value=0;const ti=led.tI.value;led.tI.value=null;ren.setRenderTarget(imag);ren.render(scene,icam);ren.setRenderTarget(null);led.tI.value=ti;U.uTone.value=1}
- U.uCam.value.copy(cam.position);ren.render(scene,cam)}
+ U.uCam.value.copy(cam.position);ren.render(scene,cam);ytPos()}
 let last=0,sd=.016,paused=true;
 /* ===== código T: virar um dos cantores (os amigos veem assim) ===== */
 let SOU=0,eu=null,euPh=0;
@@ -457,13 +457,24 @@ cx.append(t,bt('OK',ok),bt('Fechar',()=>cx.style.display='none'));cx.style.displ
 /* ===== música do YouTube pedida no código: a banda continua tocando e o player oficial toca o vídeo ===== */
 let YT={id:'',ts:0},ytCx=null;
 const ytId=v=>{v=v.trim();const m=v.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/);if(m)return m[1];return/^[A-Za-z0-9_-]{11}$/.test(v)?v:''};
-function musicaYT(id,ts){const tinha=!!YT.id;YT={id,ts};if(ytCx){ytCx.remove();ytCx=null}
+var telaoF=null,telaoM=null,ytF=null,ytFrente=false,ytKey='';
+const YW=720,YH=360,furo=new T.MeshBasicMaterial({color:0,transparent:true,opacity:0,blending:T.NoBlending});
+function ytEstilo(){if(!ytF)return;ytKey='';ytF.style.cssText=ytFrente?'position:fixed;right:112px;bottom:8px;width:220px;height:200px;z-index:4;border:0;border-radius:10px;background:#000':'position:fixed;left:0;top:0;width:'+YW+'px;height:'+YH+'px;z-index:-1;border:0;background:#000;transform-origin:0 0;visibility:hidden'}
+function ytPos(){if(!ytF||ytFrente||!telaoF)return;const c=telaoF.position,P4=[[-4.7,2.35],[4.7,2.35],[4.7,-2.35],[-4.7,-2.35]],q=[];
+for(const[x,y]of P4){const v=new V3(c.x+x,c.y+y,c.z).applyMatrix4(cam.matrixWorldInverse);if(v.z>-.2){ytF.style.visibility='hidden';ytKey='';return}v.applyMatrix4(cam.projectionMatrix);q.push([(v.x+1)/2*canvas.clientWidth,(1-v.y)/2*canvas.clientHeight])}
+const[[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=q,a1=x1-x2,a2=x3-x2,sx=x0-x1+x2-x3,b1=y1-y2,b2=y3-y2,sy=y0-y1+y2-y3,den=a1*b2-b1*a2;if(!den)return;
+const g=(sx*b2-sy*a2)/den,h=(a1*sy-b1*sx)/den,m=[(x1-x0+g*x1)/YW,(y1-y0+g*y1)/YW,0,g/YW,(x3-x0+h*x3)/YH,(y3-y0+h*y3)/YH,0,h/YH,0,0,1,0,x0,y0,0,1],k='matrix3d('+m.map(n=>n.toFixed(7)).join(',')+')';
+if(k!==ytKey){ytKey=k;ytF.style.transform=k;ytF.style.visibility='visible'}}
+function musicaYT(id,ts){const tinha=!!YT.id;YT={id,ts};if(ytCx){ytCx.remove();ytCx=null}if(ytF){ytF.remove();ytF=null}
+if(telaoM&&telaoF){telaoF.material=telaoM;telaoF.renderOrder=0;telaoM=null;document.body.style.background=''}
 if(!id){if(tinha){SH.on=true;reinicia()}return}
 if(SH.fase!='show')reinicia();pausa();SH.on=false;SH.t=30;
-ytCx=document.createElement('div');ytCx.style.cssText='position:fixed;right:112px;bottom:8px;z-index:4;display:flex;flex-direction:column;align-items:center;gap:4px';
-const par=document.createElement('button');par.textContent='✕ Parar música';par.style.cssText='font:800 12px system-ui;color:#fff;background:rgba(0,0,0,.75);border:1px solid #fff6;border-radius:14px;padding:5px 12px';par.onclick=()=>musicaYT('',Date.now());
-const f=document.createElement('iframe'),ja=Math.floor((Date.now()-ts)/1000);f.allow='autoplay; encrypted-media';f.referrerPolicy='strict-origin-when-cross-origin';f.width=220;f.height=200;f.style.cssText='border:0;border-radius:10px;background:#000';
-f.src='https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&playsinline=1&rel=0'+(ja>3?'&start='+ja:'');ytCx.append(par,f);document.body.appendChild(ytCx)}
+if(telaoF){telaoM=telaoF.material;telaoF.material=furo;telaoF.renderOrder=999;document.body.style.background='transparent'}ytFrente=false;
+ytCx=document.createElement('div');ytCx.style.cssText='position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:5;display:flex;gap:6px;white-space:nowrap';
+const bb=(t,f)=>{const e=document.createElement('button');e.textContent=t;e.style.cssText='font:800 12px system-ui;color:#fff;background:rgba(0,0,0,.75);border:1px solid #fff6;border-radius:14px;padding:6px 10px';e.onclick=f;ytCx.append(e);return e};
+bb('✕ Parar',()=>musicaYT('',Date.now()));const tv=bb('▶ Não tocou?',()=>{ytFrente=!ytFrente;tv.textContent=ytFrente?'📺 Voltar pro telão':'▶ Não tocou?';ytEstilo()});
+const f=document.createElement('iframe'),ja=Math.floor((Date.now()-ts)/1000);f.allow='autoplay; encrypted-media';f.referrerPolicy='strict-origin-when-cross-origin';
+f.src='https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&playsinline=1&rel=0'+(ja>3?'&start='+ja:'');ytF=f;ytEstilo();document.body.prepend(f);document.body.appendChild(ytCx)}
 /* ===== amigos online (o mapa da Eurásia manda quem está no show) ===== */
 const AM=new Map();let amT=0;
 function ouvirYT(p){const m=/^yt:([A-Za-z0-9_-]{11})?:(\d{10,15})$/.exec(p.m||'');if(!m||!$('start').hidden)return;const ts=+m[2];if(ts>YT.ts&&Date.now()-ts<12e5)musicaYT(m[1]||'',ts)}
