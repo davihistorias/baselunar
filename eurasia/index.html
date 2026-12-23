@@ -2195,7 +2195,7 @@ function ranks() {
 function renderCs() {
   document.getElementById('ecCs').innerHTML = ECON_C.map(c => { const k = kOf(c); return `<button data-c="${c}" class="${c === ecC ? 'on' : ''}"><img src="${FLAG_URI[k]}" alt="">${esc(NATIONS[k].name.replace('República de ', ''))}${myCountry() === c ? ' 👑' : ''}</button>`; }).join('');
   const mine = myCountry() === ecC;
-  const tabs = [['ficha', '📋 Ficha'], ['gov', mine ? '🏛️ Governar' : '🏛️ Governo'], ...(window.geoTabs || []), ['diario', '📰 Diário'], ['net', '📱 Internet'], ['rank', '🏆 Ranking']];
+  const tabs = [['ficha', '📋 Ficha'], ['gov', mine ? '🏛️ Governar' : '🏛️ Governo'], ...(window.geoTabs || []), ['diario', '📰 Diário'], ['net', '📱 Internet']];
   panel.querySelector('header h2').textContent = mine ? '🏛️ Palácio do Governo' : '🏛️ Painel dos países';
   document.getElementById('ecTabs').innerHTML = tabs.map(([id, t]) => `<button data-t="${id}" class="${id === ecTab ? 'on' : ''}">${t}</button>`).join('');
   document.getElementById('ecDate').innerHTML = `<span id="ecClock">📅 ${gameClock()}</span><br><span style="opacity:.7">1 semana = 1 ano</span>`;
@@ -2438,20 +2438,6 @@ function renderNet(c) {
   <div class="card"><h3>📱 O que o povo de ${esc(NATIONS[k].name)} está postando</h3>${genPosts(c).map(x => `<div class="post"><div class="who">${x.who} · há ${x.h} h</div><div class="txt">${x.e} ${x.txt}</div><div class="meta">❤️ ${fmt(x.likes)}</div></div>`).join('')}
    <div class="note">Posts de cidadãos simulados, que mudam conforme as decisões do governo.</div></div>`;
 }
-function renderRank() {
-  const R = ranks(), row = (c, val) => { const k = kOf(c); return `<div class="rk"><img src="${FLAG_URI[k]}" alt=""><span class="n">${esc(NATIONS[k].name)}</span><b>${val}</b></div>`; };
-  const S = c => E.sim[c] || newSim();
-  const sec = (t, order, f) => `<div class="card"><h3>${t}</h3>${order.map((c, i) => row(c, ['🥇', '🥈', '🥉', '4º'][i] + ' ' + f(S(c), c))).join('')}</div>`;
-  const info = `<div class="card"><h3>⏱️ Quando o ranking atualiza?</h3>
-   <div class="rk"><span class="n">📅 <b>Todo mês do jogo</b> (a cada <b>14 horas</b> reais) a economia fecha o mês e o ranking é recalculado: PIB, população, inflação, aprovação e vida.</span></div>
-   <div class="rk"><span class="n">⚡ <b>Na hora</b> quando alguém faz alguma coisa: mudar impostos, aprovar lei, comprar território, investir no exército, atacar ou resolver um caso. A mudança aparece para todos em poucos segundos.</span></div>
-   <div class="rk"><span class="n">🔄 Com o painel aberto, ele também se confere sozinho <b>a cada 1 minuto</b>.</span></div>
-   <div class="rk"><span class="n">📈 Os números “ao vivo” do mapa andam <b>a cada 1 segundo</b>, mostrando o caminho até o próximo fechamento do mês.</span></div>
-   <div class="note" style="margin-top:6px">Lembrando: 1 semana real = 1 ano no jogo. Próximo fechamento: <b>${monthLabel(gameMonthNow() + 1)}</b>, daqui a ${(() => { const ms = GAME_START + (gameMonthNow() + 1) * MONTH_MS - Date.now(), h = Math.floor(ms / 3600000); return h + ' h ' + Math.floor(ms / 60000) % 60 + ' min'; })()}.</div></div>`;
-  return info + sec('💰 Maior PIB (poder econômico)', R.pib, (s, c) => money(c, s.pib)) + sec('👤 PIB por pessoa', R.pc, (s, c) => (infoOf(c).simbolo || '$') + ' ' + fmt(s.pib * 1e9 / (s.pop * 1e6)))
-    + sec('😊 Melhores condições de vida', R.qv, s => fmt(s.qv) + '/100') + sec('🗳️ Governo mais aprovado', R.aprov, s => fmt(s.aprov) + '%')
-    + sec('🪖 Poder militar', R.mil, s => fmt(s.mil * Math.sqrt(s.pib) / 10)) + `<div class="card note">Acordos comerciais ativos: ${ECON_C.flatMap((a, i) => ECON_C.slice(i + 1).filter(b => dealOn(a, b)).map(b => NATIONS[kOf(a)].name.replace('República de ', '') + ' 🤝 ' + NATIONS[kOf(b)].name.replace('República de ', ''))).join(', ') || 'nenhum'}</div>`;
-}
 // redraws keep whatever the player is typing or choosing (values, cursor, scroll)
 function renderEcon() {
   const main = document.getElementById('ecMain'), keep = {}, ae = document.activeElement;
@@ -2472,7 +2458,7 @@ function renderEconRaw() {
   if (!E.loaded) { main.innerHTML = '<div class="card">Carregando a economia…</div>'; return; }
   const gh = window.geoRender ? window.geoRender(ecTab, ecC) : null;
   if (gh != null) { main.innerHTML = gh; window.geoAfterRender(ecTab, ecC); return; }
-  main.innerHTML = ecTab === 'ficha' ? renderFicha(ecC) : ecTab === 'gov' ? renderGov(ecC) : ecTab === 'diario' ? renderDiario() : ecTab === 'net' ? renderNet(ecC) : renderRank();
+  main.innerHTML = ecTab === 'ficha' ? renderFicha(ecC) : ecTab === 'gov' ? renderGov(ecC) : ecTab === 'diario' ? renderDiario() : ecTab === 'net' ? renderNet(ecC) : renderFicha(ecC);
   if (ecTab === 'gov' && myCountry() === ecC && govSec === 'eco') { panel.querySelectorAll('#ecMain input[type=range]').forEach(i => i.oninput = () => policyPreview(ecC)); policyPreview(ecC); }
 }
 async function refreshEcon(save) {
@@ -6318,7 +6304,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798062959').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798062959', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798063123').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798063123', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -10228,9 +10214,21 @@ const xTela = (x, z) => { xV.set(x, 2, z).project(camera); return xV.z < 1 && Ma
 
 // ---------- Ranking do mês ----------
 const rank = mk('xrank');
+// todos os rankings do jogo ficam aqui (antes os cinco primeiros ficavam no Painel)
 function rankDraw() {
-  const R = rankDoMes(), c = myCode ? myC() : 'solarius';
-  rank.innerHTML = xHead('Ranking do mês', R ? `Fechamento de ${monthLabel(R.m - 1)}` : 'A Eurásia em números') + `<div class="scroll">${!R ? `<div class="znote">${SANDBOX ? 'Abra pelo jogo para ver.' : 'Ainda não há um mês fechado.'}</div>` : [['💰 Mais rico', R.rico, x => `PIB ${money(c, x.pib)}`], ['❤️ Mais amado', R.amado, x => `${Math.round(x.aprov)}% de aprovação`], ['🌪️ Mais caótico', R.caos, x => `inflação ${x.infl.toFixed(1)}% · aprovação ${Math.round(x.aprov)}%`]].map(([t, x, f]) => `<div class="xc"><small>${t}</small><h3>${escH(xNome(x.c))}</h3><small>${f(x)}</small></div>`).join('') + `<div class="xc"><h3>Tabela</h3>${[...R.todos].sort((a, b) => b.pib - a.pib).map((x, i) => `<div class="xl"><span>${i + 1}º ${escH(xNome(x.c))}</span><small>${money(c, x.pib)} · ${Math.round(x.aprov)}%</small></div>`).join('')}</div><div class="znote">O país mais rico ganha um 🏆 em cima da capital.</div>`}</div>`;
+  const R = rankDoMes(), c = myCode ? myC() : 'solarius', head = xHead('Ranking', 'A Eurásia em números');
+  if (!E.loaded) { rank.innerHTML = head + `<div class="znote">${SANDBOX ? 'Abra pelo jogo para ver.' : 'Carregando…'}</div>`; return; }
+  const S = x => E.sim[x] || newSim(), Q = ranks(), fabs = x => FABS.reduce((n, f) => n + (policyOf(x)[f.id] || 0), 0);
+  const ord = f => [...ECON_C].sort((a, b) => f(b) - f(a));
+  const sec = (t, order, f) => `<div class="xc"><h3>${t}</h3>${order.map((x, i) => `<div class="xl"><span>${['🥇', '🥈', '🥉', '4º'][i]} <img src="${FLAG_URI[kOf(x)]}" alt="" style="width:21px;height:14px;object-fit:cover;border-radius:3px;vertical-align:-2px"> ${escH(xNome(x))}</span><b>${f(S(x), x)}</b></div>`).join('')}</div>`;
+  const ms = GAME_START + (gameMonthNow() + 1) * MONTH_MS - Date.now();
+  rank.innerHTML = head + `<div class="scroll">${!R ? '' : `<div class="xc"><h3>⭐ Destaques de ${monthLabel(R.m - 1)}</h3>${[['💰 Mais rico', R.rico], ['❤️ Mais amado', R.amado], ['🌪️ Mais caótico', R.caos]].map(([t, x]) => `<div class="xl"><span>${t}</span><b>${escH(xNome(x.c))}</b></div>`).join('')}<small>O mais rico ganha um 🏆 em cima da capital.</small></div>`}
+  ${sec('💰 Maior PIB', Q.pib, (s, x) => money(x, s.pib))}${sec('👤 PIB por pessoa', Q.pc, (s, x) => (infoOf(x).simbolo || '$') + ' ' + fmt(s.pib * 1e9 / (s.pop * 1e6)))}
+  ${sec('😊 Melhores condições de vida', Q.qv, s => fmt(s.qv) + '/100')}${sec('🗳️ Governo mais aprovado', Q.aprov, s => fmt(s.aprov) + '%')}${sec('🪖 Poder militar', Q.mil, s => fmt(s.mil * Math.sqrt(s.pib) / 10))}
+  ${sec('🐷 Maior cofrinho', ord(x => S(x).cofre || 0), (s, x) => money(x, s.cofre || 0))}${sec('🏭 Mais fábricas', ord(fabs), (s, x) => fabs(x))}
+  ${sec('💼 Menor desemprego', ord(x => -S(x).desemp), s => s.desemp.toFixed(1).replace('.', ',') + '%')}${sec('🏷️ Menor inflação', ord(x => -S(x).infl), s => s.infl.toFixed(1).replace('.', ',') + '%')}
+  ${sec('👥 Maior população', ord(x => S(x).pop), s => s.pop.toFixed(1).replace('.', ',') + ' mi')}
+  <div class="xc"><small>🤝 Acordos comerciais: ${escH(ECON_C.flatMap((a, i) => ECON_C.slice(i + 1).filter(b => dealOn(a, b)).map(b => xNome(a) + ' e ' + xNome(b))).join(', ') || 'nenhum')}</small><small>Atualiza na hora quando alguém faz algo. O mês do jogo fecha em ${Math.floor(ms / 3600000)} h ${Math.floor(ms / 60000) % 60} min.</small></div></div>`;
 }
 rank.addEventListener('click', e => { if (e.target.closest('button[data-x]')) closeApp(rank); });
 $a('bRank').onclick = async () => { openApp(rank); rankDraw(); if (!SANDBOX) { await refreshEcon(); if (rank.style.display === 'flex') rankDraw(); } };
@@ -10760,7 +10758,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798062959';
+const BUILD = '1798063123';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
