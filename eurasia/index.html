@@ -6308,7 +6308,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798056665').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798056665', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798057078').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798057078', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -9590,25 +9590,32 @@ css.textContent = `
 #zForm button{width:44px;height:44px;border-radius:50%;border:0;background:#00a884;font-size:18px;flex:none}#zForm button.alt{background:#1f2c33}
 .znote{padding:14px;text-align:center;font-size:12px;color:#7f939b;line-height:1.4}
 /* Banco */
-#bank{background:linear-gradient(180deg,#2a0a5e 0,#160a33 42%,#0c0b18)}
-#tig{background:linear-gradient(180deg,#7a1010 0,#3a0808 55%,#150404)}
-.tbox{margin:6px 14px 12px;padding:16px;border-radius:22px;background:#0006;border:2px solid #f6c445;display:flex;flex-direction:column;gap:12px;text-align:center}
-.treels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.treels i{font-style:normal;font-size:56px;line-height:96px;background:#fff8e6;border-radius:14px}
-.tmsg{font-weight:800;font-size:17px;min-height:22px}.tbets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.tbets button{border:2px solid transparent;border-radius:12px;background:#ffffff18;padding:9px 0;font-weight:700;font-size:12px}.tbets button.on{border-color:#f6c445}
-#tig .tgo{min-height:56px;border:0;border-radius:18px;background:linear-gradient(180deg,#ffd75e,#e0901a);color:#3a0808;font-weight:900;font-size:19px}#tig .tgo:disabled{opacity:.55}
-.bcard{margin:4px 14px 14px;padding:18px;border-radius:22px;background:linear-gradient(135deg,#8a2bff,#4a14b8 55%,#1d0b52);box-shadow:0 14px 30px #0008,0 0 0 1px #ffffff2e inset;position:relative;overflow:hidden}
-.bcard:after{content:'';position:absolute;right:-50px;top:-60px;width:190px;height:190px;border-radius:50%;background:#ffffff17}
-.bcard small{font-size:12px;opacity:.82}.bcard .v{font-size:34px;font-weight:800;letter-spacing:-.5px;margin:2px 0 12px}.bcard .ft{display:flex;justify-content:space-between;align-items:flex-end;font-size:13px;font-weight:700}
-.bchip{width:38px;height:28px;border-radius:6px;background:linear-gradient(135deg,#ffe29a,#c99a2e);margin-bottom:14px}
-.bacts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 12px}.bacts button{border:0;background:none;font-size:11.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0}
-.bacts i{font-style:normal;width:56px;height:56px;border-radius:19px;background:#ffffff17;display:flex;align-items:center;justify-content:center;font-size:25px}.bacts button.on i{background:linear-gradient(135deg,#8a2bff,#ff2fd0)}
-.bstats{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px 12px 4px}.bstats div{background:#ffffff0e;border-radius:15px;padding:10px 12px;font-size:12px;color:#b9abd9}.bstats b{display:block;color:#fff;font-size:16px;margin-top:2px}
-.bbox{margin:10px 12px;padding:14px;border-radius:18px;background:#ffffff10;display:flex;flex-direction:column;gap:10px}
-.bbox .to{display:flex;gap:8px}.bbox .to button{flex:1;border:2px solid transparent;border-radius:14px;background:#ffffff12;padding:8px 2px;font-size:11.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:5px}.bbox .to button.on{border-color:#ff2fd0}.bbox .to .av{width:40px;height:40px}
-.bbox input{min-height:54px;border-radius:14px;border:1px solid #ffffff2a;background:#0000004d;color:#fff;font-size:24px;font-weight:800;text-align:center;width:100%}
-.bbox .go{min-height:48px;border:0;border-radius:15px;background:linear-gradient(90deg,#8a2bff,#ff2fd0);font-weight:800;font-size:15px}
-.bbox .go.sure{background:linear-gradient(90deg,#0ea866,#25d366)}
-.bh{padding:12px 16px 4px;font-weight:800;font-size:15px}.btx{display:flex;gap:12px;align-items:center;padding:9px 16px;font-size:13.5px}.btx i{font-style:normal;width:40px;height:40px;border-radius:14px;background:#ffffff12;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}.btx .t{flex:1;min-width:0}.btx small{display:block;color:#a797c8;font-size:11.5px}.btx b.in{color:#4fe39a}.btx b.out{color:#ff7a8f}
+#bank{background:#fff;color:#1c1b1f;--cor:#7b2ff7}
+#bank button{color:#1c1b1f}
+#bank .scroll{background:#fff}
+.bhead{background:var(--cor);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 18px 18px;flex:none}
+.bhead .r{display:flex;align-items:center;gap:8px}.bhead img.av{width:46px;height:46px;border-radius:50%;border:2px solid #ffffff66}.bhead .esp{flex:1}
+#bank .bhead button{width:40px;height:40px;border:0;border-radius:50%;background:#ffffff26;color:#fff;font-size:17px}
+.bhead h1{margin:16px 0 0;font-size:19px}.bhead small{font-size:12.5px;opacity:.85}
+.bconta{padding:18px 18px 6px}.bconta span{font-weight:700;font-size:16px}.bconta .v{font-size:30px;font-weight:800;margin-top:4px;letter-spacing:-.5px}.bconta small{color:#6b6375;font-size:12.5px}
+.bacts{display:flex;gap:12px;overflow-x:auto;padding:12px 18px;scrollbar-width:none}
+#bank .bacts button{flex:none;width:76px;border:0;background:none;font-size:12px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:7px;padding:0}
+.bacts i{font-style:normal;width:64px;height:64px;border-radius:50%;background:#f0eef2;display:flex;align-items:center;justify-content:center;font-size:25px}.bacts button.on i{background:var(--cor);box-shadow:0 6px 14px #0003}
+.bbox{margin:6px 14px 14px;padding:16px;border-radius:18px;background:#f4f2f6;display:flex;flex-direction:column;gap:10px}
+.bbox .to{display:flex;gap:8px}#bank .bbox .to button{flex:1;border:2px solid transparent;border-radius:14px;background:#fff;padding:8px 2px;font-size:11.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:5px}#bank .bbox .to button.on{border-color:var(--cor)}.bbox .to .av{width:40px;height:40px;border-radius:50%}
+.bbox input{min-height:54px;border-radius:14px;border:1px solid #d9d4e0;background:#fff;color:#1c1b1f;font-size:24px;font-weight:800;text-align:center;width:100%}
+#bank .bbox .go{min-height:48px;border:0;border-radius:24px;background:var(--cor);color:#fff;font-weight:800;font-size:15px}
+#bank .bbox .go.sure{background:#0e9f5f}#bank .bbox .go:disabled{opacity:.45}#bank .bbox .go.cl{background:#fff;color:#1c1b1f;border:1px solid #d9d4e0}
+.bsec{border-top:2px solid #f0eef2;padding:16px 18px}.bsec h2{margin:0 0 10px;font-size:17px}
+.bcard{position:relative;border-radius:18px;aspect-ratio:1.586;overflow:hidden;color:#fff;background:linear-gradient(135deg,var(--cor),#14101f);box-shadow:0 10px 24px #0004}
+.bcard .mapa{position:absolute;right:2%;top:12%;width:84%;opacity:.9}
+.bcard .marca{position:absolute;left:16px;top:14px;font-weight:900;font-size:17px;letter-spacing:.5px}.bcard .marca small{display:block;font-size:10px;font-weight:600;letter-spacing:2px;opacity:.8}
+.bcard .fl{position:absolute;right:14px;top:14px;height:26px;border-radius:4px;box-shadow:0 1px 4px #0006}
+.bchip{position:absolute;left:16px;top:42%;width:38px;height:28px;border-radius:6px;background:linear-gradient(135deg,#ffe29a,#c99a2e)}
+.bcard .num{position:absolute;left:16px;bottom:34px;font:600 16px monospace;letter-spacing:2px;text-shadow:0 1px 3px #000a}.bcard .dono{position:absolute;left:16px;bottom:13px;font-size:12px;font-weight:700;text-transform:uppercase;text-shadow:0 1px 3px #000a}
+.blin{display:flex;justify-content:space-between;gap:10px;padding:7px 0;font-size:14px}.blin span{color:#6b6375}
+.bbar{height:7px;border-radius:4px;background:#e8e4ee;overflow:hidden;margin:4px 0 6px}.bbar i{display:block;height:100%;background:var(--cor)}
+.bh{padding:12px 16px 4px;font-weight:800;font-size:15px;border-top:2px solid #f0eef2}#bank .znote{color:#6b6375}#bank .btx small{color:#6b6375}#bank .btx b.out{color:#1c1b1f}#bank .btx b.in{color:#0e8a50}
 /* Câmera */
 body.camera #mode,body.camera #legend,body.camera #panel,body.camera #hud,body.camera #labels,body.camera #info,body.camera #compass,body.camera #dnChip,body.camera #toast{display:none!important}
 #cam{position:fixed;inset:0;z-index:28;display:none;pointer-events:none;font-family:system-ui,sans-serif;color:#fff}
@@ -9715,35 +9722,52 @@ const pct = v => (v * 100).toFixed(1).replace('.0', '').replace('.', ',') + '%';
 function cofreBox(c, s) {
   const v = s.cofre || 0;
   return `<div class="bbox"><b>🐷 Cofrinho</b><div style="font-size:28px;font-weight:800;text-align:center">${money(c, v)}</div>
-  <small style="text-align:center;color:#b9abd9">${v > 0 ? `No fim deste mês do jogo rende +${money(c, cofreRende(v))} (${pct(cofreTaxa(v))})` : 'Guarde dinheiro e ele cresce todo mês do jogo'}</small>
-  <small style="color:#b9abd9">Até 10 bi: 1,5% · 10 a 30: 2,5% · 30 a 80: 3,5% · mais de 80: 5% (o rendimento conta até 200 bi)</small>
-  <input id="bVal" inputmode="decimal" placeholder="0,0"><small style="text-align:center;color:#b9abd9">No cofre do governo: ${money(c, s.caixa)}</small>
-  <button class="go" data-do="save">Guardar no cofrinho</button><button class="go" data-do="take" style="background:#ffffff1c">Tirar do cofrinho</button></div>`;
+  <small style="text-align:center;color:#6b6375">${v > 0 ? `No fim deste mês do jogo rende +${money(c, cofreRende(v))} (${pct(cofreTaxa(v))})` : 'Guarde dinheiro e ele cresce todo mês do jogo'}</small>
+  <small style="color:#6b6375">Até 10 bi: 1,5% · 10 a 30: 2,5% · 30 a 80: 3,5% · mais de 80: 5% (o rendimento conta até 200 bi)</small>
+  <input id="bVal" inputmode="decimal" placeholder="0,0"><small style="text-align:center;color:#6b6375">No cofre do governo: ${money(c, s.caixa)}</small>
+  <button class="go" data-do="save">Guardar no cofrinho</button><button class="go cl" data-do="take">Tirar do cofrinho</button></div>`;
 }
 function projBox(c, s) {
   const nomes = id => APOSTAS.find(x => x.id === id) || { e: '🎯', t: id };
-  return `<div class="bbox"><b>🎯 Projetos de risco</b><small style="color:#b9abd9">Pode dar certo ou errado. O resultado sai quando o mês do jogo fechar. Se der errado, o dinheiro se perde.</small>
-  ${APOSTAS.map(P => { const on = (s.apostas || []).some(a => a.id === P.id); return `<div style="display:flex;gap:10px;align-items:center"><span style="font-size:26px">${P.e}</span><span style="flex:1"><b>${P.t}</b><small style="display:block;color:#b9abd9">custa ${money(c, P.custo)} · ${Math.round(P.chance * 100)}% de voltar ${money(c, P.custo * P.mult)}</small></span><button class="go" data-proj="${P.id}" ${on ? 'disabled' : ''} style="min-height:38px;padding:0 12px;font-size:12.5px">${on ? '⏳' : 'Investir'}</button></div>`; }).join('')}
+  return `<div class="bbox"><b>🎯 Projetos de risco</b><small style="color:#6b6375">Pode dar certo ou errado. O resultado sai quando o mês do jogo fechar. Se der errado, o dinheiro se perde.</small>
+  ${APOSTAS.map(P => { const on = (s.apostas || []).some(a => a.id === P.id); return `<div style="display:flex;gap:10px;align-items:center"><span style="font-size:26px">${P.e}</span><span style="flex:1"><b>${P.t}</b><small style="display:block;color:#6b6375">custa ${money(c, P.custo)} · ${Math.round(P.chance * 100)}% de voltar ${money(c, P.custo * P.mult)}</small></span><button class="go" data-proj="${P.id}" ${on ? 'disabled' : ''} style="min-height:38px;padding:0 12px;font-size:12.5px">${on ? '⏳' : 'Investir'}</button></div>`; }).join('')}
   ${(s.apres || []).map(r => { const P = nomes(r.id); return `<small>${P.e} ${P.t}: ${r.ok ? `✅ deu certo, +${money(c, r.g)}` : '❌ deu errado, perdeu tudo'}</small>`; }).join('')}</div>`;
+}
+const BCOR = { 0: '#1769c9', 2: '#e2620a', 3: '#8a6a00', 4: '#7b2ff7' };
+let bEsconde = false, bMapa = {};
+// the continent drawn from the real borders of the game, with your country lit up
+function mapaCartao(k) {
+  if (bMapa[k]) return bMapa[k];
+  const P = 4, cv = document.createElement('canvas'); cv.width = Math.floor(IMG_W / P); cv.height = Math.floor(IMG_H / P);
+  const g = cv.getContext('2d');
+  for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) { const q = countryAt(x * P, y * P); if (q < 0) continue; g.fillStyle = q === k ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.2)'; g.fillRect(x, y, 1, 1); }
+  return bMapa[k] = cv.toDataURL();
 }
 function bankDraw() {
   const c = myC(), s = E.sim[c];
-  const head = `<header><button data-x="1" aria-label="Fechar">✕</button><h1>Banco da Eurásia<small>Cofre do governo de ${escH(countryName(myCode))}</small></h1><button data-ref="1" aria-label="Atualizar">↻</button></header>`;
+  const K = CID.indexOf(c), eu = who(myCode); bank.style.setProperty('--cor', BCOR[K] || '#7b2ff7');
+  const head = `<div class="bhead"><div class="r"><img class="av" src="${eu.src}" alt=""><span class="esp"></span><button data-olho="1" aria-label="Esconder saldo">${bEsconde ? '🙈' : '👁️'}</button><button data-ref="1" aria-label="Atualizar">↻</button><button data-x="1" aria-label="Fechar">✕</button></div><h1>Olá, ${escH(eu.name)}</h1><small>Banco da Eurásia · Governo de ${escH(countryName(myCode))}</small></div>`;
   if (!s) { bank.innerHTML = head + `<div class="znote">${SANDBOX ? 'O banco precisa de conexão com o jogo: abra pelo aplicativo ou pelo site.' : 'Carregando a sua conta…'}</div>`; return; }
   const others = Object.keys(CODES).filter(x => x !== myCode);
   if (!bTo) bTo = others[0];
   const room = Math.max(0, s.pib * 0.9 - s.divida);
   const box = bMode === 'cofre' ? cofreBox(c, s) : bMode === 'proj' ? projBox(c, s) : bMode === 'send'
-    ? `<div class="bbox"><b>Transferir para outro país</b><div class="to">${others.map(o => `<button data-to="${o}" class="${o === bTo ? 'on' : ''}"><img class="av" src="${who(o).src}" alt="">${escH(countryName(o))}</button>`).join('')}</div><input id="bVal" inputmode="decimal" placeholder="0,0"><small style="text-align:center;color:#b9abd9">Valor em bilhões · disponível: ${money(c, s.caixa)}</small><button class="go" data-do="send">Transferir</button></div>`
+    ? `<div class="bbox"><b>Transferir para outro país</b><div class="to">${others.map(o => `<button data-to="${o}" class="${o === bTo ? 'on' : ''}"><img class="av" src="${who(o).src}" alt="">${escH(countryName(o))}</button>`).join('')}</div><input id="bVal" inputmode="decimal" placeholder="0,0"><small style="text-align:center;color:#6b6375">Valor em bilhões · disponível: ${money(c, s.caixa)}</small><button class="go" data-do="send">Transferir</button></div>`
     : bMode === 'loan'
-    ? `<div class="bbox"><b>Pegar empréstimo</b><small style="color:#b9abd9">O dinheiro entra no cofre e a dívida aumenta. Limite disponível: ${money(c, room)}</small><input id="bVal" inputmode="decimal" placeholder="0,0"><button class="go" data-do="loan">Pegar empréstimo</button></div>`
-    : `<div class="bbox"><b>Pagar a dívida</b><small style="color:#b9abd9">Você deve ${money(c, s.divida)}. No cofre há ${money(c, s.caixa)}.</small><input id="bVal" inputmode="decimal" placeholder="0,0"><button class="go" data-do="pay">Pagar</button></div>`;
+    ? `<div class="bbox"><b>Pegar empréstimo</b><small style="color:#6b6375">O dinheiro entra no cofre e a dívida aumenta. Limite disponível: ${money(c, room)}</small><input id="bVal" inputmode="decimal" placeholder="0,0"><button class="go" data-do="loan">Pegar empréstimo</button></div>`
+    : `<div class="bbox"><b>Pagar a dívida</b><small style="color:#6b6375">Você deve ${money(c, s.divida)}. No cofre há ${money(c, s.caixa)}.</small><input id="bVal" inputmode="decimal" placeholder="0,0"><button class="go" data-do="pay">Pagar</button></div>`;
   const tx = Object.values(TX || {}).filter(t => t && (t.de === c || t.para === c)).sort((a, b) => b.ts - a.ts).slice(0, 30);
   const nm = x => x === 'banco' ? 'Banco' : (NATIONS[CID.indexOf(x)] || { name: '?' }).name.replace('República de ', '');
-  bank.innerHTML = head + `<div class="scroll"><div class="bcard"><div class="bchip"></div><small>Saldo no cofre</small><div class="v">${money(c, s.caixa)}</div><div class="ft"><span>${escH(who(myCode).name)}</span><span>•••• ${String(1000 + CID.indexOf(c) * 1111).slice(-4)}</span></div></div>
+  const $v = v => bEsconde ? '••••' : money(c, v), limite = s.pib * 0.9;
+  const antes = bank.querySelector('.scroll'), topo = antes ? antes.scrollTop : 0;
+  bank.innerHTML = head + `<div class="scroll"><div class="bconta"><span>Cofre do governo</span><div class="v">${$v(s.caixa)}</div><small>Cofrinho: ${$v(s.cofre || 0)}</small></div>
   <div class="bacts">${[['cofre', '🐷', 'Cofrinho'], ['proj', '🎯', 'Projetos'], ['send', '💸', 'Transferir'], ['loan', '🏦', 'Empréstimo'], ['pay', '✅', 'Pagar dívida']].map(([m, i, t]) => `<button data-mode="${m}" class="${bMode === m ? 'on' : ''}"><i>${i}</i>${t}</button>`).join('')}<button data-econ="1"><i>📊</i>Economia</button></div>
-  <div class="bstats"><div>Dívida<b>${money(c, s.divida)}</b></div><div>PIB por ano<b>${money(c, s.pib)}</b></div><div>Inflação<b>${s.infl.toFixed(1).replace('.', ',')}%</b></div><div>Aprovação<b>${Math.round(s.aprov)}%</b></div></div>
-  ${box}<div class="bh">Extrato</div>${tx.map(t => { const inn = t.para === c && t.de !== 'banco' || t.k === 'loan' || t.k === 'grant'; const title = t.k === 'grant' ? 'Aporte do Banco da Eurásia' : t.k === 'loan' ? 'Empréstimo do banco' : t.k === 'pay' ? 'Pagamento da dívida' : inn ? `Recebido de ${nm(t.de)}` : `Enviado para ${nm(t.para)}`; return `<div class="btx"><i>${t.k === 'loan' ? '🏦' : t.k === 'pay' ? '✅' : inn ? '⬇️' : '⬆️'}</i><div class="t">${escH(title)}<small>${day(t.ts)} às ${hm(t.ts)}</small></div><b class="${inn ? 'in' : 'out'}">${inn ? '+' : '−'} ${money(c, +t.v || 0)}</b></div>`; }).join('') || '<div class="znote">Nenhuma movimentação ainda.</div>'}</div>`;
+  ${box}
+  <div class="bsec"><h2>Meu cartão</h2><div class="bcard"><img class="mapa" src="${mapaCartao(K)}" alt=""><div class="marca">EURÁSIA<small>BANCO</small></div><img class="fl" src="${FLAG_URI[K]}" alt=""><div class="bchip"></div><div class="num">•••• •••• •••• ${String(1000 + K * 1111).slice(-4)}</div><div class="dono">${escH(eu.name)} · ${escH(countryName(myCode))}</div></div></div>
+  <div class="bsec"><h2>Dívida do país</h2><div class="v" style="font-size:22px;font-weight:800">${$v(s.divida)}</div><div class="bbar"><i style="width:${Math.min(100, s.divida / limite * 100)}%"></i></div><div class="blin"><span>Ainda pode pegar emprestado</span><b>${$v(room)}</b></div></div>
+  <div class="bsec"><h2>Seu país</h2><div class="blin"><span>PIB por ano</span><b>${money(c, s.pib)}</b></div><div class="blin"><span>Inflação</span><b>${s.infl.toFixed(1).replace('.', ',')}%</b></div><div class="blin"><span>Aprovação</span><b>${Math.round(s.aprov)}%</b></div></div>
+  <div class="bh">Extrato</div>${tx.map(t => { const inn = t.para === c && t.de !== 'banco' || t.k === 'loan' || t.k === 'grant'; const title = t.k === 'grant' ? 'Aporte do Banco da Eurásia' : t.k === 'loan' ? 'Empréstimo do banco' : t.k === 'pay' ? 'Pagamento da dívida' : inn ? `Recebido de ${nm(t.de)}` : `Enviado para ${nm(t.para)}`; return `<div class="btx"><i>${t.k === 'loan' ? '🏦' : t.k === 'pay' ? '✅' : inn ? '⬇️' : '⬆️'}</i><div class="t">${escH(title)}<small>${day(t.ts)} às ${hm(t.ts)}</small></div><b class="${inn ? 'in' : 'out'}">${inn ? '+' : '−'} ${money(c, +t.v || 0)}</b></div>`; }).join('') || '<div class="znote">Nenhuma movimentação ainda.</div>'}</div>`;
+  bank.querySelector('.scroll').scrollTop = topo;
 }
 async function bankOpen() { openApp(bank); bSure = 0; bankDraw(); if (!SANDBOX) { await refreshEcon(); await loadTx(); } else await loadTx(); if (bank.style.display === 'flex') bankDraw(); }
 async function bankDo(kind, v) {
@@ -9768,7 +9792,8 @@ async function bankDo(kind, v) {
 }
 bank.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.x) closeApp(bank);
+  if (b.dataset.olho) { bEsconde = !bEsconde; bankDraw(); }
+  else if (b.dataset.x) closeApp(bank);
   else if (b.dataset.ref) bankOpen();
   else if (b.dataset.econ) { closeApp(bank); openEcon(myC()); }
   else if (b.dataset.mode) { bMode = b.dataset.mode; bSure = 0; bankDraw(); }
@@ -10372,7 +10397,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798056665';
+const BUILD = '1798057078';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
