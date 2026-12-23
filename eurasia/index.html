@@ -6124,7 +6124,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797984722').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797984722', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797986001').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797986001', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -9205,13 +9205,17 @@ chain(terrainMat, s => {
     vec3 v = max(mix(vec3(l), d0, mix(1.04, 1.45, green)), 0.) * mix(vec3(1.), vec3(1.08, 1.16, .92), green * (1. - sn));
     float near = 1. - smoothstep(9., 34., distance(vWP, cameraPosition));      // fine grain only close up
     float g1 = mix(.5, texture2D(uNoise, wp * 3.3).r, near), g2 = mix(.5, texture2D(uNoise, mat2(.6, .8, -.8, .6) * wp * 9.1).g, near);
-    vec3 lush = mix(vec3(.115, .296, .031), vec3(.275, .423, .047), smoothstep(.35, .7, n2));
-    lush = mix(lush, vec3(.050, .195, .025), smoothstep(.55, .8, cz.g)) * (.62 + .5 * g1 + .28 * g2);
+    vec3 lush = mix(vec3(.070, .165, .030), vec3(.170, .255, .050), smoothstep(.35, .7, n2));
+    lush = mix(lush, vec3(.030, .110, .022), smoothstep(.55, .8, cz.g)) * (.62 + .5 * g1 + .28 * g2);
     v *= mix(1., .82 + .22 * g1 + .14 * g2, season * (1. - sn) * (1. - wUrb));
     v = mix(v, lush, clamp((b1.r + b1.g) * 1.15, 0., 1.) * green * (1. - sn) * (1. - wUrb));
-    vec3 sand = mix(vec3(.823, .644, .323), vec3(.871, .485, .392), 1. - smoothstep(22., 34., distance(wp, uPink)));
+    vec3 sand = mix(vec3(.60, .47, .27), vec3(.72, .42, .36), 1. - smoothstep(22., 34., distance(wp, uPink)));
     v = mix(v, sand * (.82 + .3 * g2), beach * (1. - sn));
     if (hu < 0.) v = mix(vec3(.39, .43, .20), vec3(.002, .045, .10), clamp(-hu * 40., 0., 1.));
+    float nr = 1. - smoothstep(14., 70., distance(vWP, cameraPosition)); vec2 sd = vec2(.055, .04);
+    float rel = (texture2D(uNoise, wp * 1.7).r - texture2D(uNoise, (wp + sd) * 1.7).r) * 1.0 + (texture2D(uNoise, wp * .47).g - texture2D(uNoise, (wp + sd * 3.) * .47).g) * .8;
+    v *= 1. + clamp(rel, -.3, .3) * (.35 + .65 * nr) * step(0., hu) * (1. - wUrb) * (1. - .7 * sn);
+    v = mix(vec3(dot(v, vec3(.3, .59, .11))), v, .92) * mix(.9, 1., sn);
     diffuseColor.rgb = mix(d0, v, uBG);
   }
   { ${W.replace('%P', 'vWP.xz')}
@@ -9226,6 +9230,9 @@ chain(terrainMat, s => {
   } }
   if(uHyp>.5 && vH>0.){`);
 });
+// while the mirror is drawn, the sea bed is thrown away (seen from below it would cover the reflection)
+const uMirCut = { value: 0 };
+chain(terrainMat, sh => { sh.uniforms.uMirCut = uMirCut; sh.fragmentShader = 'uniform float uMirCut;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>').replace('void main() {', 'void main() {\n  if (uMirCut > .5 && (vH <= 0. || vWP.y <= .006)) discard;'); });
 // sea: turquoise shallows, clouds mirrored on the water, sun sparkle (no second render pass)
 waterMat.uniforms.uBG = BG;
 waterMat.fragmentShader = 'uniform float uBG;\n' + waterMat.fragmentShader.replace('gl_FragColor=vec4(col,a);', `gl_FragColor=vec4(col,a);
@@ -9234,7 +9241,7 @@ waterMat.fragmentShader = 'uniform float uBG;\n' + waterMat.fragmentShader.repla
     vec3 R = reflect(-V, n); vec2 cp = R.xz / (abs(R.y) + .25) * 2.2 + vec2(t * .01, 0.);
     float cl = ${LITE ? 'smoothstep(.55, .85, noise(cp))' : 'smoothstep(.48, .78, noise(cp) * .65 + noise(cp * 2.7) * .35)'};
     vec3 sk = mix(vec3(.05,.20,.50), vec3(.55,.66,.80), cl);
-    vec3 c2 = mix(vec3(.015,.34,.36), vec3(.002,.065,.17), smoothstep(0., .16, d));
+    vec3 c2 = mix(vec3(.018,.20,.21), vec3(.003,.030,.075), smoothstep(0., .2, d));
     c2 = mix(c2, sk, clamp(.08 + fres * .7, 0., .6)) + vec3(1.,.9,.68) * spec * 1.3;
     c2 = mix(c2, vec3(.97,.99,1.), foam * .85 * inside);
     float k = bw * (1. - ff);
@@ -9253,7 +9260,7 @@ sky.material.uniforms.uBG = BG;
       #include <tonemapping_fragment>`);
   sky.material.needsUpdate = true; window.__bonT = tu; }
 // the game's own buildings, roofs and trees: livelier colours (no extra objects)
-for (const [mt, sat, tint] of [[towerMat, '1.7', '1.08, 1.02, .94'], [roofMat, '1.45', '1.12, 1.0, .92'], [treeMat, '1.3', '1.25, 1.45, .95']])
+for (const [mt, sat, tint] of [[towerMat, '1.15', '1.0, .97, .92'], [roofMat, '1.1', '.95, .88, .82'], [treeMat, '1.05', '.82, .92, .72']])
   chain(mt, sh => { sh.fragmentShader = 'uniform float uBG;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `{ float l = dot(diffuseColor.rgb, vec3(.3, .59, .11));
     diffuseColor.rgb = mix(diffuseColor.rgb, max(mix(vec3(l), diffuseColor.rgb, ${sat}), 0.) * vec3(${tint}), uBG); }
     #include <emissivemap_fragment>`); });
@@ -9387,7 +9394,7 @@ function swapTrees() {
 let shadowOn = false;
 function shadows() {
   if (shadowOn === ultra) return; shadowOn = ultra; const v = ultra || SH;
-  renderer.shadowMap.enabled = v; treeMat.side = ultra ? THREE.DoubleSide : THREE.FrontSide;
+  renderer.shadowMap.enabled = v; sunL.shadow.mapSize.setScalar(ultra || !MOBILE ? 2048 : 1024); if (sunL.shadow.map) { sunL.shadow.map.dispose(); sunL.shadow.map = null; } treeMat.side = ultra ? THREE.DoubleSide : THREE.FrontSide;
   for (const m of tMeshes) m.receiveShadow = v;
   scene.traverse(o => { if (!o.isMesh || !o.material || o === water) return; if ((o.geometry && o.geometry.attributes.aWin) || G.getObjectById(o.id) || NEAR.getObjectById(o.id)) { o.castShadow = o.receiveShadow = v; } if (o.userData.scanTree) o.castShadow = o.receiveShadow = v; });
   scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });
@@ -9405,19 +9412,21 @@ water.onBeforeRender = (ren, sc, cam) => {
   mcam.up.set(0, 1, 0).applyQuaternion(cam.quaternion); mcam.up.y = -mcam.up.y;
   mcam.lookAt(tgt); mcam.updateProjectionMatrix(); mcam.updateMatrixWorld();
   RM.uRM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(mcam.projectionMatrix).multiply(mcam.matrixWorldInverse);
-  // clip everything below the water (oblique near plane)
-  rp.set(new THREE.Vector3(0, 1, 0), 0).applyMatrix4(mcam.matrixWorldInverse); cp.set(rp.normal.x, rp.normal.y, rp.normal.z, rp.constant);
-  const pm = mcam.projectionMatrix.elements;
-  qv.set((Math.sign(cp.x) + pm[8]) / pm[0], (Math.sign(cp.y) + pm[9]) / pm[5], -1, (1 + pm[10]) / pm[14]); cp.multiplyScalar(2 / cp.dot(qv));
-  pm[2] = cp.x; pm[6] = cp.y; pm[10] = cp.z + 1; pm[14] = cp.w;
+  // no tilted near plane: at long range it cut holes in the picture. The ground below the water is discarded in its own shader instead
   const old = ren.getRenderTarget(), sm = ren.shadowMap.needsUpdate; ren.shadowMap.needsUpdate = false; water.visible = false;
   const ts = terrainMat.side; terrainMat.side = THREE.DoubleSide;      // seen from below, the ground must still hide what is behind it
-  ren.setRenderTarget(rt); ren.clear(); ren.render(sc, mcam); terrainMat.side = ts; ren.setRenderTarget(old); water.visible = true; ren.shadowMap.needsUpdate = sm;
+  const cc = ren.getClearColor(new THREE.Color()), ca = ren.getClearAlpha(); ren.setRenderTarget(rt); ren.setClearColor(fogColor, 1); ren.clear(); ren.setClearColor(cc, ca); // only the land, the sky and (close up) houses and trees are mirrored: streets, roads and cloud puffs showed up as black blots
+  const near = camera.position.distanceTo(controls.target) <= 45, off = [];
+  sc.traverseVisible(o => { if (!(o.isMesh || o.isPoints || o.isSprite || o.isLine) || o === water || o === sky || o.material === terrainMat) return;
+    if (near && (o.material === towerMat || o.material === roofMat || o.material === treeMat || (o.geometry && o.geometry.attributes.aWin))) return; off.push(o); });
+  for (const o of off) o.visible = false;
+  uMirCut.value = 1; ren.render(sc, mcam); uMirCut.value = 0; terrainMat.side = ts;
+  for (const o of off) o.visible = true; ren.setRenderTarget(old); water.visible = true; ren.shadowMap.needsUpdate = sm;
   RM.uMir.value = 1;
 };
 Object.assign(waterMat.uniforms, RM);
-waterMat.fragmentShader = 'uniform sampler2D uRefl; uniform mat4 uRM; uniform float uMir;\n' + waterMat.fragmentShader.replace('c2 = mix(c2, sk, clamp(.08 + fres * .7, 0., .6))', `if (uMir > .5) { vec4 mq = uRM * vec4(vW.x, 0., vW.z, 1.); sk = texture2D(uRefl, mq.xy / mq.w + n.xz * .12).rgb; }
-    c2 = mix(c2, sk, clamp(mix(.08, .3, uMir) + fres * .7, 0., .75))`);
+waterMat.fragmentShader = 'uniform sampler2D uRefl; uniform mat4 uRM; uniform float uMir;\n' + waterMat.fragmentShader.replace('c2 = mix(c2, sk, clamp(.08 + fres * .7, 0., .6))', `if (uMir > .5) { vec4 mq = uRM * vec4(vW.x, 0., vW.z, 1.); vec3 rc = texture2D(uRefl, mq.xy / mq.w + n.xz * .12).rgb; sk = mix(sk, rc, smoothstep(.004, .03, dot(rc, vec3(.333)))); }      // where the mirror found nothing, keep the sky
+    c2 = mix(c2, sk, clamp(mix(.08, .5, uMir) + fres * .7, 0., .88))`);
 waterMat.needsUpdate = true;
 window.__max = () => ({ ultra, shadow: renderer.shadowMap.enabled, mirror: RM.uMir.value });
 const tuftG = paint([0, 1, 2, 3, 4].map(i => [new THREE.ConeGeometry(.005, .05, 3, 1, true).translate(0, .025, 0).rotateZ((i - 2) * .26).rotateY(i * 1.9).translate(Math.cos(i * 2.4) * .014, 0, Math.sin(i * 2.4) * .014), i % 2 ? 0x8fc43c : 0x5f9e2e]));
@@ -9482,9 +9491,9 @@ function tickB(dt, t) {
   const n = NIGHTU.value, k = w * (1 - n);
   if (k > .001 || lit) {       // warm, golden light while looking at the region
     lit = k > .001;
-    hemi.color.lerpColors(hemiD, hemiN, n); hemi.groundColor.lerpColors(grD, grN, n).lerp(C(0xa87a48), k); hemi.intensity = 0.9 - 0.25 * n + .55 * k;
-    sunL.color.lerpColors(sunD, sunN, n).lerp(C(0xffdcaa), k); sunL.intensity = 3.2 - 2.55 * n + .35 * k;
-    renderer.toneMappingExposure = .88 + .05 * k;
+    hemi.color.lerpColors(hemiD, hemiN, n).lerp(C(0xa9c8ff), k * .7); hemi.groundColor.lerpColors(grD, grN, n); hemi.intensity = 0.9 - 0.25 * n + .22 * k;
+    sunL.color.lerpColors(sunD, sunN, n).lerp(C(0xffe0b4), k); sunL.intensity = 3.2 - 2.55 * n + .7 * k;
+    renderer.toneMappingExposure = .88 + .01 * k;
   }
 }
 const nt = window.__nightTick; window.__nightTick = (dt, t) => { if (nt) nt(dt, t); tickB(dt, t); };
@@ -9793,7 +9802,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797984722';
+const BUILD = '1797986001';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
