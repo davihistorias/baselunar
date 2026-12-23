@@ -6132,7 +6132,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797992255').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797992255', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797993261').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797993261', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7408,17 +7408,38 @@ const curEd = () => Math.max(0, Math.ceil((today() - firstWed) / 7));           
 const semisOver = E => Date.now() >= E.semis[0].ts + MATCH_MS, champOf = E => Date.now() >= E.final.ts + MATCH_MS ? winner(E.final) : null;
 const cupList = E => [...E.semis, ...(semisOver(E) ? [E.third, E.final] : [])];
 const titles = () => { const t = {}; for (let e = 0; e <= curEd(); e++) { const c = champOf(edition(e)); if (c) t[c.k] = (t[c.k] || 0) + 1; } return t; };
+// Continental da Eurásia: the top two of each league when a season ends; quarter-finals, semis and final on three Saturdays at 22h
+const lastDay = s => playDay(s * 38 + 37), seasonOver = s => Date.now() >= atH(lastDay(s), 20.5) + MATCH_MS;
+const contDay = (s, i) => { let d = lastDay(s) + 1; while (weekday(d) !== 6) d++; return d + i * 7; };
+const contDone = () => { let s = 0; while (seasonOver(s)) s++; return s - 1; };          // last season already finished (-1: none)
+const CC = new Map();
+function cont(s) {
+  if (CC.has(s)) return CC.get(s);
+  const r = frng(s, 8181), t = FK.slice(); for (let i = 3; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [t[i], t[j]] = [t[j], t[i]]; }
+  const top = {}; for (const k of FK) top[k] = table(k, s).slice(0, 2).map(x => x.c);
+  const mk = (n, a, b, i) => mkMatch(`K${s}.${n}`, a, b, atH(contDay(s, i), 22), .75 + (fh(s, a.k, a.id, 13) % 1000) / 1600, .75 + (fh(s, b.k, b.id, 13) % 1000) / 1600, frng(s, n, 55), true);
+  const [p, q, u, v] = t;
+  const qf = [mk(1, top[p][0], top[q][1], 0), mk(2, top[q][0], top[p][1], 0), mk(3, top[u][0], top[v][1], 0), mk(4, top[v][0], top[u][1], 0)];
+  const sf = [mk(5, winner(qf[0]), winner(qf[2]), 1), mk(6, winner(qf[1]), winner(qf[3]), 1)];
+  const E = { s, qf, sf, final: mk(7, winner(sf[0]), winner(sf[1]), 2) }; CC.set(s, E); return E;
+}
+const over = m => Date.now() >= m.ts + MATCH_MS;
+const contList = E => [...E.qf, ...(E.qf.every(over) ? E.sf : []), ...(E.sf.every(over) ? [E.final] : [])];
+const contOnDay = d => { for (let s = contDone(); s >= 0; s--) for (let i = 0; i < 3; i++) if (contDay(s, i) === d) return contList(cont(s)).filter(m => m.ts >= atH(d, 0) && m.ts < atH(d + 1, 0)); return []; };
+const contLbl = (E, m) => m === E.final ? 'FINAL' : E.sf.includes(m) ? 'Semifinal' : 'Quartas de final';
 // every match of one day
 function dayMatches(d) {
   const out = [];
   if (weekday(d) === 3) { const e = (d - firstWed) / 7; if (e >= 0) out.push(...cupList(edition(e)).map(m => ({ m, comp: 'Copa Eurasiana' }))); }
   else if (d >= FUT_START) { const n = roundsUpTo(d) - 1; for (const k of FK) out.push(...leagueRound(k, Math.floor(n / 38), n % 38).map(m => ({ m, comp: 'Liga de ' + FNAME[k], k }))); }
+  if (weekday(d) === 6) out.push(...contOnDay(d).map(m => ({ m, comp: 'Continental da Eurásia' })));
   return out.sort((a, b) => a.m.ts - b.m.ts);
 }
 // ---- the Eurogram channels ----
 const FUT_OFF = [
   { h: 'copa.eurasiana', n: 'Copa Eurasiana', ico: '🏆', k: 1, col: '#b8860b', seg: 128400, bio: 'Canal oficial da Copa Eurasiana. Toda quarta-feira: semifinais às 19h, terceiro lugar às 20h e final às 21h.' },
   { h: 'futebol.eurasia', n: 'Futebol da Eurásia', ico: '⚽', k: 1, col: '#138a4a', seg: 94100, bio: 'Todos os jogos, de todas as competições.' },
+  { h: 'continental.eurasia', n: 'Continental da Eurásia', ico: '🌍', k: 1, col: '#5b3fb5', seg: 87600, bio: 'Os 2 primeiros de cada liga. Quartas, semifinais e final em três sábados, às 22h.' },
   ...FK.map(k => ({ h: 'liga.' + FCODE[k], n: 'Liga de ' + FNAME[k], ico: '🥇', k, seg: 41000 + k * 3100, bio: `Campeonato de ${FNAME[k]}: 20 clubes, 38 rodadas.` }))
 ];
 const fAuthor = h => { const o = FUT_OFF.find(x => x.h === h); return { name: o.n, handle: o.h, k: o.k, off: o.h }; };
@@ -7447,15 +7468,19 @@ function futPosts(who, h, back = 3, all = false) {
       const n = roundsUpTo(d) - 1, season = Math.floor(n / 38), round = n % 38;
       for (const k of FK) { const L = leagueRound(k, season, round), end = L[0].ts + MATCH_MS; if (end > now) continue;
         const T = table(k, season), lead = end + DAY_MS > now ? `\n\n📊 Líder: ${T[0].c.name} (${T[0].p} pts)` : '';
+        if (round === 37) add('continental.eurasia', `fq${k}.${season}`, end + 1000, `✅ Classificados de ${FNAME[k]}:\n\n${T[0].c.name}\n${T[1].c.name}`, 2900, 'Continental da Eurásia');
         add('liga.' + FCODE[k], `fl${k}.${season}.${round}`, end, `Rodada ${round + 1} encerrada:\n\n${L.map(line).join('\n')}${lead}${round === 37 ? `\n\n🏆 ${T[0].c.name.toUpperCase()} É O CAMPEÃO!` : ''}`, 1500 + k * 120, 'Liga de ' + FNAME[k]); }
-      for (const { m, comp } of dayMatches(d)) { if (!all && m.ga.length + m.gb.length < 6) continue;
+      if (weekday(d) === 6) for (const m of contOnDay(d)) { const E = cont(+m.id.slice(1).split('.')[0]), lbl = contLbl(E, m);
+        add('continental.eurasia', 'fk' + m.id, m.ts + MATCH_MS, `${m === E.final ? `👑 ${winner(m).name.toUpperCase()} É CAMPEÃO CONTINENTAL!\n\n` : ''}Fim de jogo · ${lbl}\n${line(m)}`, m === E.final ? 8700 : 3600, 'Continental da Eurásia');
+        add('futebol.eurasia', 'fx' + m.id, m.ts + MATCH_MS + 1000, `⚽ ${lbl} do Continental: ${line(m)}`, 1800, 'Todos os jogos'); }
+      for (const { m, comp } of dayMatches(d)) { if (m.cup || (!all && m.ga.length + m.gb.length < 6)) continue;
         add('futebol.eurasia', 'fx' + m.id, m.ts + MATCH_MS + 1000, `${all ? '⚽' : '🔥 Chuva de gols!'} ${comp}: ${line(m)}`, 700, 'Todos os jogos'); }
     }
   }
   return out;
 }
 const line0 = m => `${m.a.name} x ${m.b.name}`;
-window.__fut = { today: () => dayMatches(today()), table, edition, leagueRound, clubs: FCLUBS };
+window.__fut = { today: () => dayMatches(today()), cont, contDay, dayMatches, table, edition, leagueRound, clubs: FCLUBS };
 // ---- the Futebol app ----
 const fEl = document.createElement('div'); fEl.id = 'fut'; document.body.appendChild(fEl);
 const fBtn = document.createElement('button'); fBtn.id = 'bFut'; document.getElementById('panel').appendChild(fBtn);
@@ -7496,17 +7521,34 @@ function cupHTML() {
   for (let e = curEd() - 1; e >= Math.max(0, curEd() - 6); e--) { const P = edition(e); h += `<h5>Final de ${dm(P.day)}</h5>` + card(P.final); }
   return h;
 }
+const wd = (s, i) => 'sáb., ' + dm(contDay(s, i));
+function contHTML() {
+  const done = contDone(), running = done >= 0 && today() <= contDay(done, 2) + 3, s = running ? done : done + 1;
+  let h = `<div class="big">🌍<br><b>Continental da Eurásia</b><br><small>Temporada ${s + 1} · os 2 primeiros de cada liga · 22h</small></div>`;
+  if (running) { const E = cont(s), c = over(E.final) ? winner(E.final) : null;
+    if (c) h = `<div class="big">${crest(c)}<div><b>${c.name} é campeão continental!</b></div></div>`;
+    h += '<h5>Quartas de final</h5>' + E.qf.map(m => card(m)).join('');
+    if (E.qf.every(over)) h += '<h5>Semifinais</h5>' + E.sf.map(m => card(m)).join('');
+    if (E.sf.every(over)) h += '<h5>Final</h5>' + card(E.final);
+    if (!E.sf.every(over)) h += `<h5>Próximas fases</h5><div class="m" style="display:block;text-align:center">${E.qf.every(over) ? '' : 'Semifinais ' + wd(s, 1) + ' · '}Final ${wd(s, 2)}</div>`;
+  } else {
+    h += `<h5>Datas</h5><div class="m" style="display:block;text-align:center">Quartas ${wd(s, 0)}<br>Semifinais ${wd(s, 1)}<br>Final ${wd(s, 2)}</div>`;
+    h += '<h5>Classificando agora</h5><table>' + FK.map(k => table(k, s).slice(0, 2).map(x => `<tr><td class="n"><span>${crest(x.c)}${x.c.name}</span></td><td>${FNAME[k]}</td><td><b>${x.p} pts</b></td></tr>`).join('')).join('') + '</table>';
+  }
+  if (done >= 0 && !running) h += '<h5>Última final</h5>' + card(cont(done).final);
+  return h;
+}
 function leagueHTML() {
   const cur = leagueNow(); if (fRound == null) fRound = cur.round;
   let h = chips() + `<div class="nv"><button data-sub="tab" class="${fSub === 'tab' ? 'on' : ''}">Tabela</button><button data-sub="jog" class="${fSub === 'jog' ? 'on' : ''}">Jogos da temporada</button><small>Temporada ${cur.season + 1}</small></div>`;
-  if (fSub === 'tab') h += '<table><tr><th>#</th><th>Clube</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>SG</th></tr>' + table(fK, cur.season).map((x, i) => `<tr><td>${i + 1}</td><td class="n"><span>${crest(x.c)}${x.c.name}</span></td><td><b>${x.p}</b></td><td>${x.j}</td><td>${x.v}</td><td>${x.e}</td><td>${x.d}</td><td>${x.gp - x.gc}</td></tr>`).join('') + '</table>';
+  if (fSub === 'tab') h += '<table><tr><th>#</th><th>Clube</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>SG</th></tr>' + table(fK, cur.season).map((x, i) => `<tr${i < 2 ? ' style="background:#17402c"' : ''}><td>${i + 1}</td><td class="n"><span>${crest(x.c)}${x.c.name}</span></td><td><b>${x.p}</b></td><td>${x.j}</td><td>${x.v}</td><td>${x.e}</td><td>${x.d}</td><td>${x.gp - x.gc}</td></tr>`).join('') + '</table><small>🟩 Vão para o Continental da Eurásia</small>';
   else h += `<div class="nv"><button data-r="-1">‹ anterior</button><b>Rodada ${fRound + 1} de 38</b><button data-r="1">próxima ›</button></div>` + leagueRound(fK, cur.season, fRound).map(m => card(m)).join('');
   return h;
 }
 function futDraw() {
   if (fEl.style.display !== 'flex') return;
   const bd = fEl.querySelector('.bd'), y = bd ? bd.scrollTop : 0;
-  fEl.innerHTML = `<div class="hd"><b>⚽ Futebol</b><button data-x="1">✕ fechar</button></div><div class="tabs">${[['hoje', 'Jogos'], ['copa', '🏆 Copa'], ['liga', 'Ligas']].map(([id, n]) => `<button data-tab="${id}" class="${fTab === id ? 'on' : ''}">${n}</button>`).join('')}</div><div class="bd">${fTab === 'hoje' ? todayHTML() : fTab === 'copa' ? cupHTML() : leagueHTML()}</div>`;
+  fEl.innerHTML = `<div class="hd"><b>⚽ Futebol</b><button data-x="1">✕ fechar</button></div><div class="tabs">${[['hoje', 'Jogos'], ['copa', '🏆 Copa'], ['cont', '🌍 Continental'], ['liga', 'Ligas']].map(([id, n]) => `<button data-tab="${id}" class="${fTab === id ? 'on' : ''}">${n}</button>`).join('')}</div><div class="bd">${fTab === 'hoje' ? todayHTML() : fTab === 'copa' ? cupHTML() : fTab === 'cont' ? contHTML() : leagueHTML()}</div>`;
   fEl.querySelector('.bd').scrollTop = y;
 }
 fEl.addEventListener('click', e => {
@@ -9680,7 +9722,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797992255';
+const BUILD = '1797993261';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
