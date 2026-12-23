@@ -697,7 +697,7 @@ const NTX = Math.ceil(WW / TILE) + 2, NTZ = Math.ceil(WH / TILE) + 2;
 const polTex = new THREE.Texture(polImg); polTex.colorSpace = THREE.SRGBColorSpace; polTex.needsUpdate = true;
 const pflagTex = new THREE.Texture(pflagImg); pflagTex.colorSpace = THREE.SRGBColorSpace; pflagTex.anisotropy = 4; pflagTex.needsUpdate = true;
 const stateTex = new THREE.Texture(stateImg); stateTex.colorSpace = THREE.SRGBColorSpace; stateTex.anisotropy = 4; stateTex.needsUpdate = true;
-const SEAS = { uWin: { value: 0 }, uSum: { value: 0 }, uAut: { value: 0 }, uSpr: { value: 0 } };   // the seasons of the game calendar (set below)
+const SEAS = { uWin: { value: 0 }, uSum: { value: 0 }, uAut: { value: 0 }, uSpr: { value: 0 }, uAdv: { value: 0 } };   // the seasons of the game calendar (set below)
 const tU = { ...SEAS, uHeight: { value: heightTex }, uYS: { value: HS }, uBio1: { value: bioT[0] }, uBio2: { value: bioT[1] }, uBio3: { value: bioT[2] }, uNoise: { value: noiseT }, uGrad: { value: gradTex }, uHS: { value: HS }, uBump: { value: LITE ? 2.0 : 2.6 }, uContour: { value: 0 }, uStep: { value: 1 }, uHyp: { value: 0 }, uMaxH: { value: 1 }, uPol: { value: 1 }, uPolK: { value: 1 }, uPolTex: { value: polTex }, uFlagTex: { value: pflagTex }, uStateTex: { value: stateTex } };
 const terrainMat = LITE ? new THREE.MeshLambertMaterial() : new THREE.MeshStandardMaterial({ roughness: 0.93, metalness: 0 });
 terrainMat.onBeforeCompile = (s) => {
@@ -714,7 +714,7 @@ vec4 wq = modelMatrix * instanceMatrix * vec4(transformed, 1.0);
 transformed.y = terrH(wq.xz) * uYS - aSkirt * 3.0;
 vH = transformed.y; vWP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;`);
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying float vH; varying vec3 vWP; uniform float uContour, uStep, uHyp, uMaxH, uPol, uPolK, uHS, uBump, uWin, uSum, uAut, uSpr; uniform sampler2D uPolTex, uFlagTex, uStateTex, uBio1, uBio2, uBio3, uNoise, uGrad;
+varying float vH; varying vec3 vWP; uniform float uContour, uStep, uHyp, uMaxH, uPol, uPolK, uHS, uBump, uWin, uSum, uAut, uSpr, uAdv; uniform sampler2D uPolTex, uFlagTex, uStateTex, uBio1, uBio2, uBio3, uNoise, uGrad;
 vec3 lin(vec3 c){ return pow(c, vec3(2.2)); }
 // noise without visible repetition: two rotated samples mixed by a very slow noise
 vec4 nzA(vec2 p, float k){ vec4 a = texture2D(uNoise, p); vec4 b = texture2D(uNoise, mat2(.8, -.6, .6, .8) * p * 1.31 + .43); return mix(a, b, smoothstep(.3, .7, k)); }
@@ -736,12 +736,12 @@ vec2 wp = vWP.xz;
 float vDist = length(vViewPosition), dF = 1. - smoothstep(6., 34., vDist);
 #define FD(f) (1. - smoothstep(9., 22., vDist * (f)))
 // 5 noise samples in total (each one gives 3 layers) — light enough for phones
-vec3 qA = texture2D(uNoise, wp * .019).rgb;
-vec3 qB = texture2D(uNoise, mat2(.96, .28, -.28, .96) * wp * .11).rgb;
-vec3 qC = texture2D(uNoise, mat2(.71, -.71, .71, .71) * wp * .37 + .19).rgb;
+vec3 qL = texture2D(uNoise, mat2(.80, .60, -.60, .80) * wp * .0047 + .37).rgb;   // bigger than the continent: never repeats
+vec3 qA = texture2D(uNoise, wp * .019 + (qL.rg - .5) * 1.3).rgb;
+vec3 qB = texture2D(uNoise, mat2(.96, .28, -.28, .96) * wp * .11 + (qA.rb - .5) * 1.6 + (qL.br - .5) * 2.).rgb;
+vec3 qC = texture2D(uNoise, mat2(.71, -.71, .71, .71) * wp * .37 + .19 + (qB.br - .5) * 1.5 + (qA.gr - .5) * 2.).rgb;
 vec3 qD = texture2D(uNoise, mat2(.87, .5, -.5, .87) * wp * 1.7).rgb;
 float nMac = qA.g, nRm = mix(.45, qA.b, FD(.019));
-vec3 qL = texture2D(uNoise, mat2(.80, .60, -.60, .80) * wp * .0047 + .37).rgb;   // bigger than the continent: never repeats
 // other channels of the same samples take over in irregular areas, so no grid shows (no extra texture reads)
 vec3 bz = mix(.5 + (qL - .5) * 1.5, mix(qB, qB.brg, smoothstep(.40, .60, qA.r + (qL.b - .5))), FD(.11)), cz = mix(vec3(.5), mix(qC, qC.gbr, smoothstep(.40, .60, qB.r)), FD(.37));
 float nMid = mix(.5, qB.g, FD(.11)), nMid2 = qB.r;
@@ -767,6 +767,10 @@ vec3 cDry = lin(mix(vec3(.50,.46,.26), vec3(.64,.56,.33), n2)) * (.85 + .3 * n1)
 // ---- seasons: how cold this place gets (south and south-west are the coldest) ----
 float yS = clamp(vWP.z / ${WH.toFixed(4)} + .5, 0., 1.), xW = clamp(.5 - vWP.x / ${WW.toFixed(4)}, 0., 1.);
 float cold = clamp(smoothstep(.38, .95, yS) * .85 + smoothstep(.45, 1., xW) * smoothstep(.3, .75, yS) * .5 + smoothstep(.6, 1., xW) * .12 - smoothstep(.0, .25, -yS + .25) * .2, 0., 1.);
+float front = 0.;
+if (uAdv > .001) { float linha = mix(1.05, -.02, uAdv) + (qL.g - .5) * .22 + (qA.r - .5) * .08;
+  front = smoothstep(linha - .05, linha + .07, yS) * smoothstep(.22, .45, xW + (qL.b - .5) * .25); }
+cold = max(cold, front * .8);
 // stands of different trees: dark pine woods, light woods, leaf litter and grassy clearings
 float zA = smoothstep(0.43, 0.73, bz.r + (cz.g - .5) * .45 + (nMac - .5) * .3);                 // pines
 float zB = smoothstep(0.45, 0.75, bz.b + (cz.r - .5) * .45 - (nMac - .5) * .3);                 // light broadleaf
@@ -795,7 +799,7 @@ vec3 cSand = lin(mix(vec3(.72,.55,.35), vec3(.90,.76,.54), n2 * .35 + dune * .3 
 cSand = mix(cSand, lin(vec3(.55,.42,.30)) * (.8 + .4 * n1), smoothstep(.55, .8, nR) * .55);
 vec3 cRock = lin(mix(vec3(.33,.31,.29), vec3(.62,.59,.55), nR * .7 + n1 * .3));
 cRock = mix(cRock, lin(mix(vec3(.45,.33,.24), vec3(.66,.50,.36), nR)), b2.r * 1.2 + b1.b * .3);
-vec3 cSnow = lin(vec3(.90,.93,.97)) * (.93 + .07 * n1);
+vec3 cSnow = lin(mix(vec3(.82,.87,.95), vec3(.95,.96,.97), smoothstep(.3, .7, qA.b * .5 + qB.g * .3 + qL.r * .4 - .1))) * (.93 + .07 * n1);   // drifts and blue shade
 // city ground: blocks and streets
 vec2 cb = wp * ${(5.5 / OBJ).toFixed(3)}; vec2 fb = fract(cb); float street = 1. - smoothstep(.06, .09, fb.x) * smoothstep(.06, .09, fb.y), bh = hash2(floor(cb));
 vec3 cUrb = mix(bh < .12 ? cGrass * 1.1 : lin(vec3(.47,.46,.44) + .14 * bh - .07) * (.9 + .2 * n1), lin(vec3(.27,.27,.28)) * (.9 + .2 * n1), street);
@@ -817,6 +821,7 @@ float snTh = 1.05 + .32 * uSum - uWin * (.3 + .72 * cold);
 float sn = smoothstep(-.06, .06, hu - snTh + (n2 - .5) * .3 + nMac * .1);
 float bSn = b2.b * (1. - uSum * .62 * (1. - smoothstep(1.25, 1.7, hu)));
 float lowSn = uWin * smoothstep(.15, .85, cold) * smoothstep(.36, .62, nMac * .55 + n2 * .3 + nMid * .15 + cold * .32 - .08);
+lowSn = max(lowSn, front * smoothstep(.34, .66, nMac * .4 + n2 * .25 + nMid * .25 + qL.r * .3 - .02 + front * .12) * .95);
 sn = max(max(sn, bSn * .85), lowSn * (1. - wUrb * .35)) * (1. - smoothstep(.27, .5, slope + (nR - .5) * .3 + (nRm - .5) * .4 + (n2 - .5) * .1)) * smoothstep(.004, .03, hu);
 col = mix(col, cSnow, sn);
 // beaches and wet sand at the shore, sea floor below
@@ -1113,10 +1118,11 @@ vec3 sI = vSW; vSL = position;
 sI = (modelMatrix * instanceMatrix[3]).xyz;
 #endif
 vSH = fract(sin(dot(floor(sI.xz * 53.), vec2(12.9898, 78.233))) * 43758.5453);`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSW, vSL; varying float vSH; uniform float uWin, uSum, uAut, uSpr;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSW, vSL; varying float vSH; uniform float uWin, uSum, uAut, uSpr, uAdv;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 { float yS = clamp(vSW.z / ${WH.toFixed(4)} + .5, 0., 1.), xW = clamp(.5 - vSW.x / ${WW.toFixed(4)}, 0., 1.);
   float cold = clamp(smoothstep(.38, .95, yS) * .85 + smoothstep(.45, 1., xW) * smoothstep(.3, .75, yS) * .5 + smoothstep(.6, 1., xW) * .12, 0., 1.);
+  cold = max(cold, .85 * uAdv * smoothstep(-.04, .08, yS - mix(1.05, -.02, uAdv)) * smoothstep(.22, .45, xW));
   vec3 nW = inverseTransformDirection(normal, viewMatrix);
   float h = vSH;
   ${leafy ? 'diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.38,.08,.02), vec3(.72,.42,.04), fract(h * 7.)), uAut * .8 * step(.45, h) * (1. - cold * .3));\n  float lf = fract(sin(dot(floor(vSL * ' + (70 / OBJ).toFixed(1) + ' + h), vec3(12.9898, 78.233, 37.719))) * 43758.5453); diffuseColor.rgb *= .72 + .56 * lf;' : ''}
@@ -2953,6 +2959,8 @@ function updSeasons() {
   const f = window.__mesTeste != null ? window.__mesTeste : gameFrac(), mf = f % 12, cl = v => Math.max(0, Math.min(1, v)), cyc = c => Math.cos((mf - c) / 12 * Math.PI * 2);
   SEAS.uWin.value = cl(-cyc(0.5) * 1.35 - 0.12); SEAS.uSum.value = cl(cyc(0.5) * 1.35 - 0.12);
   SEAS.uAut.value = cl(cyc(3.6) * 1.8 - 0.75); SEAS.uSpr.value = cl(cyc(9.6) * 1.8 - 0.75);
+  // no inverno a neve avança do sul até Altamar: cresce até o meio da estação (meados de julho) e depois recua
+  const av = cl(1 - Math.abs(mf - 6.5) / 1.5); SEAS.uAdv.value = av * av * (3 - 2 * av);
   try { markDirty(true); } catch (e) {}
   // the phone app tells everyone when a new season begins
   const m = Math.floor(gameFrac()), st = [11, 2, 5, 8].indexOf(m % 12);
@@ -6133,7 +6141,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798044920').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798044920', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798045551').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798045551', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -9924,7 +9932,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798044920';
+const BUILD = '1798045551';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
