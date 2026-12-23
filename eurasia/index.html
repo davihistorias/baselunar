@@ -6132,7 +6132,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798001244').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798001244', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798001434').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798001434', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7674,7 +7674,7 @@ const bandBtn = document.createElement('button'); bandBtn.id = 'bSinks'; bandBtn
 bandBtn.style.cssText = 'position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 150px);transform:translateX(-50%);z-index:20;display:none;font:800 14px system-ui;color:#fff;background:#b3121f;border:0;border-radius:24px;padding:13px 22px;white-space:nowrap';
 document.body.appendChild(bandBtn);
 // the show opens like the other tourist spots, so friends inside it see each other
-function enterShow() { window.__cities.enterCity({ id: 'twosinks', name: 'two.sinks', sub: 'show ao vivo', file: 'cidades/twosinks.html', ver: 4, custom: true }); }
+function enterShow() { window.__cities.enterCity({ id: 'twosinks', name: 'two.sinks', sub: 'show ao vivo', file: 'cidades/twosinks.html', ver: 5, custom: true }); }
 bandBtn.onclick = enterShow;
 setInterval(() => {
   if (!bandBuilt) return;
@@ -9909,7 +9909,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798001244';
+const BUILD = '1798001434';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
