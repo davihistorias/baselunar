@@ -6132,7 +6132,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797998934').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797998934', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798000552').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798000552', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -6251,7 +6251,7 @@ function presence(where, v) {
   if (SANDBOX || !myCode) return;
   const now = Date.now(), body = v ? JSON.stringify(Object.assign(v, { n: meName(), c: meColor(), t: now })) : null;
   const send = () => fetch(`${DB}/onu/cidade/${where}/${meId()}.json`, { method: body ? 'PUT' : 'DELETE', body: body || undefined }).catch(() => {});
-  if (!body) { send(); return; }
+  if (!body) { clearTimeout(pendingW); send(); return; }
   if (now - lastW > 350) { lastW = now; send(); } else { clearTimeout(pendingW); pendingW = setTimeout(() => { lastW = Date.now(); send(); }, 360); }
 }
 
@@ -6261,8 +6261,9 @@ let curCity = null, cityWin = null;
 function enterCity(C, from) {
   if (walk.on) stopWalk(true);
   curCity = C; window.__pauseMain = true;
-  frameBox.innerHTML = `<div class="ld"><div class="sp"></div>Entrando em ${escH(C.name)}…<small style="opacity:.7">${escH(C.sub)}</small></div><iframe allow="autoplay" src="${C.file}?v=${BUILD}"></iframe>`;
+  frameBox.innerHTML = `<div class="ld"><div class="sp"></div>Entrando em ${escH(C.name)}…<small style="opacity:.7">${escH(C.sub)}</small></div><iframe allow="autoplay; fullscreen" src="${C.file}?v=${C.ver || BUILD}"></iframe>`;
   frameBox.style.display = 'block';
+  if (C.custom) { const x = document.createElement('button'); x.textContent = '← Sair do show'; x.style.cssText = 'position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 6px);transform:translateX(-50%);z-index:5;font:800 12px system-ui;color:#fff;background:rgba(0,0,0,.65);border:1px solid #fff5;border-radius:16px;padding:8px 14px'; x.onclick = () => leaveCity(); frameBox.appendChild(x); }
   const ifr = frameBox.querySelector('iframe'); cityWin = ifr.contentWindow;
   ifr.addEventListener('load', () => {
     setTimeout(() => { const ld = frameBox.querySelector('.ld'); if (ld) { ld.style.opacity = 0; setTimeout(() => ld.remove(), 600); } }, 1200);
@@ -6275,6 +6276,7 @@ function leaveCity(msg) {
   presence(C.id, null);
   frameBox.style.display = 'none'; frameBox.innerHTML = ''; curCity = null; cityWin = null; window.__pauseMain = false;
   markDirty(true);
+  if (C.custom) return;                                    // a spot without a miniature city: the camera stays where it was
   if (msg && (msg.dx || msg.dz) && !msg.menu) {
     // walked out: appear just outside the miniature on that side, ready to walk (or drive) on the continent
     const dl = Math.hypot(msg.dx, msg.dz) || 1;
@@ -7671,13 +7673,8 @@ function placeBand() {
 const bandBtn = document.createElement('button'); bandBtn.id = 'bSinks'; bandBtn.textContent = '🎤 Entrar em two.sinks';
 bandBtn.style.cssText = 'position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 150px);transform:translateX(-50%);z-index:20;display:none;font:800 14px system-ui;color:#fff;background:#b3121f;border:0;border-radius:24px;padding:13px 22px;white-space:nowrap';
 document.body.appendChild(bandBtn);
-const bandBox = document.createElement('div'); bandBox.style.cssText = 'position:fixed;inset:0;z-index:60;background:#000;display:none'; document.body.appendChild(bandBox);
-function enterShow() {
-  if (window.__walkState && window.__walkState()) stopWalk(true);
-  window.__pauseMain = true; bandBox.style.display = 'block';
-  bandBox.innerHTML = '<iframe allow="autoplay; fullscreen" src="cidades/twosinks.html?v=1" style="width:100%;height:100%;border:0"></iframe><button style="position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 6px);transform:translateX(-50%);z-index:2;font:800 12px system-ui;color:#fff;background:rgba(0,0,0,.65);border:1px solid #fff5;border-radius:16px;padding:8px 14px">← Sair do show</button>';
-  bandBox.querySelector('button').onclick = () => { bandBox.style.display = 'none'; bandBox.innerHTML = ''; window.__pauseMain = false; markDirty(true); };
-}
+// the show opens like the other tourist spots, so friends inside it see each other
+function enterShow() { window.__cities.enterCity({ id: 'twosinks', name: 'two.sinks', sub: 'show ao vivo', file: 'cidades/twosinks.html', ver: 3, custom: true }); }
 bandBtn.onclick = enterShow;
 setInterval(() => {
   if (!bandBuilt) return;
@@ -9856,7 +9853,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797998934';
+const BUILD = '1798000552';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
