@@ -6331,7 +6331,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798068088').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798068088', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798068552').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798068552', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8314,6 +8314,11 @@ const GRAVACOES = [
   ['ex_cam', 'cam', '', ['Câmera mostra o Executor caminhando por {c}', 'Executor é visto andando pelas ruas de {c}'], '📹 A imagem circula desde cedo. Evite ruas escuras e avise a polícia.'],
   ['lz_rua', 'selo', 'ALERTA', ['Lazarus Kline é visto debaixo de um poste em {c}', 'Homem de azul assusta moradores de {c}'], '⚠️ Ele estava com uma foice na mão. Testemunhas dizem que não disse uma palavra.'],
   ['ex_mata', 'urg', '', ['Flagra: o Executor saindo da mata em {c}', 'Executor aparece entre as árvores perto de {c}'], '🌲 Quem gravou correu logo em seguida. Ninguém se feriu.'],
+  ['lz_chuva', 'urg', '', ['Lazarus Kline aparece na chuva em {c}', 'Temporal revela homem de azul parado em {c}'], '⛈️ Ele estava de costas e virou na hora do relâmpago. Fiquem em casa.'],
+  ['lz_estrada', 'cam', '', ['Farol de carro flagra Lazarus Kline em estrada perto de {c}', 'Motorista grava Lazarus atravessando a pista em {c}'], '🚗 O motorista acendeu o farol alto e deu de cara com ele. Evite a estrada à noite.'],
+  ['lz_neve', 'selo', 'EXCLUSIVO', ['Lazarus Kline é filmado na neve perto de {c}', 'Homem de azul sai da floresta nevada em {c}'], '❄️ As fitas balançavam com o vento enquanto ele andava na direção da câmera.'],
+  ['lz_galpao', 'cam', '', ['Câmera de galpão registra Lazarus Kline em {c}', 'Luzes falham e Lazarus aparece em galpão de {c}'], '📹 A energia piscou várias vezes antes dele chegar perto.'],
+  ['lz_telhado', 'selo', 'ALERTA', ['Lazarus Kline é visto no alto de um prédio em {c}', 'Homem de azul aparece em telhado de {c}'], '🌕 Moradores do prédio ao lado gravaram. A polícia foi chamada.'],
 ];
 // the videos in the feed only play while they are on screen
 setInterval(() => { for (const v of document.querySelectorAll('video.nvid')) { const r = v.getBoundingClientRect(), ve = r.height > 0 && r.bottom > 80 && r.top < innerHeight - 80 && !document.hidden; if (ve) { if (v.paused) v.play().catch(() => {}); } else if (!v.paused) v.pause(); } }, 600);
@@ -8395,8 +8400,12 @@ function newsPosts() {
     add(`fe${f.id}${f.c || ''}${mmdd(d0)}`, Math.max(GAME_START, d0.getTime()) + 8 * 3600000, T[0], 'news_' + k, T[1], nome);
     const P = out[out.length - 1]; P.vid = 'selo'; P.selo = 'FESTA'; P.cm.forEach((q, j) => q.t = ['eba!! 🎉', 'melhor dia do ano', 'já tô na rua', 'feliz festa, gente ❤️'][j % 4]); } } catch (e) { console.warn(e); }
   // avisos de segurança (antes eram da conta Alerta Eurásia), agora com vídeo feito com o modelo do Lazarus
-  try { lorePosts(author, 14).filter(p => p.a.off === NEWS_OFF.h).forEach((p, i) => { const v = ['lz_cam', 'lz_mata', 'lz_rua'][hashS(String(p.id)) % 3];
+  try { lorePosts(author, 14).filter(p => p.a.off === NEWS_OFF.h).forEach((p, i) => { const v = ['lz_cam', 'lz_mata', 'lz_rua', 'lz_chuva', 'lz_galpao'][hashS(String(p.id)) % 5];
     out.push(Object.assign({}, p, { vid: 'cam', video: v, img: '../nv/' + v, manchete: `Lazarus Kline é visto em ${p.place}` })); }); } catch (e) {}
+  // as cinco gravações novas do Lazarus saem logo de uma vez
+  try { GRAVACOES.slice(-5).forEach((G, i) => { const r = gR(hashS('lanc' + G[0])), cidade = TOWNS[Math.floor(r() * TOWNS.length)][2], ts = 1798068525554 - (4 - i) * 60000; if (ts > now) return;
+    add('gl' + G[0], ts, G[3][0].replace('{c}', cidade), '../nv/' + G[0], `${G[4]}\n\n📍 ${cidade}`, cidade); const P = out[out.length - 1]; P.video = G[0]; P.vid = G[1]; if (G[2]) P.selo = G[2];
+    P.cm.forEach((q, j) => q.t = ['não saio de casa hoje 😨', 'olha as fitas balançando, que medo', 'alguém chama a polícia!!', 'tranquem as portas, gente', 'arrepiei aqui'][(i + j) % 5]); }); } catch (e) { console.warn(e); }
   // a cada 6 horas, uma gravação nova do Lazarus ou do Executor, cada vez numa cidade
   try { const passo = 6 * 3600000, ult = Math.floor((now - GAME_START) / passo), towns = TOWNS;
     for (let n = Math.max(0, ult - 5); n <= ult; n++) {
@@ -10519,7 +10528,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798068088', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798068552', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -11332,7 +11341,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798068088';
+const BUILD = '1798068552';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
