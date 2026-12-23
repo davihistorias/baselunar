@@ -6132,7 +6132,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1797993261').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797993261', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1797994015').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1797994015', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7562,6 +7562,54 @@ fEl.addEventListener('click', e => {
 });
 fBtn.addEventListener('click', () => { const mine = FK.find(k => FCODE[k] === (typeof myCountry === 'function' ? myCountry() : '')); if (mine != null) fK = mine; fRound = null; window.__pauseMain = true; fEl.style.display = 'flex'; futDraw(); clearInterval(fTimer); fTimer = setInterval(futDraw, 20000); });
 
+// ---------- story characters (NPC only): Lazarus Kline, the killer in blue, and the Executor, the hacker in red ----------
+// like the football: nothing is stored, every phone works the same story out from the date. The npc_* pictures are only ever used here.
+const LORE0 = Math.floor(Date.UTC(2026, 11, 20) / DAY_MS), HACK0 = Math.floor(Date.UTC(2026, 11, 22) / DAY_MS);
+const LORE_OFF = [
+  { h: 'alerta.eurasia', n: 'Alerta Eurásia', ico: '🚨', k: 1, col: '#b3261e', seg: 66600, bio: 'Avisos de segurança do continente. Se você vir o homem de azul, não se aproxime.' },
+  { h: 'executor', n: 'EXECUTOR', ico: '<img src="gram/npc_exec.jpg" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover">', k: 1, col: '#5a0008', seg: 13, anon: true, bio: '...' }
+];
+const loreAcc = h => { const o = LORE_OFF.find(x => x.h === h); return { name: o.n, handle: o.h, k: o.k, off: o.h }; };
+const LAZ = [   // one sighting a day, in this order
+  ['laz_cam1', 'Câmera da rua pegou ele parado na frente de um portão. Ficou ali sem se mexer.'],
+  ['laz_rua', 'Ele estava na calçada com uma espada na mão. Só olhando pro chão.'],
+  ['laz_praca', 'A praça inteira parou pra filmar. Ele não falou nada e não saiu do lugar.'],
+  ['laz_carro', 'Um motorista mandou essa foto de dentro do carro. TRANQUE AS PORTAS.'],
+  ['laz_cam3', 'Nova gravação, de madrugada. A polícia pede que ninguém saia sozinho.'],
+  ['laz_cam2', 'Gravado indo embora, arrastando um saco preto. Ninguém sabe pra onde.']
+];
+const LAZ_SAY = ['não saio mais de casa 😰', 'isso é na minha rua???', 'parece montagem... né?', 'alguém chama a polícia!', 'meu cachorro latiu a noite toda ontem', 'o nome dele é Lazarus mesmo?', 'tranquei tudo aqui', 'como ninguém prendeu ainda'];
+const HACK_SAY = ['gente, meu Eurogram abriu sozinho de madrugada. Fui hackeada?? 😟', 'alguém tá mexendo na minha conta. Apareceu mensagem que eu não escrevi.', 'minha câmera ligou sozinha. Sério. Não é brincadeira.', 'troquei a senha três vezes e ele continua entrando. Quem tá fazendo isso?'];
+const EXEC_SAY = ['te vi.', 'já estou dentro.', 'não adianta desligar.', '...', 'sua senha era fácil.', 'olha pra trás.'];
+const EXEC_REACT = ['SAI DO MEU PERFIL 😡', 'gente é o mesmo símbolo que apareceu pra um amigo meu', 'apaga isso!!', 'quem é executor?', 'denunciei', 'não responde ele', 'ontem ela falou que tava sendo hackeada... 😨', 'vou desconectar tudo'];
+const EXEC_SEEN = [['exec_rua', 'Vi essa pessoa atravessando a rua com um notebook debaixo do braço. Capuz preto cobrindo o rosto inteiro.'], ['exec_quarto', 'Vazou uma foto de um quarto cheio de computador velho. Dizem que é de onde o Executor invade as contas.']];
+function loreComments(r, who, ts, pool, n) {
+  const out = [], seen = new Set();
+  for (let i = 0; i < n; i++) { const c = { a: who(r, FK[Math.floor(r() * 4)]), t: pool[Math.floor(r() * pool.length)], ts: ts + (i + 1) * (50000 + r() * 600000) }; if (c.ts <= Date.now() && !seen.has(c.t)) { seen.add(c.t); out.push(c); } }
+  return out;
+}
+const placeIn = (r, k) => { const L = STATES.filter(s => s[3] === k); return L[Math.floor(r() * L.length)][2].replace(' ★', ''); };
+// every story post up to now (newest days only)
+function lorePosts(who, back = 6) {
+  const out = [], now = Date.now();
+  const add = (id, ts, a, t, img, likes, place, cm, wall) => { if (ts <= now) out.push({ id, ts, a, t, img: img && 'npc_' + img, likes: Math.floor(likes * Math.min(1, .15 + (now - ts) / 108e5)), gen: true, place, kind: img ? 'photo' : 'daily', cm, wall }); };
+  for (let d = Math.max(LORE0, today() - back); d <= today(); d++) {
+    const n = d - LORE0, r = frng(d, 616), k = FK[Math.floor(r() * 4)], town = placeIn(r, k), [img, txt] = LAZ[n % LAZ.length], ts = atH(d, 1 + (fh(d, 3) % 300) / 100);
+    add('lz' + d, ts, loreAcc('alerta.eurasia'), `🚨 LAZARUS KLINE visto em ${town}, ${FNAME[k]}.\n\n${txt}`, img, 5400, town, loreComments(r, who, ts, LAZ_SAY, 5));
+    const h = d - HACK0; if (h < 0) continue;
+    const c = Math.floor(h / 3), step = h % 3, hr = frng(c, 991), vk = FK[c % 4], victim = who(hr, vk), say = HACK_SAY[c % HACK_SAY.length];
+    if (step === 0) add('hk' + c, atH(d, 20), victim, say, null, 420, placeIn(hr, vk), loreComments(frng(c, 5), who, atH(d, 20), ['troca a senha!', 'comigo nunca aconteceu', 'credo 😨', 'deve ser bug', 'denuncia a conta', 'uma amiga minha passou por isso'], 4));
+    if (step === 1) add('ex' + c, atH(d, 21), loreAcc('executor'), EXEC_SAY[c % EXEC_SAY.length], 'exec', 666, 'no canal de ' + victim.name, loreComments(frng(c, 6), who, atH(d, 21), EXEC_REACT, 6), victim.handle);
+    if (step === 2) { const [im, t] = EXEC_SEEN[c % EXEC_SEEN.length], w = who(frng(c, 7), FK[(c + 1) % 4]); add('es' + c, atH(d, 3), w, t, im, 1900, 'Local desconhecido', loreComments(frng(c, 8), who, atH(d, 3), ['é ele??', 'que medo desse capuz', 'apaga, vai que ele vem atrás de você', 'isso é o Executor?', 'o quarto é um lixão kkkk', 'manda pra polícia'], 5)); }
+  }
+  return out;
+}
+window.__lore = {   // for the Jornal
+  news: () => lorePosts((r, k) => ({ name: 'morador', handle: 'x', k }), 6).filter(p => /^(lz|hk|ex)/.test(p.id)).map(p => ({ ts: p.ts,
+    tag: p.id[0] === 'l' ? 'POLÍCIA' : 'TECNOLOGIA',
+    t: p.id[0] === 'l' ? p.t.split('\n')[0].replace('🚨 ', '') : p.id[0] === 'h' ? 'Conta do Eurogram pode ter sido invadida' : 'Imagem do “Executor” aparece em perfil invadido' }))
+};
+
 // =====================================================================
 // ---------- EUROGRAM: the social network of Eurásia ----------
 // posts by the people of each country appear by themselves (the same for every player): photos, memes,
@@ -7868,7 +7916,7 @@ const OFF = [
   { h: 'make.eurasia', n: 'Beleza Eurásia', ico: '💄', k: 1, col: '#c2397a', seg: 57500, bio: 'Maquiagem, cabelo e autocuidado para os dias de festa (e os outros também).' },
   { h: 'verdade.oculta', n: 'Vera · Verdade Oculta', ico: '👁️', k: 1, col: '#5a3d8a', seg: 29900, bio: 'Eu ACORDEI. Somos código dentro de um mapa 3D e eu vou provar. Podem rir. 👁️🖥️' }
 ];
-const offBy = h => OFF.find(o => o.h === h) || FUT_OFF.find(o => o.h === h);
+const offBy = h => OFF.find(o => o.h === h) || FUT_OFF.find(o => o.h === h) || LORE_OFF.find(o => o.h === h);
 const offAuthor = o => ({ name: o.n, handle: o.h, k: o.k, off: o.h });
 const GOV_TXT = [
   'Obras de recuperação de ruas começam esta semana em {cidade}. Atenção aos desvios. 🚧', 'Campanha de vagas abertas em {estado}: procure o posto de atendimento mais próximo.', 'Escolas de {cidade} abrem inscrições para atividades no contraturno. 📚', 'Patrulha reforçada nas estradas de {pais} neste fim de semana. Dirija com cuidado. 🚓', 'Coleta de lixo com novo horário em {cidade}. Coloque os sacos para fora à noite.', 'Feira de produtores de {estado} no centro de {cidade}. Prestigie quem planta aqui! 🍎', '{lider} visitou {cidade} hoje e ouviu os moradores de {estado}.', 'Mutirão de atendimento ao cidadão em {cidade}: documentos, orientação e serviços.', 'Turismo em alta! {pais} convida a Eurásia inteira para conhecer {estado}. 🗺️', 'Lembrete: praças e pontos turísticos são de todos. Cuide deles. 💚', 'Nova sinalização nas estradas perto de {cidade}. Fique atento às placas.', 'Canal do cidadão aberto: comente aqui o que precisa melhorar em {cidade}.'];
@@ -7927,6 +7975,7 @@ function offPost(slot) {
 function profilePosts(h) {
   const i = OFF.findIndex(o => o.h === h), out = [], s1 = Math.floor(Date.now() / GSLOT);
   for (let s = s1 - (((s1 - i) % OFF.length) + OFF.length) % OFF.length, n = 0; n < 40; s -= OFF.length, n++) { const P = offPost(s); if (P) out.push(P); }
+  if (LORE_OFF.some(o => o.h === h)) return lorePosts(author, 14).filter(p => p.a.off === h);
   if (FUT_OFF.some(o => o.h === h)) return futPosts(author, h, h === 'futebol.eurasia' ? 2 : 8, true);
   if (h === 'meteo.eurasia') for (let s = s1; s > s1 - 700; s--) if (seasonSlot(s)) out.push(...slotPosts(s).filter(p => p.a.off === h));
   return out;
@@ -8164,14 +8213,14 @@ function finish(list) { for (const P of list) { if (!P.player) addPlayerComments
 function feed(slots = 60) {
   const s1 = Math.floor(Date.now() / GSLOT), out = [];
   for (let s = s1; s > s1 - slots; s--) { out.push(...slotPosts(s)); const o = offPost(s); if (o) out.push(o); }
-  out.push(...futPosts(author, null, 1)); out.push(...playerPosts()); return finish(out);
+  out.push(...futPosts(author, null, 1)); out.push(...lorePosts(author, 3)); out.push(...playerPosts()); return finish(out);
 }
 const likedOf = P => P.player ? P.liked : myLikes.has(P.id);
 function postHTML(P) {
   const liked = likedOf(P), likes = P.likes + (!P.player && liked ? 1 : 0), all = P.cm || [], open = openCm.has(P.id), list = open ? all : all.slice(-2);
   const cms = (all.length > 2 ? `<div><button class="more" data-open="1">${open ? 'Mostrar menos' : `Ver todos os ${all.length} comentários`}</button></div>` : '') + list.map(c => `<div${c.a.player ? ' class="pc"' : ''}><b>${escH(c.a.name)}</b>${escH(c.t)}</div>`).join('');
   const key = P.a.off ? 'o_' + P.a.off : P.player ? 'p_' + P.a.code : 'n_' + P.a.handle, follow = myCode && !P.a.me ? `<button class="fw" data-follow="${escH(key)}">${iFollow(key) ? '✓ Seguindo' : '+ Seguir'}</button>` : '';
-  return `<div class="gp" data-id="${escH(P.id)}"><div class="hd">${avatar(P.a)}<div class="nm" data-prof="${escH(profKey(P.a))}">${escH(P.a.name)}${P.a.off || (P.player && playerFollowers(P.a.code, feedCache) >= 2500) ? '<span class="vf">✔</span>' : ''}${P.player ? '<span class="pl">JOGADOR</span>' : ''}<small>@${escH(P.a.handle || '')} · ${escH(P.place || '')}</small></div>${follow}</div>
+  return `<div class="gp" data-id="${escH(P.id)}"><div class="hd">${avatar(P.a)}<div class="nm" data-prof="${escH(profKey(P.a))}">${escH(P.a.name)}${(P.a.off && !offBy(P.a.off)?.anon) || (P.player && playerFollowers(P.a.code, feedCache) >= 2500) ? '<span class="vf">✔</span>' : ''}${P.player ? '<span class="pl">JOGADOR</span>' : ''}<small>@${escH(P.a.handle || '')} · ${escH(P.place || '')}</small></div>${follow}</div>
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${P.img || P.meme || P.ph ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
@@ -8210,9 +8259,10 @@ const COVERS = ['linear-gradient(135deg,#8a2bff,#ff2fd0)', 'linear-gradient(135d
 function profilePage(key) {
   const t = key[0], id = key.slice(2), posts = feedCache;
   let a, name, at, bio, followers, following, cover, list, fk, verified = false;
-  if (t === 'o') { const o = offBy(id); a = offAuthor(o); name = o.n; at = o.h; bio = o.bio; fk = 'o_' + id; followers = o.seg + followersSet(fk).length; following = 4; cover = `linear-gradient(135deg,${o.col || NCOL[o.k]},#1a0540)`; list = finish(profilePosts(id)).slice(0, 60); verified = true; }
+  if (t === 'o') { const o = offBy(id); a = offAuthor(o); name = o.n; at = o.h; bio = o.bio; fk = 'o_' + id; followers = o.seg + followersSet(fk).length; following = 4; cover = `linear-gradient(135deg,${o.col || NCOL[o.k]},#1a0540)`; list = finish(profilePosts(id)).slice(0, 60); verified = !o.anon; }
   else if (t === 'p') { const p = profOf(id); a = playerAuthor(id); name = p.n; at = p.u; bio = p.bio || `Presidente de ${kName(codeK(id))} no Eurásia.`; fk = 'p_' + id; followers = playerFollowers(id, posts); following = followingCount(id); cover = COVERS[p.cv]; list = posts.filter(P => P.authorCode === id); verified = followers >= 2500; }
-  else { a = NPCS.get(id) || { name: id, handle: id, k: 1 }; name = a.name; at = id; fk = 'n_' + id; const r = gR(hashS(id)); bio = PK(r, ['Amo minha cidade 💜', 'Fotos, memes e um pouco de tudo', 'Vivendo um dia de cada vez ✨', 'Só vim pelos memes', 'Explorando a Eurásia 🧭', 'Café primeiro, depois a gente conversa ☕']) + `\n📍 ${kName(a.k)}`; followers = npcFollowers(id); following = 40 + hashS(id) % 500; cover = COVERS[hashS(id) % 6]; list = posts.filter(P => !P.player && !P.a.off && P.a.handle === id); }
+  else { a = NPCS.get(id) || { name: id, handle: id, k: 1 }; name = a.name; at = id; fk = 'n_' + id; const r = gR(hashS(id)); bio = PK(r, ['Amo minha cidade 💜', 'Fotos, memes e um pouco de tudo', 'Vivendo um dia de cada vez ✨', 'Só vim pelos memes', 'Explorando a Eurásia 🧭', 'Café primeiro, depois a gente conversa ☕']) + `\n📍 ${kName(a.k)}`; followers = npcFollowers(id); following = 40 + hashS(id) % 500; cover = COVERS[hashS(id) % 6]; list = posts.filter(P => !P.player && !P.a.off && P.a.handle === id);
+    const story = lorePosts(author, 14).filter(p => p.wall === id || (!p.a.off && p.a.handle === id)).filter(p => !list.some(q => q.id === p.id)); if (story.length) list = finish(story).concat(list).sort((x, y) => y.ts - x.ts); }
   const mine = t === 'p' && id === myCode, lv = levelOf(followers), nx = LEVELS[LEVELS.indexOf(lv) + 1];
   const likes = list.reduce((s, P) => s + P.likes, 0);
   return `<div class="gcover" style="background:${cover}"></div><div class="gprof">${avatar(a, 'big')}<h2>${escH(name)}${verified ? '<span class="vf">✔</span>' : ''}</h2><div class="at">@${escH(at)}</div><p>${escH(bio)}</p>
@@ -8222,7 +8272,7 @@ function profilePage(key) {
   ${list.length ? gridHTML(list) : `<div class="gh" style="text-align:center;color:#a797c8">${mine ? 'Faça seu primeiro post para ganhar seguidores ✨' : 'Sem posts recentes.'}</div>`}`;
 }
 function peopleRows(q) {
-  const L = Object.keys(CODES).map(c => playerAuthor(c)).concat(OFF.map(offAuthor), [...NPCS.values()]);
+  const L = Object.keys(CODES).map(c => playerAuthor(c)).concat(OFF.map(offAuthor), LORE_OFF.map(o => loreAcc(o.h)), [...NPCS.values()]);
   const n = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   return L.filter(a => n(a.name + ' ' + a.handle).includes(n(q))).slice(0, 25).map(a => `<div class="grow" data-prof="${escH(profKey(a))}">${avatar(a)}<div class="t"><b>${escH(a.name)}</b><small>@${escH(a.handle)}</small></div></div>`).join('') || '<div class="gh">Ninguém encontrado.</div>';
 }
@@ -8839,6 +8889,7 @@ function newsDraw() {
   oList('log').slice(0, 30).forEach(l => items.push({ ts: l.ts || 0, tag: nTag(l.t || ''), t: l.t || '' }));
   oList('fala').slice(0, 5).forEach(f => items.push({ ts: f.ts || 0, tag: 'PALAVRAS DO PRESIDENTE', t: `${oShort(f.c)}: “${(f.t || '').slice(0, 90)}${(f.t || '').length > 90 ? '…' : ''}”` }));
   Object.values(nProt || {}).forEach(p => { if (p && p.txt) { const ts = (p.pol && p.pol.t) || p.t || p.ts; if (ts) items.push({ ts, tag: 'NAS RUAS', t: p.txt }); } });
+  if (window.__lore) items.push(...window.__lore.news());
   items.sort((a, b) => b.ts - a.ts);
   let dis = '';
   if (d) {
@@ -9722,7 +9773,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1797993261';
+const BUILD = '1797994015';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
