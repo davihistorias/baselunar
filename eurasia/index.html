@@ -2165,9 +2165,33 @@ function renderFicha(c) {
   <div class="card"><h3>🗺️ Estados (${states.length})</h3><div>${states.map(esc).join(' · ')}</div></div>`;
 }
 let govSec = 'eco';
-const GOV_SECS = [['eco', '💰 Economia'], ['leis', '📜 Leis'], ['obras', '🏗️ Obras'], ['fab', '🏭 Fábricas e pedágio'], ['cap', '★ Capital'], ['gab', '👔 Gabinete'], ['fala', '🎤 Pronunciamento'], ['diplo', '🤝 Diplomacia'], ['ficha', '📝 Ficha']];
+const GOV_SECS = [['eco', '💰 Economia'], ['leis', '📜 Leis'], ['obras', '🏗️ Obras'], ['fab', '🏭 Fábricas e pedágio'], ['pref', '🏙️ Prefeitos'], ['cap', '★ Capital'], ['gab', '👔 Gabinete'], ['fala', '🎤 Pronunciamento'], ['diplo', '🤝 Diplomacia'], ['ficha', '📝 Ficha']];
 const leaderTitle = c => infoOf(c).titulo || 'Governante';
 function nextElection(m) { return Math.floor(m / ELEC) * ELEC + ELEC - 1; }
+// ---------- prefeitos: um caso novo por país a cada 2 meses do jogo, igual para todos os jogadores ----------
+// cada escolha: [cofre (bi), aprovação, qualidade de vida, o que aconteceu]
+const CRIMES = [
+  { t: 'Corrupção', e: '💰', d: 'é acusado de desviar dinheiro das obras da cidade.',
+    d_: [-12, -5, -1, 'Ele ficou no cargo e o desvio continuou. O povo se revoltou.'], p: [8, 4, 0, 'Preso! A polícia recuperou parte do dinheiro e o povo aplaudiu.'], t_: [0, 1, 0, 'Saiu do cargo, mas ficou com o dinheiro.'] },
+  { t: 'Faltar ao serviço', e: '🛋️', d: 'não aparece na prefeitura há semanas.',
+    d_: [0, -2, -1, 'Ele continuou faltando e os serviços da cidade pioraram.'], p: [-1, -5, 0, 'Prender por falta foi exagero. O povo achou abuso de poder.'], t_: [-1, 2, 1, 'O novo prefeito aparece para trabalhar. Boa decisão.'] },
+  { t: 'Acusado de matar um homem', e: '🚨', d: 'é o principal suspeito de um assassinato.',
+    d_: [0, -12, -4, 'Um suspeito de assassinato continua mandando na cidade. Protestos nas ruas.'], p: [-1, 6, 1, 'Preso e vai a julgamento. A cidade se sente segura de novo.'], t_: [0, -4, -1, 'Perdeu o cargo, mas segue solto. O povo quer justiça.'] },
+  { t: 'Crime ambiental', e: '🛢️', d: 'deixou uma empresa de um amigo jogar lixo no rio.',
+    d_: [3, -5, -3, 'A empresa paga "taxas", mas o rio morreu.'], p: [4, 2, 1, 'Preso, e a empresa pagou multa para limpar o rio.'], t_: [-2, 1, 1, 'Saiu do cargo. A cidade teve que pagar a limpeza.'] },
+];
+const PREF_N = ['Antônio', 'Beatriz', 'Carlos', 'Dalva', 'Everaldo', 'Fátima', 'Geraldo', 'Heloísa', 'Ivo', 'Jurema', 'Nestor', 'Odete', 'Plínio', 'Rosana', 'Sebastião', 'Valéria'];
+const PREF_S = ['Almeida', 'Barros', 'Coutinho', 'Duarte', 'Farias', 'Gouveia', 'Lacerda', 'Meireles', 'Nogueira', 'Pacheco', 'Queiroz', 'Sampaio', 'Toledo', 'Vilela'];
+const prefGen = (c, j) => +infoOf(c)['pg' + j] || 0;
+const prefNome = (j, g) => { const r = rng(hashS('pref:' + j + ':' + g)); return PREF_N[Math.floor(r() * PREF_N.length)] + ' ' + PREF_S[Math.floor(r() * PREF_S.length)]; };
+const cidadesDe = c => TOWNS.map((t, j) => j).filter(j => townCountry[j] === kOf(c));
+function casoDe(c) {
+  const L = cidadesDe(c); if (!L.length) return null;
+  const id = Math.floor(gameMonthNow() / 2), r = rng(hashS(c + ':caso:' + id)), j = L[Math.floor(r() * L.length)], cr = CRIMES[Math.floor(r() * CRIMES.length)];
+  const [did, esc_] = String(infoOf(c).pcaso || '').split(':'), feito = +did === id && did !== undefined && did !== '' ? esc_ : null;
+  return { id, j, cr, feito, nome: prefNome(j, prefGen(c, j) - (feito === 'p' || feito === 't_' ? 1 : 0)) };
+}
+
 function alertsOf(c) {
   const s = E.sim[c] || newSim(), p = policyOf(c), out = [];
   if (s.infl > 10) out.push(['🔥', 'Inflação alta', `Os preços sobem ${fmt(s.infl, 0)}% ao ano. Suba os juros ou pare de imprimir dinheiro.`]);
@@ -2177,6 +2201,7 @@ function alertsOf(c) {
   if (s.aprov < 35) out.push(['🪧', 'Povo insatisfeito', 'A aprovação está baixa. Faça um pronunciamento ou aprove leis populares.']);
   if (s.qv < 40) out.push(['🏚️', 'Vida difícil', 'Invista em saúde, educação e segurança.']);
   if (s.growth < 0) out.push(['📉', 'Recessão', 'A economia está encolhendo.']);
+  const caso = casoDe(c); if (caso && !caso.feito) out.push([caso.cr.e, 'Prefeito denunciado', `${esc(caso.nome)}, de ${esc(TOWNS[caso.j][2])}. Veja na aba Prefeitos.`]);
   const ne = nextElection(s.month); if (ne - s.month <= 6) out.push(['🗳️', 'Eleição chegando', `Eleição em ${monthLabel(ne)}. Aprovação atual: ${fmt(s.aprov)}%.`]);
   return out;
 }
@@ -2216,6 +2241,11 @@ function renderGov(c) {
     <div class="card"><h3>🛣️ Imposto de pedágio</h3><div class="note">${nP} praças de pedágio no país. Mais caro rende mais até certo ponto, depois os motoristas somem. O povo também reclama.</div>
       <label class="sl"><span><b>Preço por passagem</b><em id="v_pedagio">${info.simbolo || '$'} ${p.pedagio || 0}</em></span><input type="range" id="p_pedagio" min="0" max="20" step="1" value="${p.pedagio || 0}" oninput="document.getElementById('v_pedagio').textContent='${esc(info.simbolo || '$').replace(/'/g, '')} '+this.value"></label>
       <button class="big on" id="savePed">✅ Cobrar este pedágio</button></div>`; }
+  if (govSec === 'pref') { const k_ = casoDe(c);
+    body = (!k_ ? '' : `<div class="card" style="border-color:rgba(255,120,120,.45)"><h3>${k_.cr.e} ${k_.cr.t}</h3><div><b>${esc(k_.nome)}</b>, prefeito(a) de <b>${esc(TOWNS[k_.j][2])}</b>, ${k_.cr.d}</div>
+      ${k_.feito && k_.cr[k_.feito] ? `<div class="note" style="margin-top:8px">✅ Decidido: ${k_.cr[k_.feito][3]}</div><div class="note">Um novo caso pode surgir mais tarde.</div>`
+        : `<button class="big" data-caso="d_">🤷 Deixar ele lá</button><button class="big" data-caso="p">🚔 Prender</button><button class="big" data-caso="t_">📤 Só tirar do cargo</button>`}</div>`)
+      + `<div class="card"><h3>🏙️ Prefeitos</h3>${cidadesDe(c).map(j => `<div class="post"><div class="txt"><b>${esc(TOWNS[j][2])}</b></div><div class="meta">${esc(prefNome(j, prefGen(c, j)))}</div></div>`).join('')}</div>`; }
   if (govSec === 'obras') { const busy = Object.entries(pj).filter(([id, st]) => { const P = PROJECTS.find(x => x.id === id); return P && s.month < st + P.months; }).length;
     body = `<div class="card"><h3>🏗️ Ministério da Infraestrutura</h3><div class="note">Obras são pagas com o cofre do governo (${money(c, s.caixa)}). Se não tiver dinheiro, o país pega empréstimo. No máximo 3 obras ao mesmo tempo (${busy}/3).</div></div>
    ${PROJECTS.map(P => { const st = pj[P.id]; const done = st != null && s.month >= st + P.months; const doing = st != null && !done; const cost = P.cost / 100 * s.pib;
@@ -2393,6 +2423,18 @@ panel.addEventListener('click', async e => {
     const ok = await patchJ('econ/' + c + '/policy', { [L.id]: on ? 0 : 1 }).catch(() => false);
     if (ok) await decree(`${on ? '❌ Lei revogada' : '📜 Lei sancionada'}: ${L.t.replace(/^\S+ /, '')}`);
     toast(ok ? (on ? 'Lei revogada.' : '📜 Lei aprovada! Já está em vigor.') : 'Não consegui salvar.'); await refreshEcon(); return;
+  }
+  if (b.dataset.caso && myCountry() === c) {
+    const antes = casoDe(c); b.disabled = true;
+    if (!(await syncEcon(b))) return;
+    const k_ = casoDe(c); if (!k_ || k_.feito || !antes || k_.id !== antes.id) { await refreshEcon(); return; }
+    const ch = b.dataset.caso, [din, apr, qv, msg] = k_.cr[ch], s = E.sim[c];
+    s.caixa += din; if (s.caixa < 0) { s.divida += -s.caixa; s.caixa = 0; }
+    s.aprov = clamp(s.aprov + apr, 0, 100); s.qv = clamp(s.qv + qv, 0, 100);
+    const novo = { pcaso: k_.id + ':' + ch }; if (ch !== 'd_') novo['pg' + k_.j] = String(prefGen(c, k_.j) + 1);
+    const ok = (await patchJ('econ/' + c + '/info', novo).catch(() => false)) && (await putJ('sim/' + c, s).catch(() => false));
+    if (ok) await decree(`${k_.cr.e} Caso do(a) prefeito(a) de ${TOWNS[k_.j][2]}: ${ch === 'd_' ? 'continua no cargo' : ch === 'p' ? 'foi preso' : 'foi afastado'}.`);
+    toast(ok ? `${msg} Aprovação ${apr >= 0 ? '+' : ''}${apr}%${din ? `, cofre ${din > 0 ? '+' : ''}${din} bi` : ''}` : 'Não consegui salvar.'); await refreshEcon(); return;
   }
   if (b.dataset.fab && myCountry() === c) {
     const F = FABS.find(x => x.id === b.dataset.fab); b.disabled = true;
@@ -6188,7 +6230,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798047592').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798047592', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798048319').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798048319', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -9997,7 +10039,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798047592';
+const BUILD = '1798048319';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
