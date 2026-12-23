@@ -6308,7 +6308,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798057569').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798057569', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798057888').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798057888', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -9535,23 +9535,61 @@ const tick = () => {
   const total = ['bGram', 'bZap'].reduce((s, id) => s + (parseInt(els[id].dataset.n, 10) || 0), 0), n = total > 9 ? '9+' : total ? String(total) : '', badge = $p('phFab').querySelector('b'); badge.textContent = n; badge.style.display = n ? 'block' : 'none';
 };
 const closeMore = () => { if (more.style.display !== 'none') { more.style.display = 'none'; els.bMore.classList.remove('on'); } };
-// 5% das vezes que o celular é aberto, o vídeo do Executor toma a tela; no fim o celular fecha sozinho
-let vEx = null, vExT = 0;
-const fimVideo = () => { if (!vEx) return; const v = vEx; vEx = null; clearTimeout(vExT); v.pause(); v.removeAttribute('src'); v.load(); v.remove(); };
-const videoExecutor = () => {
-  const v = vEx = document.createElement('video');
-  v.src = 'executor.mp4'; v.playsInline = true; v.disablePictureInPicture = true;
-  v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:20';
-  v.onended = () => setOpen(false);
-  v.onerror = fimVideo;                 // sem o arquivo ou sem internet: o celular abre normal
-  $p('phScr').appendChild(v);
-  v.play().catch(() => { if (vEx !== v) return; v.muted = true; v.play().catch(fimVideo); });
-  vExT = setTimeout(fimVideo, 45000);   // se travar carregando, não prende o celular
+// 1% das vezes que o celular é aberto, o Executor toma a tela: não dá para fechar, tudo em volta escurece
+// e o celular só fecha quando o vídeo acaba (se o vídeo falhar ou travar, ele é liberado)
+const cssEx = document.createElement('style');
+cssEx.textContent = `#phEx{position:fixed;inset:0;z-index:2147483000;background:radial-gradient(ellipse at 50% 50%,#0000 var(--r,70%),#000 calc(var(--r,70%) + 22%));opacity:var(--o,0);pointer-events:auto;touch-action:none}
+#phEx.fim{background:#000;opacity:1;transition:opacity .25s}#phEx.some{opacity:0;transition:opacity 1.6s}
+#phScr video.exv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:20;transform-origin:50% 35%}`;
+document.head.appendChild(cssEx);
+let vEx = null, somEx = null;
+const somSusto = () => {                 // zumbido grave e batida de coração que acelera
+  try {
+    const C = new (window.AudioContext || window.webkitAudioContext)(), g = C.createGain(); g.gain.value = 0.0001; g.connect(C.destination);
+    for (const f of [41, 43.5, 58]) { const o = C.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const lp = C.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 160; o.connect(lp).connect(g); o.start(); }
+    g.gain.exponentialRampToValueAtTime(0.22, C.currentTime + 18);
+    const toc = (quando, v) => { const o = C.createOscillator(), a = C.createGain(); o.frequency.setValueAtTime(75, quando); o.frequency.exponentialRampToValueAtTime(35, quando + .18); a.gain.setValueAtTime(v, quando); a.gain.exponentialRampToValueAtTime(0.001, quando + .22); o.connect(a).connect(C.destination); o.start(quando); o.stop(quando + .25); };
+    return { C, prox: 0, bate(p) { if (C.currentTime < this.prox) return; const v = .25 + p * .45; toc(C.currentTime, v); toc(C.currentTime + .24, v * .7); this.prox = C.currentTime + 1.3 - p * .8; } };
+  } catch (e) { return null; }
 };
-const setOpen = on => { if (!on) fimVideo(); if (on) { tick(); closeMore(); $p('play').style.display = 'none'; } panel.classList.toggle('open', on); };
+const fimVideo = () => {
+  if (!vEx) return; const { v, veu, rel } = vEx; vEx = null; clearInterval(rel);
+  v.pause(); v.removeAttribute('src'); v.load(); v.remove(); $p('phone').style.transform = '';
+  if (somEx) { somEx.C.close().catch(() => {}); somEx = null; }
+  veu.className = 'fim'; setTimeout(() => { veu.className = 'some'; setTimeout(() => veu.remove(), 1700); }, 700);
+};
+const videoExecutor = () => {
+  const v = document.createElement('video'), veu = document.createElement('div');
+  v.className = 'exv'; v.src = 'executor.mp4'; v.playsInline = true; v.disablePictureInPicture = true;
+  veu.id = 'phEx'; document.body.appendChild(veu); $p('phScr').appendChild(v);
+  somEx = somSusto();
+  let ultimo = 0, parado = performance.now(), tremeu = 0;
+  const solta = () => { fimVideo(); setOpen(false); };
+  const rel = setInterval(() => {
+    if (!vEx || document.hidden) { parado = performance.now(); return; }
+    if (v.currentTime !== ultimo) { ultimo = v.currentTime; parado = performance.now(); }
+    else { if (v.paused && !v.ended) v.play().catch(() => {}); if (performance.now() - parado > 10000) { solta(); return; } }
+    const p = Math.min(1, v.currentTime / (v.duration || 20));
+    // o escuro fecha em volta do celular, o celular cresce e treme
+    const r = $p('phone').getBoundingClientRect(), diag = Math.hypot(innerWidth, innerHeight) / 2;
+    veu.style.setProperty('--o', Math.min(1, p * 3.2).toFixed(3));
+    veu.style.setProperty('--r', Math.max(16, 75 - p * 90).toFixed(1) + '%');
+    const t = performance.now() / 1000, tre = p < .35 ? 0 : (p - .35) * 9, k = 1 + p * p * .1;
+    $p('phone').style.transform = `translate(${(Math.sin(t * 47) * tre).toFixed(1)}px,${(Math.sin(t * 61) * tre * .7).toFixed(1)}px) scale(${k.toFixed(3)})`;
+    v.style.transform = `scale(${(1 + p * .12).toFixed(3)})`;
+    v.style.filter = `contrast(${(1 + p * .35).toFixed(2)}) brightness(${(1 - .12 * p + (p > .5 ? Math.sin(t * 9) * .08 : 0)).toFixed(2)})`;
+    if (somEx) somEx.bate(p);
+    if (p > .75 && !tremeu) { tremeu = 1; navigator.vibrate?.([200, 120, 200, 120, 600]); }
+  }, 50);
+  vEx = { v, veu, rel };
+  v.onended = solta;
+  v.onerror = () => fimVideo();          // sem o arquivo ou sem internet: o celular abre normal
+  v.play().catch(() => { if (vEx?.v !== v) return; v.muted = true; v.play().catch(solta); });
+};
+const setOpen = on => { if (!on && vEx) return; if (on) { tick(); closeMore(); $p('play').style.display = 'none'; } panel.classList.toggle('open', on); };
 window.__phone = setOpen;
 Object.defineProperty(window, '__phoneOpen', { get: () => panel.classList.contains('open') });
-$p('phFab').onclick = () => { setOpen(true); if (!vEx && Math.random() < 0.05) videoExecutor(); };
+$p('phFab').onclick = () => { setOpen(true); if (!vEx && Math.random() < 0.01) videoExecutor(); };
 $p('phShade').onclick = $p('phHome').onclick = () => setOpen(false);
 panel.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -10415,7 +10453,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798057569';
+const BUILD = '1798057888';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
