@@ -26,16 +26,42 @@
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128 + 8, 32);
     var t = new THREE.CanvasTexture(c); if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace; return t;
   }
-  /* Caramelo (R) tem personagem próprio; onde os bonecos olham para -z, o corpo vira */
+  /* visitante com o boneco do Caramelo; onde os bonecos olham para -z, o corpo vira */
   function meuBoneco(C) {
     var a = window.avatarCaramelo(1.75);
     a.face = C.face || (C.yawOffset ? 1 : -1);
     if (a.face < 0) a.gente.m.rotation.y = Math.PI;
     return a;
   }
+  /* NPC: vai e volta na frente de onde a gente chega, parando um pouco em cada ponta */
+  var npc = null, npcT = 0;
+  function npcTick(C, dt) {
+    if (!window.avatarCaramelo) return;
+    npcT += dt; if (npcT < 3) return;
+    var chao = function (x, z, y) { return C.camFloor ? C.camFloor(x, z) - 0.6 : y; };
+    if (!npc) {
+      var P = C.pose(), fx = -Math.sin(P.r), fz = -Math.cos(P.r);
+      var A = { x: P.x + fx * 4.5 - fz * 1.2, z: P.z + fz * 4.5 + fx * 1.2 }, B = { x: P.x + fx * 10 - fz * 1.2, z: P.z + fz * 10 + fx * 1.2 };
+      A.y = chao(A.x, A.z, P.y); B.y = chao(B.x, B.z, P.y);
+      var anda = Math.abs(A.y - P.y) < 1.2 && Math.abs(B.y - A.y) < 1.2;   /* sem água nem barranco no caminho */
+      npc = { a: meuBoneco(C), A: A, B: B, anda: anda, y0: P.y, f: 0, d: 1, espera: 2, ph: 0, r: P.r + Math.PI };
+      C.scene.add(npc.a.g);
+    }
+    var n = npc, a = n.a, andando = false;
+    if (n.espera > 0) n.espera -= dt;
+    else if (n.anda) {
+      andando = true; n.f += n.d * dt * 1.1 / 5.5;
+      if (n.f >= 1 || n.f <= 0) { n.f = Math.max(0, Math.min(1, n.f)); n.d = -n.d; n.espera = 4; }
+      n.r = Math.atan2(-(n.B.x - n.A.x) * n.d, -(n.B.z - n.A.z) * n.d);
+    }
+    var x = n.A.x + (n.B.x - n.A.x) * n.f, z = n.A.z + (n.B.z - n.A.z) * n.f;
+    a.g.position.set(x, chao(x, z, n.y0), z); a.g.rotation.y = n.r + C.yawOffset;
+    n.ph += dt * 7; var s = andando ? Math.sin(n.ph) * 0.45 : 0;
+    a.legL.rotation.x = s; a.legR.rotation.x = -s; a.armL.rotation.x = -s * 0.7; a.armR.rotation.x = s * 0.7;
+  }
   function makePeer(id, p) {
     var C = window.CITY, col = parseInt(String(p.c || '#ffd166').replace('#', ''), 16) || 0xffd166;
-    var a = id === 'R' && window.avatarCaramelo ? meuBoneco(C) : C.avatar(col);
+    var a = C.avatar(col);
     var spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTexture(p.n || id, p.c), depthTest: false, transparent: true }));
     spr.scale.set(C.tagScale * 4, C.tagScale, 1); spr.position.y = C.tagY; spr.renderOrder = 10;
     a.g.add(spr); C.scene.add(a.g);
@@ -58,6 +84,7 @@
   /* chamado pela cidade a cada quadro */
   NET.tick = function (dt) {
     var C = window.CITY; if (!C) return;
+    npcTick(C, dt);
     Object.keys(NET.peers).forEach(function (id) {
       var q = NET.peers[id], k = Math.min(1, dt * 6);
       var dx = q.tx - q.x, dz = q.tz - q.z;
