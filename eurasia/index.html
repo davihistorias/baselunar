@@ -6132,7 +6132,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan) return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798003163').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798003163', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798003738').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798003738', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7693,8 +7693,8 @@ window.__band = BAND; window.__sinks = { spotAt, spots, enterShow };
 // ---------- Praia da Baleia: the tourist beach on Altamar's coast (its own page, cidades/praia.html) ----------
 {
   const G = new THREE.Group(); scene.add(G);
-  const lbl = document.createElement('div'); lbl.className = 'evLbl fest'; lbl.textContent = '🏖️ Praia da Baleia · turística'; document.getElementById('labels').appendChild(lbl);
-  const btn = document.createElement('button'); btn.id = 'bPraia'; btn.textContent = '🏖️ Entrar na Praia da Baleia';
+  const lbl = document.createElement('div'); lbl.className = 'evLbl fest'; lbl.textContent = '🏖️ Praia de Altamar · turística'; document.getElementById('labels').appendChild(lbl);
+  const btn = document.createElement('button'); btn.id = 'bPraia'; btn.textContent = '🏖️ Entrar na Praia de Altamar';
   btn.style.cssText = 'position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 200px);transform:translateX(-50%);z-index:20;display:none;font:800 14px system-ui;color:#fff;background:#0b6b8a;border:0;border-radius:24px;padding:12px 20px;white-space:nowrap;box-shadow:0 4px 18px #0008';
   document.body.appendChild(btn);
   let spot = null;
@@ -7728,9 +7728,9 @@ window.__band = BAND; window.__sinks = { spotAt, spots, enterShow };
     G.position.set(spot.x, yOf(Math.max(0, hMeshW(spot.x, spot.z))) + 0.02, spot.z);
     G.rotation.y = Math.atan2(spot.u, spot.v); markDirty();
   }
-  const enter = () => window.__cities.enterCity({ id: 'baleia', name: 'Praia da Baleia', sub: 'Altamar', file: 'cidades/praia.html', custom: true, exitLabel: '← Sair da praia' });
+  const enter = () => window.__cities.enterCity({ id: 'baleia', name: 'Praia de Altamar', sub: 'Altamar', file: 'cidades/praia.html', custom: true, exitLabel: '← Sair da praia' });
   btn.onclick = enter;
-  lbl.onclick = e => { e.stopPropagation(); flyTo(spot.x, spot.z, 4, 'Praia da Baleia'); };
+  lbl.onclick = e => { e.stopPropagation(); flyTo(spot.x, spot.z, 4, 'Praia de Altamar'); };
   const before = window.__bandTick; let made = false;
   window.__bandTick = () => {
     before(); if (!made) { made = true; make(); } if (!spot) return;
@@ -9909,7 +9909,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798003163';
+const BUILD = '1798003738';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
