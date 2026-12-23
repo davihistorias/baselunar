@@ -998,8 +998,8 @@ function loop(n){requestAnimationFrame(loop);if(window.__stop)return;const raw=(
  if(raw<.4&&!paused){acc+=raw;if(++fr==30){const a=acc/30;/* corta enfeites primeiro, nitidez depois */if(a>.028&&!carg){lento++;if(refOn){refOn=false;U.uRefOn.value=0}else if(lento==1&&coarse)relva.o.max=1000;else if(lento==2)sombraN=3;else if(q>1){q=Math.max(1,q*(a>.045?.82:.9));size()}}else if(a<.0185&&q<qm&&coarse&&++folga>6){folga=0;q=Math.min(qm,q*1.05);size()}acc=fr=0}}}
 /* ===== rádio da taverna ===== */
 const RD={a:null,on:true};const distRadio=()=>Math.hypot(P.x-window.RADIO[0],P.z-window.RADIO[2],(P.y+1.5-window.RADIO[1])*1.5);
-function radio(){if(!window.RADIO)return;if(!RD.a){RD.a=new Audio('radio.mp3');RD.a.loop=true;RD.a.preload='auto'}const a=RD.a,v=clamp(1-(distRadio()-2.5)/19,0,1),toca_=RD.on&&!mudo&&!document.hidden&&$('start').hidden&&v>0;
- if(toca_){a.volume=v*v*.9+.02;if(a.paused&&!RD.tentando){RD.tentando=1;if(a.duration)a.currentTime=(Date.now()/1000)%a.duration;a.play().catch(()=>{}).finally(()=>RD.tentando=0)}}else if(!a.paused)a.pause()}
+function radio(){if(!window.RADIO)return;if(!RD.a){RD.a=new Audio('radio.mp3');RD.a.loop=true;RD.a.preload='auto'}const a=RD.a,v=clamp(1-(distRadio()-1.4)/2.8,0,1),toca_=RD.on&&!mudo&&!document.hidden&&$('start').hidden&&v>0;
+ if(toca_){a.volume=v*v*.3;if(a.paused&&!RD.tentando){RD.tentando=1;if(a.duration)a.currentTime=(Date.now()/1000)%a.duration;a.play().catch(()=>{}).finally(()=>RD.tentando=0)}}else if(!a.paused)a.pause()}
 window.__radio=RD;setInterval(radio,200);addEventListener('pointerdown',radio);
 /* ===== controles ===== */
 addEventListener('keydown',e=>{if(e.repeat&&e.code!='Space')return;K[e.code]=1;if(paused){if(e.code=='Escape')fechaP();return}if(e.code=='Space'||e.code=='Tab')e.preventDefault();const i={KeyE:0,KeyF:1,KeyG:2}[e.code];if(i!=null&&ACT[i]){ACT[i][1]();acts()}if(e.code=='KeyV')terceira();if(e.code=='KeyM')abre('mapa');if(e.code=='KeyT')abre('horas')});addEventListener('keyup',e=>K[e.code]=0);addEventListener('blur',()=>{for(const k in K)K[k]=0});
