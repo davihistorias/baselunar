@@ -6246,7 +6246,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798050698').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798050698', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798052041').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798052041', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8074,7 +8074,8 @@ const TOPICS = [
 ];
 const MEME_SAY = ['KKKKKKKKKK', 'o pior é que é verdade', 'esse sou eu todinho', 'marquei 3 amigos', 'mandei no grupo', 'chorei de rir 😭', 'quem fez esse meme merece um prêmio', 'salvei pra usar depois'];
 const PHOTO_SAY = ['que foto boa 📸', 'ficou linda!', 'salvei essa foto', 'arrasou no clique', 'essa merece moldura'];
-const ANY_SAY = ['boa! 👏', 'curti esse post', 'falou tudo', 'gostei de ver', 'posta mais!', '❤️❤️', 'tô contigo'];
+// used when the subject was not understood: nothing that cheers or takes a side
+const ANY_SAY = ['como assim? conta mais', 'vi aqui 👀', 'e aí, o que aconteceu depois?', 'sério?', 'entendi... e você, tá bem?', 'tô acompanhando'];
 function topicsOf(text, P) {
   const t = norm(text), img = (P && P.img) || '', out = [];
   for (const T of TOPICS) { const inText = T[1].test(t), inPic = !!(T[2] && T[2].test(img)); if (inText || inPic) out.push({ T, s: (inText ? 2 : 0) + (inPic ? 1 : 0) + (T[0] === 'protesto' && P && P.ev && P.ev.type === 'prot' ? 9 : 0) }); }
@@ -8088,6 +8089,22 @@ function subjectOf(t, P) {
   const x = PAISES.find(p => p[0].test(t)); if (x) return x;
   return /meu pais|nosso pais|aqui no pais|nosso povo/.test(t) && P && P.a ? paisDe(P.a.k) : null;
 }
+// serious subjects come first: a post about fear, loss or danger never gets applause
+// [name, words, comments, answers when a player writes about it]
+const SERIO = [
+  ['corajoso', /(nao (tenho|to com|estou com)|sem) medo/, ['coragem, hein... mas tranca a porta mesmo assim', 'fala isso agora, quero ver de noite 👀', 'cuidado pra não dar mole', 'eu já não tenho essa coragem'], ['mesmo assim, não dá mole', 'tomara que você esteja certo']],
+  ['lazarus', /lazarus|kline|homem de azul|assassin|serial/, ['eu também tô com medo 😰', 'tranca as portas, por favor', 'ele muda de lugar rápido, não relaxa não', 'não anda sozinho à noite', 'a polícia precisa pegar esse cara logo', 'qualquer coisa estranha, chama a polícia 🚨', 'nem consigo dormir direito pensando nisso'], ['se cuida, sério 🙏', 'não sai sozinho até pegarem ele', 'também tô com medo, fica atento', 'ver o homem de azul é correr, não filmar']],
+  ['executor', /executor|homem de vermelho|sumiu|desaparec/, ['isso é muito sério 😟', 'alguém já avisou a polícia?', 'não responde perfil estranho, hein', 'tomara que esteja todo mundo bem', 'me dá um arrepio isso'], ['cuidado com quem te chama no Eurogram', 'avisa alguém de confiança 🙏']],
+  ['desastre', /terremoto|enchente|alag|desab|incendio|destrui|furacao/, ['meu Deus, tá todo mundo bem? 🙏', 'força pra quem perdeu a casa', 'como faço pra ajudar?', 'sai de perto dos prédios, se cuida', 'o governo precisa mandar ajuda logo'], ['obrigado pela preocupação 🙏', 'quem puder ajudar, ajuda', 'tá difícil, mas a gente reconstrói']],
+  ['luto', /morreu|faleceu|\bluto\b|enterro|perdi (meu|minha)|saudade de quem/, ['meus sentimentos 🕊️', 'sinto muito mesmo', 'força pra você e pra família', 'tô aqui se precisar conversar'], ['obrigado pelo carinho 🕊️', 'tá sendo difícil, obrigado']],
+  ['triste', /trist|chorando|chorei(?! de rir)|sozinh|deprimid|mal hoje|pior dia|nao aguento/, ['ô, fica bem 🫂', 'quer conversar?', 'um abraço apertado 🫂', 'amanhã melhora, tô torcendo', 'não guarda isso só pra você'], ['obrigado, de verdade 🫂', 'vai passar, um dia de cada vez']],
+  ['doente', /doente|hospital|febre|dor de|machuqu|acidente/, ['melhoras!! 🙏', 'já foi no médico?', 'descansa e se cuida', 'tomara que não seja nada grave'], ['obrigado, já tô me cuidando 🙏', 'vou descansar']],
+  ['medo', /medo|assust|apavor|socorro|perigo|arrepi/, ['calma, o que aconteceu? 😟', 'se cuida, sério', 'não fica sozinho não', 'também fiquei preocupado agora', 'qualquer coisa chama ajuda 🚨'], ['fica atento 🙏', 'também fiquei assim']],
+  ['divida', /divida|sem dinheiro|\bfalid|quebrado|miseria|tudo caro|muito caro/, ['tá difícil pra todo mundo 😮‍💨', 'o governo precisa rever esses preços', 'força, uma hora melhora', 'aqui o bolso também tá vazio'], ['né, tá complicado', 'vamos ver se o governo faz algo']],
+  ['raiva', /\braiva|odio|revoltad|absurdo|injust|palhacada|vergonha/, ['entendo a revolta 😠', 'isso não pode ficar assim', 'alguém tem que responder por isso', 'respira, mas cobra sim'], ['é revoltante mesmo', 'não dá pra aceitar']],
+  ['conquista', /consegui|passei n|aniversario|ganhei|fui promovid|nasceu|muito feliz/, ['parabéns!! 🎉', 'que notícia boa 🥳', 'você merece!', 'fiquei feliz por você ❤️'], ['obrigado!! 🥹', 'tô muito feliz mesmo']]
+];
+const serioDe = text => { const t = norm(text); return SERIO.find(x => x[1].test(t)); };
 // k = the country of whoever is commenting; returns '' when the text is not a question or an opinion
 function onText(r, P, text, k) {
   const t = norm(text), S = subjectOf(t, P), mine = paisDe(k), P1 = a => PK(r, a);
@@ -8111,6 +8128,7 @@ function onText(r, P, text, k) {
 }
 // a comment about this very post
 function think(r, P, fallback, k) {
+  if (!P.meme && !P.prop) { const x = serioDe(P.t || ''); if (x) return PK(r, x[2]); }
   if (!P.ev && !P.prop) { const said = onText(r, P, P.t || '', k); if (said) return said; }
   if (P.meme) { const T = topicsOf(P.meme.cap, P); return T.length && r() < 0.3 ? PK(r, T[0][3]) : PK(r, MEME_SAY); }
   const T = topicsOf(postText(P), P);
@@ -8121,6 +8139,7 @@ function think(r, P, fallback, k) {
 // what kind of thing did the player write?
 function answerText(r, P, said) {
   const t = norm(said), P1 = s => PK(r, s);
+  const grave = serioDe(said); if (grave) return P1(grave[3]);
   if (/o que (voce |vc )?ach|qual |concordo nao|melhor|pior/.test(t)) { const q = onText(r, P, said, P.a && P.a.k); if (q) return q; }
   if (/\b(onde|que lugar|localiza)/.test(t)) { const w = String(P.place || '').split(' · ')[0]; return w && !/perfil|memes|nao revelado/.test(norm(w)) ? P1([`foi em ${w} 📍`, `é em ${w}, vai lá!`]) : P1(['segredo por enquanto 🤫', 'pelas bandas da Eurásia mesmo 📍']); }
   if (/\b(quando|que dia|que horas)\b/.test(t)) return P1(['foi hoje mesmo!', 'essa semana ainda', 'quando der a gente marca de novo']);
@@ -8196,7 +8215,7 @@ const MANCHETE = {
   'Corrupção': 'é acusado(a) de desviar dinheiro de obras', 'Faltar ao serviço': 'não aparece na prefeitura há semanas',
   'Acusado de matar um homem': 'é suspeito(a) de assassinato', 'Crime ambiental': 'é investigado(a) por lixo jogado no rio',
 };
-const NEWS_CM = ['meu Deus 😱', 'alguém faz alguma coisa!', 'tô passado', 'acompanhando daqui 👀', 'força pro povo de lá 🙏', 'parte 2?? 👀', 'e o governo, não vai falar nada?', 'que situação...'];
+const NEWS_CM = ['meu Deus 😱', 'alguém faz alguma coisa!', 'tô passado', 'acompanhando daqui 👀', 'força pro povo de lá 🙏', 'se cuidem, pessoal', 'e o governo, não vai falar nada?', 'que situação...'];
 function vidHTML(P) {
   if (P.vid === 'urg') { const t = escH((P.t || '') + ' • ' + (P.place || '') + ' • ').repeat(2); return `<div class="vurg">URGENTE</div><div class="vtick"><span>${t}</span></div>`; }
   if (P.vid === 'cam') { const d = new Date(P.ts).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }); return `<div class="vscan"></div><div class="vrec"><b></b>REC · CAM 03</div><div class="vhora">${escH(d)}</div>`; }
@@ -10141,7 +10160,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798050698';
+const BUILD = '1798052041';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
