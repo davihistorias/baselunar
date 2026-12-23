@@ -1932,6 +1932,27 @@ const EVENTS = [
   { id: 'colheita', e: '🌾', t: 'Colheita recorde', d: 'O campo produziu como nunca.', g: 1.2, i: -1, a: 4, q: 1 },
 ];
 
+// ---------- piggy bank and risky projects ----------
+const cofreTaxa = v => v >= 80 ? 0.05 : v >= 30 ? 0.035 : v >= 10 ? 0.025 : 0.015;   // the more saved, the better the rate
+const cofreRende = v => Math.min(v, 200) * cofreTaxa(v);
+const APOSTAS = [
+  { id: 'fazenda', e: '🌾', t: 'Fazenda nova', custo: 5, chance: 0.8, mult: 1.4 },
+  { id: 'estadio', e: '🏟️', t: 'Megaestádio', custo: 20, chance: 0.6, mult: 1.9 },
+  { id: 'petro', e: '🛢️', t: 'Procurar petróleo', custo: 15, chance: 0.45, mult: 2.6 },
+  { id: 'foguete', e: '🚀', t: 'Foguete nacional', custo: 30, chance: 0.3, mult: 4 }
+];
+function fechaApostas(s, c, m) {
+  if (s.cofre > 0) s.cofre += cofreRende(s.cofre);
+  const fica = [];
+  for (const a of s.apostas || []) {
+    if (a.m > m) { fica.push(a); continue; }
+    const P = APOSTAS.find(x => x.id === a.id); if (!P) continue;
+    const ok = rng(hashS(c + a.id + a.m + 'ap'))() < P.chance, g = ok ? a.v * P.mult : 0;
+    s.caixa += g; s.apres = [{ id: a.id, m, ok, g }, ...(s.apres || [])].slice(0, 6);
+  }
+  s.apostas = fica;
+}
+
 // ---------- the power of Eurásia Notícias: 3 stories per game month, same for everybody; some are lies ----------
 const JOR_INI = 5;   // nothing before the channel got its power
 // [kind, stamp on the image, headline, text]   {p} country   {o} another country
@@ -2013,6 +2034,7 @@ function stepMonth(s, p, c, ratingAvg, dealBonus, proj) {
   const revenue = p.tax / 100 * s.pib / 12, spend = spendPct / 100 * s.pib / 12, printed = p.print / 100 * s.pib / 12;
   s.caixa += revenue * GANHO - spend + printed + arrecada(s, p, c).total;
   const jor = jorEfeito(c, m); s.caixa += jor.d;
+  fechaApostas(s, c, m);
   s.divida *= 1 + (Math.max(1, J * 0.5) + Math.max(0, s.infl - 3) * 0.5) / 1200;
   if (s.caixa < 0) { s.divida += -s.caixa; s.caixa = 0; }
   else if (s.divida > 0) { const pay = Math.min(s.caixa * 0.2, s.divida); s.caixa -= pay; s.divida -= pay; }
@@ -6286,7 +6308,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798055537').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798055537', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798056407').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798056407', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -9432,9 +9454,9 @@ const panel = document.getElementById('panel'), $p = id => document.getElementBy
 const APPS = {   // id: [icon, label, colour 1, colour 2]
   bReset: ['🧭', 'Início', '#5b6b82', '#232c3b'], bTop: ['🛰️', 'Vista de cima', '#3b4a63', '#0d1524'], bPlay: ['👑', null, '#f6c445', '#a86f05'], bEcon: ['🏛️', 'Painel', '#49a3e8', '#17527e'],
   bBuild: ['🏗️', 'Construir', '#f09a35', '#7d430a'], bTele: ['🌀', 'Teleporte', '#a873ff', '#431f86'], bProt: ['🚨', 'Crises', '#f0665a', '#801d14'], bEarth: ['🌐', 'Terra', '#35c3d6', '#0b4c63'], bMore: ['⚙️', 'Ajustes', '#a9b2bf', '#49525f'],
-  bGram: [null, 'Eurogram', '#8a2bff', '#ff2fd0'], bZap: ['💬', 'EuroZap', '#3be37a', '#0b7d55'], bBank: ['🏦', 'Banco', '#9a4dff', '#35107f'], bCam: ['📷', 'Câmera', '#8b93a1', '#1d2129'], bFut: ['⚽', 'Futebol', '#25b063', '#0b5a2e'], bNews: ['📰', 'Jornal', '#d9cfb6', '#7a6f55'], bOnu: ['🕊️', 'OPCE', '#6f8cf0', '#22307a'], bMapas: ['🗺️', 'Mapas', '#48d29c', '#125c46'], bWalk: ['🚶', 'Andar', '#5fd36f', '#1c6b35']
+  bGram: [null, 'Eurogram', '#8a2bff', '#ff2fd0'], bZap: ['💬', 'EuroZap', '#3be37a', '#0b7d55'], bBank: ['🏦', 'Banco', '#9a4dff', '#35107f'], bTig: ['🐯', 'Tigrinho', '#ffb02e', '#a01616'], bCam: ['📷', 'Câmera', '#8b93a1', '#1d2129'], bFut: ['⚽', 'Futebol', '#25b063', '#0b5a2e'], bNews: ['📰', 'Jornal', '#d9cfb6', '#7a6f55'], bOnu: ['🕊️', 'OPCE', '#6f8cf0', '#22307a'], bMapas: ['🗺️', 'Mapas', '#48d29c', '#125c46'], bWalk: ['🚶', 'Andar', '#5fd36f', '#1c6b35']
 };
-const GRID = ['bPlay', 'bEcon', 'bOnu', 'bFut', 'bNews', 'bProt', 'bMapas', 'bBuild', 'bWalk', 'bTele', 'bReset', 'bTop', 'bEarth', 'bMore'], DOCK = ['bGram', 'bZap', 'bCam', 'bBank'];
+const GRID = ['bPlay', 'bEcon', 'bOnu', 'bFut', 'bNews', 'bTig', 'bProt', 'bMapas', 'bBuild', 'bWalk', 'bTele', 'bReset', 'bTop', 'bEarth', 'bMore'], DOCK = ['bGram', 'bZap', 'bCam', 'bBank'];
 
 const css = document.createElement('style');
 css.textContent = `
@@ -9569,11 +9591,16 @@ css.textContent = `
 .znote{padding:14px;text-align:center;font-size:12px;color:#7f939b;line-height:1.4}
 /* Banco */
 #bank{background:linear-gradient(180deg,#2a0a5e 0,#160a33 42%,#0c0b18)}
+#tig{background:linear-gradient(180deg,#7a1010 0,#3a0808 55%,#150404)}
+.tbox{margin:6px 14px 12px;padding:16px;border-radius:22px;background:#0006;border:2px solid #f6c445;display:flex;flex-direction:column;gap:12px;text-align:center}
+.treels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.treels i{font-style:normal;font-size:56px;line-height:96px;background:#fff8e6;border-radius:14px}
+.tmsg{font-weight:800;font-size:17px;min-height:22px}.tbets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.tbets button{border:2px solid transparent;border-radius:12px;background:#ffffff18;padding:9px 0;font-weight:700;font-size:12px}.tbets button.on{border-color:#f6c445}
+#tig .tgo{min-height:56px;border:0;border-radius:18px;background:linear-gradient(180deg,#ffd75e,#e0901a);color:#3a0808;font-weight:900;font-size:19px}#tig .tgo:disabled{opacity:.55}
 .bcard{margin:4px 14px 14px;padding:18px;border-radius:22px;background:linear-gradient(135deg,#8a2bff,#4a14b8 55%,#1d0b52);box-shadow:0 14px 30px #0008,0 0 0 1px #ffffff2e inset;position:relative;overflow:hidden}
 .bcard:after{content:'';position:absolute;right:-50px;top:-60px;width:190px;height:190px;border-radius:50%;background:#ffffff17}
 .bcard small{font-size:12px;opacity:.82}.bcard .v{font-size:34px;font-weight:800;letter-spacing:-.5px;margin:2px 0 12px}.bcard .ft{display:flex;justify-content:space-between;align-items:flex-end;font-size:13px;font-weight:700}
 .bchip{width:38px;height:28px;border-radius:6px;background:linear-gradient(135deg,#ffe29a,#c99a2e);margin-bottom:14px}
-.bacts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 12px}.bacts button{border:0;background:none;font-size:11.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0}
+.bacts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 12px}.bacts button{border:0;background:none;font-size:11.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0}
 .bacts i{font-style:normal;width:56px;height:56px;border-radius:19px;background:#ffffff17;display:flex;align-items:center;justify-content:center;font-size:25px}.bacts button.on i{background:linear-gradient(135deg,#8a2bff,#ff2fd0)}
 .bstats{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px 12px 4px}.bstats div{background:#ffffff0e;border-radius:15px;padding:10px 12px;font-size:12px;color:#b9abd9}.bstats b{display:block;color:#fff;font-size:16px;margin-top:2px}
 .bbox{margin:10px 12px;padding:14px;border-radius:18px;background:#ffffff10;display:flex;flex-direction:column;gap:10px}
@@ -9681,9 +9708,24 @@ setTimeout(zapBadge, 2500);
 
 // ================= Banco =================
 const bank = mk('bank');
-let bMode = 'send', bTo = null, bSure = 0, TX = {}, bBusy = false;
+let bMode = 'cofre', bTo = null, bSure = 0, TX = {}, bBusy = false;
 const myC = () => CODES[myCode];
 const loadTx = async () => { try { TX = SANDBOX ? L('eu_bank_local', '{}') : await getJ('onu/banco'); } catch (e) {} };
+const pct = v => (v * 100).toFixed(1).replace('.0', '').replace('.', ',') + '%';
+function cofreBox(c, s) {
+  const v = s.cofre || 0;
+  return `<div class="bbox"><b>🐷 Cofrinho</b><div style="font-size:28px;font-weight:800;text-align:center">${money(c, v)}</div>
+  <small style="text-align:center;color:#b9abd9">${v > 0 ? `No fim deste mês do jogo rende +${money(c, cofreRende(v))} (${pct(cofreTaxa(v))})` : 'Guarde dinheiro e ele cresce todo mês do jogo'}</small>
+  <small style="color:#b9abd9">Até 10 bi: 1,5% · 10 a 30: 2,5% · 30 a 80: 3,5% · mais de 80: 5% (o rendimento conta até 200 bi)</small>
+  <input id="bVal" inputmode="decimal" placeholder="0,0"><small style="text-align:center;color:#b9abd9">No cofre do governo: ${money(c, s.caixa)}</small>
+  <button class="go" data-do="save">Guardar no cofrinho</button><button class="go" data-do="take" style="background:#ffffff1c">Tirar do cofrinho</button></div>`;
+}
+function projBox(c, s) {
+  const nomes = id => APOSTAS.find(x => x.id === id) || { e: '🎯', t: id };
+  return `<div class="bbox"><b>🎯 Projetos de risco</b><small style="color:#b9abd9">Pode dar certo ou errado. O resultado sai quando o mês do jogo fechar. Se der errado, o dinheiro se perde.</small>
+  ${APOSTAS.map(P => { const on = (s.apostas || []).some(a => a.id === P.id); return `<div style="display:flex;gap:10px;align-items:center"><span style="font-size:26px">${P.e}</span><span style="flex:1"><b>${P.t}</b><small style="display:block;color:#b9abd9">custa ${money(c, P.custo)} · ${Math.round(P.chance * 100)}% de voltar ${money(c, P.custo * P.mult)}</small></span><button class="go" data-proj="${P.id}" ${on ? 'disabled' : ''} style="min-height:38px;padding:0 12px;font-size:12.5px">${on ? '⏳' : 'Investir'}</button></div>`; }).join('')}
+  ${(s.apres || []).map(r => { const P = nomes(r.id); return `<small>${P.e} ${P.t}: ${r.ok ? `✅ deu certo, +${money(c, r.g)}` : '❌ deu errado, perdeu tudo'}</small>`; }).join('')}</div>`;
+}
 function bankDraw() {
   const c = myC(), s = E.sim[c];
   const head = `<header><button data-x="1" aria-label="Fechar">✕</button><h1>Banco da Eurásia<small>Cofre do governo de ${escH(countryName(myCode))}</small></h1><button data-ref="1" aria-label="Atualizar">↻</button></header>`;
@@ -9691,7 +9733,7 @@ function bankDraw() {
   const others = Object.keys(CODES).filter(x => x !== myCode);
   if (!bTo) bTo = others[0];
   const room = Math.max(0, s.pib * 0.9 - s.divida);
-  const box = bMode === 'send'
+  const box = bMode === 'cofre' ? cofreBox(c, s) : bMode === 'proj' ? projBox(c, s) : bMode === 'send'
     ? `<div class="bbox"><b>Transferir para outro país</b><div class="to">${others.map(o => `<button data-to="${o}" class="${o === bTo ? 'on' : ''}"><img class="av" src="${who(o).src}" alt="">${escH(countryName(o))}</button>`).join('')}</div><input id="bVal" inputmode="decimal" placeholder="0,0"><small style="text-align:center;color:#b9abd9">Valor em bilhões · disponível: ${money(c, s.caixa)}</small><button class="go" data-do="send">Transferir</button></div>`
     : bMode === 'loan'
     ? `<div class="bbox"><b>Pegar empréstimo</b><small style="color:#b9abd9">O dinheiro entra no cofre e a dívida aumenta. Limite disponível: ${money(c, room)}</small><input id="bVal" inputmode="decimal" placeholder="0,0"><button class="go" data-do="loan">Pegar empréstimo</button></div>`
@@ -9699,7 +9741,7 @@ function bankDraw() {
   const tx = Object.values(TX || {}).filter(t => t && (t.de === c || t.para === c)).sort((a, b) => b.ts - a.ts).slice(0, 30);
   const nm = x => x === 'banco' ? 'Banco' : (NATIONS[CID.indexOf(x)] || { name: '?' }).name.replace('República de ', '');
   bank.innerHTML = head + `<div class="scroll"><div class="bcard"><div class="bchip"></div><small>Saldo no cofre</small><div class="v">${money(c, s.caixa)}</div><div class="ft"><span>${escH(who(myCode).name)}</span><span>•••• ${String(1000 + CID.indexOf(c) * 1111).slice(-4)}</span></div></div>
-  <div class="bacts">${[['send', '💸', 'Transferir'], ['loan', '🏦', 'Empréstimo'], ['pay', '✅', 'Pagar dívida']].map(([m, i, t]) => `<button data-mode="${m}" class="${bMode === m ? 'on' : ''}"><i>${i}</i>${t}</button>`).join('')}<button data-econ="1"><i>📊</i>Economia</button></div>
+  <div class="bacts">${[['cofre', '🐷', 'Cofrinho'], ['proj', '🎯', 'Projetos'], ['send', '💸', 'Transferir'], ['loan', '🏦', 'Empréstimo'], ['pay', '✅', 'Pagar dívida']].map(([m, i, t]) => `<button data-mode="${m}" class="${bMode === m ? 'on' : ''}"><i>${i}</i>${t}</button>`).join('')}<button data-econ="1"><i>📊</i>Economia</button></div>
   <div class="bstats"><div>Dívida<b>${money(c, s.divida)}</b></div><div>PIB por ano<b>${money(c, s.pib)}</b></div><div>Inflação<b>${s.infl.toFixed(1).replace('.', ',')}%</b></div><div>Aprovação<b>${Math.round(s.aprov)}%</b></div></div>
   ${box}<div class="bh">Extrato</div>${tx.map(t => { const inn = t.para === c && t.de !== 'banco' || t.k === 'loan' || t.k === 'grant'; const title = t.k === 'grant' ? 'Aporte do Banco da Eurásia' : t.k === 'loan' ? 'Empréstimo do banco' : t.k === 'pay' ? 'Pagamento da dívida' : inn ? `Recebido de ${nm(t.de)}` : `Enviado para ${nm(t.para)}`; return `<div class="btx"><i>${t.k === 'loan' ? '🏦' : t.k === 'pay' ? '✅' : inn ? '⬇️' : '⬆️'}</i><div class="t">${escH(title)}<small>${day(t.ts)} às ${hm(t.ts)}</small></div><b class="${inn ? 'in' : 'out'}">${inn ? '+' : '−'} ${money(c, +t.v || 0)}</b></div>`; }).join('') || '<div class="znote">Nenhuma movimentação ainda.</div>'}</div>`;
 }
@@ -9711,9 +9753,13 @@ async function bankDo(kind, v) {
     const s = E.sim[c], to = CODES[bTo], t = E.sim[to];
     if (kind === 'send') { if (!t || v > s.caixa) { toast('Não tem esse dinheiro no cofre.'); return; } s.caixa -= v; t.caixa += v; }
     else if (kind === 'loan') { if (v > s.pib * 0.9 - s.divida) { toast('O banco não empresta tanto assim.'); return; } s.caixa += v; s.divida += v; }
+    else if (kind === 'save') { if (v > s.caixa) { toast('Não tem esse dinheiro no cofre.'); return; } s.caixa -= v; s.cofre = (s.cofre || 0) + v; }
+    else if (kind === 'take') { const tem = s.cofre || 0; if (v > tem + 0.05) { toast('Não tem isso no cofrinho.'); return; } v = Math.min(v, tem); s.cofre = tem - v; s.caixa += v; }
+    else if (kind === 'proj') { const P = APOSTAS.find(x => x.id === v); if (!P || (s.apostas || []).some(a => a.id === v)) return; if (P.custo > s.caixa) { toast('Não tem esse dinheiro no cofre.'); return; } s.caixa -= P.custo; s.apostas = [...(s.apostas || []), { id: P.id, m: s.month, v: P.custo }]; }
     else { if (v > s.caixa || v > s.divida + 0.05) { toast(v > s.caixa ? 'Não tem esse dinheiro no cofre.' : 'Isso é mais do que você deve.'); return; } s.caixa -= v; s.divida = Math.max(0, s.divida - v); }
     const ok = (await putJ('sim/' + c, s).catch(() => false)) && (kind !== 'send' || await putJ('sim/' + to, t).catch(() => false));
     if (!ok) { toast('Não consegui concluir. Confira o saldo antes de tentar de novo.'); return; }
+    if (kind === 'save' || kind === 'take' || kind === 'proj') { toast(kind === 'save' ? '🐷 Guardado no cofrinho!' : kind === 'take' ? '🐷 Dinheiro de volta no cofre!' : '🎯 Projeto começou! Resultado no fim do mês.'); return; }
     const tx = { de: kind === 'loan' ? 'banco' : c, para: kind === 'send' ? to : kind === 'loan' ? c : 'banco', v, k: kind, ts: Date.now() }, id = uid();
     TX[id] = tx; await dbPut('onu/banco/' + id, tx);
     if (kind === 'send') await postJ('comments/' + c, { text: `💸 Transferência de ${money(c, v)} enviada para ${NATIONS[CID.indexOf(to)].name}.`, kind: 'gov', name: dn(myCode), from: c, t: Date.now() }).catch(() => false);
@@ -9726,15 +9772,57 @@ bank.addEventListener('click', e => {
   else if (b.dataset.ref) bankOpen();
   else if (b.dataset.econ) { closeApp(bank); openEcon(myC()); }
   else if (b.dataset.mode) { bMode = b.dataset.mode; bSure = 0; bankDraw(); }
+  else if (b.dataset.proj) { if (bSure !== b.dataset.proj) { bSure = b.dataset.proj; b.textContent = 'Confirmar'; return; } bSure = 0; b.textContent = '…'; bankDo('proj', b.dataset.proj); }
   else if (b.dataset.to) { bTo = b.dataset.to; bSure = 0; bank.querySelectorAll('[data-to]').forEach(x => x.classList.toggle('on', x === b)); const g = bank.querySelector('.go'); g.classList.remove('sure'); g.textContent = 'Transferir'; }
   else if (b.dataset.do) {
     const v = Math.round(parseFloat(($a('bVal').value || '').replace(',', '.')) * 10) / 10;
     if (!(v > 0) || !isFinite(v)) { toast('Digite um valor.'); return; }
-    if (bSure !== v) { bSure = v; b.classList.add('sure'); b.textContent = `Confirmar ${money(myC(), v)}${b.dataset.do === 'send' ? ' para ' + countryName(bTo) : ''}`; return; }
+    if (bSure !== b.dataset.do + v) { bSure = b.dataset.do + v; b.classList.add('sure'); b.textContent = `Confirmar ${money(myC(), v)}${b.dataset.do === 'send' ? ' para ' + countryName(bTo) : ''}`; return; }
     bSure = 0; b.textContent = 'Enviando…'; bankDo(b.dataset.do, v);
   }
 });
 $a('bBank').onclick = () => { if (needCode()) return; bankOpen(); };
+
+// ================= Tigrinho (só com o dinheiro do jogo) =================
+const tig = mk('tig');
+const TIG = [['🐯', 1, 40], ['💎', 2, 20], ['🍊', 3, 10], ['🔔', 4, 6], ['🍀', 5, 3]];   // symbol, weight, pays on three
+const TIG_MAX = 20;
+let tBet = 1, tBusy = false, tReels = ['🐯', '💎', '🍀'], tMsg = '';
+const tSort = () => { let x = Math.random() * 15; for (const t of TIG) { x -= t[1]; if (x < 0) return t; } return TIG[4]; };
+function tigDraw() {
+  const c = myC(), s = E.sim[c];
+  const head = `<header><button data-x="1" aria-label="Fechar">✕</button><h1>Tigrinho<small>Só dinheiro do jogo · cofre de ${escH(countryName(myCode))}</small></h1></header>`;
+  if (!s) { tig.innerHTML = head + `<div class="znote">${SANDBOX ? 'Abra pelo jogo para jogar.' : 'Carregando…'}</div>`; return; }
+  const g = s.tig && s.tig.m === s.month ? s.tig : { n: 0, saldo: 0 }, resta = TIG_MAX - g.n;
+  tig.innerHTML = head + `<div class="scroll"><div class="tbox"><div class="treels">${tReels.map(r => `<i>${r}</i>`).join('')}</div><div class="tmsg">${tMsg || 'Boa sorte'}</div>
+  <div class="tbets">${[0.5, 1, 2, 5].map(v => `<button data-bet="${v}" class="${v === tBet ? 'on' : ''}">${money(c, v)}</button>`).join('')}</div>
+  <button class="tgo" data-spin="1" ${tBusy || resta <= 0 ? 'disabled' : ''}>${resta > 0 ? 'GIRAR' : 'Acabou por este mês'}</button>
+  <small>Cofre: ${money(c, s.caixa)} · giros: ${resta}/${TIG_MAX} · neste mês você está ${g.saldo >= 0 ? '+' : '−'} ${money(c, Math.abs(g.saldo))}</small></div>
+  <div class="znote">Três iguais: ${TIG.map(t => `${t[0]} ${t[2]}x`).join(' · ')}<br>Duas iguais: a aposta volta.<br><b>De cada 100 apostados voltam uns 90 em média: quanto mais joga, mais perde.</b> No tigrinho de verdade é o seu dinheiro que vai embora.</div></div>`;
+}
+async function tigSpin() {
+  const c = myC(); if (tBusy) return; tBusy = true; tMsg = 'Girando…'; tigDraw();
+  const roda = setInterval(() => { tig.querySelectorAll('.treels i').forEach(i => i.textContent = TIG[Math.floor(Math.random() * 5)][0]); }, 80);
+  try {
+    if (!(await syncEcon())) { tMsg = ''; return; }
+    const s = E.sim[c]; if (!s.tig || s.tig.m !== s.month) s.tig = { m: s.month, n: 0, saldo: 0 };
+    if (s.tig.n >= TIG_MAX) { tMsg = 'Acabou por este mês.'; return; }
+    if (tBet > s.caixa) { tMsg = 'Não tem esse dinheiro no cofre.'; return; }
+    const R = [tSort(), tSort(), tSort()], tres = R[0] === R[1] && R[1] === R[2], par = !tres && (R[0] === R[1] || R[1] === R[2] || R[0] === R[2]);
+    const ganho = tres ? tBet * R[0][2] : par ? tBet : 0;
+    s.caixa += ganho - tBet; s.tig.n++; s.tig.saldo = Math.round((s.tig.saldo + ganho - tBet) * 10) / 10;
+    if (!(await putJ('sim/' + c, s).catch(() => false))) { tMsg = 'Sem conexão. Confira o cofre.'; return; }
+    await new Promise(r => setTimeout(r, 500));
+    tReels = R.map(x => x[0]); tMsg = tres ? `Três ${R[0][0]}! Voltou ${money(c, ganho)}` : par ? 'Duas iguais: sua aposta voltou.' : `Perdeu ${money(c, tBet)}.`;
+  } finally { clearInterval(roda); tBusy = false; tigDraw(); }
+}
+tig.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.x) closeApp(tig);
+  else if (b.dataset.bet && !tBusy) { tBet = +b.dataset.bet; tigDraw(); }
+  else if (b.dataset.spin) tigSpin();
+});
+$a('bTig').onclick = async () => { if (needCode()) return; openApp(tig); tMsg = ''; tigDraw(); if (!SANDBOX) { await refreshEcon(); if (tig.style.display === 'flex') tigDraw(); } };
 
 // ================= Câmera =================
 const cam = mk('cam', ''), view = mk('camView'), flash = document.createElement('div');
@@ -10273,7 +10361,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798055537';
+const BUILD = '1798056407';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
