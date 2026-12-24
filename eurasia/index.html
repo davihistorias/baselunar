@@ -6337,7 +6337,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798114886').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798114886', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798115005').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798115005', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7557,7 +7557,7 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798114886', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798115005', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -7668,13 +7668,12 @@ function dayMatches(d) {
 const W0 = Math.floor(Date.UTC(2026, 11, 24) / DAY_MS), wOk = d => weekday(d) !== 3 && weekday(d) !== 6;
 const wDay = i => { let d = W0, n = 0; for (;;) { if (wOk(d)) { if (n === i) return d; n++; } d++; } };
 const wIdx = d => { let n = 0; for (let x = W0; x < d; x++) if (wOk(x)) n++; return n; };          // match days before d
-const wCyc = () => Math.floor(wIdx(today()) / 15);
-const SEL = [['Brasil', '🇧🇷', 1.35], ['Argentina', '🇦🇷', 1.32], ['França', '🇫🇷', 1.32], ['Espanha', '🇪🇸', 1.26], ['Inglaterra', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 1.2], ['Portugal', '🇵🇹', 1.18], ['Alemanha', '🇩🇪', 1.18], ['Holanda', '🇳🇱', 1.12], ['Itália', '🇮🇹', 1.1], ['Uruguai', '🇺🇾', 1.02], ['Croácia', '🇭🇷', 1], ['Marrocos', '🇲🇦', 1], ['Japão', '🇯🇵', .95], ['México', '🇲🇽', .9], ['Estados Unidos', '🇺🇸', .88], ['Senegal', '🇸🇳', .9], ['Colômbia', '🇨🇴', 1.04]].map(([name, flag, f]) => ({ name, flag, f, id: name }));
+const SEL = [['Brasil', '🇧🇷', 1.35], ['Argentina', '🇦🇷', 1.32], ['França', '🇫🇷', 1.32], ['Espanha', '🇪🇸', 1.27], ['Inglaterra', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 1.22], ['Portugal', '🇵🇹', 1.2], ['Alemanha', '🇩🇪', 1.2], ['Holanda', '🇳🇱', 1.14], ['Itália', '🇮🇹', 1.12], ['Bélgica', '🇧🇪', 1.1], ['Uruguai', '🇺🇾', 1.04], ['Colômbia', '🇨🇴', 1.04], ['Croácia', '🇭🇷', 1.02], ['Marrocos', '🇲🇦', 1.01], ['Suíça', '🇨🇭', 0.98], ['Dinamarca', '🇩🇰', 0.98], ['Japão', '🇯🇵', 0.96], ['Senegal', '🇸🇳', 0.96], ['México', '🇲🇽', 0.92], ['Estados Unidos', '🇺🇸', 0.9], ['Áustria', '🇦🇹', 0.95], ['Sérvia', '🇷🇸', 0.93], ['Polônia', '🇵🇱', 0.94], ['Suécia', '🇸🇪', 0.93], ['Noruega', '🇳🇴', 0.95], ['Turquia', '🇹🇷', 0.93], ['Ucrânia', '🇺🇦', 0.93], ['País de Gales', '🏴󠁧󠁢󠁷󠁬󠁳󠁿', 0.9], ['Escócia', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', 0.89], ['Irlanda', '🇮🇪', 0.86], ['República Tcheca', '🇨🇿', 0.91], ['Hungria', '🇭🇺', 0.9], ['Grécia', '🇬🇷', 0.88], ['Romênia', '🇷🇴', 0.86], ['Eslováquia', '🇸🇰', 0.84], ['Eslovênia', '🇸🇮', 0.85], ['Islândia', '🇮🇸', 0.8], ['Finlândia', '🇫🇮', 0.76], ['Albânia', '🇦🇱', 0.78], ['Geórgia', '🇬🇪', 0.77], ['Bósnia', '🇧🇦', 0.77], ['Irlanda do Norte', '🇬🇧', 0.74], ['Rússia', '🇷🇺', 0.78], ['Bulgária', '🇧🇬', 0.72], ['Israel', '🇮🇱', 0.7], ['Montenegro', '🇲🇪', 0.7], ['Macedônia do Norte', '🇲🇰', 0.69], ['Equador', '🇪🇨', 0.93], ['Paraguai', '🇵🇾', 0.9], ['Chile', '🇨🇱', 0.89], ['Peru', '🇵🇪', 0.88], ['Venezuela', '🇻🇪', 0.82], ['Bolívia', '🇧🇴', 0.76], ['Canadá', '🇨🇦', 0.86], ['Costa Rica', '🇨🇷', 0.82], ['Panamá', '🇵🇦', 0.8], ['Jamaica', '🇯🇲', 0.76], ['Honduras', '🇭🇳', 0.72], ['El Salvador', '🇸🇻', 0.68], ['Guatemala', '🇬🇹', 0.68], ['Haiti', '🇭🇹', 0.66], ['Trinidad e Tobago', '🇹🇹', 0.66], ['Curaçao', '🇨🇼', 0.65], ['Cuba', '🇨🇺', 0.6], ['Nigéria', '🇳🇬', 0.94], ['Costa do Marfim', '🇨🇮', 0.93], ['Egito', '🇪🇬', 0.92], ['Argélia', '🇩🇿', 0.91], ['Camarões', '🇨🇲', 0.89], ['Gana', '🇬🇭', 0.88], ['Tunísia', '🇹🇳', 0.86], ['Mali', '🇲🇱', 0.86], ['África do Sul', '🇿🇦', 0.8], ['Burkina Faso', '🇧🇫', 0.8], ['RD Congo', '🇨🇩', 0.8], ['Cabo Verde', '🇨🇻', 0.76], ['Guiné', '🇬🇳', 0.74], ['Zâmbia', '🇿🇲', 0.72], ['Angola', '🇦🇴', 0.72], ['Moçambique', '🇲🇿', 0.68], ['Gabão', '🇬🇦', 0.68], ['Uganda', '🇺🇬', 0.66], ['Quênia', '🇰🇪', 0.65], ['Coreia do Sul', '🇰🇷', 0.9], ['Irã', '🇮🇷', 0.89], ['Austrália', '🇦🇺', 0.86], ['Arábia Saudita', '🇸🇦', 0.82], ['Catar', '🇶🇦', 0.76], ['Uzbequistão', '🇺🇿', 0.78], ['Iraque', '🇮🇶', 0.74], ['Jordânia', '🇯🇴', 0.72], ['Emirados Árabes', '🇦🇪', 0.7], ['Omã', '🇴🇲', 0.66], ['China', '🇨🇳', 0.66], ['Coreia do Norte', '🇰🇵', 0.62], ['Vietnã', '🇻🇳', 0.6], ['Tailândia', '🇹🇭', 0.58], ['Índia', '🇮🇳', 0.55], ['Indonésia', '🇮🇩', 0.58], ['Nova Zelândia', '🇳🇿', 0.7], ['Fiji', '🇫🇯', 0.45], ['Taiti', '🇵🇫', 0.45], ['Ilhas Salomão', '🇸🇧', 0.45]].map(([name, flag, f]) => ({ name, flag, f, id: name }));
 const CLW = [['Real Madrid', 'RM', '#e8e8e8', '#c9a227', 1.4, 'Europa'], ['Manchester City', 'MCI', '#6cabdd', '#ffffff', 1.34, 'Europa'], ['Liverpool', 'LIV', '#c8102e', '#00b2a9', 1.32, 'Europa'], ['Arsenal', 'ARS', '#ef0107', '#ffffff', 1.3, 'Europa'], ['Barcelona', 'BAR', '#a50044', '#004d98', 1.32, 'Europa'], ['Bayern de Munique', 'BAY', '#dc052d', '#ffffff', 1.32, 'Europa'], ['Paris Saint-Germain', 'PSG', '#004170', '#da291c', 1.32, 'Europa'], ['Inter de Milão', 'INT', '#0068a8', '#111111', 1.27, 'Europa'], ['Milan', 'MIL', '#fb090b', '#111111', 1.2, 'Europa'], ['Juventus', 'JUV', '#111111', '#ffffff', 1.2, 'Europa'], ['Chelsea', 'CHE', '#034694', '#ffffff', 1.24, 'Europa'], ['Manchester United', 'MUN', '#da291c', '#fbe122', 1.2, 'Europa'], ['Tottenham', 'TOT', '#132257', '#ffffff', 1.18, 'Europa'], ['Atlético de Madrid', 'ATM', '#cb3524', '#272e61', 1.24, 'Europa'], ['Borussia Dortmund', 'BVB', '#fde100', '#111111', 1.22, 'Europa'], ['Bayer Leverkusen', 'LEV', '#e32221', '#111111', 1.21, 'Europa'], ['Napoli', 'NAP', '#12a0d7', '#ffffff', 1.18, 'Europa'], ['Roma', 'ROM', '#8e1f2f', '#f0bc42', 1.14, 'Europa'], ['Benfica', 'BEN', '#e30613', '#ffffff', 1.15, 'Europa'], ['Porto', 'POR', '#00428c', '#ffffff', 1.14, 'Europa'], ['Sporting', 'SCP', '#008057', '#ffffff', 1.14, 'Europa'], ['Ajax', 'AJA', '#d2122e', '#ffffff', 1.1, 'Europa'], ['PSV', 'PSV', '#ed1c24', '#ffffff', 1.1, 'Europa'], ['Feyenoord', 'FEY', '#e30613', '#111111', 1.08, 'Europa'], ['Sevilla', 'SEV', '#d61a21', '#ffffff', 1.08, 'Europa'], ['Villarreal', 'VIL', '#ffe667', '#005187', 1.1, 'Europa'], ['Newcastle', 'NEW', '#111111', '#ffffff', 1.18, 'Europa'], ['Aston Villa', 'AVL', '#670e36', '#95bfe5', 1.16, 'Europa'], ['Marselha', 'OM', '#2faee0', '#ffffff', 1.1, 'Europa'], ['Lyon', 'LYO', '#14387f', '#da001a', 1.08, 'Europa'], ['Celtic', 'CEL', '#018749', '#ffffff', 1.02, 'Europa'], ['Galatasaray', 'GAL', '#a90432', '#fdb912', 1.08, 'Europa'], ['Fenerbahçe', 'FEN', '#002d72', '#ffed00', 1.06, 'Europa'], ['Shakhtar Donetsk', 'SHA', '#f58220', '#111111', 1.04, 'Europa'], ['RB Leipzig', 'RBL', '#dd0741', '#ffffff', 1.14, 'Europa'], ['Flamengo', 'FLA', '#c8102e', '#111111', 1.22, 'América do Sul'], ['Palmeiras', 'PAL', '#006437', '#ffffff', 1.2, 'América do Sul'], ['Corinthians', 'COR', '#111111', '#ffffff', 1.1, 'América do Sul'], ['São Paulo', 'SAO', '#e30613', '#111111', 1.1, 'América do Sul'], ['Santos', 'SAN', '#ffffff', '#111111', 1.06, 'América do Sul'], ['Grêmio', 'GRE', '#0d80bf', '#111111', 1.08, 'América do Sul'], ['Internacional', 'SCI', '#e5050f', '#ffffff', 1.08, 'América do Sul'], ['Atlético Mineiro', 'CAM', '#111111', '#ffffff', 1.14, 'América do Sul'], ['Cruzeiro', 'CRU', '#003399', '#ffffff', 1.1, 'América do Sul'], ['Fluminense', 'FLU', '#7a0026', '#00613c', 1.12, 'América do Sul'], ['Botafogo', 'BOT', '#111111', '#ffffff', 1.14, 'América do Sul'], ['Vasco', 'VAS', '#111111', '#d60000', 1.04, 'América do Sul'], ['Bahia', 'BAH', '#006cb5', '#ed1c24', 1.05, 'América do Sul'], ['Fortaleza', 'FOR', '#e1251b', '#0046ad', 1.03, 'América do Sul'], ['River Plate', 'RIV', '#ffffff', '#e30613', 1.17, 'América do Sul'], ['Boca Juniors', 'BOC', '#0b2f6b', '#f4c300', 1.12, 'América do Sul'], ['Racing', 'RAC', '#6fbfe8', '#ffffff', 1.06, 'América do Sul'], ['Independiente', 'IND', '#d40000', '#ffffff', 1.03, 'América do Sul'], ['Peñarol', 'PEN', '#111111', '#ffcc00', 1.02, 'América do Sul'], ['Nacional', 'NAC', '#ffffff', '#003399', 1.02, 'América do Sul'], ['Colo-Colo', 'CC', '#ffffff', '#111111', 1.0, 'América do Sul'], ['LDU Quito', 'LDU', '#ffffff', '#d2001f', 1.01, 'América do Sul'], ['Olimpia', 'OLI', '#ffffff', '#111111', 0.99, 'América do Sul'], ['Atlético Nacional', 'ATN', '#00843d', '#ffffff', 1.02, 'América do Sul'], ['Monterrey', 'MTY', '#0a2240', '#ffffff', 1.04, 'América do Norte'], ['América do México', 'AME', '#ffd900', '#00245d', 1.07, 'América do Norte'], ['Tigres', 'TIG', '#f7b500', '#005daa', 1.05, 'América do Norte'], ['Cruz Azul', 'CAZ', '#00479b', '#ffffff', 1.02, 'América do Norte'], ['Chivas', 'CHV', '#cd1f32', '#1b2a5c', 1.01, 'América do Norte'], ['Pumas', 'PUM', '#00275b', '#c6a664', 0.98, 'América do Norte'], ['Inter Miami', 'MIA', '#f7b5cd', '#111111', 1.06, 'América do Norte'], ['LA Galaxy', 'LAG', '#00245d', '#ffd200', 0.98, 'América do Norte'], ['LAFC', 'LFC', '#111111', '#c39e6d', 1.01, 'América do Norte'], ['Seattle Sounders', 'SEA', '#5d9741', '#005595', 0.98, 'América do Norte'], ['Saprissa', 'SAP', '#5c1a6e', '#ffffff', 0.9, 'América do Norte'], ['Al Ahly', 'AHL', '#c8102e', '#ffffff', 1.05, 'África'], ['Zamalek', 'ZAM', '#ffffff', '#d20000', 0.99, 'África'], ['Wydad Casablanca', 'WAC', '#d40000', '#ffffff', 1.0, 'África'], ['Raja Casablanca', 'RCA', '#00843d', '#ffffff', 0.98, 'África'], ['Espérance de Tunis', 'EST', '#d71920', '#ffd100', 0.99, 'África'], ['Mamelodi Sundowns', 'SUN', '#ffd100', '#00843d', 1.02, 'África'], ['Orlando Pirates', 'PIR', '#111111', '#ffffff', 0.93, 'África'], ['TP Mazembe', 'TPM', '#111111', '#ffffff', 0.95, 'África'], ['Pyramids', 'PYR', '#0b2a5b', '#c9a227', 0.99, 'África'], ['RS Berkane', 'RSB', '#f26522', '#111111', 0.94, 'África'], ['Simba', 'SIM', '#d50000', '#ffffff', 0.88, 'África'], ['Al Hilal', 'HIL', '#1d5fd1', '#ffffff', 1.12, 'Ásia'], ['Al Nassr', 'NAS', '#ffdd00', '#0a3d91', 1.1, 'Ásia'], ['Al Ittihad', 'ITT', '#ffd100', '#111111', 1.07, 'Ásia'], ['Al Ahli Saudi', 'AHS', '#006c35', '#ffffff', 1.05, 'Ásia'], ['Urawa Red Diamonds', 'URA', '#e6002d', '#111111', 0.99, 'Ásia'], ['Yokohama Marinos', 'YFM', '#0a2b7e', '#e60012', 0.98, 'Ásia'], ['Kawasaki Frontale', 'KAW', '#23a3dd', '#111111', 0.98, 'Ásia'], ['Vissel Kobe', 'KOB', '#8b0025', '#ffffff', 0.99, 'Ásia'], ['Ulsan HD', 'ULS', '#005bac', '#f9d000', 0.97, 'Ásia'], ['Jeonbuk', 'JEO', '#006b3f', '#c4d600', 0.97, 'Ásia'], ['Al Sadd', 'SAD', '#111111', '#ffffff', 0.98, 'Ásia'], ['Al Ain', 'AIN', '#5b2d8e', '#ffffff', 0.99, 'Ásia'], ['Shanghai Port', 'SHP', '#d7000f', '#ffffff', 0.95, 'Ásia'], ['Persepolis', 'PSP', '#d20000', '#ffffff', 0.96, 'Ásia'], ['Auckland City', 'AUC', '#0033a0', '#ffffff', 0.82, 'Oceania'], ['Wellington Phoenix', 'WEL', '#ffdd00', '#111111', 0.86, 'Oceania'], ['Sydney FC', 'SYD', '#87ceeb', '#0a2240', 0.92, 'Oceania'], ['Melbourne City', 'MEL', '#8fc3ea', '#ffffff', 0.92, 'Oceania'], ['Hekari United', 'HEK', '#d00000', '#ffdd00', 0.75, 'Oceania']].map(([name, ini, c1, c2, f, cont]) => ({ name, ini, c1, c2, f, cont, id: name }));
 const euSel = k => ({ ...nat(k), id: 'eu' + k, f: 1.1 });
 const shuf = (L, r) => { const a = L.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const wm = (id, a, b, i, ko) => { const fa = a.f * (.85 + (fh(i, a.id.length, a.name.charCodeAt(0), 3) % 300) / 1000), fb = b.f * (.85 + (fh(i, b.id.length, b.name.charCodeAt(0), 3) % 300) / 1000), h = [...id].reduce((s, ch) => (s * 31 + ch.charCodeAt(0)) | 0, 7);
-  return mkMatch(id, a, b, atH(wDay(i), 22), fa, fb, frng(h, i), ko); };
+const wm = (id, a, b, i, ko, ts) => { const fa = a.f * (.85 + (fh(i, a.id.length, a.name.charCodeAt(0), 3) % 300) / 1000), fb = b.f * (.85 + (fh(i, b.id.length, b.name.charCodeAt(0), 3) % 300) / 1000), h = [...id].reduce((s, ch) => (s * 31 + ch.charCodeAt(0)) | 0, 7);
+  return mkMatch(id, a, b, ts ?? atH(wDay(i), 22), fa, fb, frng(h, i), ko); };
 // points table of any group of matches, only what has already ended at the moment "until"
 function gTable(teams, list, until = Date.now()) {
   const T = teams.map(c => ({ c, p: 0, j: 0, v: 0, gp: 0, gc: 0 })), at = c => T.find(x => x.c === c);
@@ -7682,22 +7681,45 @@ function gTable(teams, list, until = Date.now()) {
   return T.sort((a, b) => b.p - a.p || b.v - a.v || (b.gp - b.gc) - (a.gp - a.gc) || b.gp - a.gp || fh(a.c.name.length, a.c.name.charCodeAt(1)) - fh(b.c.name.length, b.c.name.charCodeAt(1)));
 }
 const WM = new Map();
+// the World Cup follows the calendar of the game: June 2022, then every 4 years; one round every 2 real hours
+const wcAno = e => 2022 + 4 * e, wcT0 = e => Math.round(jogoTs(wcAno(e), 5, 1) / 60000) * 60000, WC_PASSO = 2 * 36e5;
+const diaBR = ts => Math.floor((ts + BR_MS) / DAY_MS);
+const wcAtual = () => { let e = 0; while (Date.now() > wcT0(e) + 2 * DAY_MS) e++; return e; };
+// qualifiers: six match days at 22h (the first edition starts on 24/12, the next ones end just before the Cup)
+function elimDias(e) { if (!e) return [0, 1, 2, 3, 4, 5].map(wDay); const L = []; for (let d = diaBR(wcT0(e)) - 1; L.length < 6; d--) if (wOk(d)) L.unshift(d); return L; }
 function world(c) {
   if (WM.has(c)) return WM.get(c);
-  const base = c * 15, r = frng(c, 9191), t = FK.map(euSel);
+  const base = c * 15, r = frng(c, 9191), t = FK.map(euSel), dias = elimDias(c), t0 = wcT0(c);
   const PAIR = [[[0, 1], [2, 3]], [[0, 2], [3, 1]], [[0, 3], [1, 2]]];
-  const elim = []; for (let n = 0; n < 6; n++) elim.push(PAIR[n % 3].map(([x, y], j) => wm(`E${c}.${n}.${j}`, t[n < 3 ? x : y], t[n < 3 ? y : x], base + n)));
-  const eAll = elim.flat(), qual = gTable(t, eAll, Infinity).slice(0, 3).map(x => x.c);
-  const rest = shuf(SEL, r).slice(0, 13), pots = [...shuf(qual, r), ...rest];
-  const groups = [0, 1, 2, 3].map(g => [pots[g], ...[4, 8, 12].map(o => pots[g + o])]);
-  // 3 Eurasians head three groups; 13 others fill the rest
-  const gm = [0, 1, 2].map(n => groups.flatMap((G, g) => PAIR[n].map(([x, y], j) => wm(`W${c}.${g}.${n}.${j}`, G[x], G[y], base + 6 + n))));
-  const gt = g => gTable(groups[g], gm.flat(), Infinity).map(x => x.c), top = [0, 1, 2, 3].map(gt);
-  const qf = [[0, 1], [2, 3], [1, 0], [3, 2]].map(([x, y], n) => wm(`W${c}.q${n}`, top[x][0], top[y][1], base + 9, true));
-  const sf = [0, 1].map(n => wm(`W${c}.s${n}`, winner(qf[n * 2]), winner(qf[n * 2 + 1]), base + 10, true));
+  const elim = []; for (let n = 0; n < 6; n++) elim.push(PAIR[n % 3].map(([x, y], j) => wm(`E${c}.${n}.${j}`, t[n < 3 ? x : y], t[n < 3 ? y : x], base + n, false, atH(dias[n], 22))));
+  const qual = gTable(t, elim.flat(), Infinity).slice(0, 3).map(x => x.c);
+  // 32 teams: the 3 from Eurásia plus 29 drawn (6 giants, 23 others), in 4 pots by strength
+  const rest = [...shuf(SEL.filter(x => x.f >= 1.1), r).slice(0, 6), ...shuf(SEL.filter(x => x.f < 1.1), r).slice(0, 23)];
+  const todos = [...qual, ...rest].sort((a, b) => b.f - a.f), potes = [0, 1, 2, 3].map(p => shuf(todos.slice(p * 8, p * 8 + 8), r));
+  const groups = [0, 1, 2, 3, 4, 5, 6, 7].map(g => potes.map(P => P[g]));
+  const jogo = (id, a, b, fase, ko) => wm(`C${c}.${id}`, a, b, base + 6 + fase, ko, t0 + fase * WC_PASSO);
+  const gm = [0, 1, 2].map(n => groups.flatMap((G, g) => PAIR[n].map(([x, y], j) => jogo(`${g}.${n}.${j}`, G[x], G[y], n))));
+  const top = groups.map(G => gTable(G, gm.flat(), Infinity).map(x => x.c));
+  const oit = [[0, 1], [2, 3], [4, 5], [6, 7], [1, 0], [3, 2], [5, 4], [7, 6]].map(([x, y], n) => jogo('o' + n, top[x][0], top[y][1], 3, true));
+  const qf = [0, 1, 2, 3].map(n => jogo('q' + n, winner(oit[n * 2]), winner(oit[n * 2 + 1]), 4, true));
+  const sf = [0, 1].map(n => jogo('s' + n, winner(qf[n * 2]), winner(qf[n * 2 + 1]), 5, true));
   const loser = m => winner(m) === m.a ? m.b : m.a;
-  const third = wm(`W${c}.t`, loser(sf[0]), loser(sf[1]), base + 11, true), final = wm(`W${c}.f`, winner(sf[0]), winner(sf[1]), base + 11, true);
-  const E = { c, teams: t, elim, qual, groups, gm, qf, sf, third, final }; WM.set(c, E); return E;
+  const third = jogo('t', loser(sf[0]), loser(sf[1]), 6, true), final = jogo('f', winner(sf[0]), winner(sf[1]), 6, true);
+  const E = { c, teams: t, dias, elim, qual, groups, gm, oit, qf, sf, third, final }; WM.set(c, E); return E;
+}
+function copaDay(d) {
+  const out = [];
+  for (let e = 0; e <= wcAtual(); e++) {
+    const E = world(e), put = (L, comp, lbl, champ) => { for (const m of L) if (diaBR(m.ts) === d) out.push({ m, comp, h: 'copa.mundo', lbl: lbl(m), champ }); };
+    E.elim.forEach((L, n) => put(L, 'Eliminatórias da Copa', () => `Eliminatórias · rodada ${n + 1}`));
+    if (!E.elim.flat().every(over) || d < diaBR(wcT0(e)) || d > diaBR(wcT0(e)) + 1) continue;
+    E.gm.forEach((L, n) => put(L, 'Copa do Mundo ' + wcAno(e), () => `Copa do Mundo · grupos, rodada ${n + 1}`));
+    if (E.gm.flat().every(over)) put(E.oit, 'Copa do Mundo ' + wcAno(e), () => 'Oitavas da Copa do Mundo');
+    if (E.oit.every(over)) put(E.qf, 'Copa do Mundo ' + wcAno(e), () => 'Quartas da Copa do Mundo');
+    if (E.qf.every(over)) put(E.sf, 'Copa do Mundo ' + wcAno(e), () => 'Semifinal da Copa do Mundo');
+    if (E.sf.every(over)) put([E.third, E.final], 'Copa do Mundo ' + wcAno(e), m => m === E.final ? 'FINAL da Copa do Mundo' : '3º lugar da Copa do Mundo', true);
+  }
+  return out;
 }
 // Club World Cup: the leader of each Eurasian league (as the table stood that morning) against four clubs from abroad
 const leaders = until => { const n = Math.max(0, roundsUpTo(Math.floor((Math.min(until, Date.now()) + BR_MS) / DAY_MS)) - 1); return FK.map(k => ({ ...table(k, Math.floor(n / 38), Math.min(until, Date.now()))[0].c, f: 1.08, id: 'cl' + k })); };
@@ -7726,17 +7748,7 @@ function mundDay(d) {
   return [];
 }
 // what is known now (a phase only shows once the one before it has been played)
-const worldDay = d => [...selDay(d), ...mundDay(d)];
-function selDay(d) {
-  if (d < W0 || !wOk(d)) return [];
-  const i = wIdx(d), c = Math.floor(i / 15), p = i % 15, known = atH(d, 22) - Date.now() < 36 * 36e5;
-  if (!known) return [];
-  if (p < 6) return world(c).elim[p].map(m => ({ m, comp: 'Eliminatórias da Copa', h: 'copa.mundo', lbl: `Eliminatórias · rodada ${p + 1}` }));
-  const prev = atH(wDay(i - 1), 22) + MATCH_MS <= Date.now();
-  if (p === 6 || (p < 12 && prev)) { const E = world(c), L = p < 9 ? E.gm[p - 6] : p === 9 ? E.qf : p === 10 ? E.sf : [E.third, E.final];
-    return L.map(m => ({ m, comp: 'Copa do Mundo', h: 'copa.mundo', lbl: p < 9 ? `Copa do Mundo · grupos, rodada ${p - 5}` : m === E.final ? 'FINAL da Copa do Mundo' : m === E.third ? '3º lugar da Copa do Mundo' : p === 9 ? 'Quartas da Copa do Mundo' : 'Semifinal da Copa do Mundo', champ: m === E.final })); }
-  return [];
-}
+const worldDay = d => [...copaDay(d), ...mundDay(d)];
 // ---- the Eurogram channels ----
 const FUT_OFF = [
   { h: 'copa.eurasiana', n: 'Copa Eurasiana', ico: '🏆', k: 1, col: '#b8860b', seg: 128400, bio: 'Canal oficial da Copa Eurasiana. Toda quarta-feira: semifinais às 19h, terceiro lugar às 20h e final às 21h.' },
@@ -7862,24 +7874,25 @@ const wtab = (rows, n) => '<table><tr><th></th><th>P</th><th>J</th><th>V</th><th
 const dd = i => dm(wDay(i));
 const later = txt => `<div class="m" style="display:block;text-align:center">${txt}</div>`;
 function elimHTML() {
-  let c = wCyc(); const E = world(c), all = E.elim.flat(), done = all.every(over), T = gTable(E.teams, all);
-  let h = wbox('🎟️', 'Eliminatórias da Copa', `Só 3 passam · ${dd(c * 15)} a ${dd(c * 15 + 5)} · 22h`);
+  const c = wcAtual(), E = world(c), all = E.elim.flat(), done = all.every(over), T = gTable(E.teams, all);
+  let h = wbox('🎟️', `Eliminatórias da Copa ${wcAno(c)}`, `Só 3 passam · ${dm(E.dias[0])} a ${dm(E.dias[5])} · 22h`);
   h += wtab(T, all.some(over) ? 3 : 0);
   if (done) h += `<h5>Vão para a Copa</h5>${later(E.qual.map(t => t.name).join(' · '))}<h5>Ficou de fora</h5>${later(T[3].c.name + ' 😭')}`;
-  E.elim.forEach((L, n) => h += `<h5>Rodada ${n + 1} · ${dd(c * 15 + n)}</h5>` + L.map(m => card(m)).join(''));
+  E.elim.forEach((L, n) => h += `<h5>Rodada ${n + 1} · ${dm(E.dias[n])}</h5>` + L.map(m => card(m)).join(''));
   return h;
 }
 function worldHTML() {
-  const c = wCyc(), E = world(c), ready = E.elim.flat().every(over), b = c * 15;
-  let h = wbox('🏆', 'Copa do Mundo', `Grupos ${dd(b + 6)} a ${dd(b + 8)} · final ${dd(b + 11)} · 22h`);
+  const c = wcAtual(), E = world(c), ready = E.elim.flat().every(over), t0 = wcT0(c);
+  let h = wbox('🏆', `Copa do Mundo ${wcAno(c)}`, `Junho de ${wcAno(c)} no jogo · ${dm(diaBR(t0))}, a partir das ${hm(t0)} · 32 seleções`);
   if (over(E.final)) h = `<div class="big">${crest(winner(E.final))}<div><b>${winner(E.final).name} é campeã do mundo!</b></div></div>`;
-  if (!ready) h += later('Os grupos saem quando as eliminatórias acabarem.');
+  if (!ready) h += later('Os grupos saem quando as eliminatórias acabarem.') + `<h5>${SEL.length} seleções podem ser sorteadas</h5><p class="nota">${SEL.map(t => t.flag + ' ' + t.name).join(' · ')}</p>`;
   else {
-    const gm = E.gm.flat(), gDone = gm.every(over);
-    if (gDone) h += '<h5>Quartas de final</h5>' + E.qf.map(m => card(m)).join('');
-    if (E.qf.every(over)) h += '<h5>Semifinais</h5>' + E.sf.map(m => card(m)).join('');
+    const gm = E.gm.flat();
     if (E.sf.every(over)) h += '<h5>3º lugar</h5>' + card(E.third) + '<h5>Final</h5>' + card(E.final);
-    E.groups.forEach((G, g) => h += `<h5>Grupo ${'ABCD'[g]} · passam 2</h5>` + wtab(gTable(G, gm), 2) + gm.filter(m => G.includes(m.a)).map(m => card(m)).join(''));
+    if (E.qf.every(over)) h += '<h5>Semifinais</h5>' + E.sf.map(m => card(m)).join('');
+    if (E.oit.every(over)) h += '<h5>Quartas de final</h5>' + E.qf.map(m => card(m)).join('');
+    if (gm.every(over)) h += '<h5>Oitavas de final</h5>' + E.oit.map(m => card(m)).join('');
+    E.groups.forEach((G, g) => h += `<h5>Grupo ${'ABCDEFGH'[g]} · passam 2</h5>` + wtab(gTable(G, gm), 2) + gm.filter(m => G.includes(m.a)).map(m => card(m)).join(''));
   }
   if (c > 0) h += '<h5>Última final</h5>' + card(world(c - 1).final);
   return h;
@@ -9293,7 +9306,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798114886" poster="nv/${escH(P.video)}.jpg?v=1798114886" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798115005" poster="nv/${escH(P.video)}.jpg?v=1798115005" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
@@ -11019,7 +11032,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798114886', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798115005', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -11885,7 +11898,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798114886';
+const BUILD = '1798115005';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
