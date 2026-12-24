@@ -6337,7 +6337,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798116129').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798116129', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798116650').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798116650', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7557,7 +7557,7 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798116129', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798116650', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -8117,7 +8117,7 @@ const POD_FAMOSOS = [
   ['Lazarus', 'o homem de azul', ['Assisti do poste. Ninguém me viu… quase ninguém.', 'O goleiro olhou pra trás bem na hora. Fez bem.'], ['Disseram que me viram em três lugares ontem. Só eram dois.', 'Não dou entrevista sobre isso. Nem sobre a foice.'], ['Eu gosto de neve. Dá pra ver as pegadas de todo mundo.', 'Vocês sempre gravam com a porta destrancada?']],
   ['Executor', 'o hacker de vermelho', ['Eu já sabia o placar antes do jogo começar.', 'O juiz apaga as mensagens dele. Eu guardei todas.'], ['Essa notícia saiu do meu computador antes de sair no jornal.', 'Perguntem pro presidente o que ele pesquisou ontem.'], ['Dudu, sua senha é o nome do seu cachorro. Troca.', 'Estou nesse podcast e em mais quarenta câmeras agora.']],
   ['Mestre Branco', 'chefe dos Palhaxotas', ['No morro o jogo é outro. Lá não tem impedimento.', 'Meu time não perde. Ninguém tem coragem de ganhar dele.'], ['Falam muito da gente e sobem pouco pra conversar.', 'Sem comentários. E sem fotos, já basta a última.'], ['Quem me achar no morro ganha uma entrevista.', 'Palhaço é quem paga esse preço no terreno.']],
-  ['two.sinks', 'a banda', ['A gente compôs uma música no intervalo.', 'Se tocar nossa música no estádio, o time vira.'], ['A próxima cidade do show a gente só conta no palco.', 'A gente muda de lugar todo mês, nem o jornal acompanha.'], ['Ensaio foi até quatro da manhã. O vizinho adorou. Mentira.', 'Vem música nova aí. Ou não. Depende do café.']],
+  ['Fepcoh', 'da banda two.sinks', ['Compus uma música no intervalo.', 'Se tocar nossa música no estádio, o time vira.'], ['A próxima cidade do show eu só conto no palco.', 'A banda muda de lugar todo mês, nem o jornal acompanha.'], ['Ensaio foi até quatro da manhã. O vizinho adorou. Mentira.', 'Vem música nova aí. Ou não. Depende do café.']],
   ['Lúcio', 'presidente de Altamar', ['Altamar joga bonito até quando perde.', 'Vou mandar o juiz pra OPCE.'], ['O governo de Altamar está acompanhando. De longe.', 'O morro está na pauta. Me cobrem.'], ['Praia resolve qualquer problema.', 'Quero ver outro país ter uma baleia daquelas.']],
   ['Caramelo', 'presidente de Solarius', ['Solarius leva a Copa, pode gravar.', 'Aquele pênalti eu batia melhor.'], ['Em Solarius o sol nasce pra todos, o imposto também.', 'Depois eu respondo, o trem-bala tá saindo.'], ['Calor é estado de espírito.', 'Me chamaram pra falar de futebol, eu vim pelo lanche.']],
   ['Gersus', 'presidente de Astéria', ['Astéria não perdeu, só não ganhou.', 'Esse atacante eu contrato amanhã.'], ['Vamos resolver isso com calma. Ou com um soco na mesa.', 'Astéria já pediu providências.'], ['A Baía Rosada é melhor que qualquer estúdio.', 'Dormi três horas. Governar é isso.']],
@@ -8179,7 +8179,9 @@ const LAZ = [   // one sighting a day, in this order
   ['laz_cam3', 'Nova gravação, de madrugada. A polícia pede que ninguém saia sozinho.'],
   ['laz_cam2', 'Gravado indo embora, arrastando um saco preto. Ninguém sabe pra onde.']
 ];
-const BANDP = [['sinks_art', 'two.sinks. Os quatro. 🖤'], ['sinks_show', 'Astéria, vocês foram absurdos. Que noite. 🔴'], ['sinks_logo', 'Procurem a gente no mapa. Todo mês num lugar novo. 🎧']];
+const BANDP = [['sinks_art', 'two.sinks. Todo mundo num desenho só. 🖤'], ['sinks_show', 'Astéria, vocês foram absurdos. Que noite. 🔴'], ['sinks_logo', 'Procurem a gente no mapa. Todo mês num lugar novo. 🎧']];
+const BAND_T0 = 1798116650138;
+const BAND_NOMES = [['fepcoh', 'Fepcoh Dimitri'], ['lyph', 'Lyph'], ['lanka', 'LankaEL'], ['vz', 'VZ'], ['nandh', 'Nandh']];
 const BAND_SAY = ['MELHOR BANDA DA EURÁSIA', 'essa música não sai da minha cabeça 🔁', 'quando vem pra Altamar??', 'eu estava no show!!', 'quem é quem no desenho?', 'chorei na primeira música 😭', 'meu ingresso, por favor', '🖤🖤🖤'];
 const LAZ_SAY = ['não saio mais de casa 😰', 'isso é na minha rua???', 'parece montagem... né?', 'alguém chama a polícia!', 'meu cachorro latiu a noite toda ontem', 'o nome dele é Lazarus mesmo?', 'tranquei tudo aqui', 'como ninguém prendeu ainda'];
 const HACK_SAY = ['gente, meu Eurogram abriu sozinho de madrugada. Fui hackeada?? 😟', 'alguém tá mexendo na minha conta. Apareceu mensagem que eu não escrevi.', 'minha câmera ligou sozinha. Sério. Não é brincadeira.', 'troquei a senha três vezes e ele continua entrando. Quem tá fazendo isso?'];
@@ -8207,6 +8209,8 @@ function lorePosts(who, back = 6) {
     if (step === 1) add('ex' + c, atH(d, 21), loreAcc('executor'), EXEC_SAY[c % EXEC_SAY.length], 'exec', 666, 'no canal de ' + victim.name, loreComments(frng(c, 6), who, atH(d, 21), EXEC_REACT, 6), victim.handle);
     if (step === 2) { const [im, t] = EXEC_SEEN[c % EXEC_SEEN.length], w = who(frng(c, 7), FK[(c + 1) % 4]); add('es' + c, atH(d, 3), w, t, im, 1900, 'Local desconhecido', loreComments(frng(c, 8), who, atH(d, 3), ['é ele??', 'que medo desse capuz', 'apaga, vai que ele vem atrás de você', 'isso é o Executor?', 'o quarto é um lixão kkkk', 'manda pra polícia'], 5)); }
   }
+  // the band introduces its members, one post each
+  BAND_NOMES.forEach(([img, nome], i) => { const ts = BAND_T0 + (BAND_NOMES.length - 1 - i) * 60000; add('mb' + i, ts, loreAcc('two.sinks'), `two.sinks apresenta: ${nome} 🖤`, 'sinks_' + img, 210000 - i * 7000, 'Astéria', loreComments(frng(i, 515), who, ts, [nome + '!!! 🖤', 'que arte absurda', 'meu favorito', 'finalmente apresentaram', 'arrepiei', 'quero essa capa numa camisa'], 5)); });
   // every game month the band moves and tags the new place
   if (window.__sinks) for (let m = Math.floor(gameFrac()); m >= 0; m--) {
     const ts = GAME_START + m * MONTH_MS; if (ts < now - back * DAY_MS) break;
@@ -9338,7 +9342,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798116129" poster="nv/${escH(P.video)}.jpg?v=1798116129" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798116650" poster="nv/${escH(P.video)}.jpg?v=1798116650" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
@@ -11080,7 +11084,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798116129', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798116650', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -11946,7 +11950,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798116129';
+const BUILD = '1798116650';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
