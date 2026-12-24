@@ -6331,7 +6331,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798084673').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798084673', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798085086').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798085086', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7541,7 +7541,7 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
   // the name over the map, a tap card and a discovery while walking
   addProp(ox, oz, '🏘️', 'Morro da Esperança', `Uma favela colorida de Altamar, construída casa por casa pelos moradores: lajes com caixas d'água azuis, becos com bandeirinhas, campinho de futebol, a igrejinha e a praça do mural. Dizem que a melhor feijoada de Altamar é aqui, aos sábados.`, Math.max(SX, SZ));
   const lbl = document.createElement('div'); lbl.className = 'evLbl fest'; lbl.style.background = 'linear-gradient(180deg,#ffb347,#e2662b)'; lbl.textContent = '🏘️ Morro da Esperança';
-  lbl.onclick = e => { e.stopPropagation(); flyTo(ox, oz, 5); showInfo(`<b>🏘️ Morro da Esperança</b><br><span style="color:${NCOL[0]}">${escH(nearState(ox, oz))} · ${escH(NATIONS[0].name)}</span><br><small>Uma favela colorida, feita casa por casa pelos moradores: lajes com caixas d'água azuis, becos com bandeirinhas, campinho, igrejinha e a praça do mural. Feijoada aos sábados!</small>`); };
+  lbl.onclick = e => { e.stopPropagation(); flyTo(ox, oz, 5); showInfo(`<b>🏘️ Morro da Esperança</b><br><span style="color:${NCOL[0]}">${escH(nearState(ox, oz))} · ${escH(NATIONS[0].name)}</span><br><small>Uma favela colorida, feita casa por casa pelos moradores: lajes com caixas d'água azuis, becos com bandeirinhas, campinho, igrejinha e a praça do mural. Feijoada aos sábados!</small><br><small style="color:#ff6b6b">⚠️ Dominado pelos Palhaxotas.</small><br><button onclick="window.__entraFavela()" style="margin-top:6px;padding:9px 14px;border-radius:12px;border:0;font-weight:800;background:#ffb347;color:#1b1200">🚶 Entrar no morro</button>`); };
   document.getElementById('labels').appendChild(lbl);
   const _ly = vH(ox, oz) + 0.9, _lv2 = new THREE.Vector3();
   window.__favTick = () => { const W = window.__walkState && window.__walkState(), d = Math.hypot(camera.position.x - ox, camera.position.y - _ly, camera.position.z - oz);
@@ -7550,6 +7550,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     FG.visible = near || !!W; _lv2.set(ox, _ly, oz).project(camera);
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
+
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/predio.html', ver: '1798085086', hash: '#l=favela&c=altamar', custom: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -8294,6 +8296,7 @@ const SERIO = [
   ['fake', /montagem|photoshop|\bfake\b|e mentira|inteligencia artificial|editad|(?:e|de|por|com) ia\b/, ['também achei que é IA 🤖', 'olha a sombra, tá muito estranho', 'eu achei real, viu 👀', 'hoje em dia não dá pra confiar em foto', 'e se for de verdade?', 'alguém tem o vídeo original?'], ['será? ficou muito bem feito', 'eu também desconfiei 👀']],
   ['xingo', /(?:(?:^|[,.!?] *)|(?:seu|sua|voce e|tu e|vc e|que|deixa de ser) )(?:burr[oa]|idiota|otari[oa]|imbecil|trouxa|jumento|anta|lerd[oa])\b/, ['calma, não precisa xingar 😅', 'eita, pegou pesado', 'sem ofensa, gente', 'vixe, começou a treta 🍿', 'respira um pouco kkkk'], ['pra que isso? 😕', 'sem xingar, vai']],
   ['corajoso', /(nao (tenho|to com|estou com)|sem) medo/, ['coragem, hein... mas tranca a porta mesmo assim', 'fala isso agora, quero ver de noite 👀', 'cuidado pra não dar mole', 'eu já não tenho essa coragem'], ['mesmo assim, não dá mole', 'tomara que você esteja certo']],
+  ['gangue', /palhaxot|palhacos|gangue|trafic|mestre branco|faccao/, ['não subo mais aquele morro', 'cadê a polícia?', 'isso tá passando de todos os limites', 'meu primo mora lá, tô preocupado', 'o governo precisa agir agora', 'gente, evitem a região de noite', 'os moradores não merecem isso', 'que medo dessas máscaras', 'em Astéria já tá chegando também', 'a OPCE precisa se reunir', 'não filma eles, é perigoso', 'liga pra polícia se ver alguma coisa 🚨', 'quero paz no meu bairro', 'quem é esse de branco?', 'força pra quem mora perto', 'vou voltar cedo pra casa'], ['também tô preocupado, se cuida', 'não chega perto deles, sério', 'tomara que os governos ajam logo']],
   ['lazarus', /lazarus|kline|homem de azul|assassin|serial/, ['eu também tô com medo 😰', 'tranca as portas, por favor', 'ele muda de lugar rápido, não relaxa não', 'não anda sozinho à noite', 'a polícia precisa pegar esse cara logo', 'qualquer coisa estranha, chama a polícia 🚨', 'nem consigo dormir direito pensando nisso'], ['se cuida, sério 🙏', 'não sai sozinho até pegarem ele', 'também tô com medo, fica atento', 'ver o homem de azul é correr, não filmar']],
   ['executor', /executor|homem de vermelho|sumiu|desaparec/, ['isso é muito sério 😟', 'alguém já avisou a polícia?', 'não responde perfil estranho, hein', 'tomara que esteja todo mundo bem', 'me dá um arrepio isso'], ['cuidado com quem te chama no Eurogram', 'avisa alguém de confiança 🙏']],
   ['desastre', /terremoto|enchente|alag|desab|incendio|destrui|furacao/, ['meu Deus, tá todo mundo bem? 🙏', 'força pra quem perdeu a casa', 'como faço pra ajudar?', 'sai de perto dos prédios, se cuida', 'o governo precisa mandar ajuda logo'], ['obrigado pela preocupação 🙏', 'quem puder ajudar, ajuda', 'tá difícil, mas a gente reconstrói']],
@@ -8684,7 +8687,7 @@ function profilePosts(h) {
   const i = OFF.findIndex(o => o.h === h), out = [], s1 = Math.floor(Date.now() / GSLOT);
   for (let s = s1 - (((s1 - i) % OFF.length) + OFF.length) % OFF.length, n = 0; n < 40; s -= OFF.length, n++) { const P = offPost(s); if (P) out.push(P); }
   if (h === TRAILER_OFF.h) return trailerPosts().filter(p => p.a.off === h);
-  if (h === NEWS_OFF.h) return [...trailerPosts().filter(p => p.a.off === h), ...newsPosts()];
+  if (h === NEWS_OFF.h) return [...trailerPosts().filter(p => p.a.off === h), ...palhPosts(), ...newsPosts()];
   if (LORE_OFF.some(o => o.h === h)) return lorePosts(author, 14).filter(p => p.a.off === h);
   if (FUT_OFF.some(o => o.h === h)) return futPosts(author, h, h === 'futebol.eurasia' ? 2 : 8, true);
   if (h === 'meteo.eurasia') for (let s = s1; s > s1 - 700; s--) if (seasonSlot(s)) out.push(...slotPosts(s).filter(p => p.a.off === h && !p.id.startsWith('clima')));
@@ -8996,11 +8999,23 @@ function trailerPosts() {
     if (j % 3 === 0) P.q = quoteOf(main); if (j % 4 === 0) coment(P, r, 3, 40000); out.push(P); }
   return out;
 }
+// ---------- the Palhaxotas: the gang that runs the favela in Altamar ----------
+const PALH_T0 = 1798085086000;
+function palhPosts() {
+  const out = [], now = Date.now();
+  const add = (id, min, manchete, img, t, place, likes) => { const ts = PALH_T0 + min * 60000; if (ts > now) return; const r = gR(hashS(id)), g = serioDe('palhaxota'), P = { id, ts, a: offAuthor(NEWS_OFF), manchete, img, t, place, likes, cm: [], kind: 'daily', gen: true, vid: min ? 'selo' : 'urg', selo: min ? 'EURÁSIA' : 'URGENTE' };
+    for (let j = 0; j < 14; j++) { const a = author(r, PK(r, [0, 0, 3, 3, 2, 4])), c = ts + (j + .2) * 40000; if (c <= now) P.cm.push({ a, t: monta(r, P, g[2], a.k, a.handle, true), ts: c }); } out.push(P); };
+  add('pl_1', 0, 'Palhaxotas: gangue de palhaços assume o comando do Morro da Esperança', 'palh_1', 'Organização criminosa de tráfico espalha o caos pela Eurásia, principalmente entre Altamar e Astéria. Evitem o morro. 🤡🚨', 'Altamar', 412000);
+  add('pl_2', 3, 'Quem é o Mestre Branco? Chefe dos Palhaxotas é o único de roupa branca', 'palh_4', 'Ninguém sabe o nome dele. Quem tiver informação, procure a polícia.', 'Altamar', 388000);
+  add('pl_3', 8, 'Entenda as patentes: vermelho, amarelo, verde e branco', 'palh_2', '🔴 baixa · 🟡 média · 🟢 alta · ⚪ mestre (só um). A cor aparece na pintura, na braçadeira e nos cordões.', 'Eurásia', 251000);
+  add('pl_4', 17, 'Moradores de Altamar e Astéria relatam medo nas ruas', 'palh_3', 'Famílias pedem ação dos dois governos. A OPCE pode discutir o caso. 🏛️', 'Astéria', 197000);
+  return out;
+}
 function finish(list) { for (const P of list) { if (!P.player) addPlayerComments(P); conversa(P); npcReplies(P); P.cm.sort((a, b) => a.ts - b.ts); } return list.sort((a, b) => b.ts - a.ts); }
 function feed(slots = 60) {
   const s1 = Math.floor(Date.now() / GSLOT), out = [];
   for (let s = s1; s > s1 - slots; s--) { out.push(...slotPosts(s)); const o = offPost(s); if (o) out.push(o); }
-  out.push(...futPosts(author, null, 1)); out.push(...lorePosts(author, 3).filter(p => p.a.off !== NEWS_OFF.h)); const jn = newsPosts(), jg = playerPosts(); out.push(...jn, ...jg, ...falaPosts(), ...trailerPosts()); out.push(...quotePosts(out)); const L = finish(out), i = L.findIndex(P => P.id === 'tr_main'); if (i > 0 && Date.now() - TR_T0 < 2 * 86400000) L.unshift(...L.splice(i, 1)); return L;
+  out.push(...futPosts(author, null, 1)); out.push(...lorePosts(author, 3).filter(p => p.a.off !== NEWS_OFF.h)); const jn = newsPosts(), jg = playerPosts(); out.push(...jn, ...jg, ...falaPosts(), ...trailerPosts(), ...palhPosts()); out.push(...quotePosts(out)); const L = finish(out), i = L.findIndex(P => P.id === 'tr_main'); if (i > 0 && Date.now() - TR_T0 < 2 * 86400000) L.unshift(...L.splice(i, 1)); return L;
 }
 const likedOf = P => P.player ? P.liked : myLikes.has(P.id);
 // ---------- quoting a post, like on Twitter ----------
@@ -9037,7 +9052,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ <b>${P.views}</b> · toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798084673" poster="nv/${escH(P.video)}.jpg?v=1798084673" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798085086" poster="nv/${escH(P.video)}.jpg?v=1798085086" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
@@ -10763,7 +10778,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798084673', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798085086', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -10789,7 +10804,7 @@ const TELAS = {
   pet: () => { const p = lugDe(myC()).pet; return carta('🐾 Mascote presidencial', p ? `<div style="font-size:64px;text-align:center">${PETS[p.tipo]}</div><h3 style="text-align:center">${escH(p.nome)}</h3><small>Ele anda com você dentro dos prédios e quando você caminha pelo mapa.</small>${bt('🍖 Dar comida e carinho', { carinho: 1 }, 'go')}${bt('🚪 Passear no palácio', { entra: 'palacio' })}`
     : `<small>Escolha um nome e depois o bicho.</small><input id="petNome" maxlength="16" placeholder="Nome do mascote"><div class="lgG">${Object.entries(PETS).map(([k, e]) => bt(`${e} ${k}`, { adota: k })).join('')}</div>`); },
   visitar: () => carta('✈️ Visita oficial', ECON_C.filter(c => c !== myC()).map(c => `<div class="xl"><span>${escH(nomeP(c))} · ${(lugDe(c).decor || []).length} itens</span>${bt('Visitar', { entra: 'palacio', c })}</div>`).join('')),
-  museu: () => museuAcervo() + carta('🗺️ As Eras da Eurásia', `<small>A gente parou duas vezes. Esta é a terceira Eurásia. Aqui fica o que veio antes.</small>` + ['Mapa antigo: com a Marcolândia', 'Mapa antigo: com a Arvênia', 'O contorno antigo', 'Desenhando as fronteiras', 'Mapa de cores', 'Bandeira da estrela', 'Copa de 2030', 'Escudo de time', 'Escudo CFA', 'Retrato presidencial', 'O homem de terno', 'O comandante'].map((n, i) => `<img src="eras/era${i + 1}.jpg" alt="" loading="lazy" style="display:block;width:100%;border-radius:12px;margin-top:10px"><small>${n}</small>`).join('')),
+  museu: () => museuAcervo() + carta('🗺️ As Eras da Eurásia', `<small>A gente parou duas vezes. Esta é a terceira Eurásia. Aqui fica o que veio antes.</small>` + ['Mapa antigo: com a Marcolândia', 'Mapa antigo: com a Arvênia', 'O contorno antigo', 'Desenhando as fronteiras', 'Mapa de cores', 'Bandeira da estrela', 'Copa de 2030', 'Símbolo dos Palhaxotas', 'Escudo CFA', 'Retrato presidencial', 'O homem de terno', 'O comandante'].map((n, i) => `<img src="eras/era${i + 1}.jpg" alt="" loading="lazy" style="display:block;width:100%;border-radius:12px;margin-top:10px"><small>${n}</small>`).join('')),
   medalhas: () => carta('🥇 Quadro de medalhas', Object.entries(PROVAS).map(([k, P]) => `<b>${P[0]} ${P[1]}</b>` + (podio(k).map((x, i) => `<div class="xl"><span>${['🥇', '🥈', '🥉', '4º'][i]} ${escH(nomeP(x[0]))}</span><small>${P[3](x[1])}</small></div>`).join('') || '<small>Ninguém competiu ainda.</small>')).join('') + bt('🏅 Competir', { ir: 'olim' }, 'go')),
   olim: () => { const m = lugDe(myC()).olm, pg = m && m.m === gameMonthNow() ? m : {}; return carta('🏅 Olimpíadas da Eurásia', `<small>Seu recorde vai pro quadro de medalhas. A primeira vez de cada prova no mês vale 1 bi.</small>` + Object.entries(PROVAS).map(([k, P]) => bt(`${P[0]} ${P[1]}${pg[k] ? '' : ' · vale 1 bi'}`, { prova: k })).join('') + bt('🥇 Quadro de medalhas', { ir: 'medalhas' })); },
   juri: () => { const c = myC(), k = caso(c), g = lugDe(c), feito = g.juri === gameMonthNow();
@@ -11629,7 +11644,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798084673';
+const BUILD = '1798085086';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {

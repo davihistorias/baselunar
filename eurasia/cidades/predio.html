@@ -29,6 +29,7 @@ body:has(#deb) #acoes{display:none}
 <div id="nome"></div>
 <div id="acoes"></div>
 <script src="three160.js"></script>
+<script src="gltf.js"></script>
 <script src="ponte.js?v=4"></script>
 <script src="praca_npcs.js"></script>
 <script>
@@ -251,6 +252,50 @@ function luzes(fora) {
 }
 
 const LUGARES = {
+  favela() {
+    titulo = 'Morro da Esperança · Altamar'; luzes(true); ren.toneMappingExposure = 0.95; bounds = { x0: -9, x1: 9, z0: -27, z1: 14 }; inicio = [0, 11];
+    chao(120, 120, pedra('#77756f', 30, 30), 0.95, 0, 0, -0.01); nuvens();
+    chao(5.4, 42, pedra('#9a968d', 3, 20), 0.95, 0, -6.5, 0.012);
+    const parede = cor => mat({ roughness: 0.92, map: tex(256, 256, (g, w, h) => { g.fillStyle = cor; g.fillRect(0, 0, w, h); if (cor === '#a85a3c') { g.strokeStyle = '#7d3f2a'; g.lineWidth = 3; for (let y = 0; y < h; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); for (let x = (y / 16 % 2) * 20; x < w; x += 40) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 16); g.stroke(); } } } grain(g, w, h, 5000, 0.12); }) });
+    const PAREDES = ['#e07a5f', '#4ea8de', '#f2cc5c', '#81b29a', '#d46a92', '#a85a3c', '#8d7bd1'].map(parede);
+    const vidro = M(0x1d2a38, 0.15, 0.6), madeiraP = M(0x5a3b26, 0.8), caixa = M(0x2f7fd1, 0.5), laje = M(0x9b978f, 0.95);
+    function casa(x, z, lado, i) {
+      let y = 0; const andares = 1 + Math.floor(rnd() * 3);
+      for (let a = 0; a < andares; a++) {
+        const w = 3.4 - a * 0.25 - rnd() * 0.3, h = 2.5, d = 3.6 - a * 0.2, cx = x + lado * a * 0.25, face = cx - lado * w / 2;
+        box(w, h, d, PAREDES[(i * 3 + a * 2 + (lado > 0 ? 1 : 0)) % PAREDES.length], cx, y + h / 2, z); box(w + 0.2, 0.14, d + 0.2, laje, cx, y + h + 0.06, z);
+        for (const dz of [-0.9, 0.9]) { if (a === 0 && dz > 0) { box(0.06, 1.95, 0.85, madeiraP, face - lado * 0.02, 0.98, z + dz); continue; } box(0.06, 0.75, 0.8, vidro, face - lado * 0.02, y + 1.45, z + dz); box(0.09, 0.06, 0.92, branco, face - lado * 0.03, y + 1.04, z + dz); }
+        y += h + 0.12;
+      }
+      if (rnd() < 0.7) { cyl(0.45, 0.38, 0.75, caixa, x + lado * 0.6, y + 0.45, z + rnd() - 0.5, 14); }
+    }
+    for (let i = 0; i < 11; i++) { const z = 12 - i * 3.75; casa(-4.6, z, -1, i); casa(4.6, z, 1, i); casa(-8.2, z + 1.4, -1, i + 4); casa(8.2, z + 1.4, 1, i + 5); }
+    trava(-4.4, -6.5, 3, 43); trava(4.4, -6.5, 3, 43);
+    // the end of the alley: the chief's place
+    box(14, 9, 1, PAREDES[5], 0, 4.5, -29); box(5.6, 0.35, 3.4, laje, 0, 0.17, -25.4); box(4.4, 0.2, 0.5, laje, 0, 0.1, -23.5);
+    add(new T.PlaneGeometry(5.2, 1.1), new T.MeshBasicMaterial({ map: placa('PALHAXOTAS', '#ff3b3b', '#0c0c0c') }), 0, 4.4, -28.45).castShadow = false;
+    const bandeirinhas = [0xe74c3c, 0xf1c40f, 0x2ecc71, 0x3498db, 0xffffff];
+    for (let z = 8; z > -22; z -= 6) { box(5.4, 0.02, 0.02, preto, 0, 4.1, z); for (let i = -8; i <= 8; i++) { const f = add(new T.ConeGeometry(0.11, 0.28, 3), M(bandeirinhas[(i + 8) % 5], 0.7), i * 0.31, 3.95, z); f.rotation.x = Math.PI; f.castShadow = false; } }
+    // the gang: each one with the rank over the head
+    const RANK = { verm: ['BAIXA', '#ff4040'], amar: ['MÉDIA', '#ffd23f'], verd: ['ALTA', '#3ddc6a'], mestre: ['MESTRE', '#ffffff'] };
+    const bonde = [['mestre', 0, -25.4, 0, 0.34], ['verd1', -1.7, -23, 0.25], ['verd2', 1.7, -23, -0.25], ['amar1', -1.6, -13, 0.6], ['amar2', 1.5, -16, -0.7, 0, [[1.4, -16], [1.4, -7], [-1.4, -7], [-1.4, -16]]],
+      ['verm1', 1.8, -3, -1.1], ['verm2', -1.5, 3, 0.5, 0, [[-1.5, 4], [-1.5, -9], [-0.2, -9], [-0.2, 4]]], ['verm3', 1.6, 4.5, -0.5]];
+    const loader = new window.GLTFLoader();
+    window.__bonde = 0;
+    for (const [nome, x, z, yaw, y = 0, rota] of bonde) loader.load('../gang/' + nome + '.glb', g => {
+      const m = g.scene; m.position.set(x, y, z); m.rotation.y = yaw; m.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; } }); scene.add(m);
+      const mx = new T.AnimationMixer(m), clip = g.animations.find(a => a.name === (rota ? 'andar' : 'parado')); if (clip) { const a = mx.clipAction(clip); a.play(); a.time = Math.random() * clip.duration; }
+      const [pat, cor] = RANK[nome.replace(/\d/, '')], tag = new T.Sprite(new T.SpriteMaterial({ map: placa(pat, cor, '#0c0c0c', 256, 72), depthWrite: false })); tag.scale.set(0.62, 0.175, 1); scene.add(tag);
+      let i = 0, antes = null;
+      ANIM.push(t => {
+        const dt = antes === null ? 0 : Math.min(0.05, t - antes); antes = t; mx.update(dt);
+        if (rota) { const q = rota[i], dx = q[0] - m.position.x, dz = q[1] - m.position.z, d = Math.hypot(dx, dz); if (d < 0.15) i = (i + 1) % rota.length; else { m.position.x += dx / d * 0.8 * dt; m.position.z += dz / d * 0.8 * dt; m.rotation.y = Math.atan2(dx, dz); } }
+        tag.position.set(m.position.x, m.position.y + 2.1, m.position.z);
+      });
+      window.__bonde++;
+    }, undefined, e => console.warn('gang', nome, e));
+    pessoa(1, -2.2, 9, 2.4); pessoa(3, 2.3, -10, -1.6);
+  },
   palacio() {
     titulo = 'Palácio Presidencial de ' + PNOME; luzes(false); ren.toneMappingExposure = 0.92;
     const H = 8.4, escura = new T.Color(COR).multiplyScalar(0.55).getHex();
@@ -338,7 +383,7 @@ const LUGARES = {
     pessoa(0, -9, -3, -1.5); pessoa(3, 9, 2, 1.6); pessoa(1, 2.5, 8, 0, { path: [[3, 8], [3, -8.5], [-3, -8.5], [-3, 8]], sp: 0.7 }); pessoa(5, -2.5, 9.6, 2.6, { talk: true });
     for (const [x, z] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) planta(x, z);
     // the wall of the older Eurásias: the maps, flags, crests and leaders from before this one
-    const ERAS = [['Mapa antigo: com a Marcolândia', 1.778], ['Mapa antigo: com a Arvênia', 1.778], ['O contorno antigo', 1.778], ['Desenhando as fronteiras', 1.778], ['Mapa de cores', 1.778], ['Bandeira da estrela', 2], ['Copa de 2030', .667], ['Escudo de time', 1], ['Escudo CFA', 1], ['Retrato presidencial', .667], ['O homem de terno', 1], ['O comandante', 1]];
+    const ERAS = [['Mapa antigo: com a Marcolândia', 1.778], ['Mapa antigo: com a Arvênia', 1.778], ['O contorno antigo', 1.778], ['Desenhando as fronteiras', 1.778], ['Mapa de cores', 1.778], ['Bandeira da estrela', 2], ['Copa de 2030', .667], ['Símbolo dos Palhaxotas', 1], ['Escudo CFA', 1], ['Retrato presidencial', .667], ['O homem de terno', 1], ['O comandante', 1]];
     ERAS.forEach(([nome, ar], i) => { const x = 8.5 - (i % 6) * 3.4, y = i < 6 ? 3.95 : 1.75, w = Math.min(2.8, 1.65 * ar), h = w / ar; quadro(x, y, 11.9, Math.PI, foto('../eras/era' + (i + 1)), w, h); add(new T.PlaneGeometry(1.9, 0.26), new T.MeshBasicMaterial({ map: placa(nome, '#ffd166') }), x, y - h / 2 - 0.27, 11.86, Math.PI).castShadow = false; });
     add(new T.PlaneGeometry(7, 0.75), new T.MeshBasicMaterial({ map: placa('AS ERAS DA EURÁSIA', '#ffd166') }), 0, 5.55, 11.86, Math.PI).castShadow = false;
     acao(0, 10.5, '🏛️ Ver o acervo e as Eras', 'acervo', 4);
