@@ -60,7 +60,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
  <p>Uma praia inteira para andar sem pressa: orla, passarela, pedras e a Montanha da Baleia.</p>
  <div id="fim"><div id="prog"><span id="load">Carregando</span><i><span id="bar"></span></i></div><button id="play" hidden>Entrar na praia</button></div>
 </div>
-<script src="eu.js"></script>
+<script src="three160.js"></script><script src="gltf.js"></script><script src="banhista.js"></script><script src="eu.js"></script>
 <script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
  * @license
@@ -953,6 +953,7 @@ function vai(l){if(P.sent)P.sent=null;P.luneta=false;if(mao)solta(0);const[x,z]=
 U.tN.value=U.uNoise.value;U.tF.value=U.uNoise.value;U.tN.value=sN.depthTexture;U.tF.value=sF.depthTexture;
 let yaw0;{const S0={x:P.x,z:P.z};/* vista de abertura: orla inteira e a baleia ao fundo */P.x=212;P.z=cz(212)-13;P.y=solo(P.x,P.z);yaw0=Math.atan2(-(MX-60-P.x),-(MZ-20-P.z));P.yaw=yaw0;P.pitch=.10;await prog(.96,'Acendendo o sol');size();dia();for(let i=0;i<120&&TIL.some(t=>t.l<0);i++)tiles(P.x,P.z);frame(0);P.s0=S0}
 $('prog').hidden=true;$('play').hidden=false;$('play').onclick=()=>{$('start').hidden=true;$('hud').hidden=false;paused=false;liga();P.x=P.s0.x;P.z=P.s0.z;P.y=solo(P.x,P.z);P.yaw=-Math.PI*.62;P.pitch=0;lodX=1e9;if(!coarse)try{canvas.requestPointerLock?.()?.catch?.(()=>{})}catch(e){}say('Ande até a passarela para subir a Montanha da Baleia')};
+window.Banhista&&Banhista(scene,solo,[219,-4],[231,-1]);
 window.__g={P,K,U,ren,cam,scene,frame,move,fisica,acts,OBJ,ATV,PORTAS,COLS,LUG,STAIR,CORN,TRI,PASP,ROTA,solo,ground,piso_,NPC,vai,pega,solta,ASS,CHUV,get act(){return ACT},get mao(){return mao},setH:h=>{hora=h;farS.set(0,0,0)},setQ:v=>{q=v;size()},ref:v=>{refOn=v},cz,mp,lod:()=>{lodX=1e9},levanta,PW,TIL,tiles,dt:0};
 requestAnimationFrame(loop);
 
