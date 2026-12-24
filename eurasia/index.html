@@ -6337,7 +6337,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798116650').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798116650', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798119268').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798119268', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7547,7 +7547,7 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
   // the name over the map, a tap card and a discovery while walking
   addProp(ox, oz, '🏘️', 'Morro da Esperança', `Uma favela colorida de Altamar, construída casa por casa pelos moradores: lajes com caixas d'água azuis, becos com bandeirinhas, campinho de futebol, a igrejinha e a praça do mural. Dizem que a melhor feijoada de Altamar é aqui, aos sábados.`, Math.max(SX, SZ));
   const lbl = document.createElement('div'); lbl.className = 'evLbl fest'; lbl.style.background = 'linear-gradient(180deg,#ffb347,#e2662b)'; lbl.textContent = '🏘️ Morro da Esperança';
-  lbl.onclick = e => { e.stopPropagation(); flyTo(ox, oz, 5); showInfo(`<b>🏘️ Morro da Esperança</b><br><span style="color:${NCOL[0]}">${escH(nearState(ox, oz))} · ${escH(NATIONS[0].name)}</span><br><small>Uma favela colorida, feita casa por casa pelos moradores: lajes com caixas d'água azuis, becos com bandeirinhas, campinho, igrejinha e a praça do mural. Feijoada aos sábados!</small><br><small style="color:#ff6b6b">⚠️ Dominado pelos Palhaxotas.</small><br><button onclick="window.__entraFavela()" style="margin-top:6px;padding:9px 14px;border-radius:12px;border:0;font-weight:800;background:#ffb347;color:#1b1200">🚶 Entrar no morro</button>`); };
+  lbl.onclick = e => { e.stopPropagation(); flyTo(ox, oz, 5); showInfo(`<b>🏘️ Morro da Esperança</b><br><span style="color:${NCOL[0]}">${escH(nearState(ox, oz))} · ${escH(NATIONS[0].name)}</span><br><small>Uma favela colorida, feita casa por casa pelos moradores: lajes com caixas d'água azuis, becos com bandeirinhas, campinho, igrejinha e a praça do mural. Feijoada aos sábados!</small><br><small style="color:#ff6b6b">⚠️ Dominado pelos Palhaxotas.</small><br><button onclick="window.__entraFavela()" style="margin-top:6px;padding:9px 14px;border-radius:12px;border:0;font-weight:800;background:#ffb347;color:#1b1200">🚶 Entrar no morro</button> <button onclick="window.__entraOperacao()" style="margin-top:6px;padding:9px 14px;border-radius:12px;border:0;font-weight:800;background:#1d6fe0;color:#fff">🚔 Operação (os 4)</button>`); };
   document.getElementById('labels').appendChild(lbl);
   const _ly = vH(ox, oz) + 0.9, _lv2 = new THREE.Vector3();
   window.__favTick = () => { const W = window.__walkState && window.__walkState(), d = Math.hypot(camera.position.x - ox, camera.position.y - _ly, camera.position.z - oz);
@@ -7557,7 +7557,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798116650', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação no Morro', sub: 'Os 4 presidentes', file: 'cidades/operacao.html', ver: '1798119268', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798119268', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -8327,7 +8328,7 @@ window.__band = BAND; window.__sinks = { spotAt, spots, enterShow };
     for (let i = 0; i < 6; i++) { const x = -1 + i * 0.3; add(new THREE.CylinderGeometry(0.012, 0.018, 0.24, 5), 0x77593a, x, 0.16, -0.22); add(new THREE.IcosahedronGeometry(0.09, 0), 0x3f8f2e, x, 0.3, -0.22, 1, 0.45, 1); }
     for (let i = 0; i < 6; i++) add(new THREE.IcosahedronGeometry(0.1 + (i % 3) * 0.03, 0), 0x7d756a, -1.15 + (i % 3) * 0.1, 0.07, -0.05 + i * 0.08);
     G.position.set(spot.x, yOf(Math.max(0, hMeshW(spot.x, spot.z))) + 0.02, spot.z);
-    G.rotation.y = Math.atan2(spot.u, spot.v); markDirty();
+    G.rotation.y = Math.atan2(spot.u, spot.v); window.__praiaSpot = spot; markDirty();
   }
   const enter = () => window.__cities.enterCity({ id: 'baleia', name: 'Praia de Altamar', sub: 'Altamar', file: 'cidades/praia.html', custom: true, exitLabel: '← Sair da praia' });
   btn.onclick = enter;
@@ -8345,6 +8346,76 @@ window.__band = BAND; window.__sinks = { spotAt, spots, enterShow };
     btn.style.display = d < (w ? 2.5 : 8) && !window.__pauseMain ? 'block' : 'none';
   }, 600);
   window.__praia = { enter, get spot() { return spot; } };
+}
+// ---------- the sea monster: a colossal deep-sea whale off Altamar's coast; the four countries decide what to do ----------
+{
+  const G = new THREE.Group(), corpo = new THREE.Group(); G.add(corpo); G.visible = false; scene.add(G);
+  const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .55, metalness: .1, flatShading: false }, o));
+  const pele = mat(0x35587f), barriga = mat(0xb9cbd6), osso = mat(0x0e1a2b), olho = new THREE.MeshBasicMaterial({ color: 0x7ffcff });
+  const add = (geo, m, x, y, z, sx = 1, sy = 1, sz = 1, par = corpo) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; par.add(o); return o; };
+  const bola = new THREE.SphereGeometry(1, 28, 18);
+  // local frame: +z is the head
+  const perfil = [[0, -2.3], [.12, -2.05], [.2, -1.6], [.36, -1.0], [.56, -.3], [.66, .4], [.66, 1.0], [.55, 1.55], [.34, 1.9], [0, 2.05]].map(p => new THREE.Vector2(p[0], p[1]));
+  const tronco = new THREE.LatheGeometry(perfil, 28); tronco.rotateX(Math.PI / 2);
+  add(tronco, pele, 0, 0, 0);
+  add(bola, barriga, 0, -.18, .55, .56, .46, 1.3);
+  for (let i = -2; i <= 2; i++) add(new THREE.BoxGeometry(.025, .02, 1.5), osso, i * .13, -.62 + Math.abs(i) * .035, .8);   // throat grooves
+  for (const s of [-1, 1]) {
+    add(bola, olho, s * .57, .06, 1.32, .055, .055, .075);
+    add(bola, osso, s * .55, .13, 1.32, .09, .05, .14);
+    const f = add(bola, pele, s * .9, -.3, .55, .62, .06, .24); f.rotation.set(0, s * .55, s * -.38);
+    add(bola, pele, s * .42, 0, -2.45, .48, .055, .2).rotation.y = s * -.5;   // tail fluke
+  }
+  for (let i = 0; i < 9; i++) { const z = 1.0 - i * .34, r = i < 6 ? .66 - Math.abs(i - 2) * .06 : .4 - (i - 6) * .08; add(new THREE.ConeGeometry(.07, .34 - Math.abs(i - 3) * .03, 5), osso, 0, r + .06, z).rotation.x = -.5; }
+  for (let i = 0; i < 14; i++) add(bola, barriga, Math.sin(i * 2.4) * .45, .4 + Math.cos(i * 1.7) * .08, 1.2 - i * .17, .03, .02, .04);   // barnacles
+  // water spout and foam
+  const gota = new THREE.MeshBasicMaterial({ color: 0xeafaff, transparent: true, opacity: .85 }), jato = [];
+  for (let i = 0; i < 36; i++) jato.push(add(new THREE.SphereGeometry(.05, 6, 5), gota, 0, 0, 0, 1, 1, 1, G));
+  const espuma = add(new THREE.RingGeometry(.85, 1.15, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .45, side: THREE.DoubleSide, depthWrite: false }), 0, .02, 0, 1.1, 2.3, 1, G); espuma.rotation.x = -Math.PI / 2; espuma.castShadow = false;
+
+  const lbl = document.createElement('div'); lbl.className = 'evLbl fest'; lbl.style.background = 'linear-gradient(180deg,#2aa6c9,#163a6b)'; lbl.textContent = '🐋 Monstro do mar'; lbl.style.display = 'none'; document.getElementById('labels').appendChild(lbl);
+  let base = null, ang = 0;
+  function acha() {
+    const P = window.__praiaSpot; if (!P) return;
+    for (let d = 10; d >= 4; d -= 1) { const x = P.x + P.u * d, z = P.z + P.v * d; if ([[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]].every(([a, b]) => hAtW(x + a, z + b) < .002)) { base = { x, z }; break; } }
+    if (!base) base = { x: P.x + P.u * 4, z: P.z + P.v * 4 };
+    ang = Math.atan2(P.u, P.v) + Math.PI / 2; G.scale.setScalar(.85);
+  }
+  // ---- what the four countries decide ----
+  const OP = { proteger: ['🛡️ Proteger', 'A Eurásia criou um santuário: ninguém chega perto do gigante, e ele passou a rondar a costa em paz.'], estudar: ['🔬 Estudar', 'Barcos de pesquisa acompanham o gigante de longe. Os sons que ele faz parecem uma resposta.'], guiar: ['🧭 Guiar ao alto-mar', 'Os quatro países abriram caminho e o gigante seguiu para águas fundas. Às vezes ele volta para espiar.'] };
+  const IDX = [0, 2, 3, 4]; let votos = {};
+  const resultado = () => { if (!IDX.every(k => OP[votos[CID[k]]])) return null; const n = {}; IDX.forEach(k => n[votos[CID[k]]] = (n[votos[CID[k]]] || 0) + 1); const max = Math.max(...Object.values(n)), top = Object.keys(n).filter(o => n[o] === max); return top.length === 1 ? top[0] : 'estudar'; };
+  const le = async () => { if (SANDBOX) return; try { votos = (await getJ('onu/geo/monstro')) || {}; } catch (e) {} };
+  function card() {
+    const r = resultado(), meu = myCountry();
+    showInfo(`<b>🐋 O gigante de Altamar</b><br><small>Uma criatura do tamanho de um navio apareceu perto da baleia de Altamar. Ela não atacou ninguém.</small><br>${IDX.map(k => `<small><span style="color:${NCOL[k]}">●</span> ${escH(NATIONS[k].name)}: <b>${OP[votos[CID[k]]] ? OP[votos[CID[k]]][0] : 'ainda não votou'}</b></small>`).join('<br>')}<br>` +
+      (r ? `<small style="color:#9fe0a8"><b>OPCE decidiu: ${OP[r][0]}.</b> ${OP[r][1]}</small>` : meu ? `<div style="margin-top:6px">${Object.entries(OP).map(([k, o]) => `<button onclick="window.__monstro.votar('${k}')" style="margin:0 4px 4px 0;padding:9px 11px;border-radius:12px;border:0;font-weight:800;background:${votos[meu] === k ? '#7ffcff' : '#dde6ee'};color:#0b1b2b">${o[0]}</button>`).join('')}</div>` : '<small>Entre na sua conta para votar.</small>'));
+  }
+  async function votar(o) {
+    const c = myCountry(); if (!c || !OP[o] || SANDBOX) return;
+    if (!(await putJ('onu/geo/monstro/' + c, o).catch(() => false))) return toast('Sem conexão: o voto não foi enviado.');
+    votos[c] = o; await le(); card(); toast('🗳️ Voto enviado à OPCE');
+  }
+  lbl.onclick = e => { e.stopPropagation(); flyTo(base.x, base.z, 13, 'Monstro do mar'); le().then(card); };
+  window.__monstro = { votar, G, get base() { return base; }, get fim() { const r = resultado(); return r && { nome: OP[r][0], texto: OP[r][1] }; } };
+  le(); setInterval(le, 20000);
+  const antes = window.__bandTick;
+  window.__bandTick = () => {
+    antes(); if (!base) { acha(); if (!base) return; }
+    const t = Date.now() / 1000, v = new THREE.Vector3(base.x, 1.7, base.z), d = camera.position.distanceTo(v), andando = window.__walkState && window.__walkState();
+    G.visible = d < 260; v.project(camera);
+    const vis = !andando && d < 600 && v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = (v.x + 1) / 2 * innerWidth + 'px'; lbl.style.top = (1 - v.y) / 2 * innerHeight + 'px'; }
+    if (!G.visible) return;
+    const a = t * .06, mar = Math.max(0, hMeshW(base.x, base.z));
+    G.position.set(base.x + Math.sin(a) * .7, yOf(mar) + .05, base.z + Math.cos(a) * .7); G.rotation.y = a + Math.PI / 2 + Math.sin(t * .2) * .1;
+    // every 45 s it breaches: up, turns in the air and splashes back
+    const ciclo = t % 45, salto = ciclo < 7 ? Math.sin(ciclo / 7 * Math.PI) : 0;
+    corpo.position.y = -.18 + Math.sin(t * .7) * .07 + salto * 1.9; corpo.rotation.set(ciclo < 7 ? -Math.cos(ciclo / 7 * Math.PI) * .75 : Math.sin(t * .7) * .05, 0, salto * .35);
+    const s = (t % 9) / 2.2;
+    jato.forEach((g, i) => { const u = s - i * .012, on = u > 0 && u < 1 && ciclo > 8; g.visible = on || (ciclo < 8.5 && ciclo > 5); if (ciclo > 5 && ciclo < 8.5) { const k = (ciclo - 5) / 3.5, q = i * 2.4; g.position.set(Math.cos(q) * k * 1.8, Math.sin(k * Math.PI) * (.5 + (i % 5) * .12), Math.sin(q) * k * 2.6); } else if (on) g.position.set(Math.sin(i * 2.4) * u * .3, .5 + Math.sin(u * Math.PI * .75) * (1.1 + (i % 4) * .1) + salto, 1.1 + Math.cos(i * 1.9) * u * .3); });
+    espuma.material.opacity = .3 + salto * .4 + Math.sin(t * 2) * .05;
+    if (d < 60 && !document.hidden) markDirty();
+  };
 }
 
 // =====================================================================
@@ -9342,7 +9413,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798116650" poster="nv/${escH(P.video)}.jpg?v=1798116650" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798119268" poster="nv/${escH(P.video)}.jpg?v=1798119268" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
@@ -11084,7 +11155,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798116650', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798119268', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -11950,7 +12021,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798116650';
+const BUILD = '1798119268';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
