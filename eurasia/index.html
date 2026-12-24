@@ -2076,10 +2076,13 @@ function rankDoMes() {
   const top = f => todos.reduce((a, b) => (f(b) > f(a) ? b : a));
   return { m, todos, rico: top(x => x.pib), amado: top(x => x.aprov), caos: top(x => x.infl * 2 + (100 - x.aprov) * 0.5 + (100 - x.qv) * 0.3) };
 }
-// ---------- datas comemorativas (datas reais; o dia de cada país é escolhido pelo presidente) ----------
+// ---------- datas comemorativas (datas do calendário do jogo; o dia de cada país é escolhido pelo presidente) ----------
 const DIA_PAIS_DEF = { altamar: '02-15', solarius: '01-10', asteria: '03-15', zelkovia: '04-20' };
 const diaDoPais = c => { const v = ((E.econ[c] || {}).info || {}).dia; return /^\d\d-\d\d$/.test(v || '') ? v : DIA_PAIS_DEF[c]; };
-const PASCOAS = { 2027: [3, 28], 2028: [4, 16], 2029: [4, 1], 2030: [4, 21] };
+// the date inside the game (holidays follow it), and the real moment of a game date
+function jogoData(t = Date.now()) { const x = Math.max(0, (t - GAME_START) / MONTH_MS), m = Math.floor(x), a = 2020 + Math.floor(m / 12), mo = m % 12, f = (x - m) * new Date(a, mo + 1, 0).getDate(), h = (f % 1) * 24; return new Date(a, mo, 1 + Math.floor(f), Math.floor(h), Math.floor((h % 1) * 60)); }
+const jogoTs = (a, mo, d, h = 0) => GAME_START + ((a - 2020) * 12 + mo + (d - 1 + h / 24) / new Date(a, mo + 1, 0).getDate()) * MONTH_MS;
+function pascoaDe(a) { const g = a % 19, c = Math.floor(a / 100), h = (c - Math.floor(c / 4) - Math.floor((8 * c + 13) / 25) + 19 * g + 15) % 30, i = h - Math.floor(h / 28) * (1 - Math.floor(29 / (h + 1)) * Math.floor((21 - g) / 11)), j = (a + Math.floor(a / 4) + i + 2 - c + Math.floor(c / 4)) % 7, l = i - j, mes = 3 + Math.floor((l + 40) / 44); return [mes, l + 28 - 31 * Math.floor(mes / 4)]; }
 const mmdd = d => String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 // only the first Friday the 13th of each year counts
 const sexta13 = a => { for (let m = 0; m < 12; m++) if (new Date(a, m, 13).getDay() === 5) return String(m + 1).padStart(2, '0') + '-13'; return ''; };
@@ -2091,14 +2094,14 @@ function abrilDe(semente) {
   return mistura([...mistura(V).slice(0, 3).map(t => [t, true]), ...mistura(M).slice(0, 3).map(t => [t, false])]);
 }
 // the parties on at a given moment: [{id, c}]
-function festasDe(d = new Date()) {
-  const out = [], a = d.getFullYear(), dia = mmdd(d), p = PASCOAS[a];
+function festasDe(d = jogoData()) {
+  const out = [], a = d.getFullYear(), dia = mmdd(d), p = pascoaDe(a);
   if (dia >= '12-24' && dia <= '12-26') out.push({ id: 'natal' });
   if (p) { const dom = new Date(a, p[0] - 1, p[1], 23, 59, 59); if (d <= dom && dom - d < 3 * 864e5) out.push({ id: 'pascoa' }); }
   if (dia >= '10-29' && dia <= '10-31') out.push({ id: 'halloween' });
   if (dia === sexta13(a)) out.push({ id: 'sexta13' });
   if (dia === '04-01') out.push({ id: 'abril' });
-  if (dia === '12-20' && a > 2026) out.push({ id: 'aniv' });
+  if (dia === '12-20' && a >= 2020) out.push({ id: 'aniv' });
   for (const c of ECON_C) if (diaDoPais(c) === dia) out.push({ id: 'pais', c });
   return out;
 }
@@ -6331,7 +6334,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798085086').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798085086', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798092836').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798092836', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7551,7 +7554,7 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/predio.html', ver: '1798085086', hash: '#l=favela&c=altamar', custom: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/predio.html', ver: '1798092836', hash: '#l=favela&c=altamar', custom: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -8597,7 +8600,7 @@ function newsPosts() {
     add('fj' + F.id, ts, `${kName(k)}: “${trecho}”`, 'news_' + k, `🎤 ${F.nome} falou à nação:\n“${F.txt}”\n\nO assunto tomou conta da Eurásia.`, kName(k));
     const P = out[out.length - 1]; P.vid = 'selo'; P.selo = 'PRONUNCIAMENTO'; P.cm.forEach((q, j) => q.t = ['parando tudo pra ver', 'o povo só fala disso', 'gostei do que ouvi 👏', 'quero ver na prática 👀'][j % 4]);
     if (f.id === 'sexta13') P.cm.forEach((q, j) => q.t = ['tranquei a porta 😰', 'não saio de casa hoje', 'alguém mais ouviu passos?', 'meu celular tocou agora…'][j % 4]);
-    if (f.id === 'abril') abrilDe(d0.getFullYear()).forEach(([t], i) => { add(`ab${d0.getFullYear()}_${i}`, Math.max(GAME_START, d0.getTime()) + (9 * 60 + i * 7) * 60000, t, 'news_' + [0, 2, 3, 4][i % 4], '🗞️ Apurado pela nossa redação.', 'Eurásia'); const Q = out[out.length - 1]; Q.cm.forEach((q, j) => q.t = ['será?? 🤨', 'não acredito', 'isso é verdade?', 'eu já sabia'][(i + j) % 4]); });
+    if (f.id === 'abril') abrilDe(d0.getFullYear()).forEach(([t], i) => { add(`ab${d0.getFullYear()}_${i}`, t0 + (1 + i * 3) * 60000, t, 'news_' + [0, 2, 3, 4][i % 4], '🗞️ Apurado pela nossa redação.', 'Eurásia'); const Q = out[out.length - 1]; Q.cm.forEach((q, j) => q.t = ['será?? 🤨', 'não acredito', 'isso é verdade?', 'eu já sabia'][(i + j) % 4]); });
   } } catch (e) { console.warn(e); }
   try { const R = rankDoMes(); if (R) { const k = kOf(R.rico.c), nome = c => kName(kOf(c));
     add('rk' + R.m, GAME_START + R.m * MONTH_MS + 120000, `Ranking do mês: ${nome(R.rico.c)} é o país mais rico`, 'news_' + k, `💰 Mais rico: ${nome(R.rico.c)}\n❤️ Mais amado: ${nome(R.amado.c)}\n🌪️ Mais caótico: ${nome(R.caos.c)}`, 'Eurásia');
@@ -8605,9 +8608,9 @@ function newsPosts() {
   // o que acontece nos lugares (tribunal, debate, trem, espiões, mascotes)
   try { for (const [id, n] of Object.entries((LUG && LUG.noticias) || {})) if (n && now - n.ts < 3 * 86400000) { add('lg' + id, n.ts, n.t, 'news_' + n.k, n.sub, kName(n.k)); const P = out[out.length - 1]; P.vid = 'selo'; P.selo = 'EURÁSIA'; } } catch (e) {}
   // o canal avisa quando é dia de festa
-  try { const d0 = new Date(); d0.setHours(0, 0, 0, 0); for (const f of festasDe()) { const k = f.c ? kOf(f.c) : 0, nome = f.c ? kName(k) : 'Eurásia';
+  try { const d0 = jogoData(); d0.setHours(0, 0, 0, 0); const t0 = jogoTs(d0.getFullYear(), d0.getMonth(), d0.getDate()); for (const f of festasDe()) { const k = f.c ? kOf(f.c) : 0, nome = f.c ? kName(k) : 'Eurásia';
     const T = { natal: ['É Natal na Eurásia!', '🎄 Árvores nas capitais e presente para cada país.'], pascoa: ['Começou a caça aos ovos!', '🐣 Tem ovo escondido pelo mapa inteiro.'], halloween: ['Noite de Halloween: Lazarus é procurado', '🎃 Fiquem atentos e avisem a polícia.'], aniv: ['Eurásia faz aniversário!', '🎂 Festa no continente inteiro.'], pais: [`Hoje é o Dia de ${nome}!`, '🎉 A capital amanheceu cheia de bandeiras.'], sexta13: ['Sexta-feira 13: Executor é visto nas capitais', '🔪 Não atendam números desconhecidos.'], abril: ['Edição especial de hoje', '🗞️ Leia com atenção e não acredite em tudo.'] }[f.id];
-    add(`fe${f.id}${f.c || ''}${mmdd(d0)}`, Math.max(GAME_START, d0.getTime()) + 8 * 3600000, T[0], 'news_' + k, T[1], nome);
+    add(`fe${f.id}${f.c || ''}${d0.getFullYear()}${mmdd(d0)}`, t0 + 20000, T[0], 'news_' + k, T[1], nome);
     const P = out[out.length - 1]; P.vid = 'selo'; P.selo = 'FESTA'; P.cm.forEach((q, j) => q.t = ['eba!! 🎉', 'melhor dia do ano', 'já tô na rua', 'feliz festa, gente ❤️'][j % 4]); } } catch (e) { console.warn(e); }
   // avisos de segurança (antes eram da conta Alerta Eurásia), agora com vídeo feito com o modelo do Lazarus
   try { lorePosts(author, 14).filter(p => p.a.off === NEWS_OFF.h).forEach((p, i) => { const v = ['lz_cam', 'lz_mata', 'lz_rua', 'lz_chuva', 'lz_galpao'][hashS(String(p.id)) % 5];
@@ -8686,8 +8689,8 @@ function offPost(slot) {
 function profilePosts(h) {
   const i = OFF.findIndex(o => o.h === h), out = [], s1 = Math.floor(Date.now() / GSLOT);
   for (let s = s1 - (((s1 - i) % OFF.length) + OFF.length) % OFF.length, n = 0; n < 40; s -= OFF.length, n++) { const P = offPost(s); if (P) out.push(P); }
-  if (h === TRAILER_OFF.h) return trailerPosts().filter(p => p.a.off === h);
-  if (h === NEWS_OFF.h) return [...trailerPosts().filter(p => p.a.off === h), ...palhPosts(), ...newsPosts()];
+  if (h === TRAILER_OFF.h) return [...trailer2Posts(), ...trailerPosts()].filter(p => p.a.off === h);
+  if (h === NEWS_OFF.h) return [...trailerPosts().filter(p => p.a.off === h), ...trailer2Posts().filter(p => p.a.off === h), ...palhPosts(), ...newsPosts()];
   if (LORE_OFF.some(o => o.h === h)) return lorePosts(author, 14).filter(p => p.a.off === h);
   if (FUT_OFF.some(o => o.h === h)) return futPosts(author, h, h === 'futebol.eurasia' ? 2 : 8, true);
   if (h === 'meteo.eurasia') for (let s = s1; s > s1 - 700; s--) if (seasonSlot(s)) out.push(...slotPosts(s).filter(p => p.a.off === h && !p.id.startsWith('clima')));
@@ -8963,7 +8966,7 @@ const openCm = new Set();
 const gBody = () => document.getElementById('gBody');
 const gBusy = () => gTab === 'new' || gTab === 'edit' || (document.activeElement && document.activeElement.matches('#gram input, #gram textarea'));
 const renderSoon = () => { clearTimeout(rT); rT = setTimeout(rerender, 80); };
-const rerender = () => { const B = gBody(), st = B.scrollTop, v = B.querySelector('video.tvid'), tocava = v && !v.paused; render(); const n = v && v.currentTime > 0 && B.querySelector('video.tvid'); if (n) n.replaceWith(v); B.scrollTop = st; if (n && tocava) v.play().catch(() => {}); };
+const rerender = () => { const B = gBody(), st = B.scrollTop, v = [...B.querySelectorAll('video.tvid')].find(x => !x.paused) || [...B.querySelectorAll('video.tvid')].find(x => x.currentTime > 0), tocava = v && !v.paused; render(); const n = v && v.currentTime > 0 && B.querySelector(`video.tvid[src="${v.getAttribute('src')}"]`); if (n) n.replaceWith(v); B.scrollTop = st; if (n && tocava) v.play().catch(() => {}); };
 function go(tab, view = null) { gTab = tab; gView = view; shown = 25; render(); gBody().scrollTop = 0; }
 const closeGram = () => { gEl.style.display = 'none'; stopStory(); window.__pauseMain = false; markDirty(); };
 document.getElementById('gClose').onclick = closeGram;
@@ -9011,11 +9014,23 @@ function palhPosts() {
   add('pl_4', 17, 'Moradores de Altamar e Astéria relatam medo nas ruas', 'palh_3', 'Famílias pedem ação dos dois governos. A OPCE pode discutir o caso. 🏛️', 'Astéria', 197000);
   return out;
 }
+// the second trailer, kept for 02/05/21 of the game's calendar
+const TR2_T0 = jogoTs(2021, 4, 2);
+function trailer2Posts() {
+  const out = [], now = Date.now(); if (now < TR2_T0) return out;
+  const coment = (P, q, passo, frases) => { const r = gR(hashS(P.id)); for (let j = 0; j < q; j++) { const ts = P.ts + (j + .3) * passo, a = author(r, PK(r, [0, 2, 3, 4])), t = r() < .4 ? PK(r, frases) : monta(r, P, BANCO.filme, a.k, a.handle, false); if (ts <= now) P.cm.push({ a, t, ts }); } };
+  const F = ['NOVA EURÁSIA?????', 'o que vai acontecer com o nosso mundo 😨', 'os Palhaxotas no trailer, socorro', 'a Eurásia toda coberta de neve…', 'quem é o cara de cinza?', 'o céu pegando fogo, arrepiei', 'então não é o fim, é um começo', 'chorei no NOVA EURÁSIA', '06/07/21 chega logo'];
+  const main = { id: 'tr2_main', ts: TR2_T0, a: offAuthor(TRAILER_OFF), t: '🎬 AVENGERS: EURADAY\nNovo trailer.\n\nNOVA EURÁSIA', img: 'nova_3', place: 'Eurásia', likes: 31400000, cm: [], kind: 'daily', gen: true, trailer: 'novaeurasia' };
+  coment(main, 120, 2500, F); out.push(main);
+  [[.4, 'Saiu o novo trailer de Avengers: Euraday e o continente para de novo', 'nova_1', 'O vídeo termina com duas palavras: NOVA EURÁSIA. 🌍'], [6, 'Palhaxotas aparecem no trailer e assustam moradores', 'nova_2', 'Cena na neve e no céu em chamas vira assunto. 🤡']].forEach(([min, manchete, img, t], i) => {
+    const ts = TR2_T0 + min * 60000; if (ts > now) return; const P = { id: 'tr2_n' + i, ts, a: offAuthor(NEWS_OFF), manchete, img, t, place: 'Eurásia', likes: 640000 - i * 130000, cm: [], kind: 'daily', gen: true, vid: i ? 'selo' : 'urg', selo: i ? 'EURÁSIA' : 'URGENTE' }; coment(P, 14, 20000, F); out.push(P); });
+  return out;
+}
 function finish(list) { for (const P of list) { if (!P.player) addPlayerComments(P); conversa(P); npcReplies(P); P.cm.sort((a, b) => a.ts - b.ts); } return list.sort((a, b) => b.ts - a.ts); }
 function feed(slots = 60) {
   const s1 = Math.floor(Date.now() / GSLOT), out = [];
   for (let s = s1; s > s1 - slots; s--) { out.push(...slotPosts(s)); const o = offPost(s); if (o) out.push(o); }
-  out.push(...futPosts(author, null, 1)); out.push(...lorePosts(author, 3).filter(p => p.a.off !== NEWS_OFF.h)); const jn = newsPosts(), jg = playerPosts(); out.push(...jn, ...jg, ...falaPosts(), ...trailerPosts(), ...palhPosts()); out.push(...quotePosts(out)); const L = finish(out), i = L.findIndex(P => P.id === 'tr_main'); if (i > 0 && Date.now() - TR_T0 < 2 * 86400000) L.unshift(...L.splice(i, 1)); return L;
+  out.push(...futPosts(author, null, 1)); out.push(...lorePosts(author, 3).filter(p => p.a.off !== NEWS_OFF.h)); const jn = newsPosts(), jg = playerPosts(); out.push(...jn, ...jg, ...falaPosts(), ...trailerPosts(), ...trailer2Posts(), ...palhPosts()); out.push(...quotePosts(out)); const L = finish(out); for (const [id, t0] of [['tr_main', TR_T0], ['tr2_main', TR2_T0]]) { const i = L.findIndex(P => P.id === id); if (i > 0 && Date.now() - t0 < 2 * 86400000) L.unshift(...L.splice(i, 1)); } return L;
 }
 const likedOf = P => P.player ? P.liked : myLikes.has(P.id);
 // ---------- quoting a post, like on Twitter ----------
@@ -9051,8 +9066,8 @@ function postHTML(P) {
   return `<div class="gp" data-id="${escH(P.id)}"><div class="hd">${avatar(P.a)}<div class="nm" data-prof="${escH(profKey(P.a))}">${escH(P.a.name)}${(P.a.off && !offBy(P.a.off)?.anon) || (P.player && playerFollowers(P.a.code, feedCache) >= 2500) ? '<span class="vf">✔</span>' : ''}${P.player ? '<span class="pl">JOGADOR</span>' : ''}<small>@${escH(P.a.handle || '')} · ${escH(P.place || '')}</small></div>${follow}</div>
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
-  ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ <b>${P.views}</b> · toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798085086" poster="nv/${escH(P.video)}.jpg?v=1798085086" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798092836" poster="nv/${escH(P.video)}.jpg?v=1798092836" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
@@ -10540,7 +10555,7 @@ setInterval(() => {
 }, 120);
 
 // ---------- Ano Novo: fogos nas capitais de 31/12 às 18h até 1/1 às 2h ----------
-const nyAgora = (d = new Date()) => (d.getMonth() === 11 && d.getDate() === 31 && d.getHours() >= 18) || (d.getMonth() === 0 && d.getDate() === 1 && d.getHours() < 2);
+const nyAgora = (d = jogoData()) => (d.getMonth() === 11 && d.getDate() === 31 && d.getHours() >= 18) || (d.getMonth() === 0 && d.getDate() === 1 && d.getHours() < 2);
 let nyTeste = 0, fg = null;
 const nyBan = document.createElement('div'); nyBan.id = 'nyBan'; document.body.appendChild(nyBan);
 function fogos() {
@@ -10592,7 +10607,7 @@ async function fGanha(chave, caixa, aprov, msg) {
   s.festas = Object.assign({}, s.festas, { [chave]: 1 }); s.caixa += caixa; s.aprov = Math.max(0, Math.min(100, s.aprov + aprov));
   if (await xSave(c)) { bumpLive(); toast(msg); } else toast('A internet falhou. Confira o cofre.');
 }
-const fAno = () => new Date().getFullYear();
+const fAno = () => jogoData().getFullYear();
 const fOvos = () => { const r = rng(hashS('ovos' + fAno())), L = STATES.filter(t => t[3] !== 1), out = []; while (out.length < 12 && L.length) { const [t] = L.splice(Math.floor(r() * L.length), 1); const [x, z] = px2w(t[0], t[1]); out.push([x + (r() - 0.5) * 5, z + (r() - 0.5) * 5]); } return out; };
 const fCv = document.createElement('canvas'); fCv.id = 'festaCv'; fCv.style.display = 'none'; document.body.appendChild(fCv);
 const fBan = document.createElement('div'); fBan.id = 'festaBan'; document.body.appendChild(fBan);
@@ -10616,7 +10631,7 @@ function fMarcas() {
     if (f.id === 'halloween') {
       for (const c of ECON_C) { const p = xCap(c); if (p) vivos.add(fPoe('abo' + c, p[0] - 2, p[1], '🎃', () => toast('🎃 Doces ou travessuras, ' + xNome(c) + '?'))); }
       const L = STATES.filter(t => t[3] !== 1), t = L[hashS('lz' + Math.floor(Date.now() / 1800000)) % L.length], [x, z] = px2w(t[0], t[1]);   // moves every half hour
-      vivos.add(fPoe('lazarus', x, z + 2, '<img src="nv/lz_rua.jpg" alt="Lazarus">', () => (teste ? fPrevia() : fGanha('lz' + ano + '_' + mmdd(new Date()), 1, 2, `🚨 Você avisou a polícia sobre o Lazarus em ${t[2].replace(' ★', '')}: aprovação +2!`))));
+      vivos.add(fPoe('lazarus', x, z + 2, '<img src="nv/lz_rua.jpg" alt="Lazarus">', () => (teste ? fPrevia() : fGanha('lz' + ano + '_' + mmdd(jogoData()), 1, 2, `🚨 Você avisou a polícia sobre o Lazarus em ${t[2].replace(' ★', '')}: aprovação +2!`))));
     }
     if (f.id === 'aniv') for (const c of ECON_C) { const p = xCap(c); if (p) vivos.add(fPoe('bolo' + c, p[0], p[1], '🎂', () => toast('🌎 Parabéns, Eurásia!'))); }
     if (f.id === 'pais') { const p = xCap(f.c); if (p) [[-3, 0], [3, 0], [0, -3]].forEach((o, i) => vivos.add(fPoe('band' + f.c + i, p[0] + o[0], p[1] + o[1], `<img src="${FLAG_URI[kOf(f.c)]}" alt="" style="width:38px;height:25px;border:1px solid #fff;box-shadow:none;border-radius:3px">`, () => toast('🎉 Viva ' + xNome(f.c) + '!')))); }
@@ -10667,9 +10682,9 @@ function abrilHtml(treino) {
 }
 let abrilR = {}, abrilTreino = false;
 const ny = mk('xny');
-const fQuando = () => { const d = new Date(), a = d.getFullYear(), p = PASCOAS[a] || PASCOAS[a + 1]; return p; };
+const fQuando = () => pascoaDe(fAno());
 function nyDraw() {
-  const d = new Date(), alvo = new Date(d.getMonth() === 0 && d.getDate() === 1 ? d.getFullYear() : d.getFullYear() + 1, 0, 1), f = Math.max(0, alvo - d), dias = Math.floor(f / 864e5);
+  const d = jogoData(), alvo = new Date(d.getMonth() === 0 && d.getDate() === 1 ? d.getFullYear() : d.getFullYear() + 1, 0, 1), f = Math.max(0, alvo - d), dias = Math.floor(f / 864e5), horasReais = Math.max(0, Math.round((jogoTs(alvo.getFullYear(), 0, 1) - Date.now()) / 36e5));
   const c = myCode ? myC() : null, hoje = festasDe(), s = c ? E.sim[c] : null, ano = fAno();
   const melhor = E.loaded ? [...ECON_C].sort((a, b) => ((E.sim[b] || {}).aprov || 0) - ((E.sim[a] || {}).aprov || 0))[0] : null;
   const extra = id => {
@@ -10682,8 +10697,8 @@ function nyDraw() {
     return lista + `<small>O dia do seu país:</small><div class="xr"><input id="fDia" type="date" value="${ano}-${m}-${dd}" style="min-width:0;border-radius:12px;border:0;padding:9px;font-size:15px;background:#fff;color:#111"><button data-salvar="1">Salvar</button></div>`
       + (hoje.some(x => x.id === 'pais' && x.c === c) ? (fTem(s, 'pais' + ano) ? '<small>🎉 A festa deste ano já foi feita.</small>' : '<button class="go" data-festa="1">🎉 Fazer o desfile (−3 bi, +5 de aprovação)</button>') : '');
   };
-  ny.innerHTML = xHead('Festas da Eurásia', 'Datas comemorativas') + `<div class="scroll">${Object.entries(FESTA).map(([id, F]) => `<div class="xc"><h3>${F[0]} ${F[1]}${hoje.some(x => x.id === id) ? ' · É HOJE!' : ''}</h3><small><b>${id === 'sexta13' ? sexta13(fAno() + (mmdd(new Date()) > sexta13(fAno()) ? 1 : 0)).split('-').reverse().join('/') : F[2]}</b> · ${F[3]}</small>${extra(id)}<button data-ver="${id}">${id === 'abril' ? 'Treinar (sem prêmio)' : 'Ver prévia (40 segundos)'}</button></div>`).join('')}
-  <div class="xc"><h3>🎆 Ano Novo</h3><small>${nyAgora() ? 'É hoje! Os fogos estão no ar.' : `Faltam ${dias} dia${dias === 1 ? '' : 's'} e ${Math.floor(f / 36e5) % 24} h.`} Fogos nas quatro capitais no dia 31, das 18h às 2h.</small><button data-ver="ano">Ver prévia (30 segundos)</button><button data-disc="1">🎤 Fazer meu discurso de fim de ano</button></div></div>`;
+  ny.innerHTML = xHead('Festas da Eurásia', 'Datas comemorativas') + `<div class="scroll">${Object.entries(FESTA).map(([id, F]) => `<div class="xc"><h3>${F[0]} ${F[1]}${hoje.some(x => x.id === id) ? ' · É HOJE!' : ''}</h3><small><b>${id === 'sexta13' ? sexta13(fAno() + (mmdd(jogoData()) > sexta13(fAno()) ? 1 : 0)).split('-').reverse().join('/') : F[2]}</b> · ${F[3]}</small>${extra(id)}<button data-ver="${id}">${id === 'abril' ? 'Treinar (sem prêmio)' : 'Ver prévia (40 segundos)'}</button></div>`).join('')}
+  <div class="xc"><h3>🎆 Ano Novo</h3><small>${nyAgora() ? 'É hoje! Os fogos estão no ar.' : `Hoje no jogo é ${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}. Faltam ${dias} dias do jogo (umas ${horasReais} h de verdade).`} Fogos nas quatro capitais no dia 31, das 18h às 2h.</small><button data-ver="ano">Ver prévia (30 segundos)</button><button data-disc="1">🎤 Fazer meu discurso de fim de ano</button></div></div>`;
 }
 ny.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset, c = myCode ? myC() : 'solarius';
@@ -10711,7 +10726,7 @@ $a('bNY').onclick = async () => { abrilTreino = false; openApp(ny); nyDraw(); if
 let nyAviso = 0;
 setInterval(() => {
   if (nyAgora()) fogos();
-  const d = new Date(), virou = d.getMonth() === 0 && d.getDate() === 1 && d.getHours() === 0 && d.getMinutes() < 10;
+  const d = jogoData(), virou = d.getMonth() === 0 && d.getDate() === 1 && d.getHours() < 2;
   nyBan.style.display = virou && !window.__pauseMain ? 'block' : 'none'; if (virou) nyBan.textContent = '🎆 Feliz Ano Novo, Eurásia! 🎆';
   if (nyAgora() && !nyAviso) { nyAviso = 1; toast('🎆 Noite de Ano Novo: fogos nas capitais!'); }
 }, 2000);
@@ -10778,7 +10793,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798085086', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798092836', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -11644,7 +11659,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798085086';
+const BUILD = '1798092836';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
