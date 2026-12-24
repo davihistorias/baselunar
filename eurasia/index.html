@@ -6339,7 +6339,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798136193').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798136193', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798137319').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798137319', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7570,8 +7570,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798136193', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798136193', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798137319', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798137319', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -9515,7 +9515,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798136193" poster="nv/${escH(P.video)}.jpg?v=1798136193" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798137319" poster="nv/${escH(P.video)}.jpg?v=1798137319" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
@@ -9681,21 +9681,45 @@ function newPage() {
   if (!myCode) { B.innerHTML = needLogin; return; }
   const pics = Object.keys(PLACED).concat(Object.keys(PHOTOS), Object.keys(MEMES));
   B.innerHTML = `<div class="gNew"><b style="font-size:18px">${citando ? '🔁 Citar post' : '➕ Novo post'}</b>${quoteHTML(citando)}<textarea id="gTxt" maxlength="400" placeholder="${citando ? 'O que você quer falar sobre isso?' : `O que está acontecendo em ${escH(kName(codeK(myCode)) || 'Eurásia')}?`}"></textarea>
-    <label>Foto ou meme (opcional)</label><div class="pics"><button data-p="" class="on">Sem foto</button>${pics.map(p => `<button data-p="${p}"><img src="gram/${p}.jpg" loading="lazy" alt=""></button>`).join('')}</div>
+    <label>Foto do celular (opcional)</label>${OLD_APP ? '<label>Esta versão do app não abre a galeria. Atualize o app ou abra o jogo pelo navegador.</label>' : '<input type="file" accept="image/*" id="gPh" style="color:#fff"><div id="gPhBox" style="display:none;flex-direction:column;gap:8px;align-items:flex-start"><img id="gPhImg" alt="" style="max-width:100%;max-height:260px;border-radius:12px"><button id="gPhX" type="button">✕ Tirar foto</button></div><label>A foto vai para o jogo, que é público na internet. Use só fotos que você pode mostrar.</label>'}<label>Ou foto e meme do jogo</label><div class="pics"><button data-p="" class="on">Sem foto</button>${pics.map(p => `<button data-p="${p}"><img src="gram/${p}.jpg" loading="lazy" alt=""></button>`).join('')}</div>
     <div id="gMemeOpt" style="display:none;flex-direction:column;gap:8px"><label>Frase do meme</label><textarea id="gCap" maxlength="120" style="min-height:56px" placeholder="Ex.: Quando eu tô bravo"></textarea><div id="gSlotHelp" style="font-size:12.5px;color:#b9a8dc"></div><label>Letra (10 tipos)</label><div class="fonts">${FONT_NAMES.map((f, i) => `<button data-f="${i}" class="${i ? '' : 'on'}" style="font-family:${FONT_FAM[i]}">${f}</button>`).join('')}</div><div id="gPrev"></div></div>
     <button class="gsend" id="gSend">Publicar no Eurogram</button></div>`;
-  let pic = '', fnt = 0; const q = citando; citando = null;
+  let pic = '', ph = '', fnt = 0; const q = citando; citando = null;
+  const marca = v => { pic = v; B.querySelectorAll('.pics button').forEach(x => x.classList.toggle('on', x.dataset.p === v)); };
+  const setPh = v => { ph = v; const box = document.getElementById('gPhBox'); if (!box) return; box.style.display = v ? 'flex' : 'none'; if (v) document.getElementById('gPhImg').src = v; else document.getElementById('gPh').value = ''; };
+  const gPh = document.getElementById('gPh');
+  if (gPh) {
+    document.getElementById('gPhX').onclick = e => { e.stopPropagation(); setPh(''); };
+    gPh.onchange = () => {
+      const file = gPh.files && gPh.files[0]; if (!file) return;
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => {
+        // shrink until it is light enough for every phone to download with the feed
+        let lado = 720, out = '';
+        for (let i = 0; i < 8; i++, lado = Math.round(lado * 0.82)) {
+          const k = Math.min(1, lado / Math.max(img.width, img.height)), c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+          const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+          out = c.toDataURL('image/jpeg', 0.72); if (out.length < 90000) break;
+        }
+        URL.revokeObjectURL(url);
+        marca(''); document.getElementById('gMemeOpt').style.display = 'none'; setPh(out);
+      };
+      img.onerror = () => toast('Não deu para abrir essa foto.'); img.src = url;
+    };
+  }
   const prev = () => { if (MEMES[pic]) document.getElementById('gPrev').innerHTML = memeHTML({ img: pic, cap: document.getElementById('gCap').value || 'Sua frase aqui', f: fnt }); };
-  B.querySelector('.pics').onclick = e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; pic = b.dataset.p; B.querySelectorAll('.pics button').forEach(x => x.classList.toggle('on', x === b)); document.getElementById('gMemeOpt').style.display = MEMES[pic] ? 'flex' : 'none'; const M = MEMES[pic]; document.getElementById('gSlotHelp').textContent = M && M.slots ? `Esse meme tem ${M.slots.length} partes: separe com | (ex.: ${M.caps[0]})` : ''; prev(); };
+  B.querySelector('.pics').onclick = e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; pic = b.dataset.p; setPh(''); B.querySelectorAll('.pics button').forEach(x => x.classList.toggle('on', x === b)); document.getElementById('gMemeOpt').style.display = MEMES[pic] ? 'flex' : 'none'; const M = MEMES[pic]; document.getElementById('gSlotHelp').textContent = M && M.slots ? `Esse meme tem ${M.slots.length} partes: separe com | (ex.: ${M.caps[0]})` : ''; prev(); };
   B.querySelector('.fonts').onclick = e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; fnt = +b.dataset.f; B.querySelectorAll('.fonts button').forEach(x => x.classList.toggle('on', x === b)); prev(); };
   document.getElementById('gCap').oninput = prev;
   document.getElementById('gSend').onclick = async e => {
     e.stopPropagation();
     const t = document.getElementById('gTxt').value.trim(), cap = document.getElementById('gCap').value.trim();
-    if (!t && !pic) { toast('Escreva alguma coisa ou escolha uma foto.'); return; }
+    if (!t && !pic && !ph) { toast('Escreva alguma coisa ou escolha uma foto.'); return; }
     const v = { c: myCode, t: t.slice(0, 400), ts: Date.now() };
     if (q) v.q = q;
     if (MEMES[pic]) v.meme = { img: pic, cap: (cap || '…').slice(0, 120), f: fnt }; else if (pic) v.img = pic;
+    if (ph) v.ph = ph;
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     GDATA[id] = v; await gW('PUT', id, v);
     toast('📱 Postado! Os seguidores já estão chegando.'); go('feed');
@@ -11265,7 +11289,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798136193', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798137319', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -12320,7 +12344,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798136193';
+const BUILD = '1798137319';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
