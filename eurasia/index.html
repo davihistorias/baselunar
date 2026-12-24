@@ -6339,7 +6339,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798142859').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798142859', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798143293').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798143293', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7570,8 +7570,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798142859', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798142859', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798143293', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798143293', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -9405,8 +9405,8 @@ let GDATA = {};
 const LOCAL_KEY = 'eu_gram_local';
 const localPosts = () => { try { return JSON.parse(localStorage.getItem(LOCAL_KEY) || '{}'); } catch (e) { return {}; } };
 let GCDATA = {};
-let GPROF = {}, GFOL = {};
-window.gramOnData = (d, c, p, f) => { GDATA = d || {}; GCDATA = c || {}; GPROF = p || {}; GFOL = f || {}; if (gEl.style.display === 'flex' && !gBusy()) renderSoon(); };
+let GPROF = {}, GFOL = {}, gChegou = false;   // gChegou: the server data has arrived at least once
+window.gramOnData = (d, c, p, f) => { gChegou = true; GDATA = d || {}; GCDATA = c || {}; GPROF = p || {}; GFOL = f || {}; if (gEl.style.display === 'flex' && !gBusy()) renderSoon(); };
 const myLikes = new Set((() => { try { return JSON.parse(localStorage.getItem('eu_gram_likes') || '[]'); } catch (e) { return []; } })());
 const saveLikes = () => { try { localStorage.setItem('eu_gram_likes', JSON.stringify([...myLikes].slice(-500))); } catch (e) {} };
 const codeK = c => CID.indexOf(CODES[c]);
@@ -9716,7 +9716,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798142859" poster="nv/${escH(P.video)}.jpg?v=1798142859" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798143293" poster="nv/${escH(P.video)}.jpg?v=1798143293" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -9827,6 +9827,70 @@ const DM_STYLE = {
 const dmKind = a => { const h = a.off || ''; if (h === 'luiza' || h === 'vanessa') return h; if (h.startsWith('gov.') || h === 'opce.oficial' || h === 'floresta.eurasiana' || h === 'meteo.eurasia' || h === 'ranking.eurasia') return 'gov'; if (h === 'news.eurasia') return 'news'; if (h === 'memes.eurasia') return 'memes'; if (h === 'two.sinks') return 'banda'; if (h === 'verdade.oculta') return 'vera'; if (FUT_OFF.some(o => o.h === h) || h === 'euraday.oficial') return 'fut'; return 'geral'; };
 const DM_RISCO = /me matar|suicid|quero morrer|queria morrer|nao aguento mais|me cortar|me machucar|sumir pra sempre|acabar com tudo|tirar minha vida/;
 
+// a very small home-made "AI": it finds the closest sentence it knows (typos included) and learns new ones from the player
+const DM_BANCO = [
+ ['voce dormiu bem|dormiu bem|conseguiu dormir','dormi que nem pedra kkk|mais ou menos, fiquei no celular até tarde'],
+ ['ja comeu|voce ja almocou|ja jantou|ta com fome','ainda não, tô morrendo de fome|já sim, comi demais'],
+ ['o que voce comeu|o que tem pra comer','arroz, feijão e um bife caprichado|um pastel na praça, não resisti'],
+ ['ta calor ai|que calor|ta quente hoje','demais, tô derretendo 🥵|um calorzão, quero piscina'],
+ ['ta chovendo ai|que chuva|vai chover','o céu tá estranho hein|se chover eu nem saio de casa'],
+ ['feliz natal|bom natal','feliz natal!! 🎄 muita comida pra você|feliz natal! já atacou o panetone?'],
+ ['feliz ano novo|boas festas|reveillon','feliz ano novo! 🎆|que venha um ano bom pra gente'],
+ ['o que vai fazer no natal|onde vai passar o natal','vou passar com a família, ceia e tudo 🎄|casa da minha vó, tradição'],
+ ['o que voce quer de natal|qual presente','um celular novo não seria nada mal|sossego e rabanada kkk'],
+ ['conta uma piada|me faz rir|sabe alguma piada','por que o livro de matemática tava triste? tinha muitos problemas 😂|o que o zero disse pro oito? belo cinto kkk'],
+ ['me conta uma historia|conta algo|me conta uma novidade|alguma novidade|novidades','outro dia vi um cara discutindo com um pombo na praça. o pombo ganhou|tão dizendo que a Eurocup vai dar zebra'],
+ ['to entediado|que tedio|nao tenho nada pra fazer','bora inventar algo: me diz 3 comidas que você ama|já olhou o ranking dos países hoje?'],
+ ['to com sono|que sono|preciso dormir','vai descansar, a internet continua aqui amanhã|eu também, bocejando aqui'],
+ ['nao consigo dormir|sem sono','larga a tela um pouco, ajuda muito|conta carneirinho kkk ou toma um copo de água'],
+ ['tenho prova amanha|preciso estudar|to estudando','boa sorte!! estuda um pouco e dorme bem|força, depois conta a nota'],
+ ['tirei nota boa|passei de ano|fui bem na prova','aí simmm 🎉 orgulho|parabéns!! merece um lanche'],
+ ['fui mal na prova|tirei nota ruim|reprovei','acontece, na próxima vai melhor|não fica assim, dá pra recuperar'],
+ ['me da um conselho|o que eu faco|preciso de ajuda','me conta o que tá pegando|respira primeiro. qual é o problema?'],
+ ['briguei com meu amigo|briguei com meus amigos|meu amigo ta com raiva de mim','chato isso... espera esfriar e chama pra conversar|às vezes um foi mal resolve muita coisa'],
+ ['briguei com minha mae|briguei com meu pai|levei bronca','vixe. depois que acalmar, conversa numa boa|bronca passa, fica tranquilo'],
+ ['quer ser meu amigo|somos amigos|voce e meu amigo','claro, amizade aceita 🤝|já considero!'],
+ ['voce me acha legal|o que acha de mim','acho sim, o papo rende|você é gente boa'],
+ ['voce ta brava|voce ta bravo|ficou chateado','eu? não, tô de boa|nada, impressão sua'],
+ ['para de falar isso|voce ta repetindo|ja falou isso|nada a ver|que resposta estranha','foi mal, me perdi kkk. recomeça?|verdade, viajei. me pergunta de novo'],
+ ['o que e a opce','é o conselho dos países da Eurásia, onde decidem as coisas sérias'],
+ ['o que e a eurocup','é o torneio dos 16 melhores clubes das ligas, grupos e depois mata-mata ⚽'],
+ ['o que e o eura|quanto vale o eura','é a moeda daqui. o valor sobe e desce, dá pra ver o gráfico no app'],
+ ['quem e o presidente','cada país tem o seu, e é um dos jogadores 👑'],
+ ['quem sao os palhacotas|o que sao os palhaxotas','uma gangue de palhaços lá no morro de Altamar. eu não chego perto 🤡'],
+ ['qual melhor pais|qual o melhor pais da eurasia','o meu, claro kkk|cada um tem seu charme, mas não troco o meu'],
+ ['o que tem de bom na sua cidade|me indica um lugar|onde passear','vai no Cume da Eurásia, a vista vale|praça no fim de tarde é tudo'],
+ ['voce joga algum jogo|voce joga|qual jogo voce joga','jogo um pouco de futebol no celular|viciei num joguinho de fazenda kkk'],
+ ['voce trabalha|voce estuda','trabalho sim, puxado mas gosto|um pouco dos dois'],
+ ['voce tem irmaos|tem familia|como e sua familia','tenho sim, família grande e barulhenta|tenho um irmão que mexe em tudo meu'],
+ ['voce tem pet|tem cachorro|tem gato','tenho um bichinho que manda na casa 🐾|queria muito, um dia adoto'],
+ ['qual seu sonho|o que quer ser','viajar a Eurásia inteira|ter um cantinho meu perto do mar'],
+ ['voce tem medo de que','de barata voadora, sem vergonha nenhuma|de ficar sem internet kkk'],
+ ['manda um audio|liga pra mim|faz uma chamada','áudio não, só digito mesmo kkk'],
+ ['me segue|segue de volta|me segue la','vou pensar no seu caso 😂|já tô de olho no seu perfil'],
+ ['curte meu post|viu meu post|olha meu perfil','vou lá dar uma olhada 👀|vi sim, ficou bom'],
+ ['bom trabalho|boa sorte|se cuida','obrigado, você também 💜|valeu, igualmente!'],
+ ['eu te adoro|gosto de voce|voce e incrivel','awn, que carinho 🥹|você também é muito legal'],
+ ['o que voce acha disso|concorda|ne verdade','pensando bem, faz sentido|em partes. me explica seu lado'],
+ ['que dia e hoje','hoje é dia de resenha kkk. olha no calendário do jogo'],
+ ['fala serio|serio mesmo|jura|mentira','juro!|tô falando sério kkk'],
+ ['legal|que legal|massa|show|top|daora','né? 😄|também achei'],
+ ['ata|ah ta|entendi|ok|blz|beleza|certo','é isso aí|fechou 👍']
+];
+const dmTri = s => { const t = ' ' + s.replace(/[^a-z0-9 ]/g, '').replace(/(.)\1{2,}/g, '$1') + ' ', o = new Set(); for (let i = 0; i < t.length - 2; i++) o.add(t.slice(i, i + 3)); return o; };
+const dmParece = (a, b) => { let n = 0; for (const g of a) if (b.has(g)) n++; return 2 * n / (a.size + b.size || 1); };
+let dmIdx = null;
+function dmAcha(t) {
+  dmIdx = dmIdx || DM_BANCO.flatMap(([q, a]) => q.split('|').map(s => [dmTri(s), a.split('|')]));
+  const g = dmTri(t); let best = null, sc = 0.58;
+  for (const [h, a] of dmIdx) { const v = dmParece(g, h); if (v > sc) { sc = v; best = a; } }
+  return best;
+}
+const dmSabe = () => { try { return JSON.parse(ls.get('eu_dm_ia_' + myCode) || '[]'); } catch (e) { return []; } };
+const DM_PROIBIDO = /namor|beij|gostos|sensual|pelad|nude|sem roupa|quarto|\bcama\b|sexo|te amo|casa comigo|ficar comigo|sair comigo|encontro|matar|morrer|suicid|senha|cpf|endereco|telefone/;
+function dmAprende(q, a) { if (q.length < 3 || a.length < 1 || DM_PROIBIDO.test(q) || DM_PROIBIDO.test(norm(a))) return false; const l = dmSabe().filter(x => x[0] !== q); l.push([q, a.slice(0, 120)]); ls.set('eu_dm_ia_' + myCode, JSON.stringify(l.slice(-300))); return true; }
+function dmLembra(t) { const g = dmTri(t); let best = null, sc = 0.7; for (const [q, a] of dmSabe()) { const v = dmParece(g, dmTri(q)); if (v > sc) { sc = v; best = a; } } return best; }
+
 // each character has a day of its own, so follow-up questions (when? where? why?) get answers that agree with each other
 const DM_VIDA = {
   luiza: { idade: 24, hoje: ['fiz um ensaio a tarde toda', 'no estúdio', 'às 14h'], amanha: ['tenho prova de roupa pro desfile de ano novo', 'no ateliê', 'às 10h'], agora: 'tô separando o look de amanhã', fav: { comida: 'lasanha', cor: 'preto, óbvio', musica: 'two.sinks', filme: 'filme de terror', animal: 'gato preto', time: 'quem estiver jogando bonito', hobby: 'desenhar roupa', lugar: 'o museu de noite' }, fim: ['🖤', '✨', ''] },
@@ -9866,6 +9930,11 @@ function dmReply(a, text, chat) {
   if (/\b(burr[oa]|idiota|otari[oa]|imbecil|lixo|voce e chat[oa]|seu chato|fei[oa]|odeio voce|cala a boca)\b/.test(t)) { x.topico = 'briga'; return diz(formal ? 'Pedimos que mantenha o respeito, por favor.' : um(['nossa, que grosseria 😒', 'acordou de mau humor?', 'eita, o que eu fiz?']), 'porque xingamento não é legal, né', 'quis dizer que não curti'); }
   if (/^(me )?(desculpa|foi mal|perdao)/.test(t)) return diz(um(['tudo bem, relaxa', 'de boa, já passou', 'tá perdoado kkk']), null, null, r() < .5 ? 'aconteceu alguma coisa?' : null);
 
+  // learning: the message after an unknown question is kept as its answer
+  if (x.ensina) { const q = x.ensina; x.ensina = null;
+    if (/^(sei la|nao sei|deixa|esquece|nada|nao)\b/.test(t)) return diz(um(['de boa, deixa pra lá', 'tá bom kkk']));
+    if (!/\?/.test(text) && dmAprende(q, text)) return diz(um(['ahh entendi, vou lembrar disso 📝', 'boa, aprendi essa', 'anotado aqui na cabeça']), 'porque você me ensinou', 'quis dizer que guardei sua resposta'); }
+  const sabe = dmLembra(t); if (sabe) return diz(sabe, 'porque foi o que aprendi com você', 'você mesmo me ensinou essa kkk');
   // follow-ups about the last thing said
   if (/^(mas |e )?porque\b.{0,14}$/.test(t)) return diz(x.porque || um(['sei lá, foi o que me veio na cabeça kkk', 'ah, sem motivo grande não', 'porque sim ué 😂']), 'ah, é o meu jeito mesmo', 'quis dizer isso mesmo que falei', !x.porque && r() < .5 ? 'e você acha o quê?' : null);
   if (/^(como assim|o que\??$|hein|ue\??$|nao entendi|que\?$|\?+$)/.test(t)) return diz(x.explica ? x.explica : um(['viajei na resposta, foi mal kkk', 'me expliquei mal. pergunta de novo?']), x.porque);
@@ -9907,6 +9976,7 @@ function dmReply(a, text, chat) {
   if (/(kkk|haha|rsrs|😂|🤣)/.test(t)) return diz(um(['KKKKKK', 'ri alto aqui', 'para kkkkk', 'você é uma figura 😂']), 'porque foi engraçado ué', 'tava rindo');
   if (/(😥|😢|😭|☹|🙁|😞)/.test(text)) return diz(um(['ei, não fica assim 🥺', 'ô, que carinha é essa?']), null, 'quis dizer que não quero te ver triste', 'o que houve?');
 
+  const achou = dmAcha(t); if (achou) return diz(um(achou) + (r() < .3 ? fim() : ''), 'porque é o que eu penso, ué', 'quis dizer isso mesmo');
   if (/^(sim|s|claro|com certeza|aham|uhum|isso|quero|bora|vamos|pode ser)\b/.test(t)) return diz(um(x.perg ? ['sabia! kkk', 'aí sim', 'boa!'] : ['então tá', 'fechou', 'boa']) + fim(), null, null, um(x.topico === 'futebol' ? ['qual time?'] : ['me conta mais', 'e como é isso?', 'desde quando?']));
   if (/^(nao|nn|nem|nunca|que nada)\b/.test(t)) return diz(um(['ah, entendi', 'sério? achei que sim', 'poxa, tá bom']), null, null, um(['então o que você curte?', 'por quê?']));
   if (/^(eu )?(vou|fui|estou|to|tava|fiz|tenho|quero|gosto|amo|odeio|moro|estudo|trabalho|jogo|acho)\b/.test(t)) {
@@ -9916,8 +9986,9 @@ function dmReply(a, text, chat) {
   }
   if ((x.topico === 'voce' || x.topico === 'gosto') && !/\?/.test(text)) { x.topico = null; return diz(um(['que massa', 'ah, legal', 'entendi, faz sentido', 'gostei de saber']) + fim(), 'porque achei legal mesmo', 'quis dizer que achei legal o que você contou', r() < .5 ? um(['e o que mais?', 'conta outra']) : null); }
   if (/\?/.test(text) || /^(sera|voce|qual|quem|como|quando|onde|o que|tem|ja)\b/.test(t)) {
-    if (/^voce (ja|sabe|conhece|viu|tem|vai|consegue|pode)/.test(t)) { const sim = hashS(a.handle + t) % 2; return diz(sim ? um(['já sim!', 'opa, sim', 'aham, por quê?']) : um(['ainda não, acredita?', 'não, nunca', 'não muito']), sim ? 'porque já passei por isso' : 'porque nunca surgiu a chance', sim ? 'quis dizer que sim' : 'quis dizer que não', 'e você?'); }
-    return diz(um(['essa eu não sei te responder direito 😅', 'boa pergunta, nunca parei pra pensar', 'olha, não manjo muito disso']), 'porque não é um assunto que eu acompanho', 'quis dizer que não sei responder essa', um(['o que você acha?', 'você sabe? me explica']));
+    if (/^voce (ja|viu|tem|vai|consegue|pode)/.test(t)) { const sim = hashS(a.handle + t) % 2; return diz(sim ? um(['já sim!', 'opa, sim', 'aham, por quê?']) : um(['ainda não, acredita?', 'não, nunca', 'não muito']), sim ? 'porque já passei por isso' : 'porque nunca surgiu a chance', sim ? 'quis dizer que sim' : 'quis dizer que não', 'e você?'); }
+    x.ensina = t;
+    return diz(um(['essa eu não sei 😅', 'boa pergunta, essa eu não sei', 'olha, não manjo disso ainda']), 'porque ninguém me ensinou ainda', 'quis dizer que não sei responder essa', um(['como você responderia? aí eu aprendo', 'me ensina: qual seria a resposta?']));
   }
   return diz(um(['hmm, entendi', 'saquei', 'ah, é?', 'interessante isso', 'nossa', 'tô ligado']) + fim(), 'porque tava prestando atenção no que você disse', 'só tava concordando, continua', um(['como assim, me explica melhor', 'e aí, o que aconteceu depois?', 'e você acha isso bom ou ruim?']));
 }
@@ -10042,6 +10113,7 @@ function editPage() {
     else if (b.dataset.g) { av = 'g:' + b.dataset.g; B.querySelectorAll('[data-g]').forEach(x => x.classList.toggle('on', x === b)); pv(); }
     else if (b.dataset.cv) { cv = +b.dataset.cv; B.querySelectorAll('[data-cv]').forEach(x => x.classList.toggle('on', x === b)); }
     else if (b.id === 'gSave') {
+      if (!SANDBOX && !gChegou) { toast('O servidor ainda não carregou. Espere um pouco antes de salvar.'); return; }
       const v = { n: $('gN').value.trim().slice(0, 24) || pName(myCode), u: $('gU').value.trim().toLowerCase().replace(/[^a-z0-9._]/g, '').slice(0, 24) || 'jogador.' + myCode.toLowerCase(), bio: $('gB').value.trim().slice(0, 150), av, cv };
       GPROF[myCode] = v;
       if (SANDBOX) { const L = PL(); L[myCode] = v; ls.set('eu_gram_prof', JSON.stringify(L)); } else oPut('gramp/' + myCode, v);
@@ -11667,7 +11739,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798142859', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798143293', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -12722,7 +12794,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798142859';
+const BUILD = '1798143293';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
