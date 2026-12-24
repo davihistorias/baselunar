@@ -6339,7 +6339,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798143884').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798143884', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798144207').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798144207', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7570,8 +7570,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798143884', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798143884', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798144207', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798144207', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -9271,6 +9271,21 @@ function disputaHTML(o) {
   const a = offSeg(LUIZA_OFF), b = offSeg(VANESSA_OFF), pa = Math.round(a / (a + b) * 100);
   return `<div style="margin:10px 0;padding:10px 12px;border-radius:12px;background:#ffffff12;text-align:left"><b>🏆 Disputa de seguidores</b><div style="display:flex;justify-content:space-between;margin-top:6px"><span data-prof="o:luiza">🖤 Luiza <b>${fmt(a)}</b></span><span data-prof="o:vanessa"><b>${fmt(b)}</b> Vanessa 🌊</span></div><div style="display:flex;height:8px;border-radius:4px;overflow:hidden;margin:6px 0;background:#c2452d"><i style="width:${pa}%;background:#7a4ab0"></i></div><small>${a >= b ? 'Luiza' : 'Vanessa'} está na frente por ${fmt(Math.abs(a - b))}</small></div>`;
 }
+// couples among the characters (never with a player)
+const CASAIS = [[['Kauê Brisa', 'kaue.brisa'], ['Isadora Caldeira', 'isadora.caldeira'], 2], [['Theo Sales', 'theo.sales'], ['Petra Kovar', 'petra.kovar'], 3]];
+const parDe = handle => { for (const [a, b] of CASAIS) { if (a[1] === handle) return b[0]; if (b[1] === handle) return a[0]; } return null; };
+const CASAL_TXT = ['É oficial: estamos namorando 💑', 'Cinema, pipoca e a melhor companhia 🍿❤️', 'Um ano aguentando as piadas ruins dessa pessoa 😂❤️', 'Primeiro Natal juntos 🎄❤️'];
+const CASAL_CM = ['casal lindo!! 😍', 'finalmente, né?', 'shippo desde sempre', 'felicidades pra vocês 🥹', 'cadê o convite do casamento? kkk', 'que fofos ❤️'];
+function casalPosts() {
+  const T0 = Date.UTC(2026, 11, 24, 20, 30);
+  return CASAIS.flatMap(([a, b, k], i) => [0, 1].map(n => {
+    const quem = n ? b : a, outro = n ? a : b, ts = T0 - (i * 2 + n) * 5 * 3600000 - i * 7 * 60000, r = gR(hashS('casal' + i + n));
+    const P = { id: 'cas' + i + n, ts, a: { name: quem[0], handle: quem[1], k }, t: CASAL_TXT[i * 2 + n] + ' @' + outro[1], likes: Math.floor(3000 + r() * 9000), cm: [], kind: 'daily', gen: true };
+    const usados = new Set();
+    for (let j = 0; j < 6; j++) { const c = { a: j === 0 ? { name: outro[0], handle: outro[1], k } : author(r, PK(r, [0, 2, 3, 4])), t: j === 0 ? 'te amo ❤️' : PK(r, CASAL_CM), ts: ts + (j + 1) * 40000 }; if (c.ts <= Date.now() && !usados.has(c.t)) { usados.add(c.t); P.cm.push(c); } }
+    return P;
+  })).filter(P => P.ts <= Date.now());
+}
 const offBy = h => h === VANESSA_OFF.h ? VANESSA_OFF : h === LUIZA_OFF.h ? LUIZA_OFF : h === RANK_OFF.h ? RANK_OFF : h === NEWS_OFF.h || h === 'alerta.eurasia' ? NEWS_OFF : h === TRAILER_OFF.h ? TRAILER_OFF : OFF.find(o => o.h === h) || FUT_OFF.find(o => o.h === h) || LORE_OFF.find(o => o.h === h);
 const offAuthor = o => ({ name: o.n, handle: o.h, k: o.k, off: o.h });
 const GOV_TXT = [
@@ -9679,7 +9694,7 @@ function finish(list) { for (const P of list) { if (!P.player) addPlayerComments
 function feed(slots = 60) {
   const s1 = Math.floor(Date.now() / GSLOT), out = [];
   for (let s = s1; s > s1 - slots; s--) { out.push(...slotPosts(s)); const o = offPost(s); if (o) out.push(o); }
-  out.push(...futPosts(author, null, 1)); out.push(...lorePosts(author, 3).filter(p => p.a.off !== NEWS_OFF.h)); const jn = newsPosts(), jg = playerPosts(); out.push(...jn, ...jg, ...falaPosts(), ...trailerPosts(), ...trailer2Posts(), ...palhPosts(), ...rankPosts(), ...luizaPosts(), ...vanessaPosts()); out.push(...quotePosts(out.filter(p => p.a.off !== LUIZA_OFF.h && p.a.off !== VANESSA_OFF.h))); const L = finish(out); for (const [id, t0] of [['tr_main', TR_T0], ['tr2_main', TR2_T0]]) { const i = L.findIndex(P => P.id === id); if (i > 0 && Date.now() - t0 < 2 * 86400000) L.unshift(...L.splice(i, 1)); } return L;
+  out.push(...futPosts(author, null, 1)); out.push(...lorePosts(author, 3).filter(p => p.a.off !== NEWS_OFF.h)); const jn = newsPosts(), jg = playerPosts(); out.push(...jn, ...jg, ...falaPosts(), ...trailerPosts(), ...trailer2Posts(), ...palhPosts(), ...rankPosts(), ...luizaPosts(), ...vanessaPosts(), ...casalPosts()); out.push(...quotePosts(out.filter(p => p.a.off !== LUIZA_OFF.h && p.a.off !== VANESSA_OFF.h))); const L = finish(out); for (const [id, t0] of [['tr_main', TR_T0], ['tr2_main', TR2_T0]]) { const i = L.findIndex(P => P.id === id); if (i > 0 && Date.now() - t0 < 2 * 86400000) L.unshift(...L.splice(i, 1)); } return L;
 }
 const likedOf = P => P.player ? P.liked : myLikes.has(P.id);
 // ---------- quoting a post, like on Twitter ----------
@@ -9716,7 +9731,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798143884" poster="nv/${escH(P.video)}.jpg?v=1798143884" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798144207" poster="nv/${escH(P.video)}.jpg?v=1798144207" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -9937,6 +9952,8 @@ function dmReply0(a, text, chat) {
   const sabe = dmLembra(t); if (sabe) return diz(sabe, 'porque foi o que aprendi com você', 'você mesmo me ensinou essa kkk');
   // "do you like me?" (gosta de mim): yes, as a friend
   if (/(gosta de mim|gosta mim|curte mim|gosta de eu|fala que gosta|diz que gosta|voce me adora|me acha legal)/.test(t)) { x.topico = 'amizade'; chat.gostou = 1; return diz(um(['gosto sim! gosto muito de você 😊', 'claro que gosto de você, ué', 'gosto de você sim, de verdade']), 'porque você é gente boa e o papo é ótimo', 'quis dizer que gosto de você, como amizade boa mesmo', um(['você sempre puxa assunto, curto isso', 'pode aparecer quando quiser'])); }
+  // "are you dating?": the same answer the posts give
+  if (/(ta namorando|esta namorando|voce namora|tem namorad|ta solteir|e solteir|e casad)/.test(t)) { const par = parDe(a.handle); x.topico = 'casal'; return par ? diz('tô sim, com ' + par + ' ❤️', 'porque a gente se dá muito bem', 'quis dizer que tô em um relacionamento') : diz(um(['tô solteiro, de boa', 'não, tô focado em mim por agora']), 'porque ainda não rolou', 'quis dizer que não namoro ninguém', 'por que a curiosidade? kkk'); }
   // invitations to a house, surprises, and tonight
   if (/(na minha (casa)?\??$|ir na minha|vem na minha|vem (aqui|ca) (em|na) casa|minha casa|dorm(e|ir) aqui|passa aqui|vem pra ca)/.test(t)) { x.topico = 'convite'; return diz(um(['ahh obrigado pelo carinho, mas na sua casa eu não vou não 🙈', 'que gentil, mas não rola eu ir aí', 'kkk valeu, mas fico por aqui mesmo']), 'porque ir na casa de quem se conhece só pela internet não dá. vale pra você também, hein', 'quis dizer que a gente fica no papo por aqui', um(['mas me conta: como vai ser a sua noite?', 'aproveita aí com a sua família 🎄'])); }
   if (/surpresa/.test(t)) { x.topico = 'surpresa'; return diz(um(['uma surpresa?? 👀', 'eita, surpresa? fiquei curioso', 'ai meu coração, que surpresa?']), 'porque adoro surpresa', 'quis dizer que quero saber o que é', um(['manda aqui no chat mesmo!', 'conta logo kkk', 'me dá uma dica?'])); }
@@ -11775,7 +11792,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798143884', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798144207', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -12830,7 +12847,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798143884';
+const BUILD = '1798144207';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
