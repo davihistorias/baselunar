@@ -2093,16 +2093,19 @@ function abrilDe(semente) {
   const M = ['Executor troca a máscara por uma foice e aposenta o estilo antigo', `Capital de Solarius se muda para ${capName(3)}`, 'Floresta Eurasiana vira o quinto país do continente', 'two.sinks anuncia que nunca mais muda de lugar', 'Copa Eurasiana passa a ser disputada só aos domingos', 'Zelkovia compra o mar e vai cobrar pedágio de navios', 'OPCE decide que presidente agora trabalha de pijama'];
   return mistura([...mistura(V).slice(0, 3).map(t => [t, true]), ...mistura(M).slice(0, 3).map(t => [t, false])]);
 }
-// the parties on at a given moment: [{id, c}]
+// the parties on at a given moment: [{id, c, ini}]; each one lasts a week of the game (ini = its first day)
+const SEMANA = 7;
 function festasDe(d = jogoData()) {
-  const out = [], a = d.getFullYear(), dia = mmdd(d), p = pascoaDe(a);
-  if (dia >= '12-24' && dia <= '12-26') out.push({ id: 'natal' });
-  if (p) { const dom = new Date(a, p[0] - 1, p[1], 23, 59, 59); if (d <= dom && dom - d < 3 * 864e5) out.push({ id: 'pascoa' }); }
-  if (dia >= '10-29' && dia <= '10-31') out.push({ id: 'halloween' });
-  if (dia === sexta13(a)) out.push({ id: 'sexta13' });
-  if (dia === '04-01') out.push({ id: 'abril' });
-  if (dia === '12-20' && a >= 2020) out.push({ id: 'aniv' });
-  for (const c of ECON_C) if (diaDoPais(c) === dia) out.push({ id: 'pais', c });
+  const out = [], hoje = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const vale = (id, mes, dia, c) => { for (const a of [hoje.getFullYear(), hoje.getFullYear() - 1]) { const ini = new Date(a, mes, dia), n = Math.round((hoje - ini) / 864e5); if (n >= 0 && n < SEMANA) { out.push(c ? { id, c, ini } : { id, ini }); return; } } };
+  const a = d.getFullYear(), p = pascoaDe(a), s13 = sexta13(a).split('-');
+  vale('natal', 11, 22);
+  vale('pascoa', p[0] - 1, p[1] - 6);   // the week that ends on Easter Sunday
+  vale('halloween', 9, 25);
+  vale('sexta13', s13[0] - 1, +s13[1]);
+  vale('abril', 3, 1);
+  vale('aniv', 11, 15);
+  for (const c of ECON_C) { const [m, dd] = diaDoPais(c).split('-'); vale('pais', m - 1, +dd, c); }
   return out;
 }
 let LUG = {};   // obras, rádios, medalhas e debates (onu/lugares)
@@ -6334,7 +6337,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798092836').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798092836', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798092970').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798092970', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7554,7 +7557,7 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/predio.html', ver: '1798092836', hash: '#l=favela&c=altamar', custom: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/predio.html', ver: '1798092970', hash: '#l=favela&c=altamar', custom: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -8608,7 +8611,7 @@ function newsPosts() {
   // o que acontece nos lugares (tribunal, debate, trem, espiões, mascotes)
   try { for (const [id, n] of Object.entries((LUG && LUG.noticias) || {})) if (n && now - n.ts < 3 * 86400000) { add('lg' + id, n.ts, n.t, 'news_' + n.k, n.sub, kName(n.k)); const P = out[out.length - 1]; P.vid = 'selo'; P.selo = 'EURÁSIA'; } } catch (e) {}
   // o canal avisa quando é dia de festa
-  try { const d0 = jogoData(); d0.setHours(0, 0, 0, 0); const t0 = jogoTs(d0.getFullYear(), d0.getMonth(), d0.getDate()); for (const f of festasDe()) { const k = f.c ? kOf(f.c) : 0, nome = f.c ? kName(k) : 'Eurásia';
+  try { for (const f of festasDe()) { const d0 = f.ini, t0 = jogoTs(d0.getFullYear(), d0.getMonth(), d0.getDate()); const k = f.c ? kOf(f.c) : 0, nome = f.c ? kName(k) : 'Eurásia';
     const T = { natal: ['É Natal na Eurásia!', '🎄 Árvores nas capitais e presente para cada país.'], pascoa: ['Começou a caça aos ovos!', '🐣 Tem ovo escondido pelo mapa inteiro.'], halloween: ['Noite de Halloween: Lazarus é procurado', '🎃 Fiquem atentos e avisem a polícia.'], aniv: ['Eurásia faz aniversário!', '🎂 Festa no continente inteiro.'], pais: [`Hoje é o Dia de ${nome}!`, '🎉 A capital amanheceu cheia de bandeiras.'], sexta13: ['Sexta-feira 13: Executor é visto nas capitais', '🔪 Não atendam números desconhecidos.'], abril: ['Edição especial de hoje', '🗞️ Leia com atenção e não acredite em tudo.'] }[f.id];
     add(`fe${f.id}${f.c || ''}${d0.getFullYear()}${mmdd(d0)}`, t0 + 20000, T[0], 'news_' + k, T[1], nome);
     const P = out[out.length - 1]; P.vid = 'selo'; P.selo = 'FESTA'; P.cm.forEach((q, j) => q.t = ['eba!! 🎉', 'melhor dia do ano', 'já tô na rua', 'feliz festa, gente ❤️'][j % 4]); } } catch (e) { console.warn(e); }
@@ -9067,7 +9070,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798092836" poster="nv/${escH(P.video)}.jpg?v=1798092836" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798092970" poster="nv/${escH(P.video)}.jpg?v=1798092970" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
@@ -10555,7 +10558,7 @@ setInterval(() => {
 }, 120);
 
 // ---------- Ano Novo: fogos nas capitais de 31/12 às 18h até 1/1 às 2h ----------
-const nyAgora = (d = jogoData()) => (d.getMonth() === 11 && d.getDate() === 31 && d.getHours() >= 18) || (d.getMonth() === 0 && d.getDate() === 1 && d.getHours() < 2);
+const nyAgora = (d = jogoData()) => (d.getMonth() === 11 && d.getDate() >= 29) || (d.getMonth() === 0 && d.getDate() <= 4);
 let nyTeste = 0, fg = null;
 const nyBan = document.createElement('div'); nyBan.id = 'nyBan'; document.body.appendChild(nyBan);
 function fogos() {
@@ -10586,13 +10589,13 @@ fCss.textContent = `#festaCv{position:fixed;inset:0;width:100%;height:100%;z-ind
 #festaBan{position:fixed;left:50%;bottom:132px;transform:translateX(-50%);z-index:1;pointer-events:none;font:900 16px system-ui,sans-serif;color:#fff;background:#000a;border-radius:20px;padding:8px 15px;white-space:nowrap;display:none}`;
 document.head.appendChild(fCss);
 const FESTA = {
-  natal: ['🎄', 'Natal', '24 a 26/12', 'Neve no mapa, árvores nas capitais e um presente de 5 bi para cada país.'],
-  pascoa: ['🐣', 'Páscoa', '26 a 28/3', 'Doze ovos escondidos pelo mapa. Cada ovo que você achar vale 0,5 bi.'],
-  halloween: ['🎃', 'Halloween', '29 a 31/10', 'A noite cai, abóboras nas capitais e o Lazarus aparece no mapa. Avise a polícia.'],
-  aniv: ['🌎', 'Aniversário da Eurásia', '20/12', 'Confete no continente e 10 bi de prêmio para o presidente mais aprovado.'],
-  sexta13: ['🔪', 'Sexta-feira 13', 'a primeira do ano', 'Tudo escurece, o Executor aparece no mapa e liga para o seu celular. Atenda se tiver coragem.'],
-  abril: ['🤡', '1º de abril', '1/4', 'O Eurásia Notícias mistura verdade com mentira. Acerte qual é qual: 1 bi por acerto.'],
-  pais: ['🏳️', 'Dia de cada país', 'você escolhe', 'Desfile na capital: a festa custa 3 bi e dá +5 de aprovação.'],
+  natal: ['🎄', 'Natal', '22 a 28/12', 'Neve no mapa, árvores nas capitais e um presente de 5 bi para cada país.'],
+  pascoa: ['🐣', 'Páscoa', 'semana até o domingo de Páscoa', 'Doze ovos escondidos pelo mapa. Cada ovo que você achar vale 0,5 bi.'],
+  halloween: ['🎃', 'Halloween', '25 a 31/10', 'A noite cai, abóboras nas capitais e o Lazarus aparece no mapa. Avise a polícia.'],
+  aniv: ['🌎', 'Aniversário da Eurásia', '15 a 21/12', 'Confete no continente e 10 bi de prêmio para o presidente mais aprovado.'],
+  sexta13: ['🔪', 'Sexta-feira 13', 'a primeira do ano (dura uma semana)', 'Tudo escurece, o Executor aparece no mapa e liga para o seu celular. Atenda se tiver coragem.'],
+  abril: ['🤡', '1º de abril', '1 a 7/4', 'O Eurásia Notícias mistura verdade com mentira. Acerte qual é qual: 1 bi por acerto.'],
+  pais: ['🏳️', 'Dia de cada país', 'você escolhe o dia; dura uma semana', 'Desfile na capital: a festa custa 3 bi e dá +5 de aprovação.'],
 };
 let fTeste = null, fAte = 0;
 const fAgora = () => (Date.now() < fAte ? [fTeste] : festasDe());
@@ -10631,7 +10634,7 @@ function fMarcas() {
     if (f.id === 'halloween') {
       for (const c of ECON_C) { const p = xCap(c); if (p) vivos.add(fPoe('abo' + c, p[0] - 2, p[1], '🎃', () => toast('🎃 Doces ou travessuras, ' + xNome(c) + '?'))); }
       const L = STATES.filter(t => t[3] !== 1), t = L[hashS('lz' + Math.floor(Date.now() / 1800000)) % L.length], [x, z] = px2w(t[0], t[1]);   // moves every half hour
-      vivos.add(fPoe('lazarus', x, z + 2, '<img src="nv/lz_rua.jpg" alt="Lazarus">', () => (teste ? fPrevia() : fGanha('lz' + ano + '_' + mmdd(jogoData()), 1, 2, `🚨 Você avisou a polícia sobre o Lazarus em ${t[2].replace(' ★', '')}: aprovação +2!`))));
+      vivos.add(fPoe('lazarus', x, z + 2, '<img src="nv/lz_rua.jpg" alt="Lazarus">', () => (teste ? fPrevia() : fGanha('lz' + ano, 1, 2, `🚨 Você avisou a polícia sobre o Lazarus em ${t[2].replace(' ★', '')}: aprovação +2!`))));
     }
     if (f.id === 'aniv') for (const c of ECON_C) { const p = xCap(c); if (p) vivos.add(fPoe('bolo' + c, p[0], p[1], '🎂', () => toast('🌎 Parabéns, Eurásia!'))); }
     if (f.id === 'pais') { const p = xCap(f.c); if (p) [[-3, 0], [3, 0], [0, -3]].forEach((o, i) => vivos.add(fPoe('band' + f.c + i, p[0] + o[0], p[1] + o[1], `<img src="${FLAG_URI[kOf(f.c)]}" alt="" style="width:38px;height:25px;border:1px solid #fff;box-shadow:none;border-radius:3px">`, () => toast('🎉 Viva ' + xNome(f.c) + '!')))); }
@@ -10684,7 +10687,7 @@ let abrilR = {}, abrilTreino = false;
 const ny = mk('xny');
 const fQuando = () => pascoaDe(fAno());
 function nyDraw() {
-  const d = jogoData(), alvo = new Date(d.getMonth() === 0 && d.getDate() === 1 ? d.getFullYear() : d.getFullYear() + 1, 0, 1), f = Math.max(0, alvo - d), dias = Math.floor(f / 864e5), horasReais = Math.max(0, Math.round((jogoTs(alvo.getFullYear(), 0, 1) - Date.now()) / 36e5));
+  const d = jogoData(), alvo = new Date(d.getFullYear(), 11, 29), f = Math.max(0, alvo - d), dias = Math.floor(f / 864e5), horasReais = Math.max(0, Math.round((jogoTs(alvo.getFullYear(), 11, 29) - Date.now()) / 36e5));
   const c = myCode ? myC() : null, hoje = festasDe(), s = c ? E.sim[c] : null, ano = fAno();
   const melhor = E.loaded ? [...ECON_C].sort((a, b) => ((E.sim[b] || {}).aprov || 0) - ((E.sim[a] || {}).aprov || 0))[0] : null;
   const extra = id => {
@@ -10697,8 +10700,8 @@ function nyDraw() {
     return lista + `<small>O dia do seu país:</small><div class="xr"><input id="fDia" type="date" value="${ano}-${m}-${dd}" style="min-width:0;border-radius:12px;border:0;padding:9px;font-size:15px;background:#fff;color:#111"><button data-salvar="1">Salvar</button></div>`
       + (hoje.some(x => x.id === 'pais' && x.c === c) ? (fTem(s, 'pais' + ano) ? '<small>🎉 A festa deste ano já foi feita.</small>' : '<button class="go" data-festa="1">🎉 Fazer o desfile (−3 bi, +5 de aprovação)</button>') : '');
   };
-  ny.innerHTML = xHead('Festas da Eurásia', 'Datas comemorativas') + `<div class="scroll">${Object.entries(FESTA).map(([id, F]) => `<div class="xc"><h3>${F[0]} ${F[1]}${hoje.some(x => x.id === id) ? ' · É HOJE!' : ''}</h3><small><b>${id === 'sexta13' ? sexta13(fAno() + (mmdd(jogoData()) > sexta13(fAno()) ? 1 : 0)).split('-').reverse().join('/') : F[2]}</b> · ${F[3]}</small>${extra(id)}<button data-ver="${id}">${id === 'abril' ? 'Treinar (sem prêmio)' : 'Ver prévia (40 segundos)'}</button></div>`).join('')}
-  <div class="xc"><h3>🎆 Ano Novo</h3><small>${nyAgora() ? 'É hoje! Os fogos estão no ar.' : `Hoje no jogo é ${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}. Faltam ${dias} dias do jogo (umas ${horasReais} h de verdade).`} Fogos nas quatro capitais no dia 31, das 18h às 2h.</small><button data-ver="ano">Ver prévia (30 segundos)</button><button data-disc="1">🎤 Fazer meu discurso de fim de ano</button></div></div>`;
+  ny.innerHTML = xHead('Festas da Eurásia', 'Datas comemorativas') + `<div class="scroll">${Object.entries(FESTA).map(([id, F]) => `<div class="xc"><h3>${F[0]} ${F[1]}${hoje.some(x => x.id === id) ? ' · ESTÁ ROLANDO!' : ''}</h3><small><b>${id === 'sexta13' ? sexta13(fAno() + (!hoje.some(x => x.id === 'sexta13') && mmdd(jogoData()) > sexta13(fAno()) ? 1 : 0)).split('-').reverse().join('/') : F[2]}</b> · ${F[3]}</small>${extra(id)}<button data-ver="${id}">${id === 'abril' ? 'Treinar (sem prêmio)' : 'Ver prévia (40 segundos)'}</button></div>`).join('')}
+  <div class="xc"><h3>🎆 Ano Novo</h3><small>${nyAgora() ? 'Está rolando! Os fogos estão no ar.' : `Hoje no jogo é ${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}. Faltam ${dias} dias do jogo (umas ${horasReais} h de verdade).`} Fogos nas quatro capitais de 29/12 a 4/1.</small><button data-ver="ano">Ver prévia (30 segundos)</button><button data-disc="1">🎤 Fazer meu discurso de fim de ano</button></div></div>`;
 }
 ny.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset, c = myCode ? myC() : 'solarius';
@@ -10728,7 +10731,7 @@ setInterval(() => {
   if (nyAgora()) fogos();
   const d = jogoData(), virou = d.getMonth() === 0 && d.getDate() === 1 && d.getHours() < 2;
   nyBan.style.display = virou && !window.__pauseMain ? 'block' : 'none'; if (virou) nyBan.textContent = '🎆 Feliz Ano Novo, Eurásia! 🎆';
-  if (nyAgora() && !nyAviso) { nyAviso = 1; toast('🎆 Noite de Ano Novo: fogos nas capitais!'); }
+  if (nyAgora() && !nyAviso) { nyAviso = 1; toast('🎆 Ano Novo: fogos nas capitais!'); }
 }, 2000);
 // ---------- Lugares: palácio, mascote, museu, tribunal, rádio, debate, olimpíadas, trem-bala, espionagem e missões ----------
 const lugCss = document.createElement('style');
@@ -10793,7 +10796,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798092836', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798092970', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -11659,7 +11662,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798092836';
+const BUILD = '1798092970';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
