@@ -337,7 +337,11 @@ const LUGARES = {
     lustre(-6, 5, 0); lustre(6, 5, 0); lustre(0, 5, -7);
     pessoa(0, -9, -3, -1.5); pessoa(3, 9, 2, 1.6); pessoa(1, 2.5, 8, 0, { path: [[3, 8], [3, -8.5], [-3, -8.5], [-3, 8]], sp: 0.7 }); pessoa(5, -2.5, 9.6, 2.6, { talk: true });
     for (const [x, z] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) planta(x, z);
-    acao(0, 10.5, '🏛️ Ver o acervo', 'acervo', 4);
+    // the wall of the older Eurásias: the maps, flags, crests and leaders from before this one
+    const ERAS = [['Mapa antigo: com a Marcolândia', 1.778], ['Mapa antigo: com a Arvênia', 1.778], ['O contorno antigo', 1.778], ['Desenhando as fronteiras', 1.778], ['Mapa de cores', 1.778], ['Bandeira da estrela', 2], ['Copa de 2030', .667], ['Escudo de time', 1], ['Escudo CFA', 1], ['Retrato presidencial', .667], ['O homem de terno', 1], ['O comandante', 1]];
+    ERAS.forEach(([nome, ar], i) => { const x = 8.5 - (i % 6) * 3.4, y = i < 6 ? 3.95 : 1.75, w = Math.min(2.8, 1.65 * ar), h = w / ar; quadro(x, y, 11.9, Math.PI, foto('../eras/era' + (i + 1)), w, h); add(new T.PlaneGeometry(1.9, 0.26), new T.MeshBasicMaterial({ map: placa(nome, '#ffd166') }), x, y - h / 2 - 0.27, 11.86, Math.PI).castShadow = false; });
+    add(new T.PlaneGeometry(7, 0.75), new T.MeshBasicMaterial({ map: placa('AS ERAS DA EURÁSIA', '#ffd166') }), 0, 5.55, 11.86, Math.PI).castShadow = false;
+    acao(0, 10.5, '🏛️ Ver o acervo e as Eras', 'acervo', 4);
   },
   tribunal() {
     titulo = 'Tribunal de ' + PNOME; luzes(false);
