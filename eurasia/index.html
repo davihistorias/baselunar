@@ -6337,7 +6337,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798106757').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798106757', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798114409').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798114409', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7557,7 +7557,7 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798106757', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798114409', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -7726,6 +7726,7 @@ function worldDay(d) {
 // ---- the Eurogram channels ----
 const FUT_OFF = [
   { h: 'copa.eurasiana', n: 'Copa Eurasiana', ico: '🏆', k: 1, col: '#b8860b', seg: 128400, bio: 'Canal oficial da Copa Eurasiana. Toda quarta-feira: semifinais às 19h, terceiro lugar às 20h e final às 21h.' },
+  { h: 'resenha.eurasia', n: 'Resenha da Eurásia', ico: '🎙️', k: 1, col: '#c2410c', seg: 356000, bio: 'O podcast de Dudu Brasa e Nina Farias: futebol, notícias e conversa fiada com famosos.' },
   { h: 'futebol.eurasia', n: 'Futebol da Eurásia', ico: '⚽', k: 1, col: '#138a4a', seg: 94100, bio: 'Todos os jogos, de todas as competições.' },
   { h: 'continental.eurasia', n: 'Continental da Eurásia', ico: '🌍', k: 1, col: '#5b3fb5', seg: 87600, bio: 'Os 2 primeiros de cada liga. Quartas, semifinais e final em três sábados, às 22h.' },
   { h: 'copa.mundo', n: 'Copa do Mundo', ico: '🏆', k: 1, col: '#7a1030', seg: 214000, bio: 'Eliminatórias (só 3 passam) e Copa do Mundo. Jogos às 22h.' },
@@ -7746,6 +7747,13 @@ function fpost(h, id, ts, t, likes, place) {
 function futPosts(who, h, back = 3, all = false) {
   fWho = who;
   const out = [], now = Date.now(), add = (acc, id, ts, t, likes, place) => { if (ts <= now && (!h || h === acc)) out.push(fpost(acc, id, ts, t, likes, place)); };
+  if (!h || h === POD_H) for (let sl = Math.floor(now / POD_SLOT), i = 0; i < (h ? 16 : 4); i++, sl--) { const P = podPost(sl); if (P.ts <= now) out.push(P); }
+  let quentes = 0;
+  for (let d = today(); d >= Math.max(FUT_START, today() - 1); d--) for (const { m, comp } of dayMatches(d)) {
+    if (quentes >= 3 || m.ts + MATCH_MS > now) continue; const ev = timeline(m).ev, br = ev.find(e => e.t === 'briga'), red = ev.filter(e => e.t === 'ver');
+    if (!br && !red.length) continue; quentes++;
+    add('futebol.eurasia', 'fz' + m.id, m.ts + MATCH_MS + 2000, `${br ? '💥 Deu briga' : '🟥 Jogo quente'} em ${line(m)}\n\n${br ? br.min + "' " + br.txt + '\n' : ''}${red.map(e => e.min + "' " + e.txt).join('\n')}`, 4800, comp);
+  }
   for (let d = today() - back; d <= today(); d++) {
     if (d < FUT_START - 1) continue;
     if (weekday(d) === 3 && d >= firstWed) {
@@ -7797,9 +7805,9 @@ fCss.textContent = `#fut{display:none;position:fixed;inset:0;z-index:40;flex-dir
 #fut .nv{display:flex;justify-content:space-between;align-items:center;margin:8px 0}`;
 document.head.appendChild(fCss);
 let fTab = 'hoje', fK = 0, fSub = 'tab', fRound = null, fTimer = null;
-const crest = c => c.flag ? `<i class="cr" style="border:0;font-size:22px">${c.flag}</i>` : c.nat ? `<img class="cr" src="${FSHIELD[c.k]}" alt="">` : `<i class="cr" style="background:${c.c1};border-color:${c.c2}">${c.ini}</i>`;
+const crest = c => c.flag ? `<i class="cr" style="border:0;font-size:22px">${c.flag}</i>` : c.nat ? `<img class="cr" src="${FSHIELD[c.k]}" alt="">` : escudo(c);
 const card = (m, extra) => { const s = score(m), mid = s.st === 'prox' ? `<small>${extra || dm(Math.floor((m.ts + BR_MS) / DAY_MS))}</small>${hm(m.ts)}` : `${s.a} - ${s.b}<small class="${s.st === 'vivo' ? 'live' : ''}">${s.st === 'vivo' ? '● ' + s.min + "'" : s.pen ? `pên. ${s.pen[0]}-${s.pen[1]}` : 'fim'}</small>`;
-  return `<div class="m${m.cup ? ' cup' : ''}"><div class="t">${crest(m.a)}<span>${m.a.name}</span></div><div class="s">${mid}</div><div class="t r">${crest(m.b)}<span>${m.b.name}</span></div></div>`; };
+  REG.set(m.id, m); return `<div data-m="${m.id}" class="m${m.cup ? ' cup' : ''}"><div class="t">${crest(m.a)}<span>${m.a.name}</span></div><div class="s">${mid}</div><div class="t r">${crest(m.b)}<span>${m.b.name}</span></div></div>`; };
 const chips = () => `<div class="tabs" style="padding:0">${FK.map(k => `<button data-k="${k}" class="${k === fK ? 'on' : ''}">${FNAME[k]}</button>`).join('')}</div>`;
 function todayHTML() {
   const d = today(), L = dayMatches(d), now = Date.now(), live = L.filter(x => score(x.m, now).st === 'vivo'), soon = L.filter(x => now < x.m.ts), done = L.filter(x => score(x.m, now).st === 'fim').reverse();
@@ -7885,19 +7893,216 @@ function leagueHTML() {
 function futDraw() {
   if (fEl.style.display !== 'flex') return;
   const bd = fEl.querySelector('.bd'), y = bd ? bd.scrollTop : 0;
-  fEl.innerHTML = `<div class="hd"><b>⚽ Futebol</b><button data-x="1">✕ fechar</button></div><div class="tabs">${[['hoje', 'Jogos'], ['copa', '🏆 Copa'], ['cont', '🌍 Continental'], ['elim', '🎟️ Eliminatórias'], ['mundo', '🏆 Mundo'], ['mclub', '🌐 Mundial'], ['liga', 'Ligas']].map(([id, n]) => `<button data-tab="${id}" class="${fTab === id ? 'on' : ''}">${n}</button>`).join('')}</div><div class="bd">${fTab === 'hoje' ? todayHTML() : fTab === 'copa' ? cupHTML() : fTab === 'cont' ? contHTML() : fTab === 'elim' ? elimHTML() : fTab === 'mundo' ? worldHTML() : fTab === 'mclub' ? clubHTML() : leagueHTML()}</div>`;
+  fEl.innerHTML = `<div class="hd"><b>⚽ EuroScore</b><button data-x="1">✕ fechar</button></div>${fJogo ? '' : `<div class="tabs">${[['hoje', 'Jogos'], ['apo', '🎟️ Apostas'], ['copa', '🏆 Copa'], ['cont', '🌍 Continental'], ['elim', '🎟️ Eliminatórias'], ['mundo', '🏆 Mundo'], ['mclub', '🌐 Mundial'], ['liga', 'Ligas']].map(([id, n]) => `<button data-tab="${id}" class="${fTab === id ? 'on' : ''}">${n}</button>`).join('')}</div>`}<div class="bd">${fJogo ? jogoHTML() : fTab === 'apo' ? minhasHTML() : fTab === 'hoje' ? todayHTML() : fTab === 'copa' ? cupHTML() : fTab === 'cont' ? contHTML() : fTab === 'elim' ? elimHTML() : fTab === 'mundo' ? worldHTML() : fTab === 'mclub' ? clubHTML() : leagueHTML()}</div>`;
   fEl.querySelector('.bd').scrollTop = y;
 }
 fEl.addEventListener('click', e => {
+  const card_ = e.target.closest('.m[data-m]'); if (card_) { fJogo = REG.get(card_.dataset.m); fAbaJ = score(fJogo).st === 'prox' ? 'apo' : 'vivo'; futDraw(); fEl.querySelector('.bd').scrollTop = 0; return; }
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (d.x) { fEl.style.display = 'none'; clearInterval(fTimer); window.__pauseMain = false; markDirty(); return; }
+  if (d.volta) fJogo = null;
+  if (d.aj) fAbaJ = d.aj;
+  if (d.v) fValor = +d.v;
+  if (d.apo) { apostar(fJogo, +d.apo, fValor); return; }
+  if (d.x) { fJogo = null; fEl.style.display = 'none'; clearInterval(fTimer); window.__pauseMain = false; markDirty(); return; }
   if (d.tab) { fTab = d.tab; fEl.querySelector('.bd').scrollTop = 0; }
   if (d.k) { fK = +d.k; fRound = null; }
   if (d.sub) fSub = d.sub;
   if (d.r) fRound = Math.max(0, Math.min(37, fRound + +d.r));
   futDraw();
 });
-fBtn.addEventListener('click', () => { const mine = FK.find(k => FCODE[k] === (typeof myCountry === 'function' ? myCountry() : '')); if (mine != null) fK = mine; fRound = null; window.__pauseMain = true; fEl.style.display = 'flex'; futDraw(); clearInterval(fTimer); fTimer = setInterval(futDraw, 20000); });
+fBtn.addEventListener('click', () => { const mine = FK.find(k => FCODE[k] === (typeof myCountry === 'function' ? myCountry() : '')); if (mine != null) fK = mine; fRound = null; window.__pauseMain = true; fEl.style.display = 'flex'; futDraw(); clearInterval(fTimer); fTimer = setInterval(futDraw, 5000); acertaApostas().catch(() => {}); });
+// ---------- EuroScore: match timeline, ball map, shields, bets and the football podcast ----------
+const FN1 = ['Caio', 'Davi', 'Ravi', 'Léo', 'Enzo', 'Bento', 'Iago', 'Nilton', 'Juca', 'Otávio', 'Dante', 'Ramon', 'Vitor', 'Samuel', 'Igor', 'Murilo', 'Breno', 'Tales', 'Wesley', 'Cauã', 'Pietro', 'Joca', 'Anderson', 'Kaique', 'Luan', 'Rafa'];
+const FN2 = ['Barreto', 'Lima', 'Moura', 'Siqueira', 'Prado', 'Falcão', 'Teles', 'Arruda', 'Coelho', 'Valente', 'Rocha', 'Pimenta', 'Sales', 'Neves', 'Cardoso', 'Ferraz', 'Bastos', 'Queiroz', 'Lobo', 'Amaral', 'Torres', 'Galvão', 'Paiva', 'Viana'];
+const POS = ['GOL', 'LD', 'ZAG', 'ZAG', 'LE', 'VOL', 'MEI', 'MEI', 'ATA', 'ATA', 'ATA', 'GOL', 'ZAG', 'MEI', 'MEI', 'ATA'];
+const tHash = s => [...String(s)].reduce((a, c) => Math.imul(a ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+const SQ = new Map();
+function squad(t) {
+  if (SQ.has(t.name)) return SQ.get(t.name);
+  const r = frng(tHash(t.name), 11), used = new Set();
+  const L = POS.map((p, i) => { let n; do n = FN1[Math.floor(r() * FN1.length)] + ' ' + FN2[Math.floor(r() * FN2.length)]; while (used.has(n)); used.add(n); return { n, p, num: i + 1 }; });
+  SQ.set(t.name, L); return L;
+}
+// the whole game, decided in advance from the match itself, so every phone sees the same one
+const TL = new Map();
+function timeline(m) {
+  const key = m.id + m.a.name + m.b.name + m.ga.join() + '|' + m.gb.join(); if (TL.has(key)) return TL.get(key);
+  const r = frng(tHash(m.id + m.a.name), tHash(m.b.name), 31), T = [m.a, m.b], goals = [m.ga, m.gb], ev = [], pick = L => L[Math.floor(r() * L.length)];
+  const on = T.map(t => squad(t).slice(0, 11)), bench = T.map(t => squad(t).slice(11)), yel = new Set(), subs = [0, 0];
+  const field = s => on[s].filter(p => p.p !== 'GOL'), attacker = s => { const a = field(s).filter(p => p.p === 'ATA' || p.p === 'MEI'); return pick(r() < .8 && a.length ? a : field(s)); };
+  const add = (min, t, s, txt, x) => ev.push(Object.assign({ min, t, s, txt }, x));
+  const expel = (min, s, p, why) => { if (!on[s].includes(p)) return; on[s].splice(on[s].indexOf(p), 1); add(min, 'ver', s, `${p.n} expulso${why}. ${T[s].name} fica com ${on[s].length}.`, { who: p.n }); };
+  const card = (min, s, p, why) => { if (!on[s].includes(p)) return; const k = s + p.n; if (yel.has(k)) return expel(min, s, p, ' (segundo amarelo)'); yel.add(k); add(min, 'ama', s, `Amarelo para ${p.n}${why}`, { who: p.n }); };
+  const brawlAt = r() < .09 ? 25 + Math.floor(r() * 62) : 0;
+  add(1, 'apito', 0, 'Bola rolando!');
+  for (let min = 1; min <= 90; min++) {
+    for (const s of [0, 1]) for (const g of goals[s]) if (g === min) { const p = attacker(s), as = pick(field(s).filter(q => q !== p)); add(min, 'gol', s, `GOL do ${T[s].name}! ${p.n}${r() < .65 ? ', passe de ' + as.n : ''}`, { who: p.n }); }
+    if (r() < .24) { const s = r() < .5 ? 0 : 1, p = pick(field(s)), q = pick(field(1 - s)); add(min, 'falta', s, `Falta de ${p.n} em ${q.n}`);
+      const z = r(); if (z < .17) card(min, s, p, ' pela entrada forte'); else if (z < .183) expel(min, s, p, ' (vermelho direto)'); }
+    if (r() < .13) { const s = r() < .5 ? 0 : 1; add(min, 'chute', s, pick([`${attacker(s).n} chuta pra fora`, `Defesaça! ${on[1 - s].find(p => p.p === 'GOL')?.n || 'O goleiro'} salva`, `${attacker(s).n} acerta a trave!`])); }
+    if (r() < .07) { const s = r() < .5 ? 0 : 1; add(min, 'esc', s, `Escanteio para o ${T[s].name}`); }
+    if (min === brawlAt) { const p = pick(field(0)), q = pick(field(1)); add(min, 'briga', 0, `CONFUSÃO! ${p.n} e ${q.n} se estranham e os dois bancos entram no meio. Jogo parado.`); card(min, 0, p, ' pela briga'); if (r() < .45) expel(min, 1, q, ' por agressão'); else card(min, 1, q, ' pela briga'); }
+    for (const s of [0, 1]) if (min >= 55 && subs[s] < 4 && r() < .085 && bench[s].length) { const sai = pick(field(s)), same = bench[s].find(p => p.p === sai.p) || bench[s].find(p => p.p !== 'GOL'); if (same) { bench[s].splice(bench[s].indexOf(same), 1); on[s][on[s].indexOf(sai)] = same; subs[s]++; add(min, 'sub', s, `Sai ${sai.n}, entra ${same.n}`); } }
+    if (min === 45) add(45, 'apito', 0, 'Fim do primeiro tempo.');
+  }
+  add(90, 'apito', 0, 'Apito final!');
+  // the ball, one point for every 5 real seconds (6 points per game minute); team a attacks to the right
+  const b = []; let x = 50, y = 32, own = r() < .5 ? 0 : 1;
+  for (let k = 0; k < 540; k++) {
+    const min = Math.floor(k / 6) + 1, first = k % 6 === 0, g = first && ev.find(e => e.min === min && e.t === 'gol'), parado = ev.find(e => e.min === min && (e.t === 'briga' || e.t === 'falta' || e.t === 'esc'));
+    const nx = first && ev.find(e => e.min === min + 1 && e.t === 'gol');
+    if (g) { own = g.s; x = own ? 0 : 100; y = 32; }
+    else if (k && b[k - 1].gol) { own = 1 - b[k - 1].s; x = 50; y = 32; }
+    else {
+      const ng = ev.find(e => e.t === 'gol' && e.min === min + 1);
+      if (ng && k % 6 >= 3) { own = ng.s; x = own ? 8 + (5 - k % 6) * 9 : 92 - (5 - k % 6) * 9; y = 22 + r() * 20; }
+      else { if (r() < .2) own = 1 - own; x += (own ? -1 : 1) * (r() * 17 - 4); y += r() * 30 - 15; if (parado && k % 6 === 1) { if (parado.t === 'esc') { own = parado.s; x = own ? 1 : 99; y = r() < .5 ? 2 : 62; } else if (parado.t === 'briga') { x = 50; y = 30; } own = parado.t === 'falta' ? 1 - parado.s : own; } }
+      x = Math.max(3, Math.min(97, x)); y = Math.max(3, Math.min(61, y));
+      if (parado && parado.t === 'esc' && k % 6 === 1) { x = own ? 1 : 99; y = y < 32 ? 2 : 62; }
+    }
+    b.push({ x, y, s: own, gol: !!g });
+  }
+  const out = { ev, b }; TL.set(key, out); return out;
+}
+// ---------- a shield of its own for every club ----------
+let escN = 0;
+function escudo(c) {
+  const h = tHash(c.name), shape = ['M4 4H44V24Q44 40 24 47Q4 40 4 24Z', 'M24 1L45 9V26Q42 40 24 47Q6 40 3 26V9Z', 'M24 2a22 22 0 1 0 .1 0Z', 'M5 5Q14 9 24 3Q34 9 43 5Q47 32 24 47Q1 32 5 5Z'][h % 4], id = 'esc' + (++escN);
+  const c1 = c.c1, c2 = c.c2, pat = [`<path d="M10 0h7v48h-7zM31 0h7v48h-7z" fill="${c2}"/>`, `<path d="M24 0h24v48H24z" fill="${c2}"/>`, `<path d="M-2 36L36-2h14L12 50Z" fill="${c2}"/>`, `<path d="M0 17h48v12H0z" fill="${c2}"/>`, `<path d="M0 0h24v24H0zM24 24h24v24H24z" fill="${c2}"/>`, `<path d="M0 10h48v7H0zM0 25h48v7H0zM0 40h48v7H0z" fill="${c2}"/>`, `<path d="M0 0L24 22 48 0v14L24 36 0 14Z" fill="${c2}"/>`][(h >>> 3) % 7];
+  const sym = ['M24 9l2.6 6h6.4l-5.2 4 2 6.4-5.8-3.9-5.8 3.9 2-6.4-5.2-4h6.4z', 'M24 9a8 8 0 1 0 .1 0Zm0 5l3 2.3-1.2 3.6h-3.6L21 16.3Z', 'M13 25l8-13 4 6 3-4 7 11Z', 'M26 8l-9 12h6l-2 9 10-13h-6z', 'M14 12l5 5 5-8 5 8 5-5-2 13H16Z', 'M24 8c9 8 8 14 2 17 1-4-1-6-2-7-1 3-6 4-4 8-8-3-4-12 4-18Z'][(h >>> 7) % 6];
+  return `<svg class="cr" viewBox="0 0 48 48" aria-hidden="true"><clipPath id="${id}"><path d="${shape}"/></clipPath><g clip-path="url(#${id})"><path d="M0 0h48v48H0z" fill="${c1}"/>${pat}<path d="M0 30h48v18H0z" fill="#0b1020" opacity=".82"/></g><path d="${shape}" fill="none" stroke="#fff" stroke-width="2.2"/><path d="${sym}" fill="#ffd54a" stroke="#0b1020" stroke-width="1.2" fill-rule="evenodd"/><text x="24" y="39" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="${c.ini.length > 2 ? 8.5 : 10}" fill="#fff">${escH(c.ini)}</text></svg>`;
+}
+// ---------- bets (game money only) ----------
+const meuPais = () => CODES[myCode];
+const sincroniza = () => Promise.race([syncEcon(), new Promise(r => setTimeout(() => r(false), 10000))]);
+const salva = async c => (await putJ('sim/' + c, E.sim[c]).catch(() => false)) !== false;
+const APO_MAX_DIA = 20, APO_RET = .92, ladoN = (m, p) => p === 0 ? m.a.name : p === 2 ? m.b.name : 'Empate';
+function forca(m, t) {
+  if (m.id[0] === 'L') { const [k, season] = m.id.slice(1).split('.').map(Number); return .7 + (fh(season, k, t.id, 5) % 1000) / 1400; }
+  return t.f || 1;
+}
+function odds(m) {
+  const sa = forca(m, m.a), sb = forca(m, m.b), dist = l => { const L = []; let p = Math.exp(-l), s = 0; for (let n = 0; n < 8; n++) { L.push(p); s += p; p *= l / (n + 1); } L.push(1 - s); return L; };
+  const A = dist(Math.min(3.4, 1.4 * sa / sb)), B = dist(Math.min(3, 1.1 * sb / sa)); let w = 0, d = 0, l = 0;
+  A.forEach((pa, i) => B.forEach((pb, j) => { if (i > j) w += pa * pb; else if (i === j) d += pa * pb; else l += pa * pb; }));
+  const o = p => Math.round(Math.max(1.05, Math.min(15, APO_RET / p)) * 100) / 100;
+  return m.cup ? [o(w + d / 2), null, o(l + d / 2)] : [o(w), o(d), o(l)];
+}
+const resultado = m => { const s = score(m); if (s.st !== 'fim') return null; if (s.a !== s.b) return s.a > s.b ? 0 : 2; if (s.pen) return s.pen[0] > s.pen[1] ? 0 : 2; return 1; };
+const diaDe = m => Math.floor((m.ts + BR_MS) / DAY_MS);
+let apoOcupado = false;
+async function apostar(m, p, v) {
+  if (!myCode) return toast('Entre com a sua letra no app 👑 primeiro.'); if (SANDBOX) return toast('Aposta só funciona no jogo aberto pelo app ou site.'); if (apoOcupado) return;
+  apoOcupado = true;
+  try {
+    if (!(await sincroniza())) return toast('Sem internet. Tente de novo.');
+    const c = meuPais(), s = E.sim[c], hoje = today(), gasto = s.futDia && s.futDia.d === hoje ? s.futDia.v : 0, L = s.futBets || [];
+    if (Date.now() >= m.ts) return toast('As apostas fecham quando o jogo começa.');
+    if (L.some(b => b.id === m.id)) return toast('Você já apostou nesse jogo.');
+    if (gasto + v > APO_MAX_DIA) return toast(`Limite de ${APO_MAX_DIA} bi em apostas por dia.`);
+    if (s.caixa < v) return toast('Não tem esse dinheiro no cofre.');
+    s.caixa -= v; s.futBets = [...L, { id: m.id, d: diaDe(m), p, v, o: odds(m)[p], n: `${m.a.name} x ${m.b.name}`, q: ladoN(m, p) }]; s.futDia = { d: hoje, v: gasto + v };
+    if (await salva(c)) { bumpLive(); toast(`🎟️ Aposta feita: ${money(c, v)} em ${ladoN(m, p)}.`); } else toast('A internet falhou. Confira o cofre.');
+  } finally { apoOcupado = false; futDraw(); }
+}
+const achaJogo = b => (dayMatches(b.d).find(x => x.m.id === b.id) || {}).m;
+async function acertaApostas() {
+  if (!myCode || SANDBOX || apoOcupado) return;
+  const pronta = b => { const m = achaJogo(b); return (m && resultado(m) != null) || today() - b.d > 6; };
+  if (!((E.sim[meuPais()] || {}).futBets || []).some(pronta)) return;
+  apoOcupado = true;
+  try {
+    if (!(await sincroniza())) return;
+    const c = meuPais(), s = E.sim[c], fica = [], hist = [...(s.futHist || [])]; let msg = '';
+    for (const b of s.futBets || []) {
+      const m = achaJogo(b), r = m ? resultado(m) : null;
+      if (r == null) { if (today() - b.d > 6) { s.caixa += b.v; msg = `Aposta antiga devolvida: ${money(c, b.v)}.`; } else fica.push(b); continue; }
+      const g = r === b.p ? Math.round(b.v * b.o * 100) / 100 : 0; s.caixa += g; hist.unshift({ n: b.n, q: b.q, v: b.v, g });
+      msg = g ? `🤑 Acertou ${b.n}! Entrou ${money(c, g)} no cofre.` : `Não foi dessa vez: ${b.n}.`;
+    }
+    s.futBets = fica; s.futHist = hist.slice(0, 10);
+    if (await salva(c)) { bumpLive(); if (msg) toast(msg); }
+  } finally { apoOcupado = false; futDraw(); }
+}
+setInterval(() => { acertaApostas().catch(() => {}); }, 45000);
+// ---------- the screens ----------
+const EVI = { gol: '⚽', falta: '✋', ama: '🟨', ver: '🟥', sub: '🔁', briga: '💥', chute: '🎯', esc: '🚩', apito: '📣' };
+const REG = new Map();
+let fJogo = null, fAbaJ = 'vivo', fValor = 1;
+const minutoAgora = (m, now = Date.now()) => now < m.ts ? 0 : now >= m.ts + MATCH_MS ? 90 : score(m, now).min;
+const evHTML = (m, e) => `<div class="ev ${e.t}"><b>${e.min}'</b><i>${EVI[e.t]}</i><span>${escH(e.txt)}${e.t === 'apito' ? '' : `<small>${escH((e.s ? m.b : m.a).name)}</small>`}</span></div>`;
+function mapaHTML(m) {
+  const { b } = timeline(m), k = Math.max(0, Math.min(539, Math.floor((Date.now() - m.ts) / 5000))), p = b[k], t = p.s ? m.b : m.a, rastro = b.slice(Math.max(0, k - 4), k + 1);
+  const zona = p.gol ? 'GOL!' : (p.s ? p.x < 33 : p.x > 67) ? 'atacando' : (p.s ? p.x > 67 : p.x < 33) ? 'saindo da defesa' : 'no meio-campo';
+  return `<svg class="campo" viewBox="-4 -2 108 68"><rect x="0" y="0" width="100" height="64" fill="#1f7a44"/>${[0, 20, 40, 60, 80].map(x => `<rect x="${x}" width="10" height="64" fill="#fff" opacity=".05"/>`).join('')}
+    <g fill="none" stroke="#e8f5ec" stroke-width=".5" opacity=".85"><rect width="100" height="64"/><path d="M50 0V64M0 14h16v36H0M100 14H84v36h16M0 23h6v18H0M100 23h-6v18h6"/><circle cx="50" cy="32" r="9"/><path d="M0 27h-3v10h3M100 27h3v10h-3" stroke-width=".8"/></g>
+    <polyline points="${rastro.map(q => q.x.toFixed(1) + ',' + q.y.toFixed(1)).join(' ')}" fill="none" stroke="#fff" stroke-width=".7" stroke-dasharray="1.6 1.4" opacity=".7"/>
+    ${rastro.slice(0, -1).map((q, i) => `<circle cx="${q.x}" cy="${q.y}" r="${.5 + i * .18}" fill="#fff" opacity="${.25 + i * .12}"/>`).join('')}
+    <circle cx="${p.x}" cy="${p.y}" r="4.2" fill="${p.s ? '#ff5d73' : '#4db2ff'}" opacity=".45"><animate attributeName="r" values="2.6;5;2.6" dur="1.4s" repeatCount="indefinite"/></circle><circle cx="${p.x}" cy="${p.y}" r="2" fill="#fff" stroke="#111" stroke-width=".5"/></svg>
+    <div class="posse"><span style="color:#4db2ff">● ${escH(m.a.name)} →</span><span style="color:#ff5d73">← ${escH(m.b.name)} ●</span></div><div class="onde">Bola com <b>${escH(t.name)}</b> · ${zona}</div>`;
+}
+function statsHTML(m, min) {
+  const { ev, b } = timeline(m), ate = ev.filter(e => e.min <= min), n = (s, ...t) => ate.filter(e => e.s === s && t.includes(e.t)).length, bb = b.slice(0, min * 6), pa = bb.length ? Math.round(bb.filter(q => !q.s).length / bb.length * 100) : 50;
+  const row = (t, a, c) => `<div class="st"><b>${a}</b><span>${t}<i><u style="width:${a + c ? a / (a + c) * 100 : 50}%"></u></i></span><b>${c}</b></div>`;
+  return row('Posse de bola %', pa, 100 - pa) + row('Finalizações', n(0, 'chute', 'gol'), n(1, 'chute', 'gol')) + row('Faltas', n(0, 'falta'), n(1, 'falta')) + row('Escanteios', n(0, 'esc'), n(1, 'esc')) + row('🟨 Amarelos', n(0, 'ama'), n(1, 'ama')) + row('🟥 Vermelhos', n(0, 'ver'), n(1, 'ver')) + row('Substituições', n(0, 'sub'), n(1, 'sub'));
+}
+function escHTML(m, min) {
+  const ev = timeline(m).ev.filter(e => e.min <= min);
+  const col = t => squad(t).map((p, i) => { const meus = ev.filter(e => e.who === p.n && (e.s ? m.b : m.a) === t), saiu = ev.some(e => e.t === 'sub' && (e.s ? m.b : m.a) === t && e.txt.startsWith('Sai ' + p.n + ',')), entrou = ev.some(e => e.t === 'sub' && (e.s ? m.b : m.a) === t && e.txt.endsWith('entra ' + p.n));
+    return (i === 11 ? '<h5>Banco</h5>' : '') + `<div class="jg"><i>${p.num}</i><span>${p.n} <small>${p.p}</small></span>${meus.map(e => EVI[e.t]).join('')}${saiu ? '🔻' : ''}${entrou ? '🔺' : ''}</div>`; }).join('');
+  return `<div class="duas"><div><h5>${escH(m.a.name)}</h5>${col(m.a)}</div><div><h5>${escH(m.b.name)}</h5>${col(m.b)}</div></div>`;
+}
+function apoHTML(m) {
+  const c = myCode ? meuPais() : null, s = c ? E.sim[c] || {} : {}, minha = (s.futBets || []).find(b => b.id === m.id), o = odds(m), aberto = Date.now() < m.ts;
+  let h = minha ? `<div class="big">🎟️<br><b>${escH(minha.q)}</b><br><small>${money(c, minha.v)} · pode receber ${money(c, minha.v * minha.o)}</small></div>` : !aberto ? '<div class="big">🔒<br><small>As apostas fecham quando o jogo começa. Aposte num jogo que ainda não começou.</small></div>'
+    : `<h5>Valor</h5><div class="nv">${[1, 5, 10].map(v => `<button data-v="${v}" class="${fValor === v ? 'on' : ''}">${v} bi</button>`).join('')}</div><h5>Quem ganha?</h5><div class="odds">${[0, 1, 2].filter(p => o[p]).map(p => `<button data-apo="${p}">${escH(ladoN(m, p))}<b>${o[p].toFixed(2)}x</b></button>`).join('')}</div>`;
+  return h + `<p class="nota">Só dinheiro do jogo. Limite de ${APO_MAX_DIA} bi por dia. Em média as apostas devolvem 92% do valor, então no longo prazo dá mais perda que ganho.${m.cup ? ' Mata-mata: vale quem se classificar.' : ''}</p>`;
+}
+function jogoHTML() {
+  const m = fJogo, s = score(m), min = minutoAgora(m), tl = timeline(m), vistos = tl.ev.filter(e => e.min <= min).reverse();
+  const topo = `<div class="placar"><div>${crest(m.a)}<span>${escH(m.a.name)}</span></div><div class="pl">${s.st === 'prox' ? `<b>${hm(m.ts)}</b><small>${dm(diaDe(m))}</small>` : `<b>${s.a} - ${s.b}</b><small class="${s.st === 'vivo' ? 'live' : ''}">${s.st === 'vivo' ? '● ' + s.min + "'" : s.pen ? `pên. ${s.pen[0]}-${s.pen[1]}` : 'encerrado'}</small>`}</div><div>${crest(m.b)}<span>${escH(m.b.name)}</span></div></div>`;
+  const abas = `<div class="tabs" style="padding:0 0 8px">${[['vivo', 'Ao vivo'], ['lances', 'Lances'], ['stats', 'Estatísticas'], ['esc', 'Escalação'], ['apo', '🎟️ Apostar']].map(([id, n]) => `<button data-aj="${id}" class="${fAbaJ === id ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  const nada = later('O jogo ainda não começou.');
+  const corpo = fAbaJ === 'apo' ? apoHTML(m) : fAbaJ === 'esc' ? escHTML(m, min) : !min ? nada : fAbaJ === 'lances' ? vistos.map(e => evHTML(m, e)).join('') : fAbaJ === 'stats' ? statsHTML(m, min) : (s.st === 'vivo' ? mapaHTML(m) : later('Jogo encerrado. Veja os lances e as estatísticas.')) + '<h5>Últimos lances</h5>' + vistos.slice(0, 6).map(e => evHTML(m, e)).join('');
+  return `<button data-volta="1">‹ todos os jogos</button>${topo}${abas}${corpo}`;
+}
+function minhasHTML() {
+  const c = myCode ? meuPais() : null, s = c ? E.sim[c] || {} : null;
+  if (!s) return later('Entre com o seu código no jogo para apostar.');
+  const ab = s.futBets || [], hist = s.futHist || [];
+  return `<div class="big">🎟️<br><b>Cofre: ${money(c, s.caixa || 0)}</b><br><small>Toque num jogo que não começou e abra "Apostar".</small></div><h5>Abertas</h5>${ab.map(b => `<div class="ev"><b></b><i>⏳</i><span>${escH(b.n)}<small>${escH(b.q)} · ${money(c, b.v)} a ${b.o}x · ${dm(b.d)}</small></span></div>`).join('') || later('Nenhuma aposta aberta.')}<h5>Histórico</h5>${hist.map(b => `<div class="ev ${b.g ? 'gol' : ''}"><b></b><i>${b.g ? '✅' : '❌'}</i><span>${escH(b.n)}<small>${escH(b.q)} · apostou ${money(c, b.v)}${b.g ? ' · recebeu ' + money(c, b.g) : ''}</small></span></div>`).join('') || later('Ainda nada.')}`;
+}
+const liveCss = document.createElement('style');
+liveCss.textContent = `#fut .m{cursor:pointer}#fut .placar{display:grid;grid-template-columns:1fr 100px 1fr;align-items:center;text-align:center;background:linear-gradient(160deg,#17324f,#101a30);border-radius:16px;padding:14px 6px;margin:8px 0;font-weight:800;font-size:12.5px}#fut .placar .cr{width:58px;height:58px;display:flex;margin:0 auto 6px}#fut .placar .pl b{font-size:30px;display:block}#fut .placar small{display:block;color:#8fa3c4}#fut .placar small.live{color:#ff5d73}
+#fut .ev{display:flex;gap:9px;align-items:flex-start;background:#131d33;border-radius:10px;padding:8px 10px;margin-bottom:5px;font-size:12.5px}#fut .ev>b{width:28px;flex:none;color:#8fa3c4}#fut .ev>i{font-style:normal;flex:none}#fut .ev small{display:block;color:#8fa3c4;font-size:10.5px}#fut .ev.gol{background:#14432b}#fut .ev.ver,#fut .ev.briga{background:#451a26}
+#fut .campo{width:100%;border-radius:12px;background:#17603a;display:block}#fut .posse{display:flex;justify-content:space-between;font-size:11px;font-weight:800;margin:6px 2px}#fut .onde{text-align:center;font-size:13px;margin-bottom:4px}
+#fut .st{display:grid;grid-template-columns:36px 1fr 36px;align-items:center;text-align:center;font-size:12px;margin-bottom:9px}#fut .st i{display:block;height:5px;background:#ff5d73;border-radius:3px;overflow:hidden;margin-top:4px}#fut .st u{display:block;height:100%;background:#4db2ff}
+#fut .duas{display:grid;grid-template-columns:1fr 1fr;gap:8px}#fut .jg{display:flex;gap:6px;align-items:center;font-size:11px;padding:4px 0;border-bottom:1px solid #1d2943}#fut .jg i{font-style:normal;width:16px;color:#8fa3c4}#fut .jg span{flex:1}#fut .jg small{color:#8fa3c4}
+#fut .odds{display:flex;gap:6px}#fut .odds button{flex:1;min-width:0;padding:12px 4px}#fut .odds button b{display:block;font-size:19px;color:#ffd54a;margin-top:4px}#fut .nota{font-size:11.5px;color:#8fa3c4;line-height:1.4}`;
+document.head.appendChild(liveCss);
+// ---------- the football podcast, on Eurogram ----------
+const POD_H = 'resenha.eurasia', POD_SLOT = 3 * 36e5;
+const POD_HOSTS = ['Dudu Brasa', 'Nina Farias'], POD_FAMOSOS = [['Theo Ramires', 'ator de Euraday'], ['MC Faísca', 'cantor'], ['Bia Lumi', 'influenciadora'], ['Tonho Paredão', 'ex-goleiro'], ['Dona Marlene', 'chef de cozinha'], ['Kiko Vento', 'humorista'], ['Sol Andrade', 'atriz']];
+const POD_NEWS = [['o trailer de Euraday', 'Eu vi quatro vezes e ainda não entendi aquele final.', 'Se tiver neve de verdade eu não tô preparado.'], ['os Palhaxotas', 'Meu primo não sobe mais aquele morro.', 'Alguém precisa resolver isso, e não é a gente num podcast.'], ['o preço das coisas', 'Fui comprar um terreno e quase chorei.', 'Tá mais caro que ingresso de final.'], ['as festas na Eurásia', 'Cada semana é uma festa, meu bolso não aguenta.', 'Eu só vou pela comida.'], ['o conselho da OPCE', 'Teve soco na mesa de novo?', 'Aquilo é melhor que muita novela.']];
+const POD_PAPO = [['pastel ou coxinha', 'Coxinha, e quem discorda está errado ao vivo.', 'Pastel de feira ganha de qualquer coisa.'], ['medo de altura', 'Subi no palácio e desci de ré.', 'Eu nem subo em cadeira.'], ['a pior vergonha da vida', 'Acenei de volta pra alguém que não era pra mim.', 'Chamei o presidente de tio.'], ['se ficasse rico amanhã', 'Comprava um time só pra ser escalado.', 'Dormia. Uma semana inteira.'], ['música que não sai da cabeça', 'A do two.sinks, não aguento mais cantar.', 'Pior é quando é jingle de banco.']];
+function podPost(slot) {
+  const r = frng(slot, 77), pk = L => L[Math.floor(r() * L.length)], ts = slot * POD_SLOT + Math.floor(r() * 36e5), tipo = slot % 3, [fam, oque] = pk(POD_FAMOSOS), [h1, h2] = POD_HOSTS;
+  let titulo, falas;
+  const d = Math.floor((ts + BR_MS) / DAY_MS), jogos = tipo === 0 ? [...dayMatches(d), ...dayMatches(d - 1)].filter(x => x.m.ts + MATCH_MS <= ts) : [];
+  if (jogos.length) {
+    const m = pk(jogos).m, s = score(m), ev = timeline(m).ev, gol = ev.find(e => e.t === 'gol'), briga = ev.find(e => e.t === 'briga'), red = ev.find(e => e.t === 'ver');
+    titulo = `${m.a.name} ${s.a} x ${s.b} ${m.b.name}`;
+    falas = [[h1, `E esse ${titulo}?`], [fam, gol ? `O ${gol.who} decidiu o meu dia. Levantei do sofá.` : 'Zero a zero. Dormi no sofá.'], [h2, briga ? 'E a confusão? Banco contra banco!' : red ? `A expulsão do ${red.who} mudou o jogo.` : 'Jogo limpo, até estranhei.'], [fam, pk(['Juiz precisa de óculos.', 'Técnico tem que sair, falei.', 'Esse time vai longe, anota.', 'Meu time só me faz sofrer.'])], [h1, 'Deixa nos comentários: quem foi o melhor em campo?']];
+  } else {
+    const [tema, a, b] = pk(tipo === 2 ? POD_PAPO : POD_NEWS);
+    titulo = tema[0].toUpperCase() + tema.slice(1);
+    falas = [[h1, `Hoje o assunto é ${tema}.`], [fam, a], [h2, b], [h1, pk(['Corta essa parte, produção.', 'Isso vai dar processo.', 'Eu concordo e não vou explicar.', 'Próximo assunto antes que eu me complique.'])], [h2, 'E vocês? Falem aí nos comentários.']];
+  }
+  const t = `🎙️ RESENHA DA EURÁSIA · ${titulo}\nConvidado: ${fam}, ${oque}\n\n${falas.map(([q, f]) => `${q.split(' ')[0]}: ${f}`).join('\n')}`;
+  const P = fpost(POD_H, 'pod' + slot, ts, t, 6000 + Math.floor(r() * 30000), 'Podcast'); P.img = 'pod_' + (tipo + 1);
+  const PC = ['melhor episódio da semana 😂', `${fam.split(' ')[0]} é muito resenha`, 'traz de novo!', 'ouvi lavando louça', 'discordo de tudo mas amei', 'cadê a parte 2?', 'Nina tem razão', 'Dudu falando besteira de novo kkkk'];
+  P.cm.forEach((c, i) => c.t = PC[(slot + i * 3) % PC.length]); return P;
+}
 
 // ---------- story characters (NPC only): Lazarus Kline, the killer in blue, and the Executor, the hacker in red ----------
 // like the football: nothing is stored, every phone works the same story out from the date. The npc_* pictures are only ever used here.
@@ -9072,7 +9277,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798106757" poster="nv/${escH(P.video)}.jpg?v=1798106757" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798114409" poster="nv/${escH(P.video)}.jpg?v=1798114409" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
@@ -9090,7 +9295,7 @@ function buildStories() {
   const by = new Map();
   for (const P of feedCache) { if (Date.now() - P.ts > 24 * 3600000 || !(P.img || P.meme || P.ph || P.player)) continue; const k = profKey(P.a); if (!by.has(k)) by.set(k, P); }
   const all = [...by.values()].filter(P => !P.a.me), first = all.filter(P => P.player), rest = all.filter(P => !P.player);
-  stories = first.concat(rest.filter(P => iFollow(P.a.off ? 'o_' + P.a.off : 'n_' + P.a.handle)), rest).filter((P, i, L) => L.indexOf(P) === i).slice(0, 16);
+  stories = first.concat(rest.filter(P => P.a.off === POD_H), rest.filter(P => iFollow(P.a.off ? 'o_' + P.a.off : 'n_' + P.a.handle)), rest).filter((P, i, L) => L.indexOf(P) === i).slice(0, 16);
   stories.sort((a, b) => seenSt.has(a.id) - seenSt.has(b.id));
   const me = myCode ? `<button data-new="1"><div class="rg seen">${avatar(playerAuthor(myCode)).replace(/ data-prof="[^"]*"/, '')}</div><span>+ Seu post</span></button>` : '';
   return `<div class="gsto">${me}${stories.map((P, i) => `<button data-story="${i}"><div class="rg${seenSt.has(P.id) ? ' seen' : ''}">${avatar(P.a).replace(/ data-prof="[^"]*"/, '')}</div><span>${escH(P.a.name.replace('Governo de ', 'Gov. ').split(' ').slice(0, P.a.off ? 3 : 1).join(' '))}</span></button>`).join('')}</div>`;
@@ -9794,7 +9999,7 @@ const panel = document.getElementById('panel'), $p = id => document.getElementBy
 const APPS = {   // id: [icon, label, colour 1, colour 2]
   bReset: ['🧭', 'Início', '#5b6b82', '#232c3b'], bTop: ['🛰️', 'Vista de cima', '#3b4a63', '#0d1524'], bPlay: ['👑', null, '#f6c445', '#a86f05'], bEcon: ['🏛️', 'Painel', '#49a3e8', '#17527e'],
   bBuild: ['🏗️', 'Construir', '#f09a35', '#7d430a'], bTele: ['🌀', 'Teleporte', '#a873ff', '#431f86'], bProt: ['🚨', 'Crises', '#f0665a', '#801d14'], bEarth: ['🌐', 'Terra', '#35c3d6', '#0b4c63'], bMore: ['⚙️', 'Ajustes', '#a9b2bf', '#49525f'],
-  bGram: [null, 'Eurogram', '#8a2bff', '#ff2fd0'], bZap: ['💬', 'EuroZap', '#3be37a', '#0b7d55'], bBank: ['🏦', 'Eurabank', '#9a4dff', '#35107f'], bTig: ['🦁', 'Leãozinho', '#ff9a1f', '#d94f00'], bTrade: ['🤝', 'Comércio', '#23b08a', '#0c5a46'], bCall: ['📞', 'Telefone', '#4fd865', '#15803d'], bRank: ['🏆', 'Ranking', '#ffd34d', '#b7791f'], bLug: ['🏙️', 'Lugares', '#ff7a59', '#9c2f6a'], bNY: ['🎉', 'Festas', '#5b4bd6', '#1a1145'], bCam: ['📷', 'Câmera', '#8b93a1', '#1d2129'], bFut: ['⚽', 'Futebol', '#25b063', '#0b5a2e'], bNews: ['📰', 'Jornal', '#d9cfb6', '#7a6f55'], bOnu: ['🕊️', 'OPCE', '#6f8cf0', '#22307a'], bMapas: ['🗺️', 'Mapas', '#48d29c', '#125c46'], bWalk: ['🚶', 'Andar', '#5fd36f', '#1c6b35']
+  bGram: [null, 'Eurogram', '#8a2bff', '#ff2fd0'], bZap: ['💬', 'EuroZap', '#3be37a', '#0b7d55'], bBank: ['🏦', 'Eurabank', '#9a4dff', '#35107f'], bTig: ['🦁', 'Leãozinho', '#ff9a1f', '#d94f00'], bTrade: ['🤝', 'Comércio', '#23b08a', '#0c5a46'], bCall: ['📞', 'Telefone', '#4fd865', '#15803d'], bRank: ['🏆', 'Ranking', '#ffd34d', '#b7791f'], bLug: ['🏙️', 'Lugares', '#ff7a59', '#9c2f6a'], bNY: ['🎉', 'Festas', '#5b4bd6', '#1a1145'], bCam: ['📷', 'Câmera', '#8b93a1', '#1d2129'], bFut: ['⚽', 'EuroScore', '#25b063', '#0b5a2e'], bNews: ['📰', 'Jornal', '#d9cfb6', '#7a6f55'], bOnu: ['🕊️', 'OPCE', '#6f8cf0', '#22307a'], bMapas: ['🗺️', 'Mapas', '#48d29c', '#125c46'], bWalk: ['🚶', 'Andar', '#5fd36f', '#1c6b35']
 };
 const GRID = ['bPlay', 'bEcon', 'bOnu', 'bFut', 'bNews', 'bTig', 'bTrade', 'bCall', 'bRank', 'bNY', 'bLug', 'bProt', 'bMapas', 'bBuild', 'bWalk', 'bTele', 'bReset', 'bTop', 'bEarth', 'bMore'], DOCK = ['bGram', 'bZap', 'bCam', 'bBank'];
 
@@ -10798,7 +11003,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798106757', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798114409', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -11664,7 +11869,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798106757';
+const BUILD = '1798114409';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
