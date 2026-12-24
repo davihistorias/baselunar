@@ -6339,7 +6339,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798125404').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798125404', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798125706').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798125706', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7559,8 +7559,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação no Morro', sub: 'Os 4 presidentes', file: 'cidades/operacao.html', ver: '1798125404', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798125404', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação no Morro', sub: 'Os 4 presidentes', file: 'cidades/operacao.html', ver: '1798125706', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798125706', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -9504,7 +9504,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798125404" poster="nv/${escH(P.video)}.jpg?v=1798125404" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798125706" poster="nv/${escH(P.video)}.jpg?v=1798125706" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
@@ -11254,7 +11254,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798125404', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798125706', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -11728,14 +11728,23 @@ function moeCalc(c, t) {
   const P = [...(s.hist || []).filter(h => h[0] < s.month).map(h => [h[0], h[2], h[3]]), [s.month + frac, s.infl, s.aprov]], m = s.month + frac - (agora - t) / MONTH_MS;
   let i = P.findIndex(p => p[0] >= m); if (i < 0) i = P.length - 1;
   const a = P[Math.max(0, i - 1)], b = P[i], k = b[0] > a[0] ? Math.max(0, Math.min(1, (m - a[0]) / (b[0] - a[0]))) : 1, infl = a[1] + (b[1] - a[1]) * k, aprov = a[2] + (b[2] - a[2]) * k;
-  const cofre = .85 + .3 * Math.max(0, Math.min(1, s.caixa / (s.pib || 1)));
+  const cofre = .85 + .3 * Math.max(0, Math.min(1, (s.caixa + (s.cofre || 0)) / (s.pib || 1)));
   return Math.max(.05, Math.exp((aprov - 50) / 60 - (infl - 4) / 30) * cofre * (1 + moeRuido(c, t)));
 }
-// what was already seen is kept (one value each half hour), so the past does not move when the country changes
-const moeVal = (c, t) => { const g = (((RPD.moeda || {}).v || {})[c] || {})[Math.floor(t / MOE_SLOT)]; return Date.now() - t > MOE_SLOT && g > 0 ? +g : moeCalc(c, t); };
+// One line only: recorded values (one each half hour) joined to the live value. Before the first record the past is
+// estimated and fitted to meet it, so there is never a jump between estimate and record.
+const moeGravados = c => { const atual = Math.floor(Date.now() / MOE_SLOT); return Object.entries((((RPD.moeda || {}).v || {})[c]) || {}).filter(([k, v]) => +k < atual && +v > 0).map(([k, v]) => [(+k + .5) * MOE_SLOT, +v]).sort((a, b) => a[0] - b[0]); };
+function moeVal(c, t) {
+  const L = [...moeGravados(c), [Date.now(), moeCalc(c, Date.now())]], [t0, v0] = L[0];
+  if (t <= t0) return moeCalc(c, t) * v0 / moeCalc(c, t0);
+  let i = L.findIndex(p => p[0] >= t); if (i < 0) return L[L.length - 1][1];
+  const [ta, va] = L[i - 1], [tb, vb] = L[i]; return va + (vb - va) * (t - ta) / (tb - ta || 1);
+}
+// recorded only right after reading fresh numbers, so a phone left open does not write old ones
 async function moeGrava() {
-  if (SANDBOX || !E.loaded) return; const slot = Math.floor(Date.now() / MOE_SLOT);
-  for (const c of RP_C) { if ((((RPD.moeda || {}).v || {})[c] || {})[slot]) continue; const v = moeCalc(c, Date.now()); if (!v) continue; await putJ(`onu/rp/moeda/v/${c}/${slot}`, +v.toFixed(4)).catch(() => {}); }
+  if (SANDBOX) return; try { await loadEcon(); } catch (e) { return; }
+  const slot = Math.floor(Date.now() / MOE_SLOT);
+  for (const c of RP_C) { const v = moeCalc(c, Date.now()); if (v) await putJ(`onu/rp/moeda/v/${c}/${slot}`, +v.toFixed(4)).catch(() => {}); }
 }
 const moeFmt = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: v < 1 ? 4 : 2 });
 const moeQuando = t => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -11793,7 +11802,8 @@ bank.addEventListener('click', e => { if (e.target.closest('[data-moeda]')) moeA
 $a('bMoe').onclick = moeAbre;
 // big moves become news
 window.__moePosts = () => { if (!E.loaded) return []; const dia = rpDia(); return RP_C.map(c => { const p = moeVar(c, 86400000); return Math.abs(p) >= 8 ? { id: `moe${dia}_${CID.indexOf(c)}`, ts: new Date().setHours(0, 1, 0, 0), manchete: `${moeNome(c)[0]}, moeda de ${rpNome(c)}, ${p > 0 ? 'dispara' : 'despenca'} ${Math.abs(p).toFixed(0)}%`, img: 'news_' + CID.indexOf(c), t: p > 0 ? '📈 Mercado confiante no governo.' : '📉 Mercado desconfiado do governo.', place: rpNome(c) } : null; }).filter(Boolean); };
-setInterval(async () => { if (document.hidden || !E.loaded) return; await moeGrava(); if (moe.style.display === 'flex') { await rpLe(); moeDraw(); } }, 60000);
+setInterval(() => { if (!document.hidden && E.loaded) moeGrava(); }, 600000);
+setInterval(async () => { if (document.hidden || moe.style.display !== 'flex') return; try { await loadEcon(); } catch (e) {} await rpLe(); moeDraw(); }, 60000);
 // ---------- the page of the Eurogram channel "Ranking Eurásia" (appended inside the apps' block) ----------
 { const s = document.createElement('style'); s.textContent = `.rkP{color:#fff;font-family:system-ui,sans-serif;padding-bottom:20px}
 .rkTopo{padding:20px 16px 14px;text-align:center;background:linear-gradient(160deg,#c9971c,#4a3305 70%,#120c02)}.rkTopo .t{font:900 24px system-ui,sans-serif}.rkTopo small{display:block;opacity:.85;margin-top:3px}
@@ -12299,7 +12309,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798125404';
+const BUILD = '1798125706';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
