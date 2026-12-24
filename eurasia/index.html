@@ -6337,7 +6337,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798096008').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798096008', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798106757').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798106757', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7557,7 +7557,7 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798096008', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798106757', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -9006,15 +9006,17 @@ function trailerPosts() {
   return out;
 }
 // ---------- the Palhaxotas: the gang that runs the favela in Altamar ----------
-const PALH_T0 = 1798085086000;
+const PALH_T0 = 1798105617773;
 function palhPosts() {
   const out = [], now = Date.now();
   const add = (id, min, manchete, img, t, place, likes) => { const ts = PALH_T0 + min * 60000; if (ts > now) return; const r = gR(hashS(id)), g = serioDe('palhaxota'), P = { id, ts, a: offAuthor(NEWS_OFF), manchete, img, t, place, likes, cm: [], kind: 'daily', gen: true, vid: min ? 'selo' : 'urg', selo: min ? 'EURÁSIA' : 'URGENTE' };
     for (let j = 0; j < 14; j++) { const a = author(r, PK(r, [0, 0, 3, 3, 2, 4])), c = ts + (j + .2) * 40000; if (c <= now) P.cm.push({ a, t: monta(r, P, g[2], a.k, a.handle, true), ts: c }); } out.push(P); };
-  add('pl_1', 0, 'Palhaxotas: gangue de palhaços assume o comando do Morro da Esperança', 'palh_1', 'Organização criminosa de tráfico espalha o caos pela Eurásia, principalmente entre Altamar e Astéria. Evitem o morro. 🤡🚨', 'Altamar', 412000);
-  add('pl_2', 3, 'Quem é o Mestre Branco? Chefe dos Palhaxotas é o único de roupa branca', 'palh_4', 'Ninguém sabe o nome dele. Quem tiver informação, procure a polícia.', 'Altamar', 388000);
-  add('pl_3', 8, 'Entenda as patentes: vermelho, amarelo, verde e branco', 'palh_2', '🔴 baixa · 🟡 média · 🟢 alta · ⚪ mestre (só um). A cor aparece na pintura, na braçadeira e nos cordões.', 'Eurásia', 251000);
-  add('pl_4', 17, 'Moradores de Altamar e Astéria relatam medo nas ruas', 'palh_3', 'Famílias pedem ação dos dois governos. A OPCE pode discutir o caso. 🏛️', 'Astéria', 197000);
+  add('pm_1', 0, 'Imagens mostram por dentro o Morro da Palhaxota, em Altamar', 'morro_1', 'Becos, escadarias, lajes e casas coladas: é ali que a gangue se esconde. O antigo Morro da Esperança agora tem outro nome nas ruas. 🤡', 'Altamar', 512000);
+  add('pm_2', 3, 'EXCLUSIVO: primeira foto do Mestre Branco', 'morro_2', 'Sentado numa cadeira vermelha, de roupa branca, debaixo do escudo da gangue. No morro dizem que só chega até ele quem achar todos os outros. ⚪', 'Altamar', 934000);
+  add('pm_3', 7, 'Vigias da Palhaxota controlam quem sobe pelas lajes', 'morro_3', 'Eles observam de cima e expulsam quem é visto. Moradores aconselham: não encare. 👀', 'Altamar', 301000);
+  add('pm_4', 11, 'Caixas empilhadas nos fundos: polícia suspeita de tráfico', 'morro_4', 'Imagem mostra um integrante de patente verde guardando a mercadoria. 🟢📦', 'Altamar', 276000);
+  add('pm_5', 15, 'São 8 no comando: entenda as patentes dos Palhaxotas', 'morro_5', '🔴 3 vermelhos · 🟡 2 amarelos · 🟢 2 verdes · ⚪ 1 Mestre Branco. A cor aparece na braçadeira.', 'Eurásia', 248000);
+  add('pm_6', 19, 'Moradores relatam medo; Astéria também pede providências', 'morro_6', 'Famílias cobram os governos de Altamar e Astéria. A OPCE pode discutir o caso. 🏛️', 'Astéria', 189000);
   return out;
 }
 // the second trailer, kept for 02/05/21 of the game's calendar
@@ -9070,7 +9072,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798096008" poster="nv/${escH(P.video)}.jpg?v=1798096008" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798106757" poster="nv/${escH(P.video)}.jpg?v=1798106757" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
@@ -10796,7 +10798,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798096008', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798106757', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -11662,7 +11664,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798096008';
+const BUILD = '1798106757';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
