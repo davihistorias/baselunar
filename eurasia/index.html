@@ -6339,7 +6339,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798143698').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798143698', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798143772').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798143772', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7570,8 +7570,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798143698', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798143698', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798143772', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798143772', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -9716,7 +9716,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798143698" poster="nv/${escH(P.video)}.jpg?v=1798143698" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798143772" poster="nv/${escH(P.video)}.jpg?v=1798143772" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -9909,7 +9909,7 @@ function dmVida(a) {
 const dmLimpa = s => norm(s).replace(/([a-z])\1{2,}/g, '$1').replace(/ (rs+|kk+)\b/g, '').replace(/\bvcs?\b|\bce\b|\bc\b/g, 'voce').replace(/\bpq\b|\bpor que\b|\bporque\b|\bpor q\b/g, 'porque').replace(/\boq\b|\bo q\b/g, 'o que').replace(/\bq\b/g, 'que').replace(/\bhj\b/g, 'hoje').replace(/\bamanha\b|\bamnh\b/g, 'amanha').replace(/\btbm?\b/g, 'tambem').replace(/\bblz\b/g, 'beleza').replace(/\bn\b/g, 'nao').replace(/\btd\b/g, 'tudo').replace(/\s+/g, ' ').trim();
 
 // returns a list of messages to send back, and remembers what was being talked about
-function dmReply(a, text, chat) {
+function dmReply0(a, text, chat) {
   const t = dmLimpa(text).replace(/^(eu )?(to|estou|tava) (falando|dizendo) que |^eu (disse|falei) que /, ''), r = Math.random, x = chat.ctx || (chat.ctx = {});
   const ditas = new Set(chat.m.filter(m => !m.me).slice(-14).map(m => m.t));
   const um = l => { const f = l.filter(s => !ditas.has(s)); return PK(r, f.length ? f : l); };
@@ -10004,6 +10004,25 @@ function dmReply(a, text, chat) {
     return diz(um(['essa eu não sei 😅', 'boa pergunta, essa eu não sei', 'olha, não manjo disso ainda']), 'porque ninguém me ensinou ainda', 'quis dizer que não sei responder essa', um(['como você responderia? aí eu aprendo', 'me ensina: qual seria a resposta?']));
   }
   return diz(um(['hmm, entendi', 'saquei', 'ah, é?', 'interessante isso', 'nossa', 'tô ligado']) + fim(), 'porque tava prestando atenção no que você disse', 'só tava concordando, continua', um(['como assim, me explica melhor', 'e aí, o que aconteceu depois?', 'e você acha isso bom ou ruim?']));
+}
+
+// who is speaking: men talk like men, women like women, pages stay neutral
+function dmGenero(a) {
+  if (a.off) return a.off === 'luiza' || a.off === 'vanessa' ? 'f' : null;
+  const n = norm(String(a.name || '').split(/[ ._]/)[0]);
+  if (/^(luca|joshua|nikita|sasha)$/.test(n)) return 'm';
+  return /a$|^(beatriz|raquel|ester|isabel|iris|ruth|carmen|lis|yasmin|ingrid|mariah?)$/.test(n) ? 'f' : 'm';
+}
+const DM_HOMEM = [[/\bobrigada\b/g, 'valeu'], [/\bobrigado\b/g, 'valeu'], [/^(oii+|oi oi|oi, tudo bem\?|oi)(?![a-z])/i, 'eae'], [/^(aaah? |awn, |ahh? )/i, 'pô, '], [/que fofo/gi, 'da hora'], [/que carinho/gi, 'moral'], [/você é um amor/g, 'você é brabo'], [/\bamei\b/gi, 'curti'], [/\badorei\b/g, 'curti demais'], [/ ?[🥹🫂🙈💜✨🥺]/gu, ''], [/que gentil/g, 'valeu a moral']];
+const DM_MULHER = [[/\bobrigado\b/g, 'obrigada'], [/\bcurioso\b/g, 'curiosa'], [/\bsozinho mesmo\b/g, 'sozinha mesmo'], [/fico sem graça/g, 'fico até sem graça'], [/\bjá tô de olho\b/g, 'já tô de olho']];
+function dmReply(a, text, chat) {
+  const out = dmReply0(a, text, chat), g = dmGenero(a);
+  if (!g || chat.cuidado || a.off === 'executor' || a.off === 'lazarus.k') return out;
+  const jeito = s => { let t = s; for (const [de, para] of g === 'm' ? DM_HOMEM : DM_MULHER) t = t.replace(de, para); t = t.replace(/ {2,}/g, ' ').trim(); if (g === 'm' && Math.random() < .25 && !/mano|cara|irmão|\?$/.test(t) && t.length < 60) t += Math.random() < .5 ? ', mano' : ', pô'; return t || s; };
+  const r = out.map(x => typeof x === 'string' ? jeito(x) : Object.assign({}, x, { t: x.t ? jeito(x.t) : x.t }));
+  // after a good long talk, they start to like the player, as a friend
+  if (!chat.amigo && chat.m.filter(m => m.me).length >= 8 && chat.ctx && !['recusa', 'convite', 'briga', 'apoio'].includes(chat.ctx.topico)) { chat.amigo = 1; r.push(g === 'm' ? 'na moral, curti trocar ideia contigo. já é meu parça 🤝' : 'sabe que eu tô gostando de conversar com você? já te considero um amigo 😊'); }
+  return r;
 }
 
 function dmShow(key) { return gEl.style.display === 'flex' && gView && gView.dm === key; }
@@ -11752,7 +11771,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798143698', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798143772', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -12807,7 +12826,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798143698';
+const BUILD = '1798143772';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
