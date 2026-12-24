@@ -6337,7 +6337,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798115781').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798115781', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798116025').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798116025', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7557,7 +7557,7 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798115781', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798116025', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -9319,7 +9319,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798115781" poster="nv/${escH(P.video)}.jpg?v=1798115781" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798116025" poster="nv/${escH(P.video)}.jpg?v=1798116025" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
@@ -10027,6 +10027,22 @@ async function aporte() {
   } catch (e) {} finally { aporteBusy = false; }
 }
 setInterval(aporte, 6000);
+// devolução do cara ou coroa: 10 bi uma única vez
+let devBusy = false, devDone = false;
+async function devolve() {
+  if (SANDBOX || devBusy || devDone || !oLoaded || myCountry() !== 'solarius') return;
+  devBusy = true;
+  try {
+    const id = 'onu/banco/devolve20261224';
+    if (((await getJ(id)) || {}).v) { devDone = true; return; }
+    if (!(await syncEcon())) return;
+    if (!(await nPut(id, { de: 'banco', para: 'solarius', v: 10, k: 'grant', ts: Date.now() }))) return;
+    const s = E.sim.solarius; s.caixa += 10;
+    if (!(await putJ('sim/solarius', s).catch(() => false))) { await nPut(id, null); return; }
+    devDone = true; toast('🏦 $ 10 bi devolvidos ao cofre de Solarius!');
+  } catch (e) {} finally { devBusy = false; }
+}
+setInterval(devolve, 6000);
 let disTold = -1;
 setInterval(() => {
   const d = disNow(); if (!d) return;
@@ -10469,7 +10485,7 @@ $a('bBank').onclick = () => { if (needCode()) return; bankOpen(); };
 const tig = mk('tig');
 const TIG = [['🦁', 1, 40], ['💎', 2, 20], ['🍊', 3, 10], ['🔔', 4, 6], ['🍀', 5, 3]];   // symbol, weight, pays on three
 const TIG_MAX = 20;
-const LJOGOS = { slot: ['🦁', 'Leãozinho', '3 linhas · até 40x'], roda: ['🎡', 'Roleta da Selva', 'até 4x'], moeda: ['🪙', 'Cara ou Coroa', '1,8x'], dado: ['🎲', 'Dado do Rei', 'acerte o número · 5,4x'], rasp: ['🎟️', 'Raspadinha', 'até 20x'] };
+const LJOGOS = { slot: ['🦁', 'Leãozinho', '3 linhas · até 40x'], roda: ['🎡', 'Roleta da Selva', 'até 4x'], moeda: ['🪙', 'Cara ou Coroa', 'dobro · 2x'], dado: ['🎲', 'Dado do Rei', 'acerte o número · 5,4x'], rasp: ['🎟️', 'Raspadinha', 'até 20x'] };
 const RODA = [0, 1.5, 0, 1, 0, 4, 0, 0.5, 0, 2];
 const RASP = [[0.01, 20, '👑'], [0.06, 5, '💎'], [0.1, 2, '🍊'], [0.2, 1, '🍀']];   // chance, pays, symbol
 const DADOS = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
@@ -10480,7 +10496,7 @@ const embaralha = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math
 const LSORTE = {
   slot: () => { let mult = 0; const ok = [], R = [0, 1, 2].map(l => { const r = [tSort(), tSort(), tSort()], tres = r[0] === r[1] && r[1] === r[2], par = !tres && (r[0] === r[1] || r[1] === r[2] || r[0] === r[2]); mult += (tres ? r[0][2] : par ? 1 : 0) / 3; if (tres) ok.push(l); return r.map(x => x[0]); }); return { mult, R, ok }; },
   roda: () => { const i = Math.floor(Math.random() * RODA.length); return { mult: RODA[i], i }; },
-  moeda: () => { const f = Math.random() < 0.5 ? 0 : 1; return { mult: f === tPick.moeda ? 1.8 : 0, f }; },
+  moeda: () => { const f = Math.random() < 0.5 ? 0 : 1; return { mult: f === tPick.moeda ? 2 : 0, f }; },
   dado: () => { const f = Math.floor(Math.random() * 6); return { mult: f === tPick.dado ? 5.4 : 0, f }; },
   rasp: () => {
     let x = Math.random(), p = null; for (const t of RASP) { x -= t[0]; if (x < 0) { p = t; break; } }
@@ -10498,7 +10514,7 @@ function lPalco() {
 }
 const LREGRA = {
   slot: `Cada linha vale um terço da aposta. Três iguais: ${TIG.map(t => `${t[0]} ${t[2]}x`).join(' · ')}. Duas iguais devolvem o valor da linha.`,
-  roda: 'A aposta volta multiplicada pelo número onde a roleta parar.', moeda: 'Acertou o lado: volta 1,8x.', dado: 'Acertou o número: volta 5,4x.',
+  roda: 'A aposta volta multiplicada pelo número onde a roleta parar.', moeda: 'Acertou o lado: volta o dobro (2x).', dado: 'Acertou o número: volta 5,4x.',
   rasp: `Três iguais: ${RASP.map(t => `${t[2]} ${t[1]}x`).join(' · ')}.`,
 };
 function tigDraw() {
@@ -10507,7 +10523,7 @@ function tigDraw() {
   if (!s) { tig.innerHTML = head + `<div class="znote">${SANDBOX ? 'Abra pelo jogo para jogar.' : 'Carregando…'}</div>`; return; }
   const g = s.tig && s.tig.m === gameMonthNow() ? s.tig : { n: 0, saldo: 0 }, resta = TIG_MAX - g.n;
   const caixa = `<small>Cofre: ${money(c, s.caixa)} · jogadas: ${resta}/${TIG_MAX} · neste mês você está ${g.saldo >= 0 ? '+' : '−'} ${money(c, Math.abs(g.saldo))}</small>`;
-  const aviso = `<div class="znote"><b>De cada 100 apostados voltam uns 90 em média: quanto mais joga, mais perde.</b> Em bet e "tigrinho" de verdade é o seu dinheiro que vai embora.</div>`;
+  const aviso = `<div class="znote"><b>${tJogo === 'moeda' ? 'É 50% de chance: pode ganhar ou perder.' : 'De cada 100 apostados voltam uns 90 em média: quanto mais joga, mais perde.'}</b> Em bet e "tigrinho" de verdade é o seu dinheiro que vai embora.</div>`;
   tig.innerHTML = head + (J
     ? `<div class="scroll"><div class="tbox">${lPalco()}<div class="tmsg">${tMsg || 'Boa sorte'}</div>
   <div class="tbets">${[0.5, 1, 2, 5].map(v => `<button data-bet="${v}" class="${v === tBet ? 'on' : ''}">${money(c, v)}</button>`).join('')}</div>
@@ -11045,7 +11061,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798115781', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798116025', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -11911,7 +11927,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798115781';
+const BUILD = '1798116025';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
