@@ -6339,7 +6339,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798122430').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798122430', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798122708').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798122708', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7559,8 +7559,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação no Morro', sub: 'Os 4 presidentes', file: 'cidades/operacao.html', ver: '1798122430', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798122430', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação no Morro', sub: 'Os 4 presidentes', file: 'cidades/operacao.html', ver: '1798122708', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798122708', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -9023,7 +9023,7 @@ function newsPosts() {
       for (const n of jornal(m - 1)) if (n.errata) { const k = kOf(n.c), ts = GAME_START + (m + 0.01) * MONTH_MS; if (ts <= now)
         add(`jr${m}_e${n.i}`, ts, `ERRATA: era falso que "${n.tit}"`, 'news_' + k, `O canal errou. Metade do estrago em ${kName(k)} volta no fim deste mês.`, kName(k)); }
     } } catch (e) { console.warn(e); }
-  try { for (const r of [...(window.__rpPosts ? window.__rpPosts() : []), ...(window.__bombPosts ? window.__bombPosts() : [])]) add(r.id, r.ts, r.manchete, r.img, r.t, r.place); } catch (e) { console.warn(e); }
+  try { for (const r of [...(window.__rpPosts ? window.__rpPosts() : []), ...(window.__bombPosts ? window.__bombPosts() : []), ...(window.__moePosts ? window.__moePosts() : [])]) add(r.id, r.ts, r.manchete, r.img, r.t, r.place); } catch (e) { console.warn(e); }
   try { for (const F of falas()) { const k = CID.indexOf(F.c), ts = F.ts + 30000; if (ts > now) continue;
     const trecho = F.txt.length > 70 ? F.txt.slice(0, 70).trim() + '…' : F.txt;
     add('fj' + F.id, ts, `${kName(k)}: “${trecho}”`, 'news_' + k, `🎤 ${F.nome} falou à nação:\n“${F.txt}”\n\nO assunto tomou conta da Eurásia.`, kName(k));
@@ -9501,7 +9501,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798122430" poster="nv/${escH(P.video)}.jpg?v=1798122430" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798122708" poster="nv/${escH(P.video)}.jpg?v=1798122708" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
@@ -10619,7 +10619,7 @@ function bankDraw() {
   <div class="bsec"><h2>Meu cartão</h2><div class="bcard"><img class="mapa" src="${mapaCartao(K)}" alt=""><div class="marca">EURÁSIA<small>EURABANK</small></div><img class="fl" src="${FLAG_URI[K]}" alt=""><div class="bchip"></div><div class="num">•••• •••• •••• ${String(1000 + K * 1111).slice(-4)}</div><div class="dono">${escH(eu.name)} · ${escH(countryName(myCode))}</div></div></div>
   <div class="bsec"><h2>Dívida do país</h2><div class="v" style="font-size:22px;font-weight:800">${$v(s.divida)}</div><div class="bbar"><i style="width:${Math.min(100, s.divida / limite * 100)}%"></i></div><div class="blin"><span>Ainda pode pegar emprestado</span><b>${$v(room)}</b></div></div>
   <div class="bsec"><h2>Seu país</h2><div class="blin"><span>PIB por ano</span><b>${money(c, s.pib)}</b></div><div class="blin"><span>Inflação</span><b>${s.infl.toFixed(1).replace('.', ',')}%</b></div><div class="blin"><span>Aprovação</span><b>${Math.round(s.aprov)}%</b></div></div>
-  <div class="bh">Extrato</div>${tx.map(t => { const inn = t.para === c && t.de !== 'banco' || t.k === 'loan' || t.k === 'grant'; const title = t.k === 'grant' ? 'Aporte do Eurabank' : t.k === 'loan' ? 'Empréstimo do banco' : t.k === 'pay' ? 'Pagamento da dívida' : inn ? `Recebido de ${nm(t.de)}` : `Enviado para ${nm(t.para)}`; return `<div class="btx"><i>${t.k === 'loan' ? '🏦' : t.k === 'pay' ? '✅' : inn ? '⬇️' : '⬆️'}</i><div class="t">${escH(title)}<small>${day(t.ts)} às ${hm(t.ts)}</small></div><b class="${inn ? 'in' : 'out'}">${inn ? '+' : '−'} ${money(c, +t.v || 0)}</b></div>`; }).join('') || '<div class="znote">Nenhuma movimentação ainda.</div>'}</div>`;
+  <button data-moeda="1" style="display:block;width:calc(100% - 28px);margin:12px 14px;padding:14px;border:0;border-radius:16px;background:#ffffff1c;color:inherit;font:800 15px system-ui,sans-serif;text-align:left">💱 Moedas: cotação e gráfico ›</button><div class="bh">Extrato</div>${tx.map(t => { const inn = t.para === c && t.de !== 'banco' || t.k === 'loan' || t.k === 'grant'; const title = t.k === 'grant' ? 'Aporte do Eurabank' : t.k === 'loan' ? 'Empréstimo do banco' : t.k === 'pay' ? 'Pagamento da dívida' : inn ? `Recebido de ${nm(t.de)}` : `Enviado para ${nm(t.para)}`; return `<div class="btx"><i>${t.k === 'loan' ? '🏦' : t.k === 'pay' ? '✅' : inn ? '⬇️' : '⬆️'}</i><div class="t">${escH(title)}<small>${day(t.ts)} às ${hm(t.ts)}</small></div><b class="${inn ? 'in' : 'out'}">${inn ? '+' : '−'} ${money(c, +t.v || 0)}</b></div>`; }).join('') || '<div class="znote">Nenhuma movimentação ainda.</div>'}</div>`;
   bank.querySelector('.scroll').scrollTop = topo;
 }
 async function bankOpen() { openApp(bank); bSure = 0; bankDraw(); if (!SANDBOX) { await refreshEcon(); await loadTx(); } else await loadTx(); if (bank.style.display === 'flex') bankDraw(); }
@@ -11243,7 +11243,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798122430', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798122708', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -11698,6 +11698,85 @@ window.__rpDecide = async i => {
   } catch (e) { toast('Sem internet: tente de novo.'); } finally { rpOcup = false; await rpLe(); }
 };
 setTimeout(rpLe, 9000); setInterval(rpLe, 60000);
+// ---------- each country's own currency, with a Google-style chart (appended inside the apps' block) ----------
+const moe = mk('xmoeda');
+{ const s = document.createElement('style'); s.textContent = `#xmoeda{background:#14161a;color:#e8eaed}
+#xmoeda .mc{display:flex;gap:6px;padding:8px 12px;overflow-x:auto}#xmoeda .mc button{flex:none;border:1px solid #3c4043;background:none;color:#e8eaed;border-radius:18px;padding:8px 13px;font:700 13px system-ui,sans-serif}#xmoeda .mc button.on{background:#8ab4f8;border-color:#8ab4f8;color:#14161a}
+#xmoeda .mv{padding:4px 16px}#xmoeda .mv b{font:400 42px system-ui,sans-serif}#xmoeda input{width:100%;box-sizing:border-box;margin-top:8px;padding:11px;border-radius:10px;border:1px solid #3c4043;background:#202124;color:#fff;font:600 15px system-ui,sans-serif}
+#xmoeda svg{width:100%;height:auto;display:block;touch-action:pan-y}`; document.head.appendChild(s); }
+const MOE_PADRAO = { altamar: ['Marinho', 'M$'], solarius: ['Solar', 'S$'], asteria: ['Astro', 'A$'], zelkovia: ['Zelk', 'Z$'] };
+const MOE_FAIXA = { '1D': 86400000, '5D': 432000000, 'Máx': Infinity }, MOE_SLOT = 1800000;
+let moeSel = '', moeFaixa = '1D', moePts = [];
+const moeNome = c => { const n = ((RPD.moeda || {}).nome || {})[c]; return n && typeof n.n === 'string' && typeof n.s === 'string' ? [n.n.slice(0, 18), n.s.slice(0, 4)] : MOE_PADRAO[c]; };
+// small deterministic wobble, the same on every phone
+const moeRuido = (c, t) => [[21600000, .030], [3600000, .014], [600000, .006]].reduce((s, [p, a]) => { const i = Math.floor(t / p), f = t / p - i, v = n => (hashS(c + p + ':' + n) % 2001) / 1000 - 1; return s + a * (v(i) * (1 - f) + v(i + 1) * f); }, 0);
+function moeCalc(c, t) {
+  const s = E.sim[c]; if (!s) return null; const agora = Date.now(), frac = ((agora - GAME_START) / MONTH_MS) % 1;
+  const P = [...(s.hist || []).filter(h => h[0] < s.month).map(h => [h[0], h[2], h[3]]), [s.month + frac, s.infl, s.aprov]], m = s.month + frac - (agora - t) / MONTH_MS;
+  let i = P.findIndex(p => p[0] >= m); if (i < 0) i = P.length - 1;
+  const a = P[Math.max(0, i - 1)], b = P[i], k = b[0] > a[0] ? Math.max(0, Math.min(1, (m - a[0]) / (b[0] - a[0]))) : 1, infl = a[1] + (b[1] - a[1]) * k, aprov = a[2] + (b[2] - a[2]) * k;
+  const cofre = .85 + .3 * Math.max(0, Math.min(1, s.caixa / (s.pib || 1)));
+  return Math.max(.05, Math.exp((aprov - 50) / 60 - (infl - 4) / 30) * cofre * (1 + moeRuido(c, t)));
+}
+// what was already seen is kept (one value each half hour), so the past does not move when the country changes
+const moeVal = (c, t) => { const g = (((RPD.moeda || {}).v || {})[c] || {})[Math.floor(t / MOE_SLOT)]; return Date.now() - t > MOE_SLOT && g > 0 ? +g : moeCalc(c, t); };
+async function moeGrava() {
+  if (SANDBOX || !E.loaded) return; const slot = Math.floor(Date.now() / MOE_SLOT);
+  for (const c of RP_C) { if ((((RPD.moeda || {}).v || {})[c] || {})[slot]) continue; const v = moeCalc(c, Date.now()); if (!v) continue; await putJ(`onu/rp/moeda/v/${c}/${slot}`, +v.toFixed(4)).catch(() => {}); }
+}
+const moeFmt = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: v < 1 ? 4 : 2 });
+const moeQuando = t => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+const moeVar = (c, ms) => { const b = moeVal(c, Math.max(GAME_START, Date.now() - ms)), v = moeCalc(c, Date.now()); return b && v ? (v / b - 1) * 100 : 0; };
+function moeDraw() {
+  if (document.activeElement && moe.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+  const meu = myCode && myC(); if (!RP_C.includes(moeSel)) moeSel = meu || RP_C[0];
+  const [nome, simb] = moeNome(moeSel), agora = Date.now(), ini = Math.max(GAME_START, agora - MOE_FAIXA[moeFaixa]), v = moeCalc(moeSel, agora);
+  let h = `<div class="mc">${RP_C.map(c => `<button data-moe="${c}" class="${c === moeSel ? 'on' : ''}">${escH(moeNome(c)[0])}</button>`).join('')}</div>`;
+  if (!v) h += '<div class="mv">Carregando cotação…</div>';
+  else {
+    moePts = Array.from({ length: 121 }, (_, i) => { const t = ini + (agora - ini) * i / 120; return [t, moeVal(moeSel, t)]; });
+    const ys = moePts.map(p => p[1]), lo = Math.min(...ys), hi = Math.max(...ys), pad = (hi - lo) * .1 || .02, y0 = lo - pad, y1 = hi + pad, d = v - ys[0], pc = d / ys[0] * 100, cor = d >= 0 ? '#81c995' : '#f28b82';
+    const X = i => 4 + i * 312 / 120, Y = q => 8 + (y1 - q) / (y1 - y0) * 164, linha = moePts.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join('');
+    h += `<div class="mv"><small style="color:#9aa0a6">1 ${escH(nome)} (${rpNome(moeSel)}) é igual a</small><br><b id="moeNum">${moeFmt(v)}</b> <span style="color:#9aa0a6">eurás</span><br>
+      <span style="color:${cor};font-weight:700">${d >= 0 ? '+' : '−'}${moeFmt(Math.abs(d))} (${Math.abs(pc).toFixed(2).replace('.', ',')}%) ${d >= 0 ? '↑' : '↓'} ${moeFaixa === '1D' ? 'hoje' : moeFaixa === '5D' ? '5 dias' : 'desde o começo'}</span><br><small id="moeData" style="color:#9aa0a6">${moeQuando(agora)}</small></div>
+      <div class="mc">${Object.keys(MOE_FAIXA).map(f => `<button data-faixa="${f}" class="${f === moeFaixa ? 'on' : ''}">${f}</button>`).join('')}</div>
+      <svg id="moeSvg" viewBox="0 0 364 196"><defs><linearGradient id="moeG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cor}" stop-opacity=".35"/><stop offset="1" stop-color="${cor}" stop-opacity="0"/></linearGradient></defs>
+      ${[0, 1, 2, 3].map(i => { const q = y0 + (y1 - y0) * (i + .5) / 4; return `<line x1="4" x2="316" y1="${Y(q)}" y2="${Y(q)}" stroke="#3c4043" stroke-width=".7"/><text x="321" y="${Y(q) + 3}" fill="#9aa0a6" font-size="9">${moeFmt(q)}</text>`; }).join('')}
+      <path d="${linha}L316 172L4 172Z" fill="url(#moeG)"/><path d="${linha}" fill="none" stroke="${cor}" stroke-width="2" stroke-linejoin="round"/>
+      <line x1="4" x2="316" y1="${Y(ys[0])}" y2="${Y(ys[0])}" stroke="#9aa0a6" stroke-dasharray="2 3" stroke-width=".8"/>
+      <line id="moeL" y1="8" y2="172" stroke="#e8eaed" stroke-width=".8" visibility="hidden"/><circle id="moeP" r="4" fill="${cor}" cx="${X(120)}" cy="${Y(v)}"/>
+      ${[0, 60, 120].map(i => `<text x="${X(i)}" y="190" fill="#9aa0a6" font-size="9" text-anchor="${i ? i === 120 ? 'end' : 'middle' : 'start'}">${moeQuando(moePts[i][0])}</text>`).join('')}</svg>`;
+    moe.dataset.y0 = y0; moe.dataset.y1 = y1;
+  }
+  h += `<div class="xc"><h3>Todas as moedas</h3>${RP_C.map(c => { const q = moeCalc(c, agora), p = moeVar(c, 86400000); return q ? `<div class="xl"><span>${escH(moeNome(c)[0])} <small>${escH(moeNome(c)[1])}</small></span><span>${moeFmt(q)} <small style="color:${p >= 0 ? '#81c995' : '#f28b82'}">${p >= 0 ? '+' : '−'}${Math.abs(p).toFixed(1).replace('.', ',')}%</small></span></div>` : ''; }).join('')}<small>Sobe com aprovação alta, cofre cheio e inflação baixa.</small></div>`;
+  if (meu) h += `<div class="xc"><h3>Sua moeda</h3><input id="moeN" maxlength="18" placeholder="Nome" value="${escH(moeNome(meu)[0])}"><input id="moeS" maxlength="4" placeholder="Símbolo" value="${escH(moeNome(meu)[1])}"><button class="go" data-moesalva="1">Salvar nome</button></div>`;
+  const sc = moe.querySelector('.scroll'), topo = sc ? sc.scrollTop : 0;
+  moe.innerHTML = xHead('Moedas', 'Cotação da Eurásia') + `<div class="scroll">${h}</div>`; moe.querySelector('.scroll').scrollTop = topo;
+}
+function moeToca(e) {   // finger on the chart: value and time of that moment
+  const svg = e.target.closest && e.target.closest('#moeSvg'); if (!svg || !moePts.length) return;
+  const r = svg.getBoundingClientRect(), i = Math.max(0, Math.min(120, Math.round(((e.clientX - r.left) / r.width * 364 - 4) / 312 * 120))), [t, v] = moePts[i], y0 = +moe.dataset.y0, y1 = +moe.dataset.y1, x = 4 + i * 312 / 120;
+  const L = svg.querySelector('#moeL'), P = svg.querySelector('#moeP'); L.setAttribute('x1', x); L.setAttribute('x2', x); L.setAttribute('visibility', 'visible'); P.setAttribute('cx', x); P.setAttribute('cy', 8 + (y1 - v) / (y1 - y0) * 164);
+  moe.querySelector('#moeNum').textContent = moeFmt(v); moe.querySelector('#moeData').textContent = moeQuando(t);
+}
+moe.addEventListener('pointerdown', moeToca); moe.addEventListener('pointermove', moeToca);
+moe.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.x) return closeApp(moe);
+  if (d.moe) { moeSel = d.moe; return moeDraw(); }
+  if (d.faixa) { moeFaixa = d.faixa; return moeDraw(); }
+  if (d.moesalva) {
+    if (needCode()) return; if (SANDBOX) return toast('No modo teste nada é salvo.');
+    const n = moe.querySelector('#moeN').value.trim().slice(0, 18), s = moe.querySelector('#moeS').value.trim().slice(0, 4); if (!n || !s) return toast('Escreva o nome e o símbolo.');
+    b.disabled = true; if (!(await putJ('onu/rp/moeda/nome/' + myC(), { n, s }).catch(() => false))) { b.disabled = false; return toast('Sem internet: não salvou.'); }
+    await rpLe(); moeSel = myC(); document.activeElement?.blur(); moeDraw(); toast('💱 Moeda salva!');
+  }
+});
+async function moeAbre() { if (needCode()) return; openApp(moe); moeSel = myC(); moeDraw(); if (!SANDBOX) { await refreshEcon(); await rpLe(); await moeGrava(); if (moe.style.display === 'flex') moeDraw(); } }
+bank.addEventListener('click', e => { if (e.target.closest('[data-moeda]')) moeAbre(); });
+// big moves become news
+window.__moePosts = () => { if (!E.loaded) return []; const dia = rpDia(); return RP_C.map(c => { const p = moeVar(c, 86400000); return Math.abs(p) >= 8 ? { id: `moe${dia}_${CID.indexOf(c)}`, ts: new Date().setHours(0, 1, 0, 0), manchete: `${moeNome(c)[0]}, moeda de ${rpNome(c)}, ${p > 0 ? 'dispara' : 'despenca'} ${Math.abs(p).toFixed(0)}%`, img: 'news_' + CID.indexOf(c), t: p > 0 ? '📈 Mercado confiante no governo.' : '📉 Mercado desconfiado do governo.', place: rpNome(c) } : null; }).filter(Boolean); };
+setInterval(async () => { if (document.hidden || !E.loaded) return; await moeGrava(); if (moe.style.display === 'flex') { await rpLe(); moeDraw(); } }, 60000);
 }
 
 // ---------- every screen opened from the phone looks like an app of the phone: status bar, coloured header, round cards and a home bar ----------
@@ -12171,7 +12250,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798122430';
+const BUILD = '1798122708';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
