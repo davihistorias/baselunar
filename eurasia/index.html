@@ -6331,7 +6331,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798073383').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798073383', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798080403').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798080403', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8432,6 +8432,7 @@ const GRAVACOES = [
   ['lz_telhado', 'selo', 'ALERTA', ['Lazarus Kline é visto no alto de um prédio em {c}', 'Homem de azul aparece em telhado de {c}'], '🌕 Moradores do prédio ao lado gravaram. A polícia foi chamada.'],
 ];
 // the videos in the feed only play while they are on screen
+setInterval(() => { for (const v of document.querySelectorAll('video.tvid')) { const r = v.getBoundingClientRect(); if (!v.paused && !document.fullscreenElement && (r.height === 0 || r.bottom < 60 || r.top > innerHeight - 60 || document.hidden)) v.pause(); } }, 600);
 setInterval(() => { for (const v of document.querySelectorAll('video.nvid')) { const r = v.getBoundingClientRect(), ve = r.height > 0 && r.bottom > 80 && r.top < innerHeight - 80 && !document.hidden; if (ve) { if (v.paused) v.play().catch(() => {}); } else if (!v.paused) v.pause(); } }, 600);
 function vidHTML(P) {
   if (P.vid === 'selo') return `<div class="vselo">${escH(P.selo)}</div>`;
@@ -8528,7 +8529,7 @@ function newsPosts() {
     } } catch (e) { console.warn(e); }
   return out.filter(P => P.ts >= GAME_START).sort((a, b) => b.ts - a.ts);
 }
-const offBy = h => h === NEWS_OFF.h || h === 'alerta.eurasia' ? NEWS_OFF : OFF.find(o => o.h === h) || FUT_OFF.find(o => o.h === h) || LORE_OFF.find(o => o.h === h);
+const offBy = h => h === NEWS_OFF.h || h === 'alerta.eurasia' ? NEWS_OFF : h === TRAILER_OFF.h ? TRAILER_OFF : OFF.find(o => o.h === h) || FUT_OFF.find(o => o.h === h) || LORE_OFF.find(o => o.h === h);
 const offAuthor = o => ({ name: o.n, handle: o.h, k: o.k, off: o.h });
 const GOV_TXT = [
   'Obras de recuperação de ruas começam esta semana em {cidade}. Atenção aos desvios. 🚧', 'Campanha de vagas abertas em {estado}: procure o posto de atendimento mais próximo.', 'Escolas de {cidade} abrem inscrições para atividades no contraturno. 📚', 'Patrulha reforçada nas estradas de {pais} neste fim de semana. Dirija com cuidado. 🚓', 'Coleta de lixo com novo horário em {cidade}. Coloque os sacos para fora à noite.', 'Feira de produtores de {estado} no centro de {cidade}. Prestigie quem planta aqui! 🍎', '{lider} visitou {cidade} hoje e ouviu os moradores de {estado}.', 'Mutirão de atendimento ao cidadão em {cidade}: documentos, orientação e serviços.', 'Turismo em alta! {pais} convida a Eurásia inteira para conhecer {estado}. 🗺️', 'Lembrete: praças e pontos turísticos são de todos. Cuide deles. 💚', 'Nova sinalização nas estradas perto de {cidade}. Fique atento às placas.', 'Canal do cidadão aberto: comente aqui o que precisa melhorar em {cidade}.'];
@@ -8587,7 +8588,8 @@ function offPost(slot) {
 function profilePosts(h) {
   const i = OFF.findIndex(o => o.h === h), out = [], s1 = Math.floor(Date.now() / GSLOT);
   for (let s = s1 - (((s1 - i) % OFF.length) + OFF.length) % OFF.length, n = 0; n < 40; s -= OFF.length, n++) { const P = offPost(s); if (P) out.push(P); }
-  if (h === NEWS_OFF.h) return newsPosts();
+  if (h === TRAILER_OFF.h) return trailerPosts().filter(p => p.a.off === h);
+  if (h === NEWS_OFF.h) return [...trailerPosts().filter(p => p.a.off === h), ...newsPosts()];
   if (LORE_OFF.some(o => o.h === h)) return lorePosts(author, 14).filter(p => p.a.off === h);
   if (FUT_OFF.some(o => o.h === h)) return futPosts(author, h, h === 'futebol.eurasia' ? 2 : 8, true);
   if (h === 'meteo.eurasia') for (let s = s1; s > s1 - 700; s--) if (seasonSlot(s)) out.push(...slotPosts(s).filter(p => p.a.off === h && !p.id.startsWith('clima')));
@@ -8598,7 +8600,7 @@ const seasonSlot = slot => { const m0 = (slot * GSLOT - GAME_START) / MONTH_MS, 
 function profHTML(o) {
   return `<div class="gprof"><button data-back="1">← Voltar ao feed</button><div class="top">${avatar(offAuthor(o))}<div><b>${escH(o.n)}</b><span class="vf">✔</span><small>@${o.h}</small></div></div><p>${escH(o.bio)}</p><small><b>${o.seg.toLocaleString('pt-BR')}</b> seguidores · Perfil oficial verificado</small></div>`;
 }
-const stripHTML = () => `<div class="goff">${[NEWS_OFF, ...FUT_OFF, ...OFF].map(o => `<button data-prof="${o.h}">${avatar(offAuthor(o))}<span>${escH(o.n.replace('Governo de ', 'Gov. ').replace(' da Eurásia', ''))}</span></button>`).join('')}</div>`;
+const stripHTML = () => `<div class="goff">${[TRAILER_OFF, NEWS_OFF, ...FUT_OFF, ...OFF].map(o => `<button data-prof="${o.h}">${avatar(offAuthor(o))}<span>${escH(o.n.replace('Governo de ', 'Gov. ').replace(' da Eurásia', ''))}</span></button>`).join('')}</div>`;
 // antes e depois das estações, postado pela Meteorologia (fotos tiradas do próprio mapa)
 const CLIMA = [
   ['Hórus', '🌡️ Hórus: verão x inverno. A neve chega até a parte sul da região! ☀️➡️❄️'],
@@ -8863,7 +8865,7 @@ const openCm = new Set();
 const gBody = () => document.getElementById('gBody');
 const gBusy = () => gTab === 'new' || gTab === 'edit' || (document.activeElement && document.activeElement.matches('#gram input, #gram textarea'));
 const renderSoon = () => { clearTimeout(rT); rT = setTimeout(rerender, 80); };
-const rerender = () => { const B = gBody(), st = B.scrollTop; render(); B.scrollTop = st; };
+const rerender = () => { const B = gBody(), st = B.scrollTop, v = B.querySelector('video.tvid'), tocava = v && !v.paused; render(); const n = v && v.currentTime > 0 && B.querySelector('video.tvid'); if (n) n.replaceWith(v); B.scrollTop = st; if (n && tocava) v.play().catch(() => {}); };
 function go(tab, view = null) { gTab = tab; gView = view; shown = 25; render(); gBody().scrollTop = 0; }
 const closeGram = () => { gEl.style.display = 'none'; stopStory(); window.__pauseMain = false; markDirty(); };
 document.getElementById('gClose').onclick = closeGram;
@@ -8873,11 +8875,37 @@ window.openGram = () => {
   const sp = document.createElement('div'); sp.id = 'gSplash'; sp.innerHTML = '<img src="gram/icone.jpg" alt="">'; gEl.appendChild(sp); setTimeout(() => sp.remove(), 1200);
 };
 
+// ---------- the big trailer: "Avengers: Euraday", and the whole continent talking about it ----------
+const TRAILER_OFF = { h: 'euraday.oficial', n: 'Avengers: Euraday', ico: '🎬', k: 1, col: '#6a1fb0', seg: 31800000, bio: 'Canal oficial de Avengers: Euraday. 06/07/21.' };
+const TR_T0 = 1798080300000;
+const TR_CM = ['EU NÃO TÔ BEM 😭😭', 'os dois mundos batendo… arrepiei', 'quem é o cara no trono?????', '06/07/21 marcado no calendário 🗓️', 'já vi 14 vezes', 'o melhor trailer da história da Eurásia', 'alguém reparou no de azul lá no fundo?? 👀', 'a cidade de cabeça pra baixo, meu Deus', 'vou faltar no serviço nesse dia', 'o abraço no meio da rua me destruiu 💔', 'isso não é filme, é aviso', 'PARA TUDO', 'quero ingresso agora', '189 MILHÕES, respeita', 'aquele final… sem palavras', 'meu país apareceu no mapa!! 🥹'];
+const TR_FALA = ['gente, VOCÊS VIRAM O TRAILER?? 😱', 'não consigo parar de pensar em Avengers: Euraday', 'teoria: o homem do trono é o vilão e ninguém me convence do contrário', 'teoria: os dois planetas são o mesmo, só que em tempos diferentes 🤯', '06/07/21. anotem.', 'a fila do cinema em {c} vai dar a volta no quarteirão', 'meu chefe parou a reunião pra passar o trailer kkkk', 'só se fala disso em {c}', 'revi frame por frame: tem gente de máscara do lado do trono 👀', 'se eu não conseguir ingresso eu choro', 'o mapa da Eurásia no trailer ficou lindo demais', 'minha mãe perguntou se o mundo vai acabar de verdade 😂', 'a escola só falou disso hoje', 'melhor parte: quando a cidade vira de cabeça pra baixo ⚡', 'quem vai comigo na estreia? 🙋'];
+function trailerPosts() {
+  const out = [], now = Date.now(); if (now < TR_T0) return out;
+  const grow = (n, ts) => Math.floor(n * Math.min(1, .55 + (now - ts) / 36e5 * .45));
+  const coment = (P, r, q, passo) => { const used = new Set(); for (let j = 0; j < q; j++) { const ts = P.ts + j * passo, t = TR_CM[Math.floor(r() * TR_CM.length)]; if (ts <= now && !used.has(t)) { used.add(t); P.cm.push({ a: author(r, [0, 2, 3, 4][Math.floor(r() * 4)]), t, ts }); } } };
+  const main = { id: 'tr_main', ts: TR_T0, a: offAuthor(TRAILER_OFF), t: '🎬 AVENGERS: EURADAY\nTrailer oficial.\n\n06/07/21', img: 'euraday_1', place: 'Eurásia', likes: 24617000, cm: [], kind: 'daily', gen: true, trailer: 'euraday', views: '189 milhões de visualizações' };
+  coment(main, gR(hashS('tr_main')), 16, 1000); out.push(main);
+  const add = (id, min, off, extra) => { const ts = TR_T0 + min * 60000; if (ts > now) return; const r = gR(hashS(id)), P = Object.assign({ id, ts, a: offAuthor(off), place: 'Eurásia', likes: grow(20000 + r() * 90000, ts), cm: [], kind: 'daily', gen: true }, extra); coment(P, r, 8, 25000); out.push(P); };
+  [['URGENTE', 'Trailer de Avengers: Euraday para a Eurásia e passa de 189 milhões de visualizações', 'euraday_1', 'Nos quatro países, ninguém fala de outra coisa. 🌍', .5],
+   ['EXCLUSIVO', 'Cena dos dois mundos se chocando vira o assunto do continente', 'euraday_2', 'Fãs revisam o trailer quadro a quadro atrás de pistas. 🔎', 9],
+   ['EURÁSIA', 'Quem é o homem no trono? Mistério de Euraday divide os fãs', 'euraday_3', 'Teorias tomam conta das redes em Altamar, Solarius, Astéria e Zelkovia. 👑', 23],
+   ['ALERTA', 'Cinemas esperam filas gigantes para 06/07/21', 'euraday_1', 'Os governos já falam em reforçar o transporte no dia da estreia. 🚇', 47],
+   ['EURÁSIA', 'Comércio de Euraday explode: camisetas roxas somem das lojas', 'euraday_3', 'A procura começou minutos depois do trailer. 💜', 95]]
+    .forEach(([selo, manchete, img, t, min], i) => add('tr_n' + i, min, NEWS_OFF, { manchete, img, t, vid: selo === 'URGENTE' ? 'urg' : 'selo', selo }));
+  const gov = { 0: 'o nosso povo', 2: 'Solarius', 3: 'Astéria', 4: 'Zelkovia' };
+  [0, 2, 3, 4].forEach((k, i) => { const g = OFF.find(o => o.k === k && o.h.startsWith('gov.')); if (!g) return; add('tr_g' + k, 4 + i * 6, g, { place: kName(k), t: `O Governo de ${kName(k)} informa: sim, nós também vimos o trailer. 😅\n\nEstudamos horário especial no dia 06/07/21. #Euraday` }); });
+  const op = OFF.find(o => /opce/i.test(o.h)); if (op) add('tr_opce', 31, op, { t: 'A OPCE confirma que nenhum segundo planeta foi detectado. Podem assistir ao trailer com calma. 🏛️🌍' });
+  for (let j = 0; j < 46; j++) { const r = gR(hashS('tr_p' + j)), min = 1 + j * j * .32, ts = TR_T0 + min * 60000; if (ts > now) continue;
+    const k = [0, 2, 3, 4][j % 4], town = TOWNS[Math.floor(r() * TOWNS.length)][2], P = { id: 'tr_p' + j, ts, a: author(r, k), t: TR_FALA[(j * 7) % TR_FALA.length].replace('{c}', town), place: town, likes: grow(40 + r() * 9000, ts), cm: [], kind: 'daily', gen: true };
+    if (j % 3 === 0) P.q = quoteOf(main); if (j % 4 === 0) coment(P, r, 3, 40000); out.push(P); }
+  return out;
+}
 function finish(list) { for (const P of list) { if (!P.player) addPlayerComments(P); npcReplies(P); P.cm.sort((a, b) => a.ts - b.ts); } return list.sort((a, b) => b.ts - a.ts); }
 function feed(slots = 60) {
   const s1 = Math.floor(Date.now() / GSLOT), out = [];
   for (let s = s1; s > s1 - slots; s--) { out.push(...slotPosts(s)); const o = offPost(s); if (o) out.push(o); }
-  out.push(...futPosts(author, null, 1)); out.push(...lorePosts(author, 3).filter(p => p.a.off !== NEWS_OFF.h)); const jn = newsPosts(), jg = playerPosts(); out.push(...jn, ...jg, ...falaPosts()); out.push(...quotePosts(out)); return finish(out);
+  out.push(...futPosts(author, null, 1)); out.push(...lorePosts(author, 3).filter(p => p.a.off !== NEWS_OFF.h)); const jn = newsPosts(), jg = playerPosts(); out.push(...jn, ...jg, ...falaPosts(), ...trailerPosts()); out.push(...quotePosts(out)); const L = finish(out), i = L.findIndex(P => P.id === 'tr_main'); if (i > 0 && Date.now() - TR_T0 < 2 * 86400000) L.unshift(...L.splice(i, 1)); return L;
 }
 const likedOf = P => P.player ? P.liked : myLikes.has(P.id);
 // ---------- quoting a post, like on Twitter ----------
@@ -8913,8 +8941,9 @@ function postHTML(P) {
   return `<div class="gp" data-id="${escH(P.id)}"><div class="hd">${avatar(P.a)}<div class="nm" data-prof="${escH(profKey(P.a))}">${escH(P.a.name)}${(P.a.off && !offBy(P.a.off)?.anon) || (P.player && playerFollowers(P.a.code, feedCache) >= 2500) ? '<span class="vf">✔</span>' : ''}${P.player ? '<span class="pl">JOGADOR</span>' : ''}<small>@${escH(P.a.handle || '')} · ${escH(P.place || '')}</small></div>${follow}</div>
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798073383" poster="nv/${escH(P.video)}.jpg?v=1798073383" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
-  ${!P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
+  ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ <b>${P.views}</b> · toque pra assistir com som</div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798080403" poster="nv/${escH(P.video)}.jpg?v=1798080403" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
   ${cms ? `<div class="cms">${cms}</div>` : ''}
@@ -10639,7 +10668,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798073383', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798080403', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -11461,7 +11490,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798073383';
+const BUILD = '1798080403';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
