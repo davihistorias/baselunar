@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -22,6 +23,7 @@ import android.webkit.WebViewClient;
 public class MainActivity extends Activity {
     private static final String SITE = "https://davihistorias.github.io/baselunar/eurasia/";
     private WebView web;
+    private PermissionRequest micRequest;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -56,7 +58,25 @@ public class MainActivity extends Activity {
         }
         NotifyJob.schedule(this);
 
-        web.setWebChromeClient(new WebChromeClient());
+        // the walkie-talkie: only the microphone, and only for the game's own site
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                Uri origin = request.getOrigin();
+                boolean ours = "https".equals(origin.getScheme())
+                        && Uri.parse(SITE).getHost().equals(origin.getHost());
+                boolean audioOnly = request.getResources().length == 1
+                        && PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(request.getResources()[0]);
+                if (!ours || !audioOnly) { request.deny(); return; }
+                if (checkSelfPermission("android.permission.RECORD_AUDIO")
+                        == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    request.grant(request.getResources());
+                } else {
+                    micRequest = request;
+                    requestPermissions(new String[]{"android.permission.RECORD_AUDIO"}, 2);
+                }
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
@@ -81,6 +101,17 @@ public class MainActivity extends Activity {
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(SITE);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        if (code != 2 || micRequest == null) return;
+        if (results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            micRequest.grant(micRequest.getResources());
+        } else {
+            micRequest.deny();
+        }
+        micRequest = null;
     }
 
     @Override
