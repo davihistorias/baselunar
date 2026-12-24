@@ -6331,7 +6331,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798071736').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798071736', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798073383').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798073383', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7604,8 +7604,8 @@ function leagueRound(k, season, round) {
   RC.set(key, out); return out;
 }
 const leagueNow = () => { const n = Math.max(0, roundsUpTo(today()) - 1); return { season: Math.floor(n / 38), round: n % 38 }; };
-function table(k, season) {
-  const T = FCLUBS[k].map(c => ({ c, p: 0, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0 })), now = Date.now();
+function table(k, season, until = Date.now()) {
+  const T = FCLUBS[k].map(c => ({ c, p: 0, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0 })), now = until;
   for (let r = 0; r < 38; r++) {
     if (atH(playDay(season * 38 + r), KICK[k]) + MATCH_MS > now) break;
     for (const m of leagueRound(k, season, r)) { const A = T[m.a.id], B = T[m.b.id], x = m.ga.length, y = m.gb.length;
@@ -7651,14 +7651,77 @@ function dayMatches(d) {
   const out = [];
   if (weekday(d) === 3) { const e = (d - firstWed) / 7; if (e >= 0) out.push(...cupList(edition(e)).map(m => ({ m, comp: 'Copa Eurasiana' }))); }
   else if (d >= FUT_START) { const n = roundsUpTo(d) - 1; for (const k of FK) out.push(...leagueRound(k, Math.floor(n / 38), n % 38).map(m => ({ m, comp: 'Liga de ' + FNAME[k], k }))); }
+  out.push(...worldDay(d));
   if (weekday(d) === 6) out.push(...contOnDay(d).map(m => ({ m, comp: 'Continental da Eurásia' })));
   return out.sort((a, b) => a.m.ts - b.m.ts);
+}
+// ---------- the world: qualifiers (3 of the 4 go), World Cup and Club World Cup, a cycle that repeats every 15 match days ----------
+// match days are every day but Wednesday (Copa Eurasiana) and Saturday (Continental), always at 22h
+const W0 = Math.floor(Date.UTC(2026, 11, 24) / DAY_MS), wOk = d => weekday(d) !== 3 && weekday(d) !== 6;
+const wDay = i => { let d = W0, n = 0; for (;;) { if (wOk(d)) { if (n === i) return d; n++; } d++; } };
+const wIdx = d => { let n = 0; for (let x = W0; x < d; x++) if (wOk(x)) n++; return n; };          // match days before d
+const wCyc = () => Math.floor(wIdx(today()) / 15);
+const SEL = [['Brasil', '🇧🇷', 1.35], ['Argentina', '🇦🇷', 1.32], ['França', '🇫🇷', 1.32], ['Espanha', '🇪🇸', 1.26], ['Inglaterra', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 1.2], ['Portugal', '🇵🇹', 1.18], ['Alemanha', '🇩🇪', 1.18], ['Holanda', '🇳🇱', 1.12], ['Itália', '🇮🇹', 1.1], ['Uruguai', '🇺🇾', 1.02], ['Croácia', '🇭🇷', 1], ['Marrocos', '🇲🇦', 1], ['Japão', '🇯🇵', .95], ['México', '🇲🇽', .9], ['Estados Unidos', '🇺🇸', .88], ['Senegal', '🇸🇳', .9], ['Colômbia', '🇨🇴', 1.04]].map(([name, flag, f]) => ({ name, flag, f, id: name }));
+const CLW = [['Real Madrid', 'RM', '#e8e8e8', '#c9a227', 1.4], ['Manchester City', 'MC', '#6cabdd', '#fff', 1.32], ['Flamengo', 'FLA', '#c8102e', '#111', 1.2], ['Palmeiras', 'PAL', '#006437', '#fff', 1.18], ['Bayern de Munique', 'BAY', '#dc052d', '#fff', 1.28], ['Paris Saint-Germain', 'PSG', '#004170', '#da291c', 1.3], ['Boca Juniors', 'BOC', '#0b2f6b', '#f4c300', 1.05], ['Al Hilal', 'HIL', '#1d5fd1', '#fff', 1.02]].map(([name, ini, c1, c2, f]) => ({ name, ini, c1, c2, f, id: name }));
+const euSel = k => ({ ...nat(k), id: 'eu' + k, f: 1.1 });
+const shuf = (L, r) => { const a = L.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const wm = (id, a, b, i, ko) => { const fa = a.f * (.85 + (fh(i, a.id.length, a.name.charCodeAt(0), 3) % 300) / 1000), fb = b.f * (.85 + (fh(i, b.id.length, b.name.charCodeAt(0), 3) % 300) / 1000), h = [...id].reduce((s, ch) => (s * 31 + ch.charCodeAt(0)) | 0, 7);
+  return mkMatch(id, a, b, atH(wDay(i), 22), fa, fb, frng(h, i), ko); };
+// points table of any group of matches, only what has already ended at the moment "until"
+function gTable(teams, list, until = Date.now()) {
+  const T = teams.map(c => ({ c, p: 0, j: 0, v: 0, gp: 0, gc: 0 })), at = c => T.find(x => x.c === c);
+  for (const m of list) { if (m.ts + MATCH_MS > until) continue; const A = at(m.a), B = at(m.b), x = m.ga.length, y = m.gb.length; if (!A || !B) continue; A.j++; B.j++; A.gp += x; A.gc += y; B.gp += y; B.gc += x; if (x > y) { A.v++; A.p += 3; } else if (x < y) { B.v++; B.p += 3; } else { A.p++; B.p++; } }
+  return T.sort((a, b) => b.p - a.p || b.v - a.v || (b.gp - b.gc) - (a.gp - a.gc) || b.gp - a.gp || fh(a.c.name.length, a.c.name.charCodeAt(1)) - fh(b.c.name.length, b.c.name.charCodeAt(1)));
+}
+const WM = new Map();
+function world(c) {
+  if (WM.has(c)) return WM.get(c);
+  const base = c * 15, r = frng(c, 9191), t = FK.map(euSel);
+  const PAIR = [[[0, 1], [2, 3]], [[0, 2], [3, 1]], [[0, 3], [1, 2]]];
+  const elim = []; for (let n = 0; n < 6; n++) elim.push(PAIR[n % 3].map(([x, y], j) => wm(`E${c}.${n}.${j}`, t[n < 3 ? x : y], t[n < 3 ? y : x], base + n)));
+  const eAll = elim.flat(), qual = gTable(t, eAll, Infinity).slice(0, 3).map(x => x.c);
+  const rest = shuf(SEL, r).slice(0, 13), pots = [...shuf(qual, r), ...rest];
+  const groups = [0, 1, 2, 3].map(g => [pots[g], ...[4, 8, 12].map(o => pots[g + o])]);
+  // 3 Eurasians head three groups; 13 others fill the rest
+  const gm = [0, 1, 2].map(n => groups.flatMap((G, g) => PAIR[n].map(([x, y], j) => wm(`W${c}.${g}.${n}.${j}`, G[x], G[y], base + 6 + n))));
+  const gt = g => gTable(groups[g], gm.flat(), Infinity).map(x => x.c), top = [0, 1, 2, 3].map(gt);
+  const qf = [[0, 1], [2, 3], [1, 0], [3, 2]].map(([x, y], n) => wm(`W${c}.q${n}`, top[x][0], top[y][1], base + 9, true));
+  const sf = [0, 1].map(n => wm(`W${c}.s${n}`, winner(qf[n * 2]), winner(qf[n * 2 + 1]), base + 10, true));
+  const loser = m => winner(m) === m.a ? m.b : m.a;
+  const third = wm(`W${c}.t`, loser(sf[0]), loser(sf[1]), base + 11, true), final = wm(`W${c}.f`, winner(sf[0]), winner(sf[1]), base + 11, true);
+  const E = { c, teams: t, elim, qual, groups, gm, qf, sf, third, final }; WM.set(c, E); return E;
+}
+// Club World Cup: the leader of each Eurasian league (as the table stood that morning) against four clubs from abroad
+const leaders = until => { const n = Math.max(0, roundsUpTo(Math.floor((Math.min(until, Date.now()) + BR_MS) / DAY_MS)) - 1); return FK.map(k => ({ ...table(k, Math.floor(n / 38), Math.min(until, Date.now()))[0].c, f: 1.08, id: 'cl' + k })); };
+const clubStart = c => atH(wDay(c * 15 + 12), 6), CW = new Map();
+function clubs(c) {
+  if (CW.has(c)) return CW.get(c);
+  const base = c * 15 + 12, r = frng(c, 7373), eu = shuf(leaders(clubStart(c)), r), out = shuf(CLW, r).slice(0, 4);
+  const qf = eu.map((a, n) => wm(`M${c}.q${n}`, a, out[n], base, true));
+  const sf = [0, 1].map(n => wm(`M${c}.s${n}`, winner(qf[n * 2]), winner(qf[n * 2 + 1]), base + 1, true));
+  const E = { c, qf, sf, final: wm(`M${c}.f`, winner(sf[0]), winner(sf[1]), base + 2, true) };
+  if (Date.now() >= clubStart(c)) CW.set(c, E); return E;
+}
+// what is known now (a phase only shows once the one before it has been played)
+function worldDay(d) {
+  if (d < W0 || !wOk(d)) return [];
+  const i = wIdx(d), c = Math.floor(i / 15), p = i % 15, known = atH(d, 22) - Date.now() < 36 * 36e5;
+  if (!known) return [];
+  if (p < 6) return world(c).elim[p].map(m => ({ m, comp: 'Eliminatórias da Copa', h: 'copa.mundo', lbl: `Eliminatórias · rodada ${p + 1}` }));
+  const prev = atH(wDay(i - 1), 22) + MATCH_MS <= Date.now();
+  if (p === 6 || (p < 12 && prev)) { const E = world(c), L = p < 9 ? E.gm[p - 6] : p === 9 ? E.qf : p === 10 ? E.sf : [E.third, E.final];
+    return L.map(m => ({ m, comp: 'Copa do Mundo', h: 'copa.mundo', lbl: p < 9 ? `Copa do Mundo · grupos, rodada ${p - 5}` : m === E.final ? 'FINAL da Copa do Mundo' : m === E.third ? '3º lugar da Copa do Mundo' : p === 9 ? 'Quartas da Copa do Mundo' : 'Semifinal da Copa do Mundo', champ: m === E.final })); }
+  if (p >= 12 && (p === 12 || prev)) { const E = clubs(c), L = p === 12 ? E.qf : p === 13 ? E.sf : [E.final];
+    return L.map(m => ({ m, comp: 'Mundial de Clubes', h: 'mundial.clubes', lbl: p === 14 ? 'FINAL do Mundial de Clubes' : p === 13 ? 'Semifinal do Mundial' : 'Quartas do Mundial', champ: p === 14 })); }
+  return [];
 }
 // ---- the Eurogram channels ----
 const FUT_OFF = [
   { h: 'copa.eurasiana', n: 'Copa Eurasiana', ico: '🏆', k: 1, col: '#b8860b', seg: 128400, bio: 'Canal oficial da Copa Eurasiana. Toda quarta-feira: semifinais às 19h, terceiro lugar às 20h e final às 21h.' },
   { h: 'futebol.eurasia', n: 'Futebol da Eurásia', ico: '⚽', k: 1, col: '#138a4a', seg: 94100, bio: 'Todos os jogos, de todas as competições.' },
   { h: 'continental.eurasia', n: 'Continental da Eurásia', ico: '🌍', k: 1, col: '#5b3fb5', seg: 87600, bio: 'Os 2 primeiros de cada liga. Quartas, semifinais e final em três sábados, às 22h.' },
+  { h: 'copa.mundo', n: 'Copa do Mundo', ico: '🏆', k: 1, col: '#7a1030', seg: 214000, bio: 'Eliminatórias (só 3 passam) e Copa do Mundo. Jogos às 22h.' },
+  { h: 'mundial.clubes', n: 'Mundial de Clubes', ico: '🌐', k: 1, col: '#0e5a8a', seg: 132000, bio: 'Os líderes de cada liga contra clubes de fora. Jogos às 22h.' },
   ...FK.map(k => ({ h: 'liga.' + FCODE[k], n: 'Liga de ' + FNAME[k], ico: '🥇', k, seg: 41000 + k * 3100, bio: `Campeonato de ${FNAME[k]}: 20 clubes, 38 rodadas.` }))
 ];
 const fAuthor = h => { const o = FUT_OFF.find(x => x.h === h); return { name: o.n, handle: o.h, k: o.k, off: o.h }; };
@@ -7696,10 +7759,15 @@ function futPosts(who, h, back = 3, all = false) {
         add('futebol.eurasia', 'fx' + m.id, m.ts + MATCH_MS + 1000, `${all ? '⚽' : '🔥 Chuva de gols!'} ${comp}: ${line(m)}`, 700, 'Todos os jogos'); }
     }
   }
+  for (let d = Math.max(W0, today() - back); d <= today(); d++) for (const x of worldDay(d)) { const m = x.m, end = m.ts + MATCH_MS;
+    add(x.h, 'fw' + m.id, end, `${x.champ ? `👑 ${winner(m).name.toUpperCase()} É CAMPE${x.h === 'copa.mundo' ? 'Ã' : 'ÃO'} DO MUNDO!\n\n` : ''}Fim de jogo · ${x.lbl}\n${line(m)}`, x.champ ? 15800 : 3900, x.comp);
+    add('futebol.eurasia', 'fx' + m.id, end + 1000, `⚽ ${x.lbl}: ${line(m)}`, 1900, 'Todos os jogos'); }
+  for (let d = Math.max(W0, today() - back); d <= today(); d++) if (wOk(d) && wIdx(d) % 15 === 5) { const E = world(Math.floor(wIdx(d) / 15)), T = gTable(E.teams, E.elim.flat(), Infinity);
+    add('copa.mundo', 'fwq' + E.c, atH(d, 22) + MATCH_MS + 2000, `🎟️ Classificados para a Copa do Mundo:\n\n${E.qual.map(t => '✅ ' + t.name).join('\n')}\n\n❌ ${T[3].c.name} está fora`, 11200, 'Eliminatórias'); }
   return out;
 }
 const line0 = m => `${m.a.name} x ${m.b.name}`;
-window.__fut = { today: () => dayMatches(today()), cont, contDay, dayMatches, table, edition, leagueRound, clubs: FCLUBS };
+window.__fut = { world, clubs2: clubs, worldDay, today: () => dayMatches(today()), cont, contDay, dayMatches, table, edition, leagueRound, clubs: FCLUBS };
 // ---- the Futebol app ----
 const fEl = document.createElement('div'); fEl.id = 'fut'; document.body.appendChild(fEl);
 const fBtn = document.createElement('button'); fBtn.id = 'bFut'; document.getElementById('panel').appendChild(fBtn);
@@ -7721,7 +7789,7 @@ fCss.textContent = `#fut{display:none;position:fixed;inset:0;z-index:40;flex-dir
 #fut .nv{display:flex;justify-content:space-between;align-items:center;margin:8px 0}`;
 document.head.appendChild(fCss);
 let fTab = 'hoje', fK = 0, fSub = 'tab', fRound = null, fTimer = null;
-const crest = c => c.nat ? `<img class="cr" src="${FSHIELD[c.k]}" alt="">` : `<i class="cr" style="background:${c.c1};border-color:${c.c2}">${c.ini}</i>`;
+const crest = c => c.flag ? `<i class="cr" style="border:0;font-size:22px">${c.flag}</i>` : c.nat ? `<img class="cr" src="${FSHIELD[c.k]}" alt="">` : `<i class="cr" style="background:${c.c1};border-color:${c.c2}">${c.ini}</i>`;
 const card = (m, extra) => { const s = score(m), mid = s.st === 'prox' ? `<small>${extra || dm(Math.floor((m.ts + BR_MS) / DAY_MS))}</small>${hm(m.ts)}` : `${s.a} - ${s.b}<small class="${s.st === 'vivo' ? 'live' : ''}">${s.st === 'vivo' ? '● ' + s.min + "'" : s.pen ? `pên. ${s.pen[0]}-${s.pen[1]}` : 'fim'}</small>`;
   return `<div class="m${m.cup ? ' cup' : ''}"><div class="t">${crest(m.a)}<span>${m.a.name}</span></div><div class="s">${mid}</div><div class="t r">${crest(m.b)}<span>${m.b.name}</span></div></div>`; };
 const chips = () => `<div class="tabs" style="padding:0">${FK.map(k => `<button data-k="${k}" class="${k === fK ? 'on' : ''}">${FNAME[k]}</button>`).join('')}</div>`;
@@ -7757,6 +7825,48 @@ function contHTML() {
   if (done >= 0 && !running) h += '<h5>Última final</h5>' + card(cont(done).final);
   return h;
 }
+// ---- the three world tabs ----
+const wbox = (ico, t, sub) => `<div class="big">${ico}<br><b>${t}</b><br><small>${sub}</small></div>`;
+const wrow = t => `<tr${t.in ? ' style="background:#17402c"' : ''}><td class="n"><span>${crest(t.c)}${t.c.name}</span></td><td><b>${t.p}</b></td><td>${t.j}</td><td>${t.v}</td><td>${t.gp - t.gc}</td></tr>`;
+const wtab = (rows, n) => '<table><tr><th></th><th>P</th><th>J</th><th>V</th><th>SG</th></tr>' + rows.map((t, i) => wrow({ ...t, in: i < n })).join('') + '</table>';
+const dd = i => dm(wDay(i));
+const later = txt => `<div class="m" style="display:block;text-align:center">${txt}</div>`;
+function elimHTML() {
+  let c = wCyc(); const E = world(c), all = E.elim.flat(), done = all.every(over), T = gTable(E.teams, all);
+  let h = wbox('🎟️', 'Eliminatórias da Copa', `Só 3 passam · ${dd(c * 15)} a ${dd(c * 15 + 5)} · 22h`);
+  h += wtab(T, all.some(over) ? 3 : 0);
+  if (done) h += `<h5>Vão para a Copa</h5>${later(E.qual.map(t => t.name).join(' · '))}<h5>Ficou de fora</h5>${later(T[3].c.name + ' 😭')}`;
+  E.elim.forEach((L, n) => h += `<h5>Rodada ${n + 1} · ${dd(c * 15 + n)}</h5>` + L.map(m => card(m)).join(''));
+  return h;
+}
+function worldHTML() {
+  const c = wCyc(), E = world(c), ready = E.elim.flat().every(over), b = c * 15;
+  let h = wbox('🏆', 'Copa do Mundo', `Grupos ${dd(b + 6)} a ${dd(b + 8)} · final ${dd(b + 11)} · 22h`);
+  if (over(E.final)) h = `<div class="big">${crest(winner(E.final))}<div><b>${winner(E.final).name} é campeã do mundo!</b></div></div>`;
+  if (!ready) h += later('Os grupos saem quando as eliminatórias acabarem.');
+  else {
+    const gm = E.gm.flat(), gDone = gm.every(over);
+    if (gDone) h += '<h5>Quartas de final</h5>' + E.qf.map(m => card(m)).join('');
+    if (E.qf.every(over)) h += '<h5>Semifinais</h5>' + E.sf.map(m => card(m)).join('');
+    if (E.sf.every(over)) h += '<h5>3º lugar</h5>' + card(E.third) + '<h5>Final</h5>' + card(E.final);
+    E.groups.forEach((G, g) => h += `<h5>Grupo ${'ABCD'[g]} · passam 2</h5>` + wtab(gTable(G, gm), 2) + gm.filter(m => G.includes(m.a)).map(m => card(m)).join(''));
+  }
+  if (c > 0) h += '<h5>Última final</h5>' + card(world(c - 1).final);
+  return h;
+}
+function clubHTML() {
+  const c = wCyc(), b = c * 15 + 12, started = Date.now() >= clubStart(c);
+  let h = wbox('🌐', 'Mundial de Clubes', `Quartas ${dd(b)} · semis ${dd(b + 1)} · final ${dd(b + 2)} · 22h`);
+  if (!started) h += '<h5>Vão os líderes de cada liga. Hoje seriam</h5><table>' + leaders(Date.now()).map(t => `<tr><td class="n"><span>${crest(t)}${t.name}</span></td><td>${FNAME[t.k]}</td></tr>`).join('') + '</table>';
+  else { const E = clubs(c);
+    if (over(E.final)) h = `<div class="big">${crest(winner(E.final))}<div><b>${winner(E.final).name} é campeão mundial!</b></div></div>`;
+    h += '<h5>Quartas de final</h5>' + E.qf.map(m => card(m)).join('');
+    if (E.qf.every(over)) h += '<h5>Semifinais</h5>' + E.sf.map(m => card(m)).join('');
+    if (E.sf.every(over)) h += '<h5>Final</h5>' + card(E.final);
+  }
+  if (c > 0) h += '<h5>Última final</h5>' + card(clubs(c - 1).final);
+  return h;
+}
 function leagueHTML() {
   const cur = leagueNow(); if (fRound == null) fRound = cur.round;
   let h = chips() + `<div class="nv"><button data-sub="tab" class="${fSub === 'tab' ? 'on' : ''}">Tabela</button><button data-sub="jog" class="${fSub === 'jog' ? 'on' : ''}">Jogos da temporada</button><small>Temporada ${cur.season + 1}</small></div>`;
@@ -7767,7 +7877,7 @@ function leagueHTML() {
 function futDraw() {
   if (fEl.style.display !== 'flex') return;
   const bd = fEl.querySelector('.bd'), y = bd ? bd.scrollTop : 0;
-  fEl.innerHTML = `<div class="hd"><b>⚽ Futebol</b><button data-x="1">✕ fechar</button></div><div class="tabs">${[['hoje', 'Jogos'], ['copa', '🏆 Copa'], ['cont', '🌍 Continental'], ['liga', 'Ligas']].map(([id, n]) => `<button data-tab="${id}" class="${fTab === id ? 'on' : ''}">${n}</button>`).join('')}</div><div class="bd">${fTab === 'hoje' ? todayHTML() : fTab === 'copa' ? cupHTML() : fTab === 'cont' ? contHTML() : leagueHTML()}</div>`;
+  fEl.innerHTML = `<div class="hd"><b>⚽ Futebol</b><button data-x="1">✕ fechar</button></div><div class="tabs">${[['hoje', 'Jogos'], ['copa', '🏆 Copa'], ['cont', '🌍 Continental'], ['elim', '🎟️ Eliminatórias'], ['mundo', '🏆 Mundo'], ['mclub', '🌐 Mundial'], ['liga', 'Ligas']].map(([id, n]) => `<button data-tab="${id}" class="${fTab === id ? 'on' : ''}">${n}</button>`).join('')}</div><div class="bd">${fTab === 'hoje' ? todayHTML() : fTab === 'copa' ? cupHTML() : fTab === 'cont' ? contHTML() : fTab === 'elim' ? elimHTML() : fTab === 'mundo' ? worldHTML() : fTab === 'mclub' ? clubHTML() : leagueHTML()}</div>`;
   fEl.querySelector('.bd').scrollTop = y;
 }
 fEl.addEventListener('click', e => {
@@ -8803,7 +8913,7 @@ function postHTML(P) {
   return `<div class="gp" data-id="${escH(P.id)}"><div class="hd">${avatar(P.a)}<div class="nm" data-prof="${escH(profKey(P.a))}">${escH(P.a.name)}${(P.a.off && !offBy(P.a.off)?.anon) || (P.player && playerFollowers(P.a.code, feedCache) >= 2500) ? '<span class="vf">✔</span>' : ''}${P.player ? '<span class="pl">JOGADOR</span>' : ''}<small>@${escH(P.a.handle || '')} · ${escH(P.place || '')}</small></div>${follow}</div>
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798071736" poster="nv/${escH(P.video)}.jpg?v=1798071736" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798073383" poster="nv/${escH(P.video)}.jpg?v=1798073383" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
@@ -10529,7 +10639,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798071736', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798073383', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -11351,7 +11461,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798071736';
+const BUILD = '1798073383';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
