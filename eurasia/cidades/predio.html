@@ -16,6 +16,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #deb{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:max-content;max-width:min(640px,96vw);z-index:4}
 #deb button{border:2px solid #ffd166;border-radius:20px;padding:11px 16px;font:800 14px system-ui,sans-serif;color:#fff;background:#0b1440ee}
 #deb button.on{background:#ffd166;color:#1b1200}
+#debq{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 64px);width:min(560px,92vw);box-sizing:border-box;text-align:center;color:#fff;background:#0b1440e6;border:2px solid #3a7bff;border-radius:14px;padding:9px 12px;font:600 14px system-ui,sans-serif;z-index:4;pointer-events:none}
+#debq b{display:block;font-size:17px;margin:3px 0}#debq:empty{display:none}
 #deb p{width:100%;margin:0;text-align:center;background:#0b1440cc;border-radius:10px;padding:6px 10px}
 body:has(#deb) #acoes{display:none}
 #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0b1220;z-index:5}
@@ -429,7 +431,7 @@ const LUGARES = {
         if (V && V.pct != null) { g.font = '900 76px system-ui'; g.fillStyle = i ? '#ff7d96' : '#7aa2ff'; g.fillText((i ? 100 - V.pct : V.pct) + '%', x, 405); }
         if (V && V.ja && f === 'pergunta') { g.fillStyle = V.ja[i] ? '#5ce08a' : '#8a93b5'; g.font = '700 26px system-ui'; g.fillText(V.ja[i] ? '✔ respondeu' : 'pensando…', x, 475); } });
       g.fillStyle = '#fff';
-      if (f === 'pergunta' || f === 'revela') { g.font = '700 26px system-ui'; g.fillStyle = '#9fb2e8'; g.fillText(`Pergunta ${V.rodada + 1} de 3`, 640, 135); g.fillStyle = '#fff'; g.font = '800 40px system-ui'; quebra(V.q, 640, 190, 560, 50);
+      if (f === 'pergunta' || f === 'revela') { g.font = '700 26px system-ui'; g.fillStyle = '#9fb2e8'; g.fillText(`Pergunta ${V.rodada + 1} de ${V.total || 5}`, 640, 135); g.fillStyle = '#fff'; g.font = '800 40px system-ui'; quebra(V.q, 640, 190, 560, 50);
         if (f === 'pergunta') { g.font = '900 110px system-ui'; g.fillStyle = resta() < 6 ? '#ff5a5a' : '#ffd166'; g.fillText(resta(), 640, 400); }
         else V.falas.forEach((t, i) => { g.fillStyle = i ? '#ff3a62' : '#2f66ff'; g.fillRect(360, 300 + i * 105, 560, 88); g.fillStyle = '#fff'; g.font = '800 30px system-ui'; g.fillText(V.nomes[i] + ':', 640, 325 + i * 105); g.font = '600 28px system-ui'; g.fillText(t, 640, 362 + i * 105); }); }
       else if (f === 'contagem') { g.font = '800 46px system-ui'; g.fillText('No ar em', 640, 230); g.font = '900 170px system-ui'; g.fillStyle = '#ffd166'; g.fillText(resta(), 640, 380); }
@@ -445,17 +447,43 @@ const LUGARES = {
       else if (V && f === 'espera' && V.pode && V.meu < 0) h = '<button data-d="subir">🎤 Aceitar o debate</button>';
       else if (V && f === 'espera' && V.meu >= 0) h = '<p>Você está no púlpito. Chame seu amigo pra entrar no estúdio.</p><button data-d="descer">Descer</button>';
       else if (V && f === 'pergunta' && V.meu >= 0) h = V.ops.map((o, j) => `<button data-d="resp" data-j="${j}" class="${V.minha === j ? 'on' : ''}">${o}</button>`).join('');
+      if (V && f === 'fim' && V.meu >= 0 && !fora) h += '<button data-sair="1">🚶 Sair do púlpito</button>';
       if (h !== hudAnt) { hudAnt = h; hud.innerHTML = h; }
     }
-    hud.addEventListener('click', e => { const b = e.target.closest('button'); if (b) post({ t: 'deb', cmd: b.dataset.d, j: +b.dataset.j }); });
+    // first person: your eyes at your own lectern, your hands on it, the question in front of you
+    const faixaQ = document.createElement('div'); faixaQ.id = 'debq'; document.body.appendChild(faixaQ);
+    const maos = new T.Group(); maos.visible = false; scene.add(maos); let fora = false, antes = null, qAnt = '';
+    for (const z of [-0.19, 0.19]) { const manga = add(new T.CapsuleGeometry(0.055, 0.34, 4, 10), M(0x07080d, 0.7), 0.2, 0, z, 0, maos); manga.rotation.z = Math.PI / 2; add(new T.SphereGeometry(0.058, 14, 12), M(0xe0ac82, 0.7), -0.04, 0, z * 0.93, 0, maos).scale.set(1.35, 0.6, 1); }
+    function primeira() {
+      const f = V ? V.fase : 'vazio'; if (f !== 'fim') fora = false;
+      const dentro = !!(V && V.meu >= 0 && f !== 'vazio' && !fora);
+      if (dentro) {
+        const s = V.meu ? 1 : -1, base = -s * Math.PI / 2;
+        if (!antes) { antes = { x: P.x, z: P.z, yaw: P.yaw, pit: P.pit }; P.yaw = base; P.pit = -0.17; }
+        P.yaw = base + Math.max(-1.5, Math.min(1.5, Math.atan2(Math.sin(P.yaw - base), Math.cos(P.yaw - base))));
+        NOAR = { p: [s * 4.2, 1.9, -5] };
+        maos.visible = true; maos.position.set(s * 3.22, 1.34, -5); maos.rotation.y = s > 0 ? 0 : Math.PI;
+      } else { NOAR = null; maos.visible = false; if (antes) { Object.assign(P, antes); antes = null; } }
+      lados.forEach((L, i) => { L.P.g.visible = !!(V && (i ? V.b : V.a)) && !(dentro && i === V.meu); });
+      let q = '';
+      if (dentro) {
+        const rival = V.nomes[1 - V.meu], placar = V.pct != null ? `Você ${V.meu ? 100 - V.pct : V.pct}% × ${V.meu ? V.pct : 100 - V.pct}% ${rival}` : '';
+        if (f === 'pergunta') q = `Pergunta ${V.rodada + 1} de ${V.total} · ⏱ ${resta()}s<b>${V.q}</b>${V.ja && V.ja[1 - V.meu] ? rival + ' já respondeu' : rival + ' está pensando…'}`;
+        else if (f === 'revela') q = `Você: “${V.falas[V.meu]}”<b>${rival}: “${V.falas[1 - V.meu]}”</b>${placar}`;
+        else if (f === 'contagem') q = `No ar em<b>${resta()}</b>Arraste pra olhar o estúdio`;
+        else if (f === 'espera') q = `Você está no púlpito<b>Esperando o adversário…</b>`;
+        else if (f === 'fim') q = `A plateia decidiu<b>${V.pct === 50 ? 'EMPATE!' : (V.pct > 50) === (V.meu === 0) ? '🏆 Você venceu!' : rival + ' venceu'}</b>${placar}`;
+      }
+      if (q !== qAnt) { qAnt = q; faixaQ.innerHTML = q; }
+      botoes();
+    }
+    hud.addEventListener('click', e => { if (e.target.closest('[data-sair]')) { fora = true; primeira(); return; } const b = e.target.closest('button[data-d]'); if (b) post({ t: 'deb', cmd: b.dataset.d, j: +b.dataset.j }); });
     addEventListener('message', e => { const m = e.data; if (m && m.eurasiaMap && m.t === 'deb') { V = m.v; recebido = performance.now(); botoes(); } });
     post({ t: 'deb', cmd: 'olha' });
     ANIM.push(t => {
       desenha();
       lados.forEach((L, i) => { L.P.talk = V && (V.fase === 'revela' || V.fase === 'fim'); });
-      // on air: a candidate sees the rival across the stage, with the big screen behind
-      NOAR = null;
-      if (V && V.meu >= 0 && V.fase !== 'vazio') { const perto = V.fase === 'pergunta'; NOAR = perto ? { p: [0, 2.5, 0.3], a: [0, 2.25, -7] } : { p: [0, 2.8, 1.8], a: [0, 2.7, -7] }; }
+      primeira();
     });
     desenha();
   },
@@ -539,11 +567,12 @@ function frame(ms) {
   requestAnimationFrame(frame);
   const t = ms / 1000, dt = Math.min(0.05, t - T0 || 0.016); T0 = t; if (!pronto) return;
   let fx = P.mx + (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0), fz = P.mz + (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
-  P.m = Math.hypot(fx, fz) > 0.12 ? 1 : 0;
+  P.m = !NOAR && Math.hypot(fx, fz) > 0.12 ? 1 : 0;
   if (P.m) { const s = Math.sin(P.yaw), c = Math.cos(P.yaw), v = 4.4 * dt, nx = P.x + (-fz * s - fx * c) * v, nz = P.z + (-fz * c + fx * s) * v; if (livre(nx, P.z)) P.x = nx; if (livre(P.x, nz)) P.z = nz; }
   cam.position.set(P.x, 1.66 + (P.m ? Math.sin(t * 9) * 0.035 : 0), P.z); cam.rotation.set(P.pit, P.yaw + Math.PI, 0, 'YXZ');
   pessoas(t, dt); for (const f of ANIM) f(t);
-  joy.style.display = NOAR ? 'none' : ''; if (NOAR) { cam.position.set(...NOAR.p); cam.lookAt(...NOAR.a); }
+  joy.style.display = NOAR ? 'none' : ''; if (NOAR) cam.position.set(...NOAR.p);
+  const fovQ = NOAR ? 48 : (window.__fov0 = window.__fov0 || cam.fov); if (cam.fov !== fovQ) { window.__fov0 = window.__fov0 || cam.fov; cam.fov = fovQ; cam.updateProjectionMatrix(); }
   if (pet) {   // trots a little ahead of the president, to one side
     const s = Math.sin(P.yaw), c = Math.cos(P.yaw), gx = P.x + s * 2.3 - c * 0.9, gz = P.z + c * 2.3 + s * 0.9, dx = gx - pet.g.position.x, dz = gz - pet.g.position.z, d = Math.hypot(dx, dz);
     if (d > 0.3) { const v = Math.min(d, 5 * dt); pet.g.position.x += dx / d * v; pet.g.position.z += dz / d * v; pet.g.rotation.y = Math.atan2(dx, dz); pet.leg.forEach((l, i) => l.rotation.x = Math.sin(t * 13 + (i % 2 ? 3.14 : 0)) * 0.6); }

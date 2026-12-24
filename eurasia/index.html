@@ -6331,7 +6331,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798081087').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798081087', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798082770').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798082770', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -9037,7 +9037,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ <b>${P.views}</b> · toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798081087" poster="nv/${escH(P.video)}.jpg?v=1798081087" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798082770" poster="nv/${escH(P.video)}.jpg?v=1798082770" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
@@ -10763,7 +10763,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798081087', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798082770', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -10795,7 +10795,7 @@ const TELAS = {
     return carta(`⚖️ Caso do mês: ${k.nome}`, `<small>Acusado(a) de <b>${k.crime}</b>. Leia as três provas: uma delas pode enganar.</small>` + k.provas.map((p, i) => `<div class="xl"><span>${i + 1}. ${p}</span></div>`).join('') + (feito ? `<b>${g.jr ? '✅ Você acertou' : '❌ Você errou'}: era ${k.culpado ? 'culpado(a)' : 'inocente'}.</b><small>Outro caso chega no mês que vem.</small>` : `<div class="xr">${bt('🔒 Culpado', { veredito: 1 })}${bt('🕊️ Inocente', { veredito: 0 })}</div>`) + bt('🚪 Ver dentro do tribunal', { entra: 'tribunal' }, 'go')); },
   radio: () => { const R = LUG.radio || {}; return carta(`📻 ${escH(nomeP(myC()))} FM`, `<textarea id="rdTxt" maxlength="110" rows="2" placeholder="Seu recado pro continente">${escH((R[myC()] || {}).txt || '')}</textarea><small>Música da sua rádio:</small><div class="lgG">${Object.entries(MUSICAS).map(([k, m]) => bt(m, { musica: k }, ((R[myC()] || {}).m || 'twosinks') === k ? 'on' : '')).join('')}</div>${bt('🎙️ Colocar no ar', { noar: 1 }, 'go')}`)
     + carta('🎧 Ouvir', ECON_C.map(c => R[c] ? `<div class="xl"><span><b>${escH(nomeP(c))} FM</b><br><small>“${escH(R[c].txt)}”</small></span>${bt('▶', { ouve: c })}</div>` : '').join('') || '<small>Nenhuma rádio no ar ainda.</small>') + bt('⏹ Parar o som', { para: 1 }) + bt('🚪 Entrar no estúdio', { entra: 'radio' }); },
-  debate: () => carta('🎤 Debate ao vivo', `<small>Vocês dois sobem nos púlpitos na mesma hora, frente a frente. São 3 perguntas, 25 segundos cada, com telão e plateia.</small>` + bt('📺 Entrar no estúdio', { entra: 'debate' })),
+  debate: () => carta('🎤 Debate ao vivo', `<small>Vocês dois sobem nos púlpitos na mesma hora, frente a frente. São 5 perguntas sorteadas, 25 segundos cada, em primeira pessoa, com telão e plateia.</small>` + bt('📺 Entrar no estúdio', { entra: 'debate' })),
   trem: () => { const p = Math.min(TREM_TOTAL, tremPago()), c = myC(), meu = +((LUG.trem || {})[c] || 0);
     return carta('🚄 Trem-bala da Eurásia', tremPronto() ? `<small>A linha está pronta e liga as quatro capitais.</small>` + ECON_C.map(o => o === c ? '' : bt(`🎫 Viajar até ${nomeP(o)}`, { viaja: o }, 'go')).join('') : `<small>Obra em conjunto: ${TREM_TOTAL} bi no total. Qualquer país pode pagar quantas partes quiser.</small><div style="height:14px;border-radius:7px;background:#ffffff22"><div style="height:14px;border-radius:7px;background:#ffd75e;width:${p / TREM_TOTAL * 100}%"></div></div><small>${p} de ${TREM_TOTAL} bi · você já pagou ${meu} bi</small>${bt(`Pagar ${TREM_LOTE} bi`, { obra: 1 }, 'go')}`) + carta('', bt('🚪 Ir à estação', { entra: 'estacao' })); },
   espia: () => { const c = myC(), g = lugDe(c), n = g.ep && g.ep.m === gameMonthNow() ? g.ep.n : 0;
@@ -10820,11 +10820,54 @@ function caso(c) {
 }
 // debate
 const respostas = {};
-function perguntas(m) {
-  const P = [['O povo quer mais emprego. O que faz?', ['Abrir fábricas', 'Cortar impostos', 'Contratar no governo']], ['O Executor apareceu. E agora?', ['Mais polícia na rua', 'Toque de recolher', 'Recompensa pra quem ajudar']], ['Sobrou dinheiro no cofre. Vai pra onde?', ['Escolas e hospitais', 'Pontos turísticos', 'Guardar pra crise']],
-    ['Um país vizinho pede ajuda. Ajuda?', ['Ajudo já', 'Só em troca de comércio', 'Primeiro o meu povo']], ['A energia vai faltar no inverno.', ['Mais usinas', 'Comprar dos vizinhos', 'Campanha pra economizar']], ['Protesto na frente do palácio.', ['Sair e conversar', 'Mandar a polícia', 'Prometer mudanças']]];
-  const r = rng(hashS('deb' + m)); return P.map(q => [r(), q]).sort((a, b) => a[0] - b[0]).slice(0, 3).map(x => x[1]);
-}
+const PERGUNTAS = `O povo quer mais emprego. O que faz?|Abrir fábricas|Cortar impostos|Contratar no governo
+O Executor apareceu. E agora?|Mais polícia na rua|Toque de recolher|Recompensa por pista
+Lazarus Kline foi visto perto da capital.|Caçada imediata|Proteger as casas|Pedir ajuda aos vizinhos
+Sobrou dinheiro no cofre. Vai pra onde?|Escolas e hospitais|Pontos turísticos|Guardar pra crise
+Um país vizinho pede ajuda. Ajuda?|Ajudo já|Só em troca de comércio|Primeiro o meu povo
+A energia vai faltar no inverno.|Mais usinas|Comprar dos vizinhos|Campanha pra economizar
+Protesto na frente do palácio.|Sair e conversar|Mandar a polícia|Prometer mudanças
+Os preços estão altos demais.|Baixar impostos|Controlar preços|Aumentar salários
+O pedágio está caro. O que faz?|Baixar o valor|Manter pra consertar estradas|Acabar com o pedágio
+A Floresta pede proteção.|Criar guardas|Liberar madeira com limite|Turismo ecológico
+Um prefeito foi pego roubando.|Prender|Tirar do cargo|Investigar primeiro
+Enchente numa cidade grande.|Mandar resgate|Dar dinheiro às famílias|Pedir ajuda à OPCE
+A neve parou as estradas.|Limpar as pistas|Distribuir cobertores|Suspender as aulas
+Calor recorde no verão.|Piscinas públicas|Plantar árvores|Distribuir água
+O trem-bala precisa de obras.|Pago a maior parte|Divido com todos|Deixo pra depois
+Seu país perdeu a Copa. E aí?|Investir nos clubes|Trocar o técnico|Fazer festa assim mesmo
+Vai ter Avengers: Euraday em 06/07/21.|Feriado nacional|Sessão grátis|Dia normal
+Um disco voador no céu!|Chamar a OPCE|Falar com os aliens|Dizer que é balão
+As escolas estão lotadas.|Construir mais|Aulas em turnos|Pagar mais professores
+Os hospitais têm fila.|Contratar médicos|Construir hospital|Postos nos bairros
+O turismo caiu este mês.|Novo ponto turístico|Festa na praça|Passagem mais barata
+Um país quer fazer aliança.|Aceito|Só comércio|Recuso
+Um país ameaça a fronteira.|Conversar na OPCE|Reforçar o exército|Fechar a fronteira
+O rio da capital está sujo.|Multar fábricas|Mutirão de limpeza|Estação de tratamento
+O trânsito parou a cidade.|Mais ônibus|Alargar ruas|Metrô
+Jovens sem o que fazer.|Quadras de esporte|Cursos grátis|Festivais de música
+two.sinks quer tocar na capital.|Show grátis|Cobrar ingresso|Só no estádio
+O povo quer um feriado novo.|Dia do país|Dia da Floresta|Mais trabalho, menos feriado
+A internet caiu no continente.|Consertar já|Aproveitar o silêncio|Culpar o vizinho
+Se fosse animal, qual seria o mascote do país?|Cachorro|Gato|Burrinho
+O banco está emprestando pouco.|Juros menores|Banco do governo|Deixar como está
+Fábrica nova perto da Floresta.|Liberar|Proibir|Liberar com regra
+Um jornal falou mal de você.|Responder com calma|Processar|Ignorar
+O que vem primeiro no seu governo?|Segurança|Dinheiro no bolso|Saúde e escola
+Vazou um segredo do governo.|Contar tudo|Negar|Investigar quem vazou
+A colheita foi ruim.|Comprar comida fora|Ajudar fazendeiros|Racionar
+Um navio encalhou no porto.|Resgate rápido|Cobrar do dono|Virar atração
+O estádio está velho.|Reformar|Construir outro|Gastar com outra coisa
+A capital precisa de um presente.|Estátua gigante|Parque|Praia artificial
+Como você paga as contas do país?|Mais fábricas|Mais impostos|Mais turismo
+Um rival pede desculpas.|Perdoo|Quero algo em troca|Nem pensar
+Apagão na noite de Ano Novo.|Geradores|Festa à luz de velas|Demitir o responsável
+O museu quer uma peça cara.|Comprar|Pedir doação|Negar
+Animais abandonados nas ruas.|Abrigo público|Campanha de adoção|Castração grátis
+Seu adversário está na frente. Por que votar em você?|Eu faço mais|Eu escuto o povo|Eu não minto`.split('\n').map(l => { const a = l.split('|'); return [a[0], a.slice(1)]; });
+const DEB_N = 5;
+// drawn from the debate's id: different every time, the same for both presidents
+function perguntas(semente) { const r = rng(hashS('deb' + semente)); return PERGUNTAS.map(q => [r(), q]).sort((a, b) => a[0] - b[0]).slice(0, DEB_N).map(x => x[1]); }
 const gostoDe = (m, i, j) => rng(hashS(`gosto${m}_${perguntas(m)[i][0]}_${j}`))() * 10;
 function placar(c, rival) {
   const m = gameMonthNow(), D = LUG.debate || {};
@@ -10841,12 +10884,12 @@ function debVista(S, agora) {
   if (!S.b) return Object.assign(v, { fase: 'espera' });
   const t = (agora - S.t0) / 1000;
   if (t < 0) return Object.assign(v, { fase: 'contagem', resta: -t });
-  const n = Math.min(2, Math.floor(t / DEB_R)), dentro = t - n * DEB_R, Qs = perguntas(S.m), R = S.r || {};
+  const n = Math.min(DEB_N - 1, Math.floor(t / DEB_R)), dentro = t - n * DEB_R, Qs = perguntas(S.id), R = S.r || {};
   const resp = (c, i) => { const x = (R[c] || {})['q' + i]; return x === 0 || x === 1 || x === 2 ? x : null; };
   const gosto = (i, j) => rng(hashS(`gosto${S.m}_${Qs[i][0]}_${j}`))() * 10;
   const pct = ate => { const nota = c => { let s = ((E.sim[c] || {}).aprov || 50) / 10; for (let i = 0; i < ate; i++) { const j = resp(c, i); if (j != null) s += gosto(i, j); } return s; }; const a = nota(S.a), b = nota(S.b); return Math.round(a / (a + b || 1) * 100); };
-  if (t >= DEB_R * 3) return Object.assign(v, { fase: 'fim', pct: pct(3) });
-  Object.assign(v, { rodada: n, q: Qs[n][0], ops: Qs[n][1], minha: v.meu >= 0 ? resp(eu, n) : null });
+  if (t >= DEB_R * DEB_N) return Object.assign(v, { fase: 'fim', pct: pct(DEB_N) });
+  Object.assign(v, { rodada: n, total: DEB_N, q: Qs[n][0], ops: Qs[n][1], minha: v.meu >= 0 ? resp(eu, n) : null });
   if (dentro < DEB_Q) return Object.assign(v, { fase: 'pergunta', resta: DEB_Q - dentro, pct: pct(n), ja: [resp(S.a, n) != null, resp(S.b, n) != null] });
   return Object.assign(v, { fase: 'revela', resta: DEB_R - dentro, pct: pct(n + 1), falas: [S.a, S.b].map(c => resp(c, n) == null ? '(ficou em silêncio)' : Qs[n][1][resp(c, n)]) });
 }
@@ -10985,7 +11028,7 @@ lug.addEventListener('click', async e => {
   else if (d.resp) { const [i, j] = d.resp.split('_').map(Number); respostas[i] = j; redraw(); }
   else if (d.rival) {
     b.disabled = true; const c = myC(), m = gameMonthNow(); await lugLe(); if (((LUG.debate || {})[c] || {}).m === m) return redraw();
-    if (!(await lugPoe('debate/' + c, { m, r: [respostas[0], respostas[1], respostas[2]], rival: d.rival }))) return;
+    if (!(await lugPoe('debate/' + c, { m, r: [0, 1, 2, 3, 4].map(i => respostas[i] ?? 0), rival: d.rival }))) return;
     const p = placar(c, d.rival), v = p > 50 ? 4 : p < 50 ? -2 : 0;
     await lugMuda((s, g) => { if (g.dm === m) return false; g.dm = m; s.aprov += v; if (p > 50) g.deb = (g.deb || 0) + 1; }, p > 50 ? '🏆 Você venceu o debate: aprovação +4!' : p < 50 ? '😬 Debate perdido: aprovação −2.' : 'Debate empatado.');
     fez('debate'); await noticia(`Debate: ${nomeP(c)} ${p}% × ${100 - p}% ${nomeP(d.rival)}`, p >= 50 ? `${nomeP(c)} saiu aplaudido do estúdio.` : `${nomeP(d.rival)} levou a melhor na plateia.`, c); for (const k in respostas) delete respostas[k]; redraw();
@@ -11585,7 +11628,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798081087';
+const BUILD = '1798082770';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
