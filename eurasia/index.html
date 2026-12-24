@@ -6339,7 +6339,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798140063').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798140063', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798140508').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798140508', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7570,8 +7570,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798140063', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798140063', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798140508', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798140508', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -9211,7 +9211,20 @@ function newsPosts() {
 }
 const RANK_OFF = { h: 'ranking.eurasia', n: 'Ranking Eurásia', ico: '🏆', k: 0, col: '#c9971c', seg: 214300, bio: 'Quem está na frente na Eurásia, com os números ao vivo.' };
 function rankPosts() { const t = window.__rankResumo ? window.__rankResumo() : ''; if (!t) return []; const d = new Date(), ts = Math.min(Date.now() - 60000, new Date(d.getFullYear(), d.getMonth(), d.getDate(), 9).getTime()), id = 'rank' + d.getDate() + '_' + d.getMonth(), r = gR(hashS(id)), P = { id, ts, a: offAuthor(RANK_OFF), t, place: 'Eurásia', likes: Math.floor(8000 + r() * 9000), cm: [], kind: 'daily', gen: true }; P.cm = [0, 1, 2].map(j => npcComment(r, P, ts + (j + 1) * 30000)); return [P]; }
-const offBy = h => h === RANK_OFF.h ? RANK_OFF : h === NEWS_OFF.h || h === 'alerta.eurasia' ? NEWS_OFF : h === TRAILER_OFF.h ? TRAILER_OFF : OFF.find(o => o.h === h) || FUT_OFF.find(o => o.h === h) || LORE_OFF.find(o => o.h === h);
+// Luiza: a famous model of Eurásia (a 3D character)
+const LUIZA_OFF = { h: 'luiza', n: 'Luiza', ico: '🖤', k: 4, col: '#4a2a6a', seg: 12400000, pic: 'luiza_2', bio: 'Modelo 🖤 Estilo gótico, preto da cabeça aos pés. Perfil oficial.' };
+const LUIZA_T0 = Date.UTC(2026, 11, 24, 19, 28);
+const LUIZA_CAP = ['Aquele meio sorriso de quem sabe de alguma coisa 🖤', 'Olhos verdes, batom preto. O básico. ✨', 'Mão na cintura e atitude. Ensaio novo!', 'Look completo de hoje: renda, corpete e coturno 🕷️', 'Silêncio também é pose 🌑', 'Pensando na próxima coleção...', 'Uma piscadinha pra quem acompanha desde o começo 😉', 'Ensaiando pro desfile de ano novo 🚶‍♀️', 'Olhei pra trás e vi que vocês chegaram a 12 milhões. Obrigada! 💜', 'Boa noite, Eurásia 🌙'];
+const LUIZA_CM = ['RAINHA 👑', 'que ensaio lindo!', 'a mais estilosa da Eurásia', 'esse delineado é perfeito', 'me ensina essa make 🖤', 'capa de revista', 'Luiza nunca erra', 'o coturno é tudo', 'que presença!', 'fã desde o primeiro post', 'quando vem pra Solarius?', 'Astéria te espera ⭐', 'Altamar te ama', 'Zelkovia tem orgulho 💜', 'essa luz ficou incrível', 'quero essa gargantilha', 'maravilhosa demais', 'vi você no desfile!', 'manda um oi pra mim', 'o preto é a sua cor', 'que olhar', 'foto de museu', 'salvei pra me inspirar', 'icônica', 'o Eurogram é dela, a gente só mora', 'passa o nome do batom!'];
+function luizaPosts() {
+  return LUIZA_CAP.map((t, i) => {
+    const ts = LUIZA_T0 - i * 5 * 3600000 - (i ? 9 * 60000 : 0), r = gR(hashS('luiza' + i)), P = { id: 'luz' + i, ts, a: offAuthor(LUIZA_OFF), t, img: 'luiza_' + (i + 1), place: 'Perfil oficial', likes: Math.floor((600000 + r() * 900000) * Math.min(1, 0.25 + Math.max(0, Date.now() - ts) / 36e5 / 4)), cm: [], kind: 'photo', gen: true };
+    const usados = new Set();
+    for (let j = 0; j < 12; j++) { const c = { a: author(r, PK(r, [0, 2, 3, 4])), t: PK(r, LUIZA_CM), ts: ts + (j + 1) * 25000 }; if (c.ts <= Date.now() && !usados.has(c.t)) { usados.add(c.t); P.cm.push(c); } }
+    return P;
+  }).filter(P => P.ts <= Date.now());
+}
+const offBy = h => h === LUIZA_OFF.h ? LUIZA_OFF : h === RANK_OFF.h ? RANK_OFF : h === NEWS_OFF.h || h === 'alerta.eurasia' ? NEWS_OFF : h === TRAILER_OFF.h ? TRAILER_OFF : OFF.find(o => o.h === h) || FUT_OFF.find(o => o.h === h) || LORE_OFF.find(o => o.h === h);
 const offAuthor = o => ({ name: o.n, handle: o.h, k: o.k, off: o.h });
 const GOV_TXT = [
   'Obras de recuperação de ruas começam esta semana em {cidade}. Atenção aos desvios. 🚧', 'Campanha de vagas abertas em {estado}: procure o posto de atendimento mais próximo.', 'Escolas de {cidade} abrem inscrições para atividades no contraturno. 📚', 'Patrulha reforçada nas estradas de {pais} neste fim de semana. Dirija com cuidado. 🚓', 'Coleta de lixo com novo horário em {cidade}. Coloque os sacos para fora à noite.', 'Feira de produtores de {estado} no centro de {cidade}. Prestigie quem planta aqui! 🍎', '{lider} visitou {cidade} hoje e ouviu os moradores de {estado}.', 'Mutirão de atendimento ao cidadão em {cidade}: documentos, orientação e serviços.', 'Turismo em alta! {pais} convida a Eurásia inteira para conhecer {estado}. 🗺️', 'Lembrete: praças e pontos turísticos são de todos. Cuide deles. 💚', 'Nova sinalização nas estradas perto de {cidade}. Fique atento às placas.', 'Canal do cidadão aberto: comente aqui o que precisa melhorar em {cidade}.'];
@@ -9271,6 +9284,7 @@ function profilePosts(h) {
   const i = OFF.findIndex(o => o.h === h), out = [], s1 = Math.floor(Date.now() / GSLOT);
   for (let s = s1 - (((s1 - i) % OFF.length) + OFF.length) % OFF.length, n = 0; n < 40; s -= OFF.length, n++) { const P = offPost(s); if (P) out.push(P); }
   if (h === RANK_OFF.h) return rankPosts();
+  if (h === LUIZA_OFF.h) return luizaPosts();
   if (h === TRAILER_OFF.h) return [...trailer2Posts(), ...trailerPosts()].filter(p => p.a.off === h);
   if (h === NEWS_OFF.h) return [...trailerPosts().filter(p => p.a.off === h), ...trailer2Posts().filter(p => p.a.off === h), ...palhPosts(), ...newsPosts()];
   if (LORE_OFF.some(o => o.h === h)) return lorePosts(author, 14).filter(p => p.a.off === h);
@@ -9283,7 +9297,7 @@ const seasonSlot = slot => { const m0 = (slot * GSLOT - GAME_START) / MONTH_MS, 
 function profHTML(o) {
   return `<div class="gprof"><button data-back="1">← Voltar ao feed</button><div class="top">${avatar(offAuthor(o))}<div><b>${escH(o.n)}</b><span class="vf">✔</span><small>@${o.h}</small></div></div><p>${escH(o.bio)}</p><small><b>${o.seg.toLocaleString('pt-BR')}</b> seguidores · Perfil oficial verificado</small></div>`;
 }
-const stripHTML = () => `<div class="goff">${[TRAILER_OFF, NEWS_OFF, RANK_OFF, ...FUT_OFF, ...OFF].map(o => `<button data-prof="${o.h}">${avatar(offAuthor(o))}<span>${escH(o.n.replace('Governo de ', 'Gov. ').replace(' da Eurásia', ''))}</span></button>`).join('')}</div>`;
+const stripHTML = () => `<div class="goff">${[LUIZA_OFF, TRAILER_OFF, NEWS_OFF, RANK_OFF, ...FUT_OFF, ...OFF].map(o => `<button data-prof="${o.h}">${avatar(offAuthor(o))}<span>${escH(o.n.replace('Governo de ', 'Gov. ').replace(' da Eurásia', ''))}</span></button>`).join('')}</div>`;
 // antes e depois das estações, postado pela Meteorologia (fotos tiradas do próprio mapa)
 const CLIMA = [
   ['Hórus', '🌡️ Hórus: verão x inverno. A neve chega até a parte sul da região! ☀️➡️❄️'],
@@ -9435,7 +9449,7 @@ function photoSrc(av, seed) {
 const profKey = a => a.off ? 'o:' + a.off : a.player ? 'p:' + a.code : 'n:' + a.handle;
 const NPCS = new Map();
 function avatar(a, cls = '') {
-  if (a.off) { const o = offBy(a.off); return `<div class="gav off ${cls}" data-prof="o:${o.h}" style="background:linear-gradient(135deg,${o.col || NCOL[o.k]},#2a0066)">${o.ico}</div>`; }
+  if (a.off) { const o = offBy(a.off); return `<div class="gav off ${cls}" data-prof="o:${o.h}" style="background:linear-gradient(135deg,${o.col || NCOL[o.k]},#2a0066)">${o.pic ? `<img src="gram/${o.pic}.jpg" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:50% 40%">` : o.ico}</div>`; }
   if (!a.player && a.handle) NPCS.set(a.handle, a);
   const src = a.player ? photoSrc(profOf(a.code).av, 'p' + a.code) : faceURI(faceFrom(a.handle || a.name));
   return `<div class="gav ${cls}" data-prof="${escH(profKey(a))}"><img src="${src}" alt=""><i>${FLAGE[a.k] || ''}</i></div>`;
@@ -9617,7 +9631,7 @@ function finish(list) { for (const P of list) { if (!P.player) addPlayerComments
 function feed(slots = 60) {
   const s1 = Math.floor(Date.now() / GSLOT), out = [];
   for (let s = s1; s > s1 - slots; s--) { out.push(...slotPosts(s)); const o = offPost(s); if (o) out.push(o); }
-  out.push(...futPosts(author, null, 1)); out.push(...lorePosts(author, 3).filter(p => p.a.off !== NEWS_OFF.h)); const jn = newsPosts(), jg = playerPosts(); out.push(...jn, ...jg, ...falaPosts(), ...trailerPosts(), ...trailer2Posts(), ...palhPosts(), ...rankPosts()); out.push(...quotePosts(out)); const L = finish(out); for (const [id, t0] of [['tr_main', TR_T0], ['tr2_main', TR2_T0]]) { const i = L.findIndex(P => P.id === id); if (i > 0 && Date.now() - t0 < 2 * 86400000) L.unshift(...L.splice(i, 1)); } return L;
+  out.push(...futPosts(author, null, 1)); out.push(...lorePosts(author, 3).filter(p => p.a.off !== NEWS_OFF.h)); const jn = newsPosts(), jg = playerPosts(); out.push(...jn, ...jg, ...falaPosts(), ...trailerPosts(), ...trailer2Posts(), ...palhPosts(), ...rankPosts(), ...luizaPosts()); out.push(...quotePosts(out.filter(p => p.a.off !== LUIZA_OFF.h))); const L = finish(out); for (const [id, t0] of [['tr_main', TR_T0], ['tr2_main', TR2_T0]]) { const i = L.findIndex(P => P.id === id); if (i > 0 && Date.now() - t0 < 2 * 86400000) L.unshift(...L.splice(i, 1)); } return L;
 }
 const likedOf = P => P.player ? P.liked : myLikes.has(P.id);
 // ---------- quoting a post, like on Twitter ----------
@@ -9654,7 +9668,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798140063" poster="nv/${escH(P.video)}.jpg?v=1798140063" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798140508" poster="nv/${escH(P.video)}.jpg?v=1798140508" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
@@ -9705,7 +9719,7 @@ function profilePage(key) {
   ${list.length ? gridHTML(list) : `<div class="gh" style="text-align:center;color:#a797c8">${mine ? 'Faça seu primeiro post para ganhar seguidores ✨' : 'Sem posts recentes.'}</div>`}`;
 }
 function peopleRows(q) {
-  const L = Object.keys(CODES).map(c => playerAuthor(c)).concat(OFF.map(offAuthor), [offAuthor(NEWS_OFF)], LORE_OFF.map(o => loreAcc(o.h)), [...NPCS.values()]);
+  const L = Object.keys(CODES).map(c => playerAuthor(c)).concat(OFF.map(offAuthor), [offAuthor(LUIZA_OFF), offAuthor(NEWS_OFF)], LORE_OFF.map(o => loreAcc(o.h)), [...NPCS.values()]);
   // quem aparece na história (vítimas do Executor) também pode ser procurado
   lorePosts(author, 14).forEach(p => { const x = p.a; if (!x.off && !x.player && !L.some(y => y.handle === x.handle)) { NPCS.set(x.handle, x); L.push(x); } });
   const n = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -11428,7 +11442,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798140063', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798140508', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -12483,7 +12497,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798140063';
+const BUILD = '1798140508';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
