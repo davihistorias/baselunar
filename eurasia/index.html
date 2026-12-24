@@ -6337,7 +6337,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798115005').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798115005', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798115781').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798115781', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7557,7 +7557,7 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798115005', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798115781', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -8111,25 +8111,35 @@ liveCss.textContent = `#fut .m{cursor:pointer}#fut .placar{display:grid;grid-tem
 document.head.appendChild(liveCss);
 // ---------- the football podcast, on Eurogram ----------
 const POD_H = 'resenha.eurasia', POD_SLOT = 3 * 36e5;
-const POD_HOSTS = ['Dudu Brasa', 'Nina Farias'], POD_FAMOSOS = [['Theo Ramires', 'ator de Euraday'], ['MC Faísca', 'cantor'], ['Bia Lumi', 'influenciadora'], ['Tonho Paredão', 'ex-goleiro'], ['Dona Marlene', 'chef de cozinha'], ['Kiko Vento', 'humorista'], ['Sol Andrade', 'atriz']];
+const POD_HOSTS = ['Dudu Brasa', 'Nina Farias'];
+// guests everybody already knows: [short name, who they are, on a match, on the news, on anything]
+const POD_FAMOSOS = [
+  ['Lazarus', 'o homem de azul', ['Assisti do poste. Ninguém me viu… quase ninguém.', 'O goleiro olhou pra trás bem na hora. Fez bem.'], ['Disseram que me viram em três lugares ontem. Só eram dois.', 'Não dou entrevista sobre isso. Nem sobre a foice.'], ['Eu gosto de neve. Dá pra ver as pegadas de todo mundo.', 'Vocês sempre gravam com a porta destrancada?']],
+  ['Executor', 'o hacker de vermelho', ['Eu já sabia o placar antes do jogo começar.', 'O juiz apaga as mensagens dele. Eu guardei todas.'], ['Essa notícia saiu do meu computador antes de sair no jornal.', 'Perguntem pro presidente o que ele pesquisou ontem.'], ['Dudu, sua senha é o nome do seu cachorro. Troca.', 'Estou nesse podcast e em mais quarenta câmeras agora.']],
+  ['Mestre Branco', 'chefe dos Palhaxotas', ['No morro o jogo é outro. Lá não tem impedimento.', 'Meu time não perde. Ninguém tem coragem de ganhar dele.'], ['Falam muito da gente e sobem pouco pra conversar.', 'Sem comentários. E sem fotos, já basta a última.'], ['Quem me achar no morro ganha uma entrevista.', 'Palhaço é quem paga esse preço no terreno.']],
+  ['two.sinks', 'a banda', ['A gente compôs uma música no intervalo.', 'Se tocar nossa música no estádio, o time vira.'], ['A próxima cidade do show a gente só conta no palco.', 'A gente muda de lugar todo mês, nem o jornal acompanha.'], ['Ensaio foi até quatro da manhã. O vizinho adorou. Mentira.', 'Vem música nova aí. Ou não. Depende do café.']],
+  ['Lúcio', 'presidente de Altamar', ['Altamar joga bonito até quando perde.', 'Vou mandar o juiz pra OPCE.'], ['O governo de Altamar está acompanhando. De longe.', 'O morro está na pauta. Me cobrem.'], ['Praia resolve qualquer problema.', 'Quero ver outro país ter uma baleia daquelas.']],
+  ['Caramelo', 'presidente de Solarius', ['Solarius leva a Copa, pode gravar.', 'Aquele pênalti eu batia melhor.'], ['Em Solarius o sol nasce pra todos, o imposto também.', 'Depois eu respondo, o trem-bala tá saindo.'], ['Calor é estado de espírito.', 'Me chamaram pra falar de futebol, eu vim pelo lanche.']],
+  ['Gersus', 'presidente de Astéria', ['Astéria não perdeu, só não ganhou.', 'Esse atacante eu contrato amanhã.'], ['Vamos resolver isso com calma. Ou com um soco na mesa.', 'Astéria já pediu providências.'], ['A Baía Rosada é melhor que qualquer estúdio.', 'Dormi três horas. Governar é isso.']],
+  ['Marco', 'presidente de Zelkovia', ['Zelkovia tem tática, o resto tem sorte.', 'O VAR precisava ser feito em Zelkovia.'], ['Zelkovia tem um sistema que resolve isso. Está em testes.', 'Não confirmo nem desminto.'], ['Tecnologia é bom, mas a tomada caiu.', 'Na minha praça a conversa é melhor.']]];
 const POD_NEWS = [['o trailer de Euraday', 'Eu vi quatro vezes e ainda não entendi aquele final.', 'Se tiver neve de verdade eu não tô preparado.'], ['os Palhaxotas', 'Meu primo não sobe mais aquele morro.', 'Alguém precisa resolver isso, e não é a gente num podcast.'], ['o preço das coisas', 'Fui comprar um terreno e quase chorei.', 'Tá mais caro que ingresso de final.'], ['as festas na Eurásia', 'Cada semana é uma festa, meu bolso não aguenta.', 'Eu só vou pela comida.'], ['o conselho da OPCE', 'Teve soco na mesa de novo?', 'Aquilo é melhor que muita novela.']];
 const POD_PAPO = [['pastel ou coxinha', 'Coxinha, e quem discorda está errado ao vivo.', 'Pastel de feira ganha de qualquer coisa.'], ['medo de altura', 'Subi no palácio e desci de ré.', 'Eu nem subo em cadeira.'], ['a pior vergonha da vida', 'Acenei de volta pra alguém que não era pra mim.', 'Chamei o presidente de tio.'], ['se ficasse rico amanhã', 'Comprava um time só pra ser escalado.', 'Dormia. Uma semana inteira.'], ['música que não sai da cabeça', 'A do two.sinks, não aguento mais cantar.', 'Pior é quando é jingle de banco.']];
 function podPost(slot) {
-  const r = frng(slot, 77), pk = L => L[Math.floor(r() * L.length)], ts = slot * POD_SLOT + Math.floor(r() * 36e5), tipo = slot % 3, [fam, oque] = pk(POD_FAMOSOS), [h1, h2] = POD_HOSTS;
+  const r = frng(slot, 77), pk = L => L[Math.floor(r() * L.length)], ts = slot * POD_SLOT + Math.floor(r() * 36e5), tipo = slot % 3, [fam, oque, gFut, gNot, gPapo] = POD_FAMOSOS[(slot * 3) % POD_FAMOSOS.length], [h1, h2] = POD_HOSTS;
   let titulo, falas;
   const d = Math.floor((ts + BR_MS) / DAY_MS), jogos = tipo === 0 ? [...dayMatches(d), ...dayMatches(d - 1)].filter(x => x.m.ts + MATCH_MS <= ts) : [];
   if (jogos.length) {
     const m = pk(jogos).m, s = score(m), ev = timeline(m).ev, gol = ev.find(e => e.t === 'gol'), briga = ev.find(e => e.t === 'briga'), red = ev.find(e => e.t === 'ver');
     titulo = `${m.a.name} ${s.a} x ${s.b} ${m.b.name}`;
-    falas = [[h1, `E esse ${titulo}?`], [fam, gol ? `O ${gol.who} decidiu o meu dia. Levantei do sofá.` : 'Zero a zero. Dormi no sofá.'], [h2, briga ? 'E a confusão? Banco contra banco!' : red ? `A expulsão do ${red.who} mudou o jogo.` : 'Jogo limpo, até estranhei.'], [fam, pk(['Juiz precisa de óculos.', 'Técnico tem que sair, falei.', 'Esse time vai longe, anota.', 'Meu time só me faz sofrer.'])], [h1, 'Deixa nos comentários: quem foi o melhor em campo?']];
+    falas = [[h1, `E esse ${titulo}?`], [h2, gol ? `O ${gol.who} decidiu!` : 'Zero a zero, que sono.'], [fam, pk(gFut)], [h2, briga ? 'E a confusão? Banco contra banco!' : red ? `A expulsão do ${red.who} mudou o jogo.` : 'Jogo limpo, até estranhei.'], [h1, 'Deixa nos comentários: quem foi o melhor em campo?']];
   } else {
     const [tema, a, b] = pk(tipo === 2 ? POD_PAPO : POD_NEWS);
     titulo = tema[0].toUpperCase() + tema.slice(1);
-    falas = [[h1, `Hoje o assunto é ${tema}.`], [fam, a], [h2, b], [h1, pk(['Corta essa parte, produção.', 'Isso vai dar processo.', 'Eu concordo e não vou explicar.', 'Próximo assunto antes que eu me complique.'])], [h2, 'E vocês? Falem aí nos comentários.']];
+    falas = [[h1, `Hoje o assunto é ${tema}.`], [h2, a], [h1, `${fam}, e você?`], [fam, pk(tipo === 2 ? gPapo : gNot)], [h2, b], [h1, pk(['Corta essa parte, produção.', 'Isso vai dar processo.', 'Eu concordo e não vou explicar.', 'Próximo assunto antes que eu me complique.'])], [h2, 'E vocês? Falem aí nos comentários.']];
   }
-  const t = `🎙️ RESENHA DA EURÁSIA · ${titulo}\nConvidado: ${fam}, ${oque}\n\n${falas.map(([q, f]) => `${q.split(' ')[0]}: ${f}`).join('\n')}`;
+  const t = `🎙️ RESENHA DA EURÁSIA · ${titulo}\nConvidado: ${fam}, ${oque}\n\n${falas.map(([q, f]) => `${POD_HOSTS.includes(q) ? q.split(' ')[0] : q}: ${f}`).join('\n')}`;
   const P = fpost(POD_H, 'pod' + slot, ts, t, 6000 + Math.floor(r() * 30000), 'Podcast'); P.img = 'pod_' + (tipo + 1);
-  const PC = ['melhor episódio da semana 😂', `${fam.split(' ')[0]} é muito resenha`, 'traz de novo!', 'ouvi lavando louça', 'discordo de tudo mas amei', 'cadê a parte 2?', 'Nina tem razão', 'Dudu falando besteira de novo kkkk'];
+  const PC = ['melhor episódio da semana 😂', `${fam} é muito resenha`, 'traz de novo!', 'ouvi lavando louça', 'discordo de tudo mas amei', 'cadê a parte 2?', 'Nina tem razão', 'Dudu falando besteira de novo kkkk'];
   P.cm.forEach((c, i) => c.t = PC[(slot + i * 3) % PC.length]); return P;
 }
 
@@ -9204,7 +9214,10 @@ const gBody = () => document.getElementById('gBody');
 const gBusy = () => gTab === 'new' || gTab === 'edit' || (document.activeElement && document.activeElement.matches('#gram input, #gram textarea'));
 const renderSoon = () => { clearTimeout(rT); rT = setTimeout(rerender, 80); };
 const rerender = () => { const B = gBody(), st = B.scrollTop, v = [...B.querySelectorAll('video.tvid')].find(x => !x.paused) || [...B.querySelectorAll('video.tvid')].find(x => x.currentTime > 0), tocava = v && !v.paused; render(); const n = v && v.currentTime > 0 && B.querySelector(`video.tvid[src="${v.getAttribute('src')}"]`); if (n) n.replaceWith(v); B.scrollTop = st; if (n && tocava) v.play().catch(() => {}); };
-function go(tab, view = null) { gTab = tab; gView = view; shown = 25; render(); gBody().scrollTop = 0; }
+// every screen opened on top of another is remembered, so "Voltar" goes back one step and not all the way to the feed
+let gHist = [];
+function go(tab, view = null) { if (view || tab === 'new' || tab === 'edit') gHist.push({ tab: gTab, view: gView, shown, y: gBody().scrollTop }); else gHist = []; gTab = tab; gView = view; shown = 25; render(); gBody().scrollTop = 0; }
+function volta() { const h = gHist.pop(); if (!h) return go(gTab === 'edit' ? 'me' : gTab === 'new' ? 'feed' : gTab); gTab = h.tab; gView = h.view; shown = h.shown; render(); gBody().scrollTop = h.y; }
 const closeGram = () => { gEl.style.display = 'none'; stopStory(); window.__pauseMain = false; markDirty(); };
 document.getElementById('gClose').onclick = closeGram;
 window.openGram = () => {
@@ -9306,7 +9319,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798115005" poster="nv/${escH(P.video)}.jpg?v=1798115005" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798115781" poster="nv/${escH(P.video)}.jpg?v=1798115781" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
@@ -9525,7 +9538,7 @@ document.getElementById('gBody').onclick = async e => {
     return;
   }
   const fw = $t('[data-follow]'); if (fw) { toggleFollow(fw.dataset.follow); return; }
-  if ($t('[data-back]')) { if (gTab === 'edit') go('me'); else go(gTab); return; }
+  if ($t('[data-back]')) { volta(); return; }
   const st = $t('[data-story]'); if (st) { showStory(+st.dataset.story); return; }
   if ($t('[data-new]')) { go('new'); return; }
   if ($t('[data-edit]')) { go('edit'); return; }
@@ -11032,7 +11045,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798115005', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798115781', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -11898,7 +11911,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798115005';
+const BUILD = '1798115781';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
