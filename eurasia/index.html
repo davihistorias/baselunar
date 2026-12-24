@@ -6339,7 +6339,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798123005').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798123005', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798124201').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798124201', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7559,8 +7559,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação no Morro', sub: 'Os 4 presidentes', file: 'cidades/operacao.html', ver: '1798123005', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798123005', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação no Morro', sub: 'Os 4 presidentes', file: 'cidades/operacao.html', ver: '1798124201', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798124201', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -8445,10 +8445,10 @@ window.__band = BAND; window.__sinks = { spotAt, spots, enterShow };
     const P = new THREE.Group(); cx(P, .11, .15, .08, M.roupa, 0, .09, 0); cx(P, .115, .025, .085, M.amarelo, 0, .15, 0); for (const x of [-.03, .03]) cx(P, .045, .09, .055, M.preto, x, 0, 0);
     poe(P, new THREE.SphereGeometry(.045, 10, 8), M.pele, 0, .285, 0); poe(P, new THREE.SphereGeometry(.058, 10, 8, 0, 6.29, 0, 1.5), M.amarelo, 0, .3, 0); cx(P, .025, .025, .16, M.preto, .03, .15, .09); return P;
   }
-  const EST = {};   // per country: station, truck, crew, fire, labels
+  const tentou = new Set(); const EST = {};   // per country: station, truck, crew, fire, labels
   function monta() {
     for (const k of PAIS) {
-      if (EST[k]) continue; const cap = capName(k), t = STATES.find(x => x[3] === k && x[2].replace(' ★', '') === cap); if (!t) continue; const [px, pz] = px2w(t[0], t[1]);
+      if (EST[k] || tentou.has(k)) continue; tentou.add(k); const cap = capName(k), t = STATES.find(x => x[3] === k && x[2].replace(' ★', '') === cap); if (!t) continue; const [px, pz] = px2w(t[0], t[1]);
       const q = lote(px, pz, 18, k * 1.7); if (!q) continue; const fx = lote(q[0], q[1], 4.5, k * 2.9, [px, pz]); if (!fx) continue;
       const S = new THREE.Group(); S.position.set(q[0], chao(q[0], q[1]), q[1]); G.add(S);   // the station
       cx(S, 2.2, .06, 1.8, M.preto, 0, -.02, .2); cx(S, 1.5, .62, .8, M.verm, -.15, .04, -.25); cx(S, 1.56, .08, .86, M.branco, -.15, .66, -.25); for (const x of [-.6, -.1]) cx(S, .42, .4, .03, M.branco, x, .04, .16);
@@ -8481,7 +8481,7 @@ window.__band = BAND; window.__sinks = { spotAt, spots, enterShow };
   const tela = (l, x, y, z, mostra) => { const v = new THREE.Vector3(x, y, z).project(camera); const on = mostra && v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05; l.style.display = on ? '' : 'none'; if (on) { l.style.left = (v.x + 1) / 2 * innerWidth + 'px'; l.style.top = (1 - v.y) / 2 * innerHeight + 'px'; } };
   const antes = window.__bandTick;
   window.__bandTick = () => {
-    antes(); if (Object.keys(EST).length < 4) { if (performance.now() > 4000) monta(); }
+    antes(); if (tentou.size < 4 && performance.now() > 4000) monta();
     const agora = Date.now() / 1000, n = Math.floor(agora / CICLO), t = agora - n * CICLO, f = fogoN(n), andando = window.__walkState && window.__walkState();
     for (const e of Object.values(EST)) {
       const meu = f.k === e.k, d = camera.position.distanceTo(e.S.position), perto = d < 130; e.S.visible = e.T.visible = perto;
@@ -9504,7 +9504,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798123005" poster="nv/${escH(P.video)}.jpg?v=1798123005" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798124201" poster="nv/${escH(P.video)}.jpg?v=1798124201" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
@@ -10629,7 +10629,10 @@ function bankDraw() {
   <button data-moeda="1" style="display:block;width:calc(100% - 28px);margin:12px 14px;padding:14px;border:0;border-radius:16px;background:#ffffff1c;color:inherit;font:800 15px system-ui,sans-serif;text-align:left">💱 Moedas: cotação e gráfico ›</button><div class="bh">Extrato</div>${tx.map(t => { const inn = t.para === c && t.de !== 'banco' || t.k === 'loan' || t.k === 'grant'; const title = t.k === 'grant' ? 'Aporte do Eurabank' : t.k === 'loan' ? 'Empréstimo do banco' : t.k === 'pay' ? 'Pagamento da dívida' : inn ? `Recebido de ${nm(t.de)}` : `Enviado para ${nm(t.para)}`; return `<div class="btx"><i>${t.k === 'loan' ? '🏦' : t.k === 'pay' ? '✅' : inn ? '⬇️' : '⬆️'}</i><div class="t">${escH(title)}<small>${day(t.ts)} às ${hm(t.ts)}</small></div><b class="${inn ? 'in' : 'out'}">${inn ? '+' : '−'} ${money(c, +t.v || 0)}</b></div>`; }).join('') || '<div class="znote">Nenhuma movimentação ainda.</div>'}</div>`;
   bank.querySelector('.scroll').scrollTop = topo;
 }
-async function bankOpen() { openApp(bank); bSure = 0; bankDraw(); if (!SANDBOX) { await refreshEcon(); await loadTx(); } else await loadTx(); if (bank.style.display === 'flex') bankDraw(); }
+async function bankOpen() {
+  openApp(bank); bSure = 0; if (!bank.childElementCount) bank.innerHTML = '<div class="znote" style="padding-top:40vh">🏦 Abrindo o Eurabank…</div>';
+  await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));   // the screen shows first, the numbers are drawn right after
+  bankDraw(); if (!SANDBOX) { await refreshEcon(); await loadTx(); } else await loadTx(); if (bank.style.display === 'flex') bankDraw(); }
 async function bankDo(kind, v) {
   const c = myC(); if (bBusy) return; bBusy = true;
   try {
@@ -11250,7 +11253,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798123005', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798124201', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -12289,7 +12292,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798123005';
+const BUILD = '1798124201';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
