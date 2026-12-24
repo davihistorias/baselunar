@@ -6339,7 +6339,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798141778').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798141778', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798142241').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798142241', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7570,8 +7570,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798141778', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798141778', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798142241', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798142241', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -9716,7 +9716,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798141778" poster="nv/${escH(P.video)}.jpg?v=1798141778" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798142241" poster="nv/${escH(P.video)}.jpg?v=1798142241" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -9764,7 +9764,7 @@ function profilePage(key) {
   <div class="gstats"><div><b>${list.length}</b><span>posts</span></div><div><b>${fmt(followers)}</b><span>seguidores</span></div><div><b>${fmt(following)}</b><span>seguindo</span></div><div><b>${fmt(likes)}</b><span>curtidas</span></div></div>
   ${t === 'p' ? `<div class="glvl">${lv[1]}${nx ? ` · faltam ${fmt(nx[0] - followers)} para ${nx[1]}` : ''}</div><div class="gbar"><i style="width:${nx ? Math.round((followers - lv[0]) / (nx[0] - lv[0]) * 100) : 100}%"></i></div>` : ''}
   ${t === 'o' ? disputaHTML(offBy(id)) : ''}
-  <div class="gbtns">${mine ? '<button class="main" data-edit="1">✏️ Editar perfil</button><button data-new="1">➕ Novo post</button>' : `<button class="main" data-follow="${escH(fk)}">${iFollow(fk) ? '✓ Seguindo' : '+ Seguir'}</button>`}</div></div>
+  <div class="gbtns">${mine ? '<button class="main" data-edit="1">✏️ Editar perfil</button><button data-new="1">➕ Novo post</button>' : `<button class="main" data-follow="${escH(fk)}">${iFollow(fk) ? '✓ Seguindo' : '+ Seguir'}</button>${dmBtn(t === 'o' ? 'o:' + id : 'n:' + id)}`}</div></div>
   ${list.length ? gridHTML(list) : `<div class="gh" style="text-align:center;color:#a797c8">${mine ? 'Faça seu primeiro post para ganhar seguidores ✨' : 'Sem posts recentes.'}</div>`}`;
 }
 function peopleRows(q) {
@@ -9801,13 +9801,123 @@ function navHTML() {
   return `<button data-t="feed"${on('feed')} aria-label="Início">🏠</button><button data-t="explore"${on('explore')} aria-label="Explorar">🔍</button><button data-t="new" class="plus" aria-label="Postar">＋</button><button data-t="act"${on('act')} aria-label="Atividade">❤️${n ? `<b>${n > 9 ? '9+' : n}</b>` : ''}</button><button data-t="me"${gTab === 'me' ? ' class="on"' : ''} aria-label="Meu perfil">${myCode ? avatar(playerAuthor(myCode)) : '👤'}</button>`;
 }
 const needLogin = '<div class="gNew"><b>Escolha seu país primeiro</b><div style="color:#b9a8dc">Para postar, seguir e ter perfil, entre com a sua letra no botão 👑 do mapa.</div></div>';
+// ---------- private messages (only on this phone: the characters answer, nothing is sent to anyone) ----------
+const DM_LAZ = { name: 'Lazarus', handle: 'lazarus.k', k: 1, off: 'lazarus.k' };
+const dmStore = () => ls.get('eu_dm_' + myCode) || '{}';
+const dmAll = () => { try { return JSON.parse(dmStore()) || {}; } catch (e) { return {}; } };
+const dmSave = d => ls.set('eu_dm_' + myCode, JSON.stringify(d));
+const dmAcc = key => { const id = key.slice(2); if (key === 'o:lazarus.k') return DM_LAZ; if (key[0] === 'o') { const o = offBy(id); return o ? offAuthor(o) : null; } return NPCS.get(id) || { name: id, handle: id, k: 1 }; };
+const dmAvatar = a => (a.off === 'lazarus.k' ? '<div class="gav"><img src="nv/lz_cam.jpg" alt=""></div>' : avatar(a).replace(/ data-prof="[^"]*"/, ''));
+const dmBtn = key => (!myCode || key[0] === 'p') ? '' : `<button data-dm="${escH(key)}">✉️ Mensagem</button>`;
+const dmTyping = new Set(), dmQueue = {};
+let dmExDay = '';
+const dmUnread = () => Object.values(dmAll()).reduce((s, c) => s + (c.un || 0), 0);
+
+const DM_STYLE = {
+  luiza: { oi: ['oii 🖤', 'oi, tudo bem?', 'ei! que bom te ver por aqui'], elogio: ['ai, obrigada 🖤', 'você é um amor', 'ganhei o dia, obrigada'], solto: ['hoje foi dia de ensaio, tô morta', 'tô escolhendo o look de amanhã', 'me conta mais', 'sério? 👀'], disputa: ['a Vanessa é boa... mas eu cheguei primeiro 😌', 'disputa? nem tô olhando os números (tô sim)'] },
+  vanessa: { oi: ['oiee 🌊', 'oii! tudo certo?', 'fala! chegou em boa hora'], elogio: ['obrigadaaa ☀️', 'que fofo, valeu!', 'aaa amei'], solto: ['acabei de sair do vôlei', 'o mar tava gelado hoje kkkk', 'conta aí', 'jura?? 😮'], disputa: ['vou passar a Luiza, pode anotar 😂', 'me ajuda nessa: manda o povo me seguir'] },
+  gov: { oi: ['Olá! Aqui é a equipe de atendimento.', 'Bom te receber. Como podemos ajudar?'], elogio: ['Agradecemos o retorno!', 'Vamos repassar para a equipe. Obrigado.'], solto: ['Anotado. Vamos encaminhar ao setor responsável.', 'Pode dizer em qual cidade?', 'Entendido. Mais algum detalhe?'] },
+  news: { oi: ['Redação do Eurásia Notícias, pode falar.', 'Oi! Tem pauta pra gente?'], elogio: ['A redação agradece 🙌', 'Obrigado por acompanhar!'], solto: ['Você viu isso pessoalmente?', 'Tem foto ou vídeo?', 'Vamos apurar antes de publicar.', 'Onde foi?'] },
+  memes: { oi: ['eae kkkkk', 'salve salve 😂'], elogio: ['o pai é brabo', 'obg, faço o que posso (nada)'], solto: ['KKKKKKKK mentira', 'isso dá um meme', 'não tankei', 'manda print', 'eu sou você amanhã 💀'] },
+  fut: { oi: ['fala, torcedor! ⚽', 'opa, bora de futebol?'], elogio: ['valeu demais, craque!', 'tamo junto 🏆'], solto: ['e o seu time, como tá?', 'essa rodada vai pegar fogo', 'quem você acha que leva a Eurocup?', 'opinião forte hein 👀'] },
+  banda: { oi: ['eaí 🖤', 'salve, aqui é a two.sinks'], elogio: ['valeu mesmo, isso move a gente', 'tmj 🔴'], solto: ['tamo no ensaio agora', 'vem no show do mês', 'qual música você mais curte?', 'da hora, vou mostrar pros caras'] },
+  vera: { oi: ['shh... quem te passou meu perfil?', 'oi. essa conversa é vigiada, fala baixo'], elogio: ['obrigada. poucos enxergam 👁️'], solto: ['não é coincidência.', 'eu venho avisando há meses', 'anota a data de hoje', 'e quem você acha que ganha com isso? 🤔'] },
+  geral: { oi: ['oii', 'opa, tudo bem?', 'eai!', 'oi oi', 'fala!'], elogio: ['aaah obrigado 🥹', 'valeu!!', 'que gentil', 'você também é top'], solto: ['sério?', 'nossa kkkk', 'entendi', 'me conta isso direito', 'aqui também tá assim', 'pior que é verdade', 'não sabia disso 😮', 'e aí, o que você fez?', 'faz sentido', 'ixi'] }
+};
+const dmKind = a => { const h = a.off || ''; if (h === 'luiza' || h === 'vanessa') return h; if (h.startsWith('gov.') || h === 'opce.oficial' || h === 'floresta.eurasiana' || h === 'meteo.eurasia' || h === 'ranking.eurasia') return 'gov'; if (h === 'news.eurasia') return 'news'; if (h === 'memes.eurasia') return 'memes'; if (h === 'two.sinks') return 'banda'; if (h === 'verdade.oculta') return 'vera'; if (FUT_OFF.some(o => o.h === h) || h === 'euraday.oficial') return 'fut'; return 'geral'; };
+const DM_RISCO = /me matar|suicid|quero morrer|queria morrer|nao aguento mais|me cortar|me machucar|sumir pra sempre|acabar com tudo|tirar minha vida/;
+
+// returns a list of messages to send back
+function dmReply(a, text, chat) {
+  const t = norm(text), r = Math.random, used = new Set(chat.m.filter(x => !x.me).slice(-12).map(x => x.t));
+  const pick = l => { const f = l.filter(x => !used.has(x)); return PK(r, f.length ? f : l); };
+  if (DM_RISCO.test(t)) { chat.cuidado = 1; return ['Ei, para um pouco. Isso é sério, e eu sou só um personagem do jogo.', 'Fala agora com um adulto ou alguém de confiança. O CVV atende de graça, 24h, no 188. Se você estiver em perigo agora, ligue 192.']; }
+  if (chat.cuidado) return [pick(['Espero que você esteja em segurança. Já falou com alguém de confiança?', 'O CVV (188) atende a qualquer hora. Você não precisa passar por isso sem ajuda.'])];
+  if (a.off === 'executor') return [{ t: pick(['te vi.', 'você demorou.', 'eu já sabia que era você.', 'não desliga.']), v: 'executor.mp4' }];
+  if (a.off === 'lazarus.k') return [pick(['...', 'eu vi sua luz acesa.', 'não devia ter me chamado.']), { t: '', v: 'nv/' + pick(['lz_cam', 'lz_rua', 'lz_mata', 'lz_telhado', 'lz_galpao', 'lz_chuva', 'lz_neve', 'lz_estrada']) + '.mp4' }];
+  const kind = dmKind(a), S = DM_STYLE[kind], G = DM_STYLE.geral, me = String(profOf(myCode).n || '').split(' ')[0];
+  if (/(namor|beij|gostos|sensual|pelad|nude|sem roupa|quarto|cama\b|te amo|casa comigo|ficar comigo|manda foto)/.test(t)) return [pick(['ei, aqui não rola esse tipo de papo 🙅', 'vamos manter só na amizade, tá?', 'não curto esse assunto. me conta outra coisa']) ];
+  if (/(meu endereco|minha senha|meu telefone|meu numero|moro na rua|meu cpf)/.test(t)) return ['opa, não manda esse tipo de dado em chat não, nem de brincadeira'];
+  if (/\b(burr[oa]|idiota|otari[oa]|imbecil|lixo|chat[oa]|feio|feia|odeio voce)\b/.test(t)) return [pick(kind === 'gov' || kind === 'news' ? ['Pedimos que mantenha o respeito.', 'Sem ofensas, por favor.'] : ['nossa, que grosseria 😒', 'acordou de mau humor?', 'vou fingir que não li', 'eita, o que eu fiz?'])];
+  if (/(dinheiro|empresta|me da \d|pix|\beuras?\b.*(me|manda))/.test(t)) return [pick(['kkkkk tô liso também', 'se eu tivesse eu dava, juro', 'só consigo te emprestar boa sorte'])];
+  if (/executor|homem de vermelho/.test(t)) return [pick(['não fala esse nome aqui 😰', 'ele te mandou mensagem?? não responde', 'meu celular travou só de você falar'])];
+  if (/lazarus|homem de azul/.test(t)) return [pick(['nem brinca, tô trancando a porta', 'você viu ele? onde?', 'não sai sozinho à noite, sério'])];
+  if ((t.includes(kind === 'luiza' ? 'vanessa' : 'luiza') || /disputa|seguidor/.test(t)) && S.disputa) return [pick(S.disputa)];
+  if (/(triste|chorei|chorando|sozinh|ansios|mal hoje|dia ruim|cansad)/.test(t)) return ['poxa, sinto muito 🫂', pick(['quer contar o que aconteceu?', 'às vezes ajuda falar com alguém de casa também', 'o que rolou hoje?'])];
+  if (/(tudo (bem|bom|certo)|como (vai|voce ta|vc ta|ce ta)|de boa\?)/.test(t)) return [pick(['tô bem sim! e você?', 'tudo certo por aqui, e aí?', 'na correria, mas bem. e tu?'])];
+  if (/\b(oi+|ola|eai|e ai|salve|opa|bom dia|boa tarde|boa noite|hey)\b/.test(t)) { const o = pick(S.oi || G.oi); return [chat.m.length < 3 && me && kind !== 'gov' && r() < .6 ? o + ' ' + me.toLowerCase() + ', né?' : o]; }
+  if (/(lind|bonit|amei|adorei|perfeit|maravilh|incrivel|show|parabens|arrasou|brab|melhor|sou fa|gosto muito|😍|❤)/.test(t)) return [pick(S.elogio || G.elogio)];
+  if (/quem (e|eh) (voce|vc|tu)|o que (voce|vc) faz/.test(t)) return [pick(['eu sou ' + a.name + ', ué 😄', a.name + ', prazer!', 'você me chamou e não sabe quem eu sou? kkk'])];
+  if (/(voce|vc|tu) (e|eh) (um )?(robo|bot|ia|real|de verdade)/.test(t)) return ['sou um personagem do jogo 🙂 as respostas são automáticas'];
+  if (/(onde|de que pais|mora)/.test(t)) return [pick(['moro em ' + kName(a.k) + '!', 'tô em ' + kName(a.k) + ' agora, e você?', kName(a.k) + ', melhor lugar não tem'])];
+  if (/(bora|vamos|partiu|quer ir|vem (pra|aqui))/.test(t)) return [pick(['hoje não vou conseguir 😕', 'bora ver! chama a galera junto', 'depende, vai ter comida?'])];
+  if (/(kkk|haha|rsrs|😂|🤣)/.test(t)) return [pick(['KKKKKK', 'ri alto aqui', 'para kkkkk', '😂😂'])];
+  if (/(tchau|flw|falou|ate mais|boa noite|vou dormir|fui)\b/.test(t)) return [pick(['até! 👋', 'falou, se cuida', 'beleza, depois a gente conversa'])];
+  if (/\b(obrigad|valeu|vlw)/.test(t)) return [pick(['imagina!', 'de nada 😊', 'tmj'])];
+  const T = temaDe(text); if (T && kind === 'geral' && r() < .5) return [falaTema(r, chat, T)];
+  if (/\?/.test(text)) return [pick(['hmm, acho que sim', 'sinceramente? não sei 🤔', 'depende muito', 'acho que não, viu', 'boa pergunta... o que VOCÊ acha?'])];
+  const out = [pick(S.solto)]; if (kind === 'geral' && r() < .25) out.push(pick(['e você, fazendo o que?', 'continua', 'tô curioso agora'])); return out;
+}
+
+function dmShow(key) { return gEl.style.display === 'flex' && gView && gView.dm === key; }
+const dmMsgs = c => c.m.map(x => `<div class="dmb ${x.me ? 'me' : ''}">${x.v ? `<video src="${escH(x.v)}" controls playsinline preload="metadata"></video>` : ''}${x.t ? escH(x.t) : ''}</div>`).join('');
+function dmPaint(key) {
+  const box = document.getElementById('dmList'); if (!box) return;
+  const c = dmAll()[key] || { m: [] };
+  box.innerHTML = dmMsgs(c) + (dmTyping.has(key) ? '<div class="dmb dmt">digitando…</div>' : '') || '<div class="gh">Mande a primeira mensagem 👋</div>';
+  gBody().scrollTop = gBody().scrollHeight;
+}
+function dmDeliver(key, list) {
+  if (!list.length) { dmTyping.delete(key); delete dmQueue[key]; if (dmShow(key)) dmPaint(key); return; }
+  const item = typeof list[0] === 'string' ? { t: list[0] } : list[0];
+  dmTyping.add(key); if (dmShow(key)) dmPaint(key);
+  setTimeout(() => {
+    const d = dmAll(), c = d[key] || (d[key] = { m: [] });
+    c.m.push({ t: item.t, v: item.v, ts: Date.now() }); c.m = c.m.slice(-60); c.ts = Date.now(); if (!dmShow(key)) c.un = (c.un || 0) + 1; dmSave(d);
+    dmTyping.delete(key); if (dmShow(key)) dmPaint(key); else toast('✉️ ' + (dmAcc(key)?.name || '') + ' respondeu');
+    // the Executor does not just send the video: once a day it takes the whole phone, like the 1% scare
+    const hoje = new Date().toDateString();
+    if (item.v === 'executor.mp4' && dmExDay !== hoje && window.susto && dmShow(key)) { dmExDay = hoje; setTimeout(() => { if (dmShow(key)) { closeGram(); window.susto(); } }, 1600); }
+    dmDeliver(key, list.slice(1));
+  }, 900 + Math.min(3200, (item.t || '').length * 55) + Math.random() * 900);
+}
+function dmSend(key) {
+  const inp = document.getElementById('dmIn'), t = inp.value.trim().slice(0, 200); if (!t) return;
+  const d = dmAll(), c = d[key] || (d[key] = { m: [] }), a = dmAcc(key); if (!a) return;
+  c.m.push({ me: 1, t, ts: Date.now() }); c.ts = Date.now();
+  const resp = dmReply(a, t, c); dmSave(d); inp.value = ''; dmPaint(key);
+  if (dmQueue[key]) return;            // still typing the last answer
+  dmQueue[key] = 1; setTimeout(() => dmDeliver(key, resp), 500 + Math.random() * 1200);
+}
+function dmPage(key) {
+  const a = dmAcc(key); if (!a) return '';
+  const d = dmAll(); if (d[key] && d[key].un) { d[key].un = 0; dmSave(d); }
+  return `<button class="gmore" data-back="1">← Voltar</button><div class="dmh">${dmAvatar(a)}<div><b>${escH(a.name)}</b><small>@${escH(a.handle)}</small></div></div><div id="dmList"></div><div class="dmin"><input id="dmIn" maxlength="200" placeholder="Mensagem..." autocomplete="off"><button data-dmsend="1">Enviar</button></div>`;
+}
+function dmInbox() {
+  const d = dmAll();
+  const row = (key, sub, un) => { const a = dmAcc(key); return a ? `<div class="grow" data-dm="${escH(key)}">${dmAvatar(a)}<div class="t"><b>${escH(a.name)}</b><small>${escH(sub || '@' + a.handle)}</small></div>${un ? `<span class="dmun">${un}</span>` : ''}</div>` : ''; };
+  const old = Object.keys(d).sort((x, y) => d[y].ts - d[x].ts);
+  const sug = ['o:luiza', 'o:vanessa', 'o:two.sinks', 'o:executor', 'o:lazarus.k', 'o:news.eurasia', ...FUT_OFF.map(o => 'o:' + o.h), ...OFF.map(o => 'o:' + o.h), ...[...NPCS.keys()].slice(0, 15).map(h => 'n:' + h)].filter(k => !d[k]);
+  return '<button class="gmore" data-back="1">← Voltar</button>' + (old.length ? '<div class="gh">Conversas</div>' + old.map(k => row(k, (d[k].m.at(-1)?.t || '▶ vídeo').slice(0, 40), d[k].un)).join('') : '') + '<div class="gh">Começar conversa</div>' + sug.map(k => row(k)).join('');
+}
+const dmCss = document.createElement('style');
+dmCss.textContent = `.dmh{display:flex;gap:10px;align-items:center;padding:4px 14px 10px}.dmh small{display:block;opacity:.6}
+#dmList{display:flex;flex-direction:column;gap:6px;padding:8px 12px 12px;min-height:45vh;justify-content:flex-end}
+.dmb{align-self:flex-start;max-width:80%;padding:9px 13px;border-radius:18px 18px 18px 5px;background:#2b1752;font-size:15px;line-height:1.35;overflow-wrap:anywhere}.dmb.me{align-self:flex-end;background:linear-gradient(135deg,#8b2bff,#e82bd0);border-radius:18px 18px 5px 18px}.dmb.dmt{opacity:.6;font-style:italic}.dmb video{display:block;width:220px;max-width:100%;border-radius:12px;background:#000}
+.dmin{position:sticky;bottom:0;display:flex;gap:8px;padding:8px 10px;background:#12032b}.dmin input{flex:1;min-width:0;border:1px solid #ffffff2e;background:#ffffff14;color:#fff;border-radius:20px;padding:11px 14px;font-size:15px}.dmin button{border:0;border-radius:20px;background:#8b2bff;color:#fff;padding:0 16px;font-weight:700}
+.dmun{background:#ff2d6f;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:700}`;
+document.head.appendChild(dmCss);
+
 function render() {
   const B = gBody();
   if (gTab !== 'new' && gTab !== 'edit') feedCache = feed(gTab === 'feed' && !gView ? 60 : 110);
   if (gView && gView.post) { const P = feedCache.find(p => p.id === gView.post) || (gView.from && finish(profilePosts(gView.from)).find(p => p.id === gView.post)); if (P && !feedCache.includes(P)) feedCache.push(P); B.innerHTML = '<button class="gmore" data-back="1">← Voltar</button>' + (P ? postHTML(P) : ''); }
+  else if (gView && gView.dm) { B.innerHTML = dmPage(gView.dm); dmPaint(gView.dm); const i = document.getElementById('dmIn'); if (i) i.onkeydown = e => { if (e.key === 'Enter') dmSend(gView.dm); }; }
+  else if (gView && gView.inbox) B.innerHTML = dmInbox();
   else if (gView && gView.prof === 'o:news.eurasia') {   // o canal de notícias mostra as manchetes inteiras, uma embaixo da outra
     const L = finish(newsPosts()).sort((x, y) => y.ts - x.ts); L.forEach(p => { if (!feedCache.some(q => q.id === p.id)) feedCache.push(p); });
-    B.innerHTML = '<button class="gmore" data-back="1">← Voltar</button><div class="gnh"><img src="gram/logo_news.jpg" alt=""><b>Eurásia Notícias <span class="vf">✔</span></b><small>@news.eurasia · ' + NEWS_OFF.seg.toLocaleString('pt-BR') + ' seguidores</small><p>' + escH(NEWS_OFF.bio) + '</p></div>' + L.map(postHTML).join('');
+    B.innerHTML = '<button class="gmore" data-back="1">← Voltar</button>' + dmBtn('o:news.eurasia').replace('<button', '<button class="gmore"') + '<div class="gnh"><img src="gram/logo_news.jpg" alt=""><b>Eurásia Notícias <span class="vf">✔</span></b><small>@news.eurasia · ' + NEWS_OFF.seg.toLocaleString('pt-BR') + ' seguidores</small><p>' + escH(NEWS_OFF.bio) + '</p></div>' + L.map(postHTML).join('');
   }
   else if (gView && gView.prof === 'o:ranking.eurasia') {
     const pinta = () => { B.innerHTML = '<button class="gmore" data-back="1">← Voltar</button>' + (window.__rankHTML ? window.__rankHTML() : ''); };
@@ -9816,7 +9926,7 @@ function render() {
   else if (gView && gView.prof) B.innerHTML = '<button class="gmore" data-back="1">← Voltar</button>' + profilePage(gView.prof);
   else if (gTab === 'feed') {
     const list = gFilter === 'fol' ? feedCache.filter(P => P.player || iFollow(P.a.off ? 'o_' + P.a.off : 'n_' + P.a.handle)) : feedCache;
-    B.innerHTML = buildStories() + `<div class="gchips"><button data-fil="all" class="${gFilter === 'all' ? 'on' : ''}">✨ Para você</button><button data-fil="fol" class="${gFilter === 'fol' ? 'on' : ''}">👥 Seguindo</button><button data-prof="o:news.eurasia">📺 Notícias</button><button data-prof="o:ranking.eurasia">🏆 Ranking</button></div>` + list.slice(0, shown).map(postHTML).join('') + (list.length > shown ? '<button class="gmore" data-more="1">Ver mais posts</button>' : '');
+    B.innerHTML = buildStories() + `<div class="gchips"><button data-inbox="1">✉️ Mensagens${myCode && dmUnread() ? ` (${dmUnread()})` : ''}</button><button data-fil="all" class="${gFilter === 'all' ? 'on' : ''}">✨ Para você</button><button data-fil="fol" class="${gFilter === 'fol' ? 'on' : ''}">👥 Seguindo</button><button data-prof="o:news.eurasia">📺 Notícias</button><button data-prof="o:ranking.eurasia">🏆 Ranking</button></div>` + list.slice(0, shown).map(postHTML).join('') + (list.length > shown ? '<button class="gmore" data-more="1">Ver mais posts</button>' : '');
   } else if (gTab === 'explore') {
     B.innerHTML = explorePage();
     const f = document.getElementById('gFind'); f.oninput = () => { const q = f.value.trim(); document.getElementById('gDisc').style.display = q ? 'none' : ''; document.getElementById('gFound').innerHTML = q ? peopleRows(q) : ''; };
@@ -9966,6 +10076,9 @@ document.getElementById('gBody').onclick = async e => {
   const fw = $t('[data-follow]'); if (fw) { toggleFollow(fw.dataset.follow); return; }
   if ($t('[data-back]')) { volta(); return; }
   const st = $t('[data-story]'); if (st) { showStory(+st.dataset.story); return; }
+  if ($t('[data-dmsend]')) { dmSend(gView.dm); return; }
+  const dm = $t('[data-dm]'); if (dm) { go(gTab, { dm: dm.dataset.dm }); return; }
+  if ($t('[data-inbox]')) { if (!myCode) toast('Entre com a sua letra para ver as mensagens.'); else go(gTab, { inbox: 1 }); return; }
   if ($t('[data-new]')) { go('new'); return; }
   if ($t('[data-edit]')) { go('edit'); return; }
   const pf = $t('[data-prof]'); if (pf && gTab !== 'edit') { go(gTab, { prof: pf.dataset.prof }); return; }
@@ -11491,7 +11604,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798141778', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798142241', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -12546,7 +12659,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798141778';
+const BUILD = '1798142241';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
