@@ -9,6 +9,7 @@ import android.view.View;
 import android.view.Window;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -24,6 +25,7 @@ public class MainActivity extends Activity {
     private static final String SITE = "https://davihistorias.github.io/baselunar/eurasia/";
     private WebView web;
     private PermissionRequest micRequest;
+    private ValueCallback<Uri[]> fileCallback;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -42,7 +44,7 @@ public class MainActivity extends Activity {
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUserAgentString(s.getUserAgentString() + " EurasiaApp/1.0");
+        s.setUserAgentString(s.getUserAgentString() + " EurasiaApp/1.3");
 
         // the map tells the app which country you play, so your own actions don't notify you
         web.addJavascriptInterface(new Object() {
@@ -60,6 +62,20 @@ public class MainActivity extends Activity {
 
         // the walkie-talkie: only the microphone, and only for the game's own site
         web.setWebChromeClient(new WebChromeClient() {
+            // "Do celular": the phone's own picker, so no storage permission is needed
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (fileCallback != null) fileCallback.onReceiveValue(null);
+                fileCallback = callback;
+                try {
+                    startActivityForResult(params.createIntent(), 3);
+                } catch (Exception e) {
+                    fileCallback = null;
+                    return false;
+                }
+                return true;
+            }
+
             @Override
             public void onPermissionRequest(final PermissionRequest request) {
                 Uri origin = request.getOrigin();
@@ -112,6 +128,13 @@ public class MainActivity extends Activity {
             micRequest.deny();
         }
         micRequest = null;
+    }
+
+    @Override
+    protected void onActivityResult(int code, int result, Intent data) {
+        if (code != 3 || fileCallback == null) return;
+        fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+        fileCallback = null;
     }
 
     @Override
