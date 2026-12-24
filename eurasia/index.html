@@ -6339,7 +6339,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798143772').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798143772', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798143884').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798143884', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7570,8 +7570,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798143772', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798143772', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798143884', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798143884', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -9716,7 +9716,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798143772" poster="nv/${escH(P.video)}.jpg?v=1798143772" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798143884" poster="nv/${escH(P.video)}.jpg?v=1798143884" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -9935,6 +9935,8 @@ function dmReply0(a, text, chat) {
     if (/^(sei la|nao sei|deixa|esquece|nada|nao)\b/.test(t)) return diz(um(['de boa, deixa pra lá', 'tá bom kkk']));
     if (!/\?/.test(text) && dmAprende(q, text)) return diz(um(['ahh entendi, vou lembrar disso 📝', 'boa, aprendi essa', 'anotado aqui na cabeça']), 'porque você me ensinou', 'quis dizer que guardei sua resposta'); }
   const sabe = dmLembra(t); if (sabe) return diz(sabe, 'porque foi o que aprendi com você', 'você mesmo me ensinou essa kkk');
+  // "do you like me?" (gosta de mim): yes, as a friend
+  if (/(gosta de mim|gosta mim|curte mim|gosta de eu|fala que gosta|diz que gosta|voce me adora|me acha legal)/.test(t)) { x.topico = 'amizade'; chat.gostou = 1; return diz(um(['gosto sim! gosto muito de você 😊', 'claro que gosto de você, ué', 'gosto de você sim, de verdade']), 'porque você é gente boa e o papo é ótimo', 'quis dizer que gosto de você, como amizade boa mesmo', um(['você sempre puxa assunto, curto isso', 'pode aparecer quando quiser'])); }
   // invitations to a house, surprises, and tonight
   if (/(na minha (casa)?\??$|ir na minha|vem na minha|vem (aqui|ca) (em|na) casa|minha casa|dorm(e|ir) aqui|passa aqui|vem pra ca)/.test(t)) { x.topico = 'convite'; return diz(um(['ahh obrigado pelo carinho, mas na sua casa eu não vou não 🙈', 'que gentil, mas não rola eu ir aí', 'kkk valeu, mas fico por aqui mesmo']), 'porque ir na casa de quem se conhece só pela internet não dá. vale pra você também, hein', 'quis dizer que a gente fica no papo por aqui', um(['mas me conta: como vai ser a sua noite?', 'aproveita aí com a sua família 🎄'])); }
   if (/surpresa/.test(t)) { x.topico = 'surpresa'; return diz(um(['uma surpresa?? 👀', 'eita, surpresa? fiquei curioso', 'ai meu coração, que surpresa?']), 'porque adoro surpresa', 'quis dizer que quero saber o que é', um(['manda aqui no chat mesmo!', 'conta logo kkk', 'me dá uma dica?'])); }
@@ -10058,6 +10060,8 @@ function dmSend(key) {
 function dmPage(key) {
   const a = dmAcc(key); if (!a) return '';
   const d = dmAll(); if (d[key] && d[key].un) { d[key].un = 0; dmSave(d); }
+  // a woman friend says it herself, once, after a little talk
+  const c = d[key]; if (c && !c.gostou && !c.cuidado && dmGenero(a) === 'f' && c.m.filter(m => m.me).length >= 2 && !['briga', 'apoio'].includes(c.ctx && c.ctx.topico)) { c.gostou = 1; c.m.push({ t: 'ei, só pra você saber: eu gosto de você, viu? 😊', ts: Date.now() }); c.ts = Date.now(); dmSave(d); }
   return `<button class="gmore" data-back="1">← Voltar</button><div class="dmh">${dmAvatar(a)}<div><b>${escH(a.name)}</b><small>@${escH(a.handle)}</small></div></div><div id="dmList"></div><div class="dmin"><input id="dmIn" maxlength="200" placeholder="Mensagem..." autocomplete="off"><button data-dmsend="1">Enviar</button></div>`;
 }
 function dmInbox() {
@@ -11771,7 +11775,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798143772', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798143884', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -12826,7 +12830,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798143772';
+const BUILD = '1798143884';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
