@@ -6337,7 +6337,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798121322').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798121322', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798121759').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798121759', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7557,8 +7557,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação no Morro', sub: 'Os 4 presidentes', file: 'cidades/operacao.html', ver: '1798121322', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798121322', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação no Morro', sub: 'Os 4 presidentes', file: 'cidades/operacao.html', ver: '1798121759', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798121759', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -9414,7 +9414,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798121322" poster="nv/${escH(P.video)}.jpg?v=1798121322" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798121759" poster="nv/${escH(P.video)}.jpg?v=1798121759" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
@@ -11157,7 +11157,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798121322', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798121759', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -11550,19 +11550,10 @@ function lugQuadro(t) {
 }
 setTimeout(() => { monta(); requestAnimationFrame(lugQuadro); }, 2500);
 window.__lugares = { LOCAIS, entrar, abrir };
-// ---------- Governo: propaganda, crise do dia e legado (appended inside the apps' block) ----------
+// ---------- Governo: crise do dia e legado (appended inside the apps' block) ----------
 const rp = mk('xrp');
 { const s = document.createElement('style'); s.textContent = '#xrp{background:linear-gradient(180deg,#5c430a,#140e02)}'; document.head.appendChild(s); }
 const RP_C = [0, 2, 3, 4].map(k => CID[k]), rpNome = c => NATIONS[CID.indexOf(c)].name.replace('República de ', '');
-const RP_PROP = {   // what the rumour says about the target ($ = country)
-  cofre: ['💸 Cofre vazio', 'O governo de $ está sem dinheiro e esconde do povo'],
-  festa: ['🥂 Festa no palácio', 'Presidente de $ deu festa de luxo com dinheiro público'],
-  fuga: ['✈️ Vai fugir', 'Presidente de $ já estaria de malas prontas para deixar o país'],
-  obra: ['🏚️ Obra fantasma', 'Obra cara anunciada em $ nunca saiu do papel'],
-  acordo: ['🤫 Acordo secreto', '$ teria feito um acordo escondido para entregar territórios'],
-  gangue: ['🤡 Amigo da gangue', 'Gente do governo de $ estaria protegendo os Palhaxotas'],
-};
-const RP_FORCA = { leve: ['Boato leve', 2, 3, 35], pesada: ['Campanha pesada', 5, 6, 60] };   // name, cost (bi), approval hit, % of being unmasked
 const RP_CRISE = [   // [title, story, [ [option, approval, treasury, what happens] ]]
   ['🚌 Greve dos ônibus', 'Os motoristas pararam e a capital travou.', [['Dar o aumento', 3, -3, 'Os ônibus voltaram e o povo agradeceu.'], ['Negociar devagar', -1, -1, 'Voltou aos poucos, com reclamação.'], ['Cortar o ponto', -4, 0, 'A greve acabou na marra. O clima ficou pesado.']]],
   ['🔌 Apagão', 'Metade do país ficou sem luz.', [['Consertar tudo já', 3, -5, 'A luz voltou na mesma noite.'], ['Rodízio de energia', -2, -1, 'Todo mundo ficou um pouco no escuro.'], ['Culpar a empresa', -3, 0, 'Ninguém acreditou.']]],
@@ -11577,38 +11568,16 @@ const RP_CRISE = [   // [title, story, [ [option, approval, treasury, what happe
   ['🏫 Escolas caindo', 'Alunos estudam com goteira e rachadura.', [['Reformar todas', 4, -6, 'Volta às aulas com escola nova.'], ['Reformar as piores', 1, -3, 'Resolveu o urgente.'], ['Deixar para depois', -4, 0, 'Os estudantes foram para a rua.']]],
   ['🐄 Fazendeiros na capital', 'Tratores fecharam a avenida do palácio.', [['Receber no palácio', 2, -2, 'Saíram com acordo.'], ['Prometer e enrolar', -2, 0, 'Eles prometeram voltar.'], ['Mandar a polícia', -5, -1, 'Deu confusão.']]],
 ];
-let RPD = {}, rpAba = 'crise', rpAlvo = '', rpOcup = false;
+let RPD = {}, rpAba = 'crise', rpOcup = false;
 const rpDia = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
 const rpCriseDe = (c, dia) => RP_CRISE[hashS('crise' + c + dia) % RP_CRISE.length];
-const rpProps = () => Object.entries(RPD.prop || {}).filter(([id, p]) => /^\w+$/.test(id) && p && RP_C.includes(p.de) && RP_C.includes(p.alvo) && RP_PROP[p.tipo] && RP_FORCA[p.f] && p.ts).map(([id, p]) => Object.assign({ id }, p)).sort((a, b) => b.ts - a.ts);
 const rpCrises = () => RP_C.flatMap(c => Object.entries((RPD.crise || {})[c] || {}).map(([dia, r]) => { const cr = r && RP_CRISE[r.k], o = cr && cr[2][r.o]; return o ? { c, dia: +dia, ts: +r.ts || 0, cr, o } : null; }).filter(Boolean)).sort((a, b) => b.ts - a.ts);
-const rpDito = p => RP_PROP[p.tipo][1].replace('$', rpNome(p.alvo));
 window.__rpPosts = () => {
   const out = [];
-  for (const p of rpProps().slice(0, 12)) {
-    out.push({ id: 'rp_' + p.id, ts: p.ts, manchete: 'Circula nas redes: ' + rpDito(p), img: 'news_' + CID.indexOf(p.alvo), t: '⚠️ Fonte não identificada. O governo de ' + rpNome(p.alvo) + ' pode investigar.', place: rpNome(p.alvo) });
-    if (p.inv && p.inv.ok) out.push({ id: 'rp_u' + p.id, ts: p.inv.ts, manchete: `Desmascarado: governo de ${rpNome(p.de)} está por trás de boato contra ${rpNome(p.alvo)}`, img: 'news_' + CID.indexOf(p.de), t: '🕵️ A investigação achou quem pagou a campanha.', place: rpNome(p.de) });
-  }
   for (const x of rpCrises().slice(0, 8)) out.push({ id: `rp_c${x.dia}_${CID.indexOf(x.c)}`, ts: x.ts, manchete: `${rpNome(x.c)}: ${x.cr[0].replace(/^\S+ /, '')}. Governo decide "${x.o[0]}"`, img: 'news_' + CID.indexOf(x.c), t: x.o[3], place: rpNome(x.c) });
   return out;
 };
-// applies to MY country what the others did to it (each thing only once)
-async function rpCobra() {
-  const c = myCode && myC(); if (!c || SANDBOX || rpOcup) return;
-  const pend = f => { const out = []; for (const p of rpProps()) { const h = RP_FORCA[p.f][2];
-    if (p.alvo === c && !f['p' + p.id]) out.push(['p' + p.id, -h, `📢 Um boato contra o seu governo: aprovação −${h}.`]);
-    if (p.alvo === c && p.inv && p.inv.ok && !f['u' + p.id]) out.push(['u' + p.id, h, `🕵️ Boato desmentido: aprovação +${h}.`]);
-    if (p.de === c && p.inv && p.inv.ok && !f['a' + p.id]) out.push(['a' + p.id, -2 * h, `😳 Você foi desmascarado: aprovação −${2 * h}.`]); } return out; };
-  if (!pend(((E.sim[c] || {}).rpf) || {}).length && E.loaded) return;
-  rpOcup = true;
-  try {
-    if (!(await xSync())) return;
-    const s = E.sim[c], l = pend(s.rpf || {}); if (!l.length) return;
-    s.rpf = Object.assign({}, s.rpf); l.forEach(([k, v]) => { s.rpf[k] = 1; s.aprov = Math.max(0, Math.min(100, s.aprov + v)); });
-    if (await xSave(c)) { bumpLive(); toast(l[0][2]); }
-  } finally { rpOcup = false; }
-}
-async function rpLe() { if (SANDBOX) return; try { RPD = (await getJ('onu/rp')) || {}; } catch (e) { return; } await rpCobra(); }
+async function rpLe() { if (SANDBOX) return; try { RPD = (await getJ('onu/rp')) || {}; } catch (e) {} }
 async function rpMuda(caixa, aprov, chave) {   // my own country, always on fresh numbers
   const c = myC(); if (!(await xSync())) { toast('Sem internet: nada mudou.'); return false; }
   const s = E.sim[c];
@@ -11627,32 +11596,21 @@ function rpDraw() {
     const dia = rpDia(), cr = rpCriseDe(c, dia), feito = ((RPD.crise || {})[c] || {})[dia];
     h = `<div class="xc"><h3>${cr[0]}</h3><small>${cr[1]}</small>` + (feito && cr[2][feito.o] ? `<p><b>Você decidiu: ${cr[2][feito.o][0]}.</b> ${cr[2][feito.o][3]}</p><small>Amanhã tem outra crise.</small>`
       : cr[2].map((o, i) => op(`${o[0]}<br><small>${sinal(o[1], 'aprovação')}${sinal(o[2], '· cofre') || ''}${o[2] ? ' bi' : ''}</small>`, `data-cr="${i}"`)).join('')) + '</div>';
-  } else if (rpAba === 'prop') {
-    const outros = RP_C.filter(x => x !== c); if (!outros.includes(rpAlvo)) rpAlvo = outros[0];
-    const hoje = rpProps().filter(p => p.de === c && Date.now() - p.ts < 86400000).length;
-    const contra = rpProps().filter(p => p.alvo === c).slice(0, 5);
-    h = `<div class="xc"><h3>📢 Espalhar propaganda</h3><small>Sai no Eurogram sem o seu nome. Se investigarem e te pegarem, você perde o dobro. Restam ${Math.max(0, 2 - hoje)} hoje.</small>
-      ${outros.map(x => op(rpNome(x), `data-alvo="${x}"`, false, x === rpAlvo)).join('')}</div>
-      <div class="xc"><h3>Contra ${rpNome(rpAlvo)}</h3>${Object.entries(RP_PROP).map(([k, t]) => `<div style="margin-top:10px"><b>${t[0]}</b><br><small>“${t[1].replace('$', rpNome(rpAlvo))}”</small>${Object.entries(RP_FORCA).map(([f, F]) => op(`${F[0]}: ${F[1]} bi · tira ${F[2]} · risco ${F[3]}%`, `data-prop="${k}" data-f="${f}"`, hoje >= 2)).join('')}</div>`).join('')}</div>`;
-    h = (contra.length ? `<div class="xc"><h3>🎯 Contra o seu governo</h3>${contra.map(p => `<div style="margin-top:8px"><small>${rpData(p.ts)} · “${rpDito(p)}”</small>${p.inv ? `<br><b>${p.inv.ok ? '🕵️ Foi ' + rpNome(p.de) + '!' : '❔ A investigação não achou o autor.'}</b>` : op('🔎 Investigar (2 bi)', `data-inv="${p.id}"`)}</div>`).join('')}</div>` : '') + h;
   } else {
-    const props = rpProps(), crs = rpCrises();
-    const itens = [...crs.map(x => [x.ts, `${x.cr[0].split(' ')[0]} <b>${rpNome(x.c)}</b> enfrentou “${x.cr[0].replace(/^\S+ /, '')}” e escolheu <b>${x.o[0]}</b>. ${x.o[3]}`]),
-      ...props.map(p => [p.ts, `📢 Surgiu um boato contra <b>${rpNome(p.alvo)}</b>: “${rpDito(p)}”.`]),
-      ...props.filter(p => p.inv && p.inv.ok).map(p => [p.inv.ts, `😳 <b>${rpNome(p.de)}</b> foi desmascarado por espalhar boato contra <b>${rpNome(p.alvo)}</b>.`])].sort((a, b) => b[0] - a[0]).slice(0, 80);
-    h = `<div class="xc"><h3>📊 Os presidentes</h3>${RP_C.map(x => `<div style="margin-top:8px"><b>${rpNome(x)}</b><br><small>👍 ${crs.filter(r => r.c === x && r.o[1] > 0).length} decisões aplaudidas · 👎 ${crs.filter(r => r.c === x && r.o[1] < 0).length} vaiadas · 😳 ${props.filter(p => p.de === x && p.inv && p.inv.ok).length} vezes desmascarado · 🎯 ${props.filter(p => p.alvo === x).length} boatos contra</small></div>`).join('')}</div>
+    const crs = rpCrises();
+    const itens = crs.map(x => [x.ts, `${x.cr[0].split(' ')[0]} <b>${rpNome(x.c)}</b> enfrentou “${x.cr[0].replace(/^\S+ /, '')}” e escolheu <b>${x.o[0]}</b>. ${x.o[3]}`]).slice(0, 80);
+    h = `<div class="xc"><h3>📊 Os presidentes</h3>${RP_C.map(x => `<div style="margin-top:8px"><b>${rpNome(x)}</b><br><small>👍 ${crs.filter(r => r.c === x && r.o[1] > 0).length} decisões aplaudidas · 👎 ${crs.filter(r => r.c === x && r.o[1] < 0).length} vaiadas</small></div>`).join('')}</div>
       <div class="xc"><h3>📖 Livro de história</h3>${itens.map(([ts, t]) => `<p style="margin:9px 0"><small>${rpData(ts)} · ${t}</small></p>`).join('') || '<small>O livro ainda está em branco.</small>'}</div>`;
   }
-  rp.innerHTML = xHead('Governo', rpNome(c)) + `<div style="display:flex;gap:6px;padding:8px 12px">${[['crise', '🚨 Crise'], ['prop', '📢 Propaganda'], ['legado', '📖 Legado']].map(([k, t]) => `<button data-aba="${k}" style="flex:1;padding:9px 4px;border:0;border-radius:12px;font:800 12.5px system-ui,sans-serif;background:${rpAba === k ? '#7ffcff' : '#ffffff22'};color:${rpAba === k ? '#0b1b2b' : '#fff'}">${t}</button>`).join('')}</div><div class="scroll">${h}</div>`;
+  rp.innerHTML = xHead('Governo', rpNome(c)) + `<div style="display:flex;gap:6px;padding:8px 12px">${[['crise', '🚨 Crise'], ['legado', '📖 Legado']].map(([k, t]) => `<button data-aba="${k}" style="flex:1;padding:9px 4px;border:0;border-radius:12px;font:800 12.5px system-ui,sans-serif;background:${rpAba === k ? '#7ffcff' : '#ffffff22'};color:${rpAba === k ? '#0b1b2b' : '#fff'}">${t}</button>`).join('')}</div><div class="scroll">${h}</div>`;
   rp.querySelector('.scroll').scrollTop = y;
 }
 rp.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset, c = myC();
   if (d.x) return closeApp(rp);
   if (d.aba) { rpAba = d.aba; rp.innerHTML = ''; return rpDraw(); }
-  if (d.alvo) { rpAlvo = d.alvo; return rpDraw(); }
   if (SANDBOX) return toast('No modo teste nada é salvo.');
-  if (rpOcup) return; rpOcup = true; rp.querySelectorAll('button[data-cr],button[data-prop],button[data-inv]').forEach(x => x.disabled = true);
+  if (rpOcup) return; rpOcup = true; rp.querySelectorAll('button[data-cr]').forEach(x => x.disabled = true);
   try {
     RPD = (await getJ('onu/rp')) || {};
     if (d.cr) {
@@ -11660,18 +11618,6 @@ rp.addEventListener('click', async e => {
       if (((RPD.crise || {})[c] || {})[dia]) return toast('Essa crise já foi resolvida.');
       if (!(await rpMuda(o[2], o[1], 'c' + dia))) return;
       if (!(await putJ(`onu/rp/crise/${c}/${dia}`, { k: RP_CRISE.indexOf(cr), o: +d.cr, ts: Date.now() }).catch(() => false))) toast('A decisão valeu, mas não entrou no legado.'); else toast('📰 ' + o[3]);
-    } else if (d.prop) {
-      if (rpProps().filter(p => p.de === c && Date.now() - p.ts < 86400000).length >= 2) return toast('Já foram 2 hoje.');
-      const custo = RP_FORCA[d.f][1];
-      if (!(await rpMuda(-custo, 0))) return;
-      if (!(await putJ('onu/rp/prop/' + uid(), { de: c, alvo: rpAlvo, tipo: d.prop, f: d.f, ts: Date.now() }).catch(() => false))) { await rpMuda(custo, 0); return toast('Falhou: o dinheiro voltou.'); }
-      toast('🤫 A propaganda está circulando.');
-    } else if (d.inv) {
-      const p = rpProps().find(x => x.id === d.inv); if (!p || p.inv) return toast('Já foi investigado.');
-      if (!(await rpMuda(-2, 0))) return;
-      const ok = hashS('inv' + p.id) % 100 < RP_FORCA[p.f][3];
-      if (!(await putJ(`onu/rp/prop/${p.id}/inv`, { ok, ts: Date.now() }).catch(() => false))) { await rpMuda(2, 0); return toast('Falhou: o dinheiro voltou.'); }
-      toast(ok ? `🕵️ Achamos: foi ${rpNome(p.de)}!` : '❔ Não deu para achar o autor.');
     }
   } catch (err) { toast('Sem internet: tente de novo.'); } finally { rpOcup = false; await rpLe(); if (rp.style.display === 'flex') rpDraw(); }
 });
@@ -12150,7 +12096,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798121322';
+const BUILD = '1798121759';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
