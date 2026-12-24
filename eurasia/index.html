@@ -6339,7 +6339,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798121883').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798121883', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798122430').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798122430', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7559,8 +7559,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação no Morro', sub: 'Os 4 presidentes', file: 'cidades/operacao.html', ver: '1798121883', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798121883', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação no Morro', sub: 'Os 4 presidentes', file: 'cidades/operacao.html', ver: '1798122430', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798122430', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -8419,6 +8419,91 @@ window.__band = BAND; window.__sinks = { spotAt, spots, enterShow };
     if (d < 60 && !document.hidden) markDirty();
   };
 }
+// ---------- firefighters: a profession of the game. NPC crews leave their station by themselves and put fires out; players only watch ----------
+{
+  const PAIS = [0, 2, 3, 4], CICLO = 240;   // one fire every 4 minutes (real clock, so everyone sees the same one)
+  const lam = (c, o) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, o));
+  const M = { verm: lam(0xd8241c), branco: lam(0xf2f2ee), preto: lam(0x17191d), vidro: lam(0x8fd4ff), amarelo: lam(0xffd21f), roupa: lam(0x2b2f3a), pele: lam(0xd99a6c), bege: lam(0xd9cdb4), tronco: lam(0x6b4526), copa: lam(0x2f7a37), queimado: lam(0x2a2320), agua: new THREE.MeshBasicMaterial({ color: 0x9fdcff, transparent: true, opacity: .9 }),
+    fogo: [0xff3b00, 0xff8a00, 0xffd000].map(c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .92 })), luz: new THREE.MeshBasicMaterial({ color: 0x2a7bff }) };
+  const G = new THREE.Group(); scene.add(G);
+  const poe = (par, geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); par.add(o); return o; };
+  const cx = (par, w, h, d, m, x, y, z) => poe(par, new THREE.BoxGeometry(w, h, d), m, x, y + h / 2, z);
+  const chao = (x, z) => yOf(Math.max(hAtW(x, z), .004));
+  const seco = (x, z, r) => [[0, 0], [r, r], [-r, r], [r, -r], [-r, -r]].every(([a, b]) => hAtW(x + a, z + b) > .006 && !(window.__viaOuRio && window.__viaOuRio(x + a, z + b)));
+  const lote = (px, pz, r0, ang, evita) => { for (let r = r0; r < r0 + 26; r += .7) for (let i = 0; i < 24; i++) { const a = ang + i * Math.PI / 12, x = px + Math.cos(a) * r, z = pz + Math.sin(a) * r;
+    if (seco(x, z, 1) && !SEEDS.some(t => Math.hypot(x - t.x, z - t.z) < t.r * 1.15) && !(window.__inCity && window.__inCity(x, z, 1.5)) && !(evita && Math.hypot(x - evita[0], z - evita[1]) < 4)) return [x, z]; } return null; };
+  const rotulo = (txt, cor) => { const l = document.createElement('div'); l.className = 'evLbl fest'; l.style.background = cor; l.textContent = txt; l.style.display = 'none'; document.getElementById('labels').appendChild(l); return l; };
+
+  function caminhao() {
+    const T = new THREE.Group();   // front is +z
+    cx(T, .46, .26, .72, M.verm, 0, .12, -.14); cx(T, .46, .34, .3, M.verm, 0, .12, .38); cx(T, .47, .13, .2, M.vidro, 0, .3, .44); cx(T, .47, .05, .72, M.branco, 0, .22, -.14);
+    for (const x of [-.1, .1]) cx(T, .025, .025, .74, M.branco, x, .39, -.14); for (let i = 0; i < 8; i++) cx(T, .2, .018, .018, M.branco, 0, .39, -.46 + i * .09);
+    for (const x of [-.22, .22]) for (const z of [-.34, .02, .4]) poe(T, new THREE.CylinderGeometry(.09, .09, .08, 12), M.preto, x, .09, z).rotation.z = Math.PI / 2;
+    T.luz = cx(T, .24, .07, .08, M.luz, 0, .46, .36); return T;
+  }
+  function bombeiro() {
+    const P = new THREE.Group(); cx(P, .11, .15, .08, M.roupa, 0, .09, 0); cx(P, .115, .025, .085, M.amarelo, 0, .15, 0); for (const x of [-.03, .03]) cx(P, .045, .09, .055, M.preto, x, 0, 0);
+    poe(P, new THREE.SphereGeometry(.045, 10, 8), M.pele, 0, .285, 0); poe(P, new THREE.SphereGeometry(.058, 10, 8, 0, 6.29, 0, 1.5), M.amarelo, 0, .3, 0); cx(P, .025, .025, .16, M.preto, .03, .15, .09); return P;
+  }
+  const EST = {};   // per country: station, truck, crew, fire, labels
+  function monta() {
+    for (const k of PAIS) {
+      if (EST[k]) continue; const cap = capName(k), t = STATES.find(x => x[3] === k && x[2].replace(' ★', '') === cap); if (!t) continue; const [px, pz] = px2w(t[0], t[1]);
+      const q = lote(px, pz, 18, k * 1.7); if (!q) continue; const fx = lote(q[0], q[1], 4.5, k * 2.9, [px, pz]); if (!fx) continue;
+      const S = new THREE.Group(); S.position.set(q[0], chao(q[0], q[1]), q[1]); G.add(S);   // the station
+      cx(S, 2.2, .06, 1.8, M.preto, 0, -.02, .2); cx(S, 1.5, .62, .8, M.verm, -.15, .04, -.25); cx(S, 1.56, .08, .86, M.branco, -.15, .66, -.25); for (const x of [-.6, -.1]) cx(S, .42, .4, .03, M.branco, x, .04, .16);
+      cx(S, .42, 1.25, .42, M.bege, .82, .04, -.3); cx(S, .46, .3, .46, M.verm, .82, 1.29, -.3); cx(S, .5, .08, .5, M.branco, .82, 1.59, -.3); cx(S, .5, .2, .02, M.branco, -.15, .46, .165);
+      const F = new THREE.Group(); F.position.set(fx[0], chao(fx[0], fx[1]), fx[1]); G.add(F);   // what burns: a house or a patch of woods
+      const casa = new THREE.Group(), mata = new THREE.Group(); F.add(casa, mata);
+      cx(casa, .9, .5, .7, M.bege, 0, 0, 0); const tel = poe(casa, new THREE.ConeGeometry(.72, .36, 4), M.queimado, 0, .68, 0); tel.rotation.y = Math.PI / 4;
+      for (let i = 0; i < 11; i++) { const a = i * 2.4, r = .15 + (i % 4) * .22, x = Math.cos(a) * r, z = Math.sin(a) * r; cx(mata, .06, .2, .06, M.tronco, x, 0, z); poe(mata, new THREE.ConeGeometry(.2, .55, 7), i % 3 ? M.copa : M.queimado, x, .45, z); }
+      const chamas = [], fumaca = [], gotas = [];
+      for (let i = 0; i < 16; i++) chamas.push(poe(F, new THREE.ConeGeometry(.13, .46, 6), M.fogo[i % 3], Math.cos(i * 2.4) * (.1 + (i % 5) * .11), .6, Math.sin(i * 2.4) * (.08 + (i % 4) * .11)));
+      for (let i = 0; i < 12; i++) fumaca.push(poe(F, new THREE.SphereGeometry(.2, 8, 6), new THREE.MeshBasicMaterial({ color: 0x3a3a3e, transparent: true, opacity: .5, depthWrite: false }), 0, 1, 0));
+      const T = caminhao(); G.add(T); const turma = [0, 1, 2].map(() => { const b = bombeiro(); G.add(b); return b; });
+      for (let i = 0; i < 45; i++) gotas.push(poe(G, new THREE.SphereGeometry(.028, 5, 4), M.agua, 0, 0, 0));
+      const lq = rotulo('🚒 Bombeiros', 'linear-gradient(180deg,#d8362c,#7a140e)'), lf = rotulo('🔥 Incêndio', 'linear-gradient(180deg,#ff9a1f,#b83200)');
+      const e = EST[k] = { k, q, fx, S, F, casa, mata, chamas, fumaca, gotas, T, turma, lq, lf, cidade: cap };
+      lq.onclick = ev => { ev.stopPropagation(); flyTo(q[0], q[1], 9, 'Bombeiros'); showInfo(`<b>🚒 Corpo de Bombeiros de ${escH(cap)}</b><br><small>${escH(NATIONS[k].name)}. Eles atendem os chamados sozinhos.</small>`); };
+      lf.onclick = ev => { ev.stopPropagation(); flyTo(fx[0], fx[1], 9, 'Incêndio'); sirene(); showInfo(`<b>🔥 Fogo em ${escH(cap)}</b><br><small>Os bombeiros já foram chamados.</small>`); };
+    }
+  }
+  function sirene() {
+    try { const C = new (window.AudioContext || window.webkitAudioContext)(), o = C.createOscillator(), g = C.createGain(); o.type = 'triangle'; g.gain.value = .07; o.connect(g).connect(C.destination);
+      for (let i = 0; i < 8; i++) o.frequency.setValueAtTime(i % 2 ? 620 : 830, C.currentTime + i * .4); o.start(); o.stop(C.currentTime + 3.2); o.onended = () => C.close().catch(() => {}); } catch (e) {}
+  }
+  // which fire is number n, and where it happens
+  const fogoN = n => ({ n, k: PAIS[hashS('fogo' + n) % 4], mata: hashS('tipo' + n) % 2 === 0, ini: n * CICLO * 1000 });
+  window.__bombPosts = () => { const out = [], n = Math.floor(Date.now() / (CICLO * 1000));
+    for (let i = n - 12; i <= n; i += 4) { const f = fogoN(i), ts = f.ini + 150000; if (ts > Date.now()) continue; const cid = capName(f.k);
+      out.push({ id: 'bomb' + i, ts, manchete: `Bombeiros apagam incêndio ${f.mata ? 'na mata perto' : 'em uma casa'} de ${cid}`, img: 'news_' + f.k, t: '🚒 A equipe chegou rápido e ninguém se feriu.', place: cid + ' · ' + NATIONS[f.k].name }); }
+    return out; };
+  const tela = (l, x, y, z, mostra) => { const v = new THREE.Vector3(x, y, z).project(camera); const on = mostra && v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05; l.style.display = on ? '' : 'none'; if (on) { l.style.left = (v.x + 1) / 2 * innerWidth + 'px'; l.style.top = (1 - v.y) / 2 * innerHeight + 'px'; } };
+  const antes = window.__bandTick;
+  window.__bandTick = () => {
+    antes(); if (Object.keys(EST).length < 4) { if (performance.now() > 4000) monta(); }
+    const agora = Date.now() / 1000, n = Math.floor(agora / CICLO), t = agora - n * CICLO, f = fogoN(n), andando = window.__walkState && window.__walkState();
+    for (const e of Object.values(EST)) {
+      const meu = f.k === e.k, d = camera.position.distanceTo(e.S.position), perto = d < 130; e.S.visible = e.T.visible = perto;
+      // 0-8 s the fire starts, 8-30 s the truck goes, 30-110 s they fight it, 110-135 s they drive back
+      const ida = !meu ? 0 : t < 8 ? 0 : t < 30 ? (t - 8) / 22 : t < 110 ? 1 : t < 135 ? 1 - (t - 110) / 25 : 0, forca = !meu ? 0 : t < 30 ? Math.min(1, .35 + t / 30) : Math.max(0, 1 - (t - 34) / 70), combate = meu && t >= 30 && t < 108;
+      const dx = e.fx[0] - e.q[0], dz = e.fx[1] - e.q[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
+      const a = [e.q[0] + .1, e.q[1] + .55], b = [e.fx[0] - ux * 1.5, e.fx[1] - uz * 1.5], x = a[0] + (b[0] - a[0]) * ida, z = a[1] + (b[1] - a[1]) * ida;
+      e.T.position.set(x, chao(x, z) + .03, z); e.T.rotation.y = ida > 0 ? Math.atan2(b[0] - a[0], b[1] - a[1]) + (meu && t >= 110 ? Math.PI : 0) : 0;
+      e.T.luz.visible = ida > 0 && Math.floor(agora * 5) % 2 === 0;
+      e.turma.forEach((p, i) => { p.visible = perto && (combate || ida === 0);
+        const px = combate ? e.fx[0] - ux * .95 - uz * (i - 1) * .5 : e.q[0] - .65 + i * .28, pz = combate ? e.fx[1] - uz * .95 + ux * (i - 1) * .5 : e.q[1] + .65; p.position.set(px, chao(px, pz) + .03, pz); p.rotation.y = combate ? Math.atan2(e.fx[0] - px, e.fx[1] - pz) : 0; });
+      e.gotas.forEach((g, i) => { g.visible = perto && combate; if (!g.visible) return; const p = e.turma[i % 3].position, u = (agora * 1.4 + Math.floor(i / 3) / 15) % 1, ex = e.fx[0] - ux * .2, ez = e.fx[1] - uz * .2;
+        g.position.set(p.x + (ex - p.x) * u, p.y + .17 + Math.sin(u * Math.PI) * .55 + (e.F.position.y + .4 - p.y) * u, p.z + (ez - p.z) * u); });
+      e.F.visible = perto && meu; e.casa.visible = !f.mata; e.mata.visible = f.mata;
+      e.chamas.forEach((c, i) => { c.visible = forca > .02 && i < 16 * Math.min(1, forca + .25); const s = forca * (.75 + Math.sin(agora * 11 + i * 2.1) * .3); c.scale.set(forca * 1.5, Math.max(.05, s) * 1.9, forca * 1.5); c.position.y = (f.mata ? .82 : .75) + Math.sin(agora * 7 + i) * .05; });
+      e.fumaca.forEach((s, i) => { const u = (agora * .22 + i / 12) % 1; s.visible = meu && t < 118; s.position.set(u * .5 + Math.sin(i * 3) * .15, .8 + u * 2.2, Math.cos(i * 2) * .2); s.scale.setScalar(.5 + u * 1.4); s.material.opacity = (1 - u) * .5 * (t < 100 ? 1 : (118 - t) / 18); });
+      const vis = !andando && d < 90; tela(e.lq, e.q[0], e.S.position.y + 1.95, e.q[1], vis); tela(e.lf, e.fx[0], e.F.position.y + 1.6, e.fx[1], !andando && meu && t < 108 && d < 500);
+      if (perto && d < 40 && meu && t < 135 && !document.hidden) markDirty();
+    }
+  };
+  window.__bomb = { EST, fogoN, CICLO };
+}
 
 // =====================================================================
 // ---------- EUROGRAM: the social network of Eurásia ----------
@@ -8938,7 +9023,7 @@ function newsPosts() {
       for (const n of jornal(m - 1)) if (n.errata) { const k = kOf(n.c), ts = GAME_START + (m + 0.01) * MONTH_MS; if (ts <= now)
         add(`jr${m}_e${n.i}`, ts, `ERRATA: era falso que "${n.tit}"`, 'news_' + k, `O canal errou. Metade do estrago em ${kName(k)} volta no fim deste mês.`, kName(k)); }
     } } catch (e) { console.warn(e); }
-  try { for (const r of (window.__rpPosts ? window.__rpPosts() : [])) add(r.id, r.ts, r.manchete, r.img, r.t, r.place); } catch (e) { console.warn(e); }
+  try { for (const r of [...(window.__rpPosts ? window.__rpPosts() : []), ...(window.__bombPosts ? window.__bombPosts() : [])]) add(r.id, r.ts, r.manchete, r.img, r.t, r.place); } catch (e) { console.warn(e); }
   try { for (const F of falas()) { const k = CID.indexOf(F.c), ts = F.ts + 30000; if (ts > now) continue;
     const trecho = F.txt.length > 70 ? F.txt.slice(0, 70).trim() + '…' : F.txt;
     add('fj' + F.id, ts, `${kName(k)}: “${trecho}”`, 'news_' + k, `🎤 ${F.nome} falou à nação:\n“${F.txt}”\n\nO assunto tomou conta da Eurásia.`, kName(k));
@@ -9416,7 +9501,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798121883" poster="nv/${escH(P.video)}.jpg?v=1798121883" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798122430" poster="nv/${escH(P.video)}.jpg?v=1798122430" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
@@ -11158,7 +11243,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798121883', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798122430', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -12086,7 +12171,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798121883';
+const BUILD = '1798122430';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
