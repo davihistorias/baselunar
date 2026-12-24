@@ -6339,7 +6339,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798122708').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798122708', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798122889').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798122889', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7559,8 +7559,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação no Morro', sub: 'Os 4 presidentes', file: 'cidades/operacao.html', ver: '1798122708', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798122708', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação no Morro', sub: 'Os 4 presidentes', file: 'cidades/operacao.html', ver: '1798122889', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798122889', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -9059,7 +9059,9 @@ function newsPosts() {
     } } catch (e) { console.warn(e); }
   return out.filter(P => P.ts >= GAME_START).sort((a, b) => b.ts - a.ts);
 }
-const offBy = h => h === NEWS_OFF.h || h === 'alerta.eurasia' ? NEWS_OFF : h === TRAILER_OFF.h ? TRAILER_OFF : OFF.find(o => o.h === h) || FUT_OFF.find(o => o.h === h) || LORE_OFF.find(o => o.h === h);
+const RANK_OFF = { h: 'ranking.eurasia', n: 'Ranking Eurásia', ico: '🏆', k: 0, col: '#c9971c', seg: 214300, bio: 'Quem está na frente na Eurásia, com os números ao vivo.' };
+function rankPosts() { const t = window.__rankResumo ? window.__rankResumo() : ''; if (!t) return []; const d = new Date(), ts = Math.min(Date.now() - 60000, new Date(d.getFullYear(), d.getMonth(), d.getDate(), 9).getTime()), id = 'rank' + d.getDate() + '_' + d.getMonth(), r = gR(hashS(id)), P = { id, ts, a: offAuthor(RANK_OFF), t, place: 'Eurásia', likes: Math.floor(8000 + r() * 9000), cm: [], kind: 'daily', gen: true }; P.cm = [0, 1, 2].map(j => npcComment(r, P, ts + (j + 1) * 30000)); return [P]; }
+const offBy = h => h === RANK_OFF.h ? RANK_OFF : h === NEWS_OFF.h || h === 'alerta.eurasia' ? NEWS_OFF : h === TRAILER_OFF.h ? TRAILER_OFF : OFF.find(o => o.h === h) || FUT_OFF.find(o => o.h === h) || LORE_OFF.find(o => o.h === h);
 const offAuthor = o => ({ name: o.n, handle: o.h, k: o.k, off: o.h });
 const GOV_TXT = [
   'Obras de recuperação de ruas começam esta semana em {cidade}. Atenção aos desvios. 🚧', 'Campanha de vagas abertas em {estado}: procure o posto de atendimento mais próximo.', 'Escolas de {cidade} abrem inscrições para atividades no contraturno. 📚', 'Patrulha reforçada nas estradas de {pais} neste fim de semana. Dirija com cuidado. 🚓', 'Coleta de lixo com novo horário em {cidade}. Coloque os sacos para fora à noite.', 'Feira de produtores de {estado} no centro de {cidade}. Prestigie quem planta aqui! 🍎', '{lider} visitou {cidade} hoje e ouviu os moradores de {estado}.', 'Mutirão de atendimento ao cidadão em {cidade}: documentos, orientação e serviços.', 'Turismo em alta! {pais} convida a Eurásia inteira para conhecer {estado}. 🗺️', 'Lembrete: praças e pontos turísticos são de todos. Cuide deles. 💚', 'Nova sinalização nas estradas perto de {cidade}. Fique atento às placas.', 'Canal do cidadão aberto: comente aqui o que precisa melhorar em {cidade}.'];
@@ -9118,6 +9120,7 @@ function offPost(slot) {
 function profilePosts(h) {
   const i = OFF.findIndex(o => o.h === h), out = [], s1 = Math.floor(Date.now() / GSLOT);
   for (let s = s1 - (((s1 - i) % OFF.length) + OFF.length) % OFF.length, n = 0; n < 40; s -= OFF.length, n++) { const P = offPost(s); if (P) out.push(P); }
+  if (h === RANK_OFF.h) return rankPosts();
   if (h === TRAILER_OFF.h) return [...trailer2Posts(), ...trailerPosts()].filter(p => p.a.off === h);
   if (h === NEWS_OFF.h) return [...trailerPosts().filter(p => p.a.off === h), ...trailer2Posts().filter(p => p.a.off === h), ...palhPosts(), ...newsPosts()];
   if (LORE_OFF.some(o => o.h === h)) return lorePosts(author, 14).filter(p => p.a.off === h);
@@ -9130,7 +9133,7 @@ const seasonSlot = slot => { const m0 = (slot * GSLOT - GAME_START) / MONTH_MS, 
 function profHTML(o) {
   return `<div class="gprof"><button data-back="1">← Voltar ao feed</button><div class="top">${avatar(offAuthor(o))}<div><b>${escH(o.n)}</b><span class="vf">✔</span><small>@${o.h}</small></div></div><p>${escH(o.bio)}</p><small><b>${o.seg.toLocaleString('pt-BR')}</b> seguidores · Perfil oficial verificado</small></div>`;
 }
-const stripHTML = () => `<div class="goff">${[TRAILER_OFF, NEWS_OFF, ...FUT_OFF, ...OFF].map(o => `<button data-prof="${o.h}">${avatar(offAuthor(o))}<span>${escH(o.n.replace('Governo de ', 'Gov. ').replace(' da Eurásia', ''))}</span></button>`).join('')}</div>`;
+const stripHTML = () => `<div class="goff">${[TRAILER_OFF, NEWS_OFF, RANK_OFF, ...FUT_OFF, ...OFF].map(o => `<button data-prof="${o.h}">${avatar(offAuthor(o))}<span>${escH(o.n.replace('Governo de ', 'Gov. ').replace(' da Eurásia', ''))}</span></button>`).join('')}</div>`;
 // antes e depois das estações, postado pela Meteorologia (fotos tiradas do próprio mapa)
 const CLIMA = [
   ['Hórus', '🌡️ Hórus: verão x inverno. A neve chega até a parte sul da região! ☀️➡️❄️'],
@@ -9464,7 +9467,7 @@ function finish(list) { for (const P of list) { if (!P.player) addPlayerComments
 function feed(slots = 60) {
   const s1 = Math.floor(Date.now() / GSLOT), out = [];
   for (let s = s1; s > s1 - slots; s--) { out.push(...slotPosts(s)); const o = offPost(s); if (o) out.push(o); }
-  out.push(...futPosts(author, null, 1)); out.push(...lorePosts(author, 3).filter(p => p.a.off !== NEWS_OFF.h)); const jn = newsPosts(), jg = playerPosts(); out.push(...jn, ...jg, ...falaPosts(), ...trailerPosts(), ...trailer2Posts(), ...palhPosts()); out.push(...quotePosts(out)); const L = finish(out); for (const [id, t0] of [['tr_main', TR_T0], ['tr2_main', TR2_T0]]) { const i = L.findIndex(P => P.id === id); if (i > 0 && Date.now() - t0 < 2 * 86400000) L.unshift(...L.splice(i, 1)); } return L;
+  out.push(...futPosts(author, null, 1)); out.push(...lorePosts(author, 3).filter(p => p.a.off !== NEWS_OFF.h)); const jn = newsPosts(), jg = playerPosts(); out.push(...jn, ...jg, ...falaPosts(), ...trailerPosts(), ...trailer2Posts(), ...palhPosts(), ...rankPosts()); out.push(...quotePosts(out)); const L = finish(out); for (const [id, t0] of [['tr_main', TR_T0], ['tr2_main', TR2_T0]]) { const i = L.findIndex(P => P.id === id); if (i > 0 && Date.now() - t0 < 2 * 86400000) L.unshift(...L.splice(i, 1)); } return L;
 }
 const likedOf = P => P.player ? P.liked : myLikes.has(P.id);
 // ---------- quoting a post, like on Twitter ----------
@@ -9501,7 +9504,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798122708" poster="nv/${escH(P.video)}.jpg?v=1798122708" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798122889" poster="nv/${escH(P.video)}.jpg?v=1798122889" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
@@ -9593,10 +9596,14 @@ function render() {
     const L = finish(newsPosts()).sort((x, y) => y.ts - x.ts); L.forEach(p => { if (!feedCache.some(q => q.id === p.id)) feedCache.push(p); });
     B.innerHTML = '<button class="gmore" data-back="1">← Voltar</button><div class="gnh"><img src="gram/logo_news.jpg" alt=""><b>Eurásia Notícias <span class="vf">✔</span></b><small>@news.eurasia · ' + NEWS_OFF.seg.toLocaleString('pt-BR') + ' seguidores</small><p>' + escH(NEWS_OFF.bio) + '</p></div>' + L.map(postHTML).join('');
   }
+  else if (gView && gView.prof === 'o:ranking.eurasia') {
+    const pinta = () => { B.innerHTML = '<button class="gmore" data-back="1">← Voltar</button>' + (window.__rankHTML ? window.__rankHTML() : ''); };
+    pinta(); if (!gView.lido && window.__rankLe) { const v = gView; v.lido = 1; window.__rankLe().then(() => { if (gView === v) pinta(); }); }
+  }
   else if (gView && gView.prof) B.innerHTML = '<button class="gmore" data-back="1">← Voltar</button>' + profilePage(gView.prof);
   else if (gTab === 'feed') {
     const list = gFilter === 'fol' ? feedCache.filter(P => P.player || iFollow(P.a.off ? 'o_' + P.a.off : 'n_' + P.a.handle)) : feedCache;
-    B.innerHTML = buildStories() + `<div class="gchips"><button data-fil="all" class="${gFilter === 'all' ? 'on' : ''}">✨ Para você</button><button data-fil="fol" class="${gFilter === 'fol' ? 'on' : ''}">👥 Seguindo</button><button data-prof="o:news.eurasia">📺 Notícias</button></div>` + list.slice(0, shown).map(postHTML).join('') + (list.length > shown ? '<button class="gmore" data-more="1">Ver mais posts</button>' : '');
+    B.innerHTML = buildStories() + `<div class="gchips"><button data-fil="all" class="${gFilter === 'all' ? 'on' : ''}">✨ Para você</button><button data-fil="fol" class="${gFilter === 'fol' ? 'on' : ''}">👥 Seguindo</button><button data-prof="o:news.eurasia">📺 Notícias</button><button data-prof="o:ranking.eurasia">🏆 Ranking</button></div>` + list.slice(0, shown).map(postHTML).join('') + (list.length > shown ? '<button class="gmore" data-more="1">Ver mais posts</button>' : '');
   } else if (gTab === 'explore') {
     B.innerHTML = explorePage();
     const f = document.getElementById('gFind'); f.oninput = () => { const q = f.value.trim(); document.getElementById('gDisc').style.display = q ? 'none' : ''; document.getElementById('gFound').innerHTML = q ? peopleRows(q) : ''; };
@@ -11243,7 +11250,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798122708', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798122889', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -11777,6 +11784,38 @@ bank.addEventListener('click', e => { if (e.target.closest('[data-moeda]')) moeA
 // big moves become news
 window.__moePosts = () => { if (!E.loaded) return []; const dia = rpDia(); return RP_C.map(c => { const p = moeVar(c, 86400000); return Math.abs(p) >= 8 ? { id: `moe${dia}_${CID.indexOf(c)}`, ts: new Date().setHours(0, 1, 0, 0), manchete: `${moeNome(c)[0]}, moeda de ${rpNome(c)}, ${p > 0 ? 'dispara' : 'despenca'} ${Math.abs(p).toFixed(0)}%`, img: 'news_' + CID.indexOf(c), t: p > 0 ? '📈 Mercado confiante no governo.' : '📉 Mercado desconfiado do governo.', place: rpNome(c) } : null; }).filter(Boolean); };
 setInterval(async () => { if (document.hidden || !E.loaded) return; await moeGrava(); if (moe.style.display === 'flex') { await rpLe(); moeDraw(); } }, 60000);
+// ---------- the page of the Eurogram channel "Ranking Eurásia" (appended inside the apps' block) ----------
+{ const s = document.createElement('style'); s.textContent = `.rkP{color:#fff;font-family:system-ui,sans-serif;padding-bottom:20px}
+.rkTopo{padding:20px 16px 14px;text-align:center;background:linear-gradient(160deg,#c9971c,#4a3305 70%,#120c02)}.rkTopo .t{font:900 24px system-ui,sans-serif}.rkTopo small{display:block;opacity:.85;margin-top:3px}
+.rkPod{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:8px;align-items:end;margin-top:16px}.rkPod div{background:#0006;border-radius:14px 14px 6px 6px;padding:9px 4px}.rkPod img{width:46px;height:31px;object-fit:cover;border-radius:5px}
+.rkPod .m{font-size:28px;display:block}.rkPod b{display:block;font-size:13px}.rkPod em{font:900 20px system-ui,sans-serif;display:block}
+.rkC{margin:12px 12px 0;padding:14px;border-radius:18px;background:#ffffff12;border:1px solid #ffffff1c}.rkC h3{margin:0 0 6px;font-size:15px}
+.rkL{display:grid;grid-template-columns:24px 26px 1fr auto;gap:8px;align-items:center;margin-top:10px;font-size:13.5px}.rkL img{width:26px;height:18px;object-fit:cover;border-radius:3px}.rkL i{display:block;height:6px;border-radius:3px;margin-top:4px}.rkL b{font-size:13px;white-space:nowrap}
+.rkN{color:#9aa0a6;font-size:11.5px}`; document.head.appendChild(s); }
+const rkDados = () => {
+  const S = c => E.sim[c], cats = [
+    ['💰 Economia (PIB)', c => S(c).pib, v => `$ ${fmt(v)} bi`],
+    ['👤 Riqueza por pessoa', c => S(c).pib * 1e9 / (S(c).pop * 1e6), v => `$ ${fmt(v)}`],
+    ['🏦 Cofre do governo', c => S(c).caixa, v => `$ ${fmt(v)} bi`],
+    ['🗳️ Aprovação do povo', c => S(c).aprov, v => `${fmt(v)}%`],
+    ['😊 Qualidade de vida', c => S(c).qv, v => `${fmt(v)}/100`],
+    ['🪖 Poder militar', c => S(c).mil * Math.sqrt(S(c).pib), v => fmt(v)],
+    ['💱 Moeda mais forte', c => moeCalc(c, Date.now()), v => moeFmt(v)],
+  ];
+  const geral = RP_C.map(c => ({ c, n: Math.round(cats.reduce((t, [, f]) => t + Math.max(0, f(c)) / (Math.max(...RP_C.map(f)) || 1), 0) / cats.length * 100) })).sort((a, b) => b.n - a.n);
+  return { cats, geral };
+};
+window.__rankHTML = () => {
+  if (!E.loaded || RP_C.some(c => !E.sim[c])) return '<div class="rkP"><div class="rkTopo"><div class="t">🏆 Ranking Eurásia</div><small>Carregando os números…</small></div></div>';
+  const { cats, geral } = rkDados(), band = c => `<img src="${FLAG_URI[kOf(c)]}" alt="">`, med = ['🥇', '🥈', '🥉', '4º'];
+  return `<div class="rkP"><div class="rkTopo"><div class="t">🏆 Ranking Eurásia</div><small>@ranking.eurasia ✔ · os números ao vivo</small>
+    <div class="rkPod">${[1, 0, 2].map(i => `<div style="padding-top:${i ? 9 : 22}px"><span class="m">${med[i]}</span>${band(geral[i].c)}<b>${rpNome(geral[i].c)}</b><em>${geral[i].n}</em></div>`).join('')}</div>
+    <small style="margin-top:10px">4º ${rpNome(geral[3].c)} · ${geral[3].n} pontos</small></div>
+    ${cats.map(([t, f, txt]) => { const ord = [...RP_C].sort((a, b) => f(b) - f(a)), max = f(ord[0]) || 1; return `<div class="rkC"><h3>${t}</h3>${ord.map((c, i) => `<div class="rkL"><span>${med[i]}</span>${band(c)}<div>${rpNome(c)}<i style="width:${Math.max(4, f(c) / max * 100)}%;background:${NCOL[kOf(c)]}"></i></div><b>${txt(f(c))}</b></div>`).join('')}</div>`; }).join('')}
+    <div class="rkC rkN">A nota geral (0 a 100) junta as sete categorias com o mesmo peso.</div></div>`;
+};
+window.__rankLe = async () => { if (!SANDBOX) { await refreshEcon(); await rpLe(); } };
+window.__rankResumo = () => { if (!E.loaded || RP_C.some(c => !E.sim[c])) return ''; const g = rkDados().geral; return `🏆 Ranking de hoje\n\n${g.map((x, i) => `${['🥇', '🥈', '🥉', '4º'][i]} ${rpNome(x.c)} · ${x.n} pontos`).join('\n')}\n\nVeja todas as categorias no perfil.`; };
 }
 
 // ---------- every screen opened from the phone looks like an app of the phone: status bar, coloured header, round cards and a home bar ----------
@@ -12250,7 +12289,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798122708';
+const BUILD = '1798122889';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
