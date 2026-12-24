@@ -6337,7 +6337,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798116025').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798116025', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798116129').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798116129', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7557,7 +7557,7 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798116025', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798116129', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -8124,11 +8124,29 @@ const POD_FAMOSOS = [
   ['Marco', 'presidente de Zelkovia', ['Zelkovia tem tática, o resto tem sorte.', 'O VAR precisava ser feito em Zelkovia.'], ['Zelkovia tem um sistema que resolve isso. Está em testes.', 'Não confirmo nem desminto.'], ['Tecnologia é bom, mas a tomada caiu.', 'Na minha praça a conversa é melhor.']]];
 const POD_NEWS = [['o trailer de Euraday', 'Eu vi quatro vezes e ainda não entendi aquele final.', 'Se tiver neve de verdade eu não tô preparado.'], ['os Palhaxotas', 'Meu primo não sobe mais aquele morro.', 'Alguém precisa resolver isso, e não é a gente num podcast.'], ['o preço das coisas', 'Fui comprar um terreno e quase chorei.', 'Tá mais caro que ingresso de final.'], ['as festas na Eurásia', 'Cada semana é uma festa, meu bolso não aguenta.', 'Eu só vou pela comida.'], ['o conselho da OPCE', 'Teve soco na mesa de novo?', 'Aquilo é melhor que muita novela.']];
 const POD_PAPO = [['pastel ou coxinha', 'Coxinha, e quem discorda está errado ao vivo.', 'Pastel de feira ganha de qualquer coisa.'], ['medo de altura', 'Subi no palácio e desci de ré.', 'Eu nem subo em cadeira.'], ['a pior vergonha da vida', 'Acenei de volta pra alguém que não era pra mim.', 'Chamei o presidente de tio.'], ['se ficasse rico amanhã', 'Comprava um time só pra ser escalado.', 'Dormia. Uma semana inteira.'], ['música que não sai da cabeça', 'A do two.sinks, não aguento mais cantar.', 'Pior é quando é jingle de banco.']];
+// Lazarus and the Executor are weird guests: long silences, one strange line, and the hosts get scared
+// each script: [who (h1, h2 or f), line]; '*' in place of who is something that happens in the studio
+const POD_ESTRANHO = {
+  Lazarus: [
+    [['h1', 'Lazarus, obrigado por vir.'], ['f', '...'], ['h2', 'Ele... tá me olhando?'], ['f', '...'], ['h1', 'Quer um café?'], ['f', 'Você deixou a janela aberta.'], ['h1', 'Que janela?'], ['f', '...'], ['h2', 'Dudu, eu quero ir pra casa.']],
+    [['h2', 'Então, o que você faz nas horas vagas?'], ['f', '...'], ['*', 'quarenta segundos de silêncio'], ['h2', 'Ok! Próxima pergunta!'], ['f', 'Eu ainda tava respondendo.'], ['h1', 'Desculpa. Desculpa mesmo.'], ['f', '...'], ['h2', 'Alguém chama a produção?'], ['h1', 'A produção foi embora.']],
+    [['h1', 'Manda um salve pros ouvintes.'], ['f', '...'], ['f', 'Nina.'], ['h2', 'Oi?'], ['f', '...'], ['h2', 'O QUÊ, MOÇO?'], ['*', 'a luz do estúdio pisca'], ['h1', 'Foi só a luz. Foi só a luz, né?'], ['f', 'Foi.'], ['h2', 'Isso piorou tudo.']],
+  ],
+  Executor: [
+    [['h1', 'Com a gente, o Executor!'], ['f', '...'], ['*', 'ele digita sem olhar pra ninguém'], ['h2', 'O que você tá fazendo aí?'], ['f', 'Nada.'], ['h2', 'Meu celular acabou de ligar a lanterna sozinho.'], ['f', '...'], ['h1', 'Nina, não olha pra ele. Só lê a pauta.'], ['h2', 'A pauta sumiu, Dudu.']],
+    [['h2', 'Você pode tirar o capuz?'], ['f', '...'], ['h1', 'Tá bom, pode ficar. Fica à vontade.'], ['f', 'Seu microfone tá ligado desde ontem.'], ['h1', '...'], ['h2', 'O que você falou ontem, Dudu?'], ['f', '...'], ['*', 'o áudio de um espirro do Dudu toca sozinho'], ['h1', 'Acabou o programa. Acabou.']],
+    [['h1', 'Qual seu time do coração?'], ['f', '...'], ['*', 'a tela do estúdio fica vermelha'], ['h2', 'Era só dizer o time!'], ['f', '01001110.'], ['h1', 'Isso é bom ou ruim?'], ['f', '...'], ['h2', 'Eu vou desligar da tomada.'], ['f', 'Já tentaram.']],
+  ],
+};
 function podPost(slot) {
   const r = frng(slot, 77), pk = L => L[Math.floor(r() * L.length)], ts = slot * POD_SLOT + Math.floor(r() * 36e5), tipo = slot % 3, [fam, oque, gFut, gNot, gPapo] = POD_FAMOSOS[(slot * 3) % POD_FAMOSOS.length], [h1, h2] = POD_HOSTS;
   let titulo, falas;
-  const d = Math.floor((ts + BR_MS) / DAY_MS), jogos = tipo === 0 ? [...dayMatches(d), ...dayMatches(d - 1)].filter(x => x.m.ts + MATCH_MS <= ts) : [];
-  if (jogos.length) {
+  const d = Math.floor((ts + BR_MS) / DAY_MS), esq = POD_ESTRANHO[fam], jogos = !esq && tipo === 0 ? [...dayMatches(d), ...dayMatches(d - 1)].filter(x => x.m.ts + MATCH_MS <= ts) : [];
+  if (esq) {
+    const e = Math.floor(slot / POD_FAMOSOS.length) % esq.length;
+    titulo = fam === 'Lazarus' ? ['O convidado que não pisca', 'Silêncio no estúdio', 'Ele sabe o nome dela'][e] : ['Alguém mexeu na mesa de som', 'O microfone ligado', 'Tela vermelha'][e];
+    falas = esq[e].map(([q, f]) => [q === 'h1' ? h1 : q === 'h2' ? h2 : q === 'f' ? fam : '*', f]);
+  } else if (jogos.length) {
     const m = pk(jogos).m, s = score(m), ev = timeline(m).ev, gol = ev.find(e => e.t === 'gol'), briga = ev.find(e => e.t === 'briga'), red = ev.find(e => e.t === 'ver');
     titulo = `${m.a.name} ${s.a} x ${s.b} ${m.b.name}`;
     falas = [[h1, `E esse ${titulo}?`], [h2, gol ? `O ${gol.who} decidiu!` : 'Zero a zero, que sono.'], [fam, pk(gFut)], [h2, briga ? 'E a confusão? Banco contra banco!' : red ? `A expulsão do ${red.who} mudou o jogo.` : 'Jogo limpo, até estranhei.'], [h1, 'Deixa nos comentários: quem foi o melhor em campo?']];
@@ -8137,9 +8155,10 @@ function podPost(slot) {
     titulo = tema[0].toUpperCase() + tema.slice(1);
     falas = [[h1, `Hoje o assunto é ${tema}.`], [h2, a], [h1, `${fam}, e você?`], [fam, pk(tipo === 2 ? gPapo : gNot)], [h2, b], [h1, pk(['Corta essa parte, produção.', 'Isso vai dar processo.', 'Eu concordo e não vou explicar.', 'Próximo assunto antes que eu me complique.'])], [h2, 'E vocês? Falem aí nos comentários.']];
   }
-  const t = `🎙️ RESENHA DA EURÁSIA · ${titulo}\nConvidado: ${fam}, ${oque}\n\n${falas.map(([q, f]) => `${POD_HOSTS.includes(q) ? q.split(' ')[0] : q}: ${f}`).join('\n')}`;
+  const t = `🎙️ RESENHA DA EURÁSIA · ${titulo}\nConvidado: ${fam}, ${oque}\n\n${falas.map(([q, f]) => q === '*' ? `(${f})` : `${POD_HOSTS.includes(q) ? q.split(' ')[0] : q}: ${f}`).join('\n')}`;
   const P = fpost(POD_H, 'pod' + slot, ts, t, 6000 + Math.floor(r() * 30000), 'Podcast'); P.img = 'pod_' + (tipo + 1);
   const PC = ['melhor episódio da semana 😂', `${fam} é muito resenha`, 'traz de novo!', 'ouvi lavando louça', 'discordo de tudo mas amei', 'cadê a parte 2?', 'Nina tem razão', 'Dudu falando besteira de novo kkkk'];
+  if (esq) PC.splice(0, PC.length, 'que episódio esquisito', 'arrepiei aqui', 'a Nina tá bem??', 'ouvi de noite, me arrependi', 'não chama ele de novo KKKK', 'o silêncio dele me deu agonia', 'o Dudu morrendo de medo', 'chama de novo, por favor');
   P.cm.forEach((c, i) => c.t = PC[(slot + i * 3) % PC.length]); return P;
 }
 
@@ -9319,7 +9338,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798116025" poster="nv/${escH(P.video)}.jpg?v=1798116025" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798116129" poster="nv/${escH(P.video)}.jpg?v=1798116129" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
@@ -11061,7 +11080,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798116025', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798116129', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -11927,7 +11946,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798116025';
+const BUILD = '1798116129';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
