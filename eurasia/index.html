@@ -6339,7 +6339,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798139851').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798139851', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798140063').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798140063', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7570,8 +7570,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798139851', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798139851', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798140063', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798140063', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -8868,8 +8868,147 @@ function conversa(P) {
     P.cm.push({ a: who, t: `@${c.a.name} ${monta(r, P, RESPOSTA, who.k, who.handle, false)}`, ts });
   }
 }
+// ---------- comments by theme: a reaction + a follow-up, both about what the post says ----------
+const TM = (nome, re, a, b) => ({ nome, re, a: a.split('|'), b: b.split('|') });
+const TEMAS = [
+TM('aposta', /aposta|apostem|leaozinho|tigrinho|\bbet\b|cassino|jogo da sorte|fiquei rico|nunca vai perder|dinheiro facil|euroscore/,
+'Cuidado, gente.|Isso aí tá com cara de cilada.|Nunca perde? Sei.|Já caí nessa e não recomendo.|Calma lá, campeão.|Propaganda de sorte de novo?|A casa sempre ganha, viu.|Meu bolso discorda 💸|Desconfiei na primeira linha.',
+'Quem promete lucro certo tá mentindo.|Aposta é risco, dá pra perder tudo.|Cadê o print das vezes que perdeu?|Meu primo perdeu o salário assim.|Guarda o dinheiro que você ganha mais.|Se fosse garantido ninguém trabalhava.|Ninguém entra nessa sem pensar, por favor.|O leão come é a sua carteira 🦁|Jogo da sorte também tem jogo do azar.'),
+TM('venda', /vendo|vende-se|a venda|promocao|desconto|compre|oferta|loja|preco/,
+'Opa, fiquei interessado.|Quanto tá saindo?|Meu salário já se escondeu 😅|Olha a oferta aí.|Preciso disso ou só quero?|Anotado aqui.|Gostei do que vi.|Será que parcela?|Chegou a hora do comércio.',
+'Faz um descontinho?|Aceita moeda de qual país?|Entrega aqui na minha cidade?|Guarda um pra mim.|Vou pensar até o pagamento cair.|Manda as condições.|Tem garantia?|Vou perguntar lá em casa primeiro.|Se sobrar eu passo aí.'),
+TM('futebol', /futebol|\bgol\b|\btime\b|campeonato|\bcopa\b|mundial|jogao|artilheiro|torcida|⚽/,
+'Que jogo, hein! ⚽|Meu coração não aguenta.|Time grande é outra história.|O juiz tava dormindo.|Esse campeonato tá pegando fogo.|Falou de futebol, cheguei.|Torcida tá demais esse ano.|Ainda tô rouco de gritar.|Aquele gol foi pintura.',
+'Quero revanche.|Domingo tem mais.|Quem ganha a Copa na sua opinião?|Meu time precisa de um atacante.|Aposto um pastel que vira.|O goleiro salvou tudo.|Chama a galera pro próximo.|Esse técnico tem que ficar.|Ano que vem é nosso.'),
+TM('game', /videogame|\bgame\b|jogando|partida|ranqueada|console|controle|fase|chefao|minecraft|roblox|free fire|fortnite/,
+'Joga muito! 🎮|Essa fase me fez chorar.|Gamer reconhece gamer.|Olha o viciado aí.|Saudade de jogar a noite toda.|Esse chefão é sacanagem.|Lag é o verdadeiro inimigo.|Que jogada bonita.|Eu só perco nesse.',
+'Me chama na próxima partida.|Qual é seu nick?|Passa a dica aí.|Joga de quê?|Bora de dupla.|O controle sobreviveu?|Já zerou?|Meu recorde ainda é meu.|Depois do trabalho eu entro.'),
+TM('musica', /musica|cantor|cantora|banda|album|playlist|two\.?sinks|\bsom\b|guitarra|violao|cantando|rock|funk|pagode|sertanejo/,
+'Que som! 🎶|Essa ficou na cabeça.|Volume no máximo.|Bom gosto detectado.|Ouvi e já quero de novo.|Essa banda não erra.|Cantei junto sem saber a letra.|Trilha perfeita pro dia.|Meu vizinho já decorou.',
+'Quando sai música nova?|Manda a playlist.|Vai ter show aqui?|Qual é a sua preferida?|Aumenta que é bom.|Já foi pro repeat.|Merecia tocar na rádio.|Me leva no show.|Toca essa na próxima festa.'),
+TM('filme', /filme|cinema|trailer|estreia|ator|atriz|pipoca/,
+'Preciso ver isso 🍿|Que produção.|Já quero o ingresso.|Arrepiei só de ver.|Sem spoiler, hein!|Cinema bom é assim.|Esse promete.|Chorei só com o anúncio.|A expectativa tá lá no alto.',
+'Quando estreia?|Quem vai comigo?|Vai passar na praça?|Eu pago a pipoca.|Tomara que tenha continuação.|Já vi teoria sobre o final.|Vou na primeira sessão.|O vilão deve ser ótimo.|Depois me conta se presta.'),
+TM('serie', /serie|temporada|episodio|maratona|novela/,
+'Maratonei e não me arrependo.|Essa temporada tá absurda.|Não me conta o final!|Só mais um episódio, eles disseram.|Essa eu parei no meio.|O último capítulo me destruiu.|Vício novo chegando.|Eu defendo o vilão.|Dormir pra quê, né?',
+'Em qual episódio você tá?|Vale a pena começar?|Já tem próxima temporada?|Passa a indicação.|Vou começar hoje.|Personagem favorito?|Sem spoiler nos comentários.|O começo é lento mesmo?|Bora debater depois.'),
+TM('comida', /comida|comendo|almoco|jantar|lanche|pizza|hamburguer|pastel|bolo|doce|receita|cozinh|churrasco|cafe\b|\bfome\b|sorvete/,
+'Que fome que me deu 😋|Isso tá com uma cara ótima.|Chef detectado.|Olhei e engordei.|Cheiro chegou até aqui.|Que maldade postar essa hora.|Comida boa cura tudo.|Meu jantar ficou triste agora.|Nota dez no prato.',
+'Guarda um pedaço.|Passa a receita!|Onde é isso?|Convida da próxima.|Sobrou alguma coisa?|Eu levo o refrigerante.|Qual o segredo do tempero?|Faz pra vender.|Vou tentar fazer em casa.'),
+TM('praia', /praia|\bmar\b|areia|surf|onda|verao|mergulh|biquini/,
+'Que vontade de mergulhar 🌊|Praia é remédio.|Esse mar tá lindo.|Vida boa demais.|Cheguei a sentir a maresia.|Isso que é descanso.|Sol, areia e paz.|Meu lugar favorito.|Trocava minha reunião por isso.',
+'A água tá gelada?|Passa protetor!|Guarda um lugar na areia.|Tem água de coco aí?|Que praia é essa?|Vamos marcar.|Cuidado com a correnteza.|Volta com uma concha pra mim.|Fica até o pôr do sol.'),
+TM('frio', /frio|neve|inverno|gelad|geada|lareira|cobertor/,
+'Que friozinho gostoso ❄️|Congelei só de ver.|Clima de chocolate quente.|Meu nariz já tá vermelho.|Coberta é vida.|Altamar mandou lembranças.|Banho hoje vai ser coragem.|Paisagem de cartão de natal.|Saudade desse tempo.',
+'Põe um casaco!|Faz um boneco de neve pra mim.|Quantos graus aí?|Acende a lareira.|Eu não saía da cama.|Toma algo quente.|Cuidado pra não escorregar.|Manda um pouco desse frio.|Luva é obrigatório.'),
+TM('calor', /calor|quente|derretendo|sol de rachar|ventilador/,
+'Tá um forno ☀️|Derreti daqui.|Solarius nem sente.|Meu ventilador pediu férias.|Que solzão.|Calor pra fritar ovo no asfalto.|Sombra virou artigo de luxo.|Dia de piscina.|Ninguém merece esse bafo.',
+'Bebe água!|Divide um sorvete?|Protetor em dobro.|Foge pra praia.|Liga o ar, pelo amor.|Só saio à noite.|Banho gelado resolve.|Chapéu na cabeça, hein.|Quando vem a chuva?'),
+TM('chuva', /chuva|chovendo|tempest|temporal|trovao|relampago/,
+'Dia de dormir 🌧️|Que aguaceiro.|Cheiro de chuva é bom demais.|Minha roupa no varal já era.|O céu desabou.|Barulhinho gostoso.|Guarda-chuva sumiu na hora.|As plantas tão felizes.|Trovão me assusta.',
+'Se cuida na rua.|Fica em casa hoje.|Faz pipoca e vê um filme.|Alagou aí?|Leva capa.|Dirige devagar.|Passa quando?|Aqui também tá fechando.|Desliga a TV da tomada.'),
+TM('animal', /gato|cachorro|cachorr|gatinho|burro|cavalo|passaro|peixinho|baleia|leao|bicho|\bpet\b|animal/,
+'Que coisa mais fofa 🥹|Quero levar pra casa.|Olha essa carinha.|Melhor post do dia.|Morri de amor.|Esse aí manda na casa.|Bicho é tudo de bom.|Que figura!|Merece um perfil só dele.',
+'Qual é o nome?|Faz carinho por mim.|Ele morde?|Quantos anos tem?|Já comeu hoje?|Posta mais dele.|Adota um irmãozinho.|Dá um petisco.|Cuida bem dessa joia.'),
+TM('amor', /amor|namor|apaixon|casamento|casal|crush|saudade de voce|te amo/,
+'Que lindo isso ❤️|O amor tá no ar.|Ai, meu coração.|Shippo demais.|Que declaração.|Fiquei até sem graça.|Romântico de carteirinha.|Isso é raro hoje.|Suspirei aqui.',
+'Felicidades!|Quando é a festa?|Cuida bem um do outro.|Conta essa história.|Quero ser convidado.|Que dure muito.|Manda um abraço pro par.|Faz uma música pra isso.|Eu sigo solteiro e tranquilo kkkk'),
+TM('amizade', /amig|parceir|galera|turma|resenha|irmandade/,
+'Amizade de verdade é isso 🤝|Que turma boa.|Esse grupo apronta.|Saudade dessa bagunça.|Melhor companhia.|Vocês são demais.|Raridade hoje em dia.|Dá pra ver a parceria.|Resenha garantida.',
+'Me chama da próxima.|Quem paga a conta?|Marca todo mundo.|Isso vale ouro.|Tem vaga na turma?|Qual foi a história do dia?|Que dure pra sempre.|Falta um encontro desses aqui.|Guardem essa lembrança.'),
+TM('familia', /familia|\bmae\b|\bpai\b|\bavo\b|\birma|\bfilho|\bprimo/,
+'Família é tudo ❤️|Que momento especial.|Coisa mais bonita de ver.|Almoço de família rende história.|Me lembrou a minha.|Guarda essa memória.|Que aconchego.|Isso não tem preço.|Parecem muito unidos.',
+'Manda um abraço pra todos.|Sua mãe cozinha bem?|Aproveita bastante.|Deus abençoe vocês.|Tira mais fotos juntos.|Tem sobremesa?|Liga pra sua avó hoje.|Saúde pra família.|O primo já quebrou alguma coisa?'),
+TM('festa', /festa|festival|balada|baile|\brole\b|comemora|churrascao/,
+'Bora! 🎉|Que festão.|Perdi essa?|Animação lá no alto.|Meu convite sumiu.|Isso vai longe.|Dançar até o chão.|Que energia boa.|Vai render foto.',
+'Que horas começa?|Posso levar um amigo?|O som tá bom?|Guarda um salgadinho.|Cadê o endereço?|Volta com segurança.|Amanhã tem ressaca de sono.|Na próxima eu vou.|Quem é o DJ?'),
+TM('aniversario', /aniversario|parabens pra mim|fazendo \d+|niver/,
+'Parabéns!! 🎂|Viva o aniversariante.|Mais um ano de história.|Que dia bom.|Felicidades demais.|Muita saúde pra você.|Hoje o dia é seu.|Chegou o bolo?|Ficou mais experiente kkkk',
+'Que seus planos deem certo.|Cadê meu pedaço?|Faz um pedido.|Aproveita cada minuto.|Vai ter festa?|Ganhou presente bom?|Tudo de melhor.|Que venha um ano incrível.|Canta parabéns que eu tô indo.'),
+TM('natal', /natal|ceia|papai noel|panetone|rabanada|presente de/,
+'Feliz Natal! 🎄|Clima de ceia.|Já tô de olho na rabanada.|Época mais gostosa.|Luzes por todo lado.|Noel passou aí?|Família reunida é o presente.|Cheirinho de peru no ar.|Natal chegou de vez.',
+'Uva-passa sim ou não?|Guarda panetone pra mim.|Boas festas pra você.|O que pediu de presente?|Cuidado com a pergunta do namorado.|Que seja com paz.|Amanhã tem sobra da ceia.|Abraça quem você ama.|Meia noite eu passo aí.'),
+TM('anonovo', /ano novo|reveillon|virada|2027|fim de ano|retrospectiva/,
+'Que venha 2027! 🎆|Ano novo, mesma bagunça.|Já tô de branco.|Esse ano voou.|Promessa nova chegando.|Fogos no céu e coração cheio.|Fechando o ciclo.|Sobrevivemos a mais um.|Virada promete.',
+'Qual sua meta?|Onde vai passar a virada?|Pula sete ondas.|Que seja leve pra todos.|Deixa o que pesa pra trás.|Me manda foto dos fogos.|Academia em janeiro, né?|Muito sucesso pra você.|Conta seu melhor momento do ano.'),
+TM('halloween', /halloween|bruxa|abobora|gotic|cemiterio|vampir|fantasma|assombr/,
+'Que clima sombrio 🎃|Visual de dar arrepio.|Bruxaria das boas.|A lua ajudou demais.|Gótico é estilo.|Achei assustadoramente lindo.|Parece cena de filme.|Os morcegos aprovam 🦇|Outubro chegou fora de hora.',
+'Doces ou travessuras?|Qual foi a fantasia?|Não me chama pro cemitério.|Essa abóbora é sua?|Faz um feitiço pra eu passar.|Preto combina com tudo.|Cadê a vassoura?|Dormir vai ser difícil.|Quero um ensaio desses.'),
+TM('moda', /\blook\b|roupa|vestido|moda|estilo|outfit|modelo|ensaio|desfile|tenis novo/,
+'Que estilo! ✨|O look tá impecável.|Capa de revista.|Arrasou demais.|Elegância pura.|Desfile na timeline.|Combinou tudo.|Que presença.|Fotogênico é pouco.',
+'Onde comprou?|Me empresta?|Faz mais fotos.|Essa bota é tudo.|Ensina a combinar assim.|Qual a marca?|Manda pra passarela.|Cor favorita?|Salvei de inspiração.'),
+TM('academia', /academia|treino|malhar|corrida|maratona de rua|peso|shape|musculacao/,
+'Foco total 💪|Que disposição.|Eu cansei só de ler.|Dia de perna é sagrado.|Disciplina em pessoa.|O sofá me venceu hoje.|Tá rendendo, hein.|Orgulho desse ritmo.|Saúde em primeiro lugar.',
+'Não esquece a água.|Descanso também é treino.|Me anima a ir junto.|Qual o treino de hoje?|Vai com calma pra não se machucar.|Começo segunda, prometo.|Alonga antes.|Bora marcar uma corrida.|Constância vence.'),
+TM('carro', /\bcarro|\bmoto\b|motor|dirigindo|pneu|turbo|garagem|caminhao/,
+'Que máquina! 🏎️|Ronco bonito.|Sonho de consumo.|Brilhando demais.|Isso é um foguete.|A garagem agradece.|Carro de respeito.|Gasolina chorou agora ⛽|Zelkovia aprovaria.',
+'Dá uma volta comigo.|Quanto fez de zero a cem?|Vai devagar, hein.|Usa cinto sempre.|Qual o ano?|Deixa eu buzinar.|Lavou hoje, vai chover.|Tá à venda?|Capacete na cabeça se for moto.'),
+TM('viagem', /viagem|viajando|ferias|passeio|turis|aeroporto|hotel|mochila|conhecendo/,
+'Que passeio bom 🧳|Inveja saudável.|Férias merecidas.|Lugar dos sonhos.|Já quero fazer as malas.|Turista profissional.|Que sorte a sua.|Essa vista paga a passagem.|Mundo grande demais.',
+'Traz lembrancinha.|Onde vai ficar?|Posta tudo.|Boa viagem!|Cabe mais um na mala?|Qual o próximo destino?|Provou a comida local?|Não perde o passaporte.|Volta com história.'),
+TM('estudo', /estud|prova\b|escola|aula|professor|faculdade|vestibular|trabalho da escola|nota\b|recuperacao/,
+'Força nos estudos 📚|Passei por isso.|Essa matéria dá medo.|Cabeça fritando.|Orgulho do esforço.|Prova surpresa é crueldade.|Quase de férias.|Estudar cansa, mas vale.|Gênio em formação.',
+'Vai dar certo.|Dorme antes da prova.|Me passa o resumo?|Qual é a matéria?|Depois conta a nota.|Faz pausa pra respirar.|Grupo de estudo resolve.|Sem cola, hein kkkk|Seu professor vai se orgulhar.'),
+TM('trabalho', /trabalh|emprego|chefe|reuniao|expediente|escritorio|plantao|folga/,
+'Guerreiro demais 💼|Esse expediente não acaba.|Reunião que podia ser mensagem.|Sexta, cadê você?|Boleto não espera.|Trabalho honesto é isso.|Café salvando o dia.|O chefe viu esse post kkkk|Merece uma folga.',
+'Aguenta firme.|Que horas larga?|Não leva serviço pra casa.|Parabéns pelo empenho.|Toma um café por mim.|Quando são as férias?|Vai valer no fim do mês.|Descansa depois.|Contrata eu também.'),
+TM('dinheiro', /dinheiro|salario|investi|banco|rico|milhao|bilhao|cofrinho|economi|imposto|moeda/,
+'Falou em dinheiro, apareci 💰|Meu cofrinho tá magro.|Riqueza é planejamento.|Economia é arte.|Esse assunto rende.|Quem me dera.|Conta não fecha sozinha.|O imposto leva a metade kkkk|Olha o magnata.',
+'Guarda um pouco todo mês.|Não gasta tudo de uma vez.|Desconfia de lucro fácil.|Empresta um bilhão?|Como tá a moeda do seu país?|Investe em comida kkkk|Faz uma planilha.|O cofrinho é o melhor amigo.|Primeiro paga as contas.'),
+TM('politica', /presidente|governo|eleic|prefeit|ministr|\blei\b|decreto|opce|pais\b|nacao/,
+'Vamos acompanhar 👀|Declaração importante.|O povo tá de olho.|Isso vai dar debate.|Anotado pra cobrar.|A OPCE deve comentar.|Assunto sério.|Queria ver isso na prática.|Cada um tem sua opinião.',
+'Quando entra em vigor?|Qual o custo disso?|Explica melhor pra gente.|Tem que ouvir a população.|Que seja com diálogo.|Como afeta minha cidade?|Vamos ver os resultados.|Paz entre os países.|Debate com respeito, pessoal.'),
+TM('natureza', /floresta|natureza|arvore|\brio\b|lago|cachoeira|montanha|trilha|flor|jardim|paisagem/,
+'Que paisagem 🌿|Natureza caprichou.|Ar puro só de ver.|Paz em forma de lugar.|Isso renova a alma.|Verde bonito demais.|Parece pintura.|Lugar pra esquecer o relógio.|Eurásia é linda.',
+'Cuidem desse lugar.|Leva o lixo embora.|Fica onde?|Quero acampar aí.|Tem trilha difícil?|Manda mais fotos.|Dá pra nadar?|Respira fundo por mim.|Plantem mais árvores.'),
+TM('foto', /\bfoto\b|selfie|clique|registro|camera/,
+'Que foto boa 📸|Enquadramento perfeito.|Esse clique ficou demais.|Fotógrafo de mão cheia.|Nem precisa de filtro.|Luz no ponto certo.|Salvei aqui.|Ficou bonita mesmo.|Merece moldura.',
+'Quem tirou?|Qual celular?|Posta a próxima.|Faz uma minha depois.|Bota de papel de parede.|Onde foi?|Tem mais dessa?|Curti duas vezes mentalmente.|Vira capa de perfil.'),
+TM('meme', /kkk|meme|hahaha|piada|zoeira|😂|🤣/,
+'KKKKKK não aguento.|Ri alto aqui 😂|Sou eu todinho.|Isso foi golpe baixo.|Humor de qualidade.|Meu dia melhorou.|Quem autorizou isso?|Chorei de rir.|Verdade dolorosa kkkk',
+'Vou mandar no grupo.|Marca aquele amigo.|Faz mais desses.|Roubei, desculpa.|Comediante nato.|O presidente não vai gostar.|Printei.|Minha mãe não entendeu.|Essa merece prêmio.'),
+TM('noite', /noite|\blua\b|estrela|\bceu\b|por do sol|madrugada|amanhec/,
+'Que céu lindo 🌙|Hora mais bonita.|Deu uma calma.|A lua caprichou.|Poesia no céu.|Essas cores são demais.|Noite inspiradora.|Parei só pra olhar.|Madrugada tem segredo.',
+'Faz um pedido pra estrela.|Vai dormir, criatura kkkk|Daqui também tá bonito.|Boa noite!|Onde você tava?|Isso pede uma música.|Ficaria horas olhando.|Amanhece assim todo dia?|Aproveita o silêncio.'),
+TM('saude', /saude|medico|dentista|vacina|remedio|gripe|resfriad|sono|dormi|cansad/,
+'Se cuida, hein 🙏|Saúde em primeiro lugar.|Descanso é necessário.|Melhoras se precisar.|Corpo pede pausa.|Tô torcendo por você.|Isso aí, sem descuidar.|Também tô assim.|Cuidar de si não é frescura.',
+'Bebe bastante água.|Procura um médico se continuar.|Dorme cedo hoje.|Qualquer coisa chama.|Sem exagero essa semana.|Um chá quentinho ajuda.|Depois dá notícia.|Respeita o seu tempo.|Força aí.'),
+TM('tech', /celular|internet|wi-?fi|computador|\bapp\b|aplicativo|atualiza|bateria|tecnologia|\bia\b|robo/,
+'Tecnologia né 📱|Meu celular travou de ver.|Atualizou, mudou tudo.|Bateria sempre no fim.|O Wi-Fi que lute.|Futuro chegando.|Zelkovia já tem isso.|Esse app promete.|Internet não perdoa.',
+'Já tentou reiniciar?|Funciona no meu?|Quanto de memória pede?|Me ensina a usar.|Cadê o carregador?|Faz um tutorial.|Tomara que não trave.|Qual a novidade?|Guarda um backup.'),
+TM('casa', /\bcasa\b|quarto|apartamento|mudanca|reforma|obra|constru|predio|terreno|mansao/,
+'Que cantinho bom 🏠|Ficou de respeito.|Lar doce lar.|Obra nunca acaba.|Arquitetura caprichada.|Vizinho novo na área.|Isso valorizou o bairro.|Dá gosto de ver.|Sonho realizado.',
+'Quando é o café?|Tem quarto sobrando?|Quanto tempo de obra?|Capricha no jardim.|Me mostra por dentro.|Cuidado com o imposto kkkk|Faz uma festa de inauguração.|Qual a cor das paredes?|Que seja cheia de alegria.'),
+TM('conquista', /consegui|passei|ganhei|venci|conquist|inaugur|lancei|estreei|finalmente/,
+'Parabéns!! 👏|Mereceu demais.|Que orgulho.|Sabia que ia dar.|Vitória merecida.|Isso é resultado de esforço.|Olha onde chegou.|Que notícia boa.|Hoje é dia de comemorar.',
+'Conta como foi.|Qual o próximo passo?|Paga um lanche kkkk|Aproveita o momento.|Inspirou aqui.|Que venham outras.|Tô aplaudindo de pé.|Não para agora.|A cidade inteira comemora.'),
+TM('pergunta', /\?/,
+'Boa pergunta 🤔|Também queria saber.|Depende muito.|Pensei nisso ontem.|Aí você me pegou.|Tenho uma teoria.|Difícil essa.|Cada um vai falar uma coisa.|Fiquei curioso.',
+'Alguém responde aí.|Eu diria que sim.|Acho que não, viu.|Me avisa quando descobrir.|Pergunta pro presidente.|Faz uma enquete.|Depois de pensar eu volto.|O que você acha?|Deixa eu perguntar pra minha avó.'),
+TM('geral', /$^/,
+'Postou e eu vim ver 👀|Interessante isso.|Anotei aqui.|Gostei de saber.|Falou e disse.|Passando pra comentar.|Essa eu não sabia.|Boa, hein.|Vi no meu feed.',
+'Conta mais.|E como foi isso?|Manda a parte dois.|Vou acompanhar.|Tô curioso agora.|Abraço daqui.|Depois me explica.|Quero ver onde vai dar.|Sigo esperando novidade.')
+];
+const temaDe = text => { const t = norm(text); return TEMAS.find(x => x.re.test(t)); };
+const porNome = n => TEMAS.find(x => x.nome === n);
+function falaTema(r, P, T) {
+  let u = USADAS.get(P); if (!u) USADAS.set(P, u = new Set());
+  let s = ''; for (let i = 0; i < 10; i++) { const a = PK(r, T.a), b = PK(r, T.b); s = r() < 0.12 ? a : r() < 0.1 ? b : a + ' ' + b; if (!u.has(a) && !u.has(s)) { u.add(a); break; } }
+  u.add(s); return s;
+}
+
 // a comment about this very post
 function think(r, P, fallback, k, handle) {
+  const texto = [P.t, P.meme && P.meme.cap].filter(Boolean).join(' · ');
+  // betting talk is answered first: nobody cheers a promise of sure money
+  if (porNome('aposta').re.test(norm(texto))) return falaTema(r, P, porNome('aposta'));
+  if (P.player && !serioDe(texto)) {
+    const dito = !P.meme && onText(r, P, P.t || '', k);
+    if (dito && r() < 0.3) return jeito(r, dito, handle, k, false);
+    const T = temaDe(texto) || (P.meme ? porNome('meme') : P.ph && !P.t ? porNome('foto') : null);
+    if (T) return falaTema(r, P, T);
+    if (!assuntoDe(P) && !P.img) return falaTema(r, P, porNome(P.ph ? 'foto' : 'geral'));
+  }
   if (!P.meme && !P.prop) { const x = serioDe([P.t, P.manchete, P.q && P.q.t].filter(Boolean).join(' ')); if (x) return monta(r, P, x[2], k, handle, true); }
   if (!P.ev && !P.prop && !P.meme && assuntoDe(P) !== 'filme') { const said = onText(r, P, P.t || '', k); if (said) return jeito(r, (r() < 0.6 ? hum(r, ABRE) : '') + said + (r() < 0.3 && !/kkk|\?/.test(said) ? hum(r, FECHA) : ''), handle, k, false).replace('{c}', ''); }
   if (fallback && !P.meme && !P.img && !assuntoDe(P) && !humorDe(P) && r() < 0.6) return monta(r, P, fallback, k, handle, false);
@@ -8904,7 +9043,7 @@ function npcComment(r, P, ts) {
 }
 // a player's post: likes and comments from the people of Eurásia keep coming in the first hours
 function npcEngage(P) {
-  const r = gR(hashS(P.id)), age = (Date.now() - P.ts) / 60000, kind = P.meme ? 'meme' : P.img ? 'photo' : 'daily';
+  const r = gR(hashS(P.id)), age = (Date.now() - P.ts) / 60000, kind = P.meme ? 'meme' : P.img || P.ph ? 'photo' : 'daily';
   P.kind = kind;
   const top = (kind === 'meme' ? 180 : kind === 'photo' ? 140 : 70) * (0.6 + r());
   P.likes += Math.floor(top * Math.pow(Math.min(1, age / 180), 0.55) + (age > 0.3 ? 1 + r() * 3 : 0));
@@ -9515,7 +9654,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798139851" poster="nv/${escH(P.video)}.jpg?v=1798139851" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798140063" poster="nv/${escH(P.video)}.jpg?v=1798140063" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
@@ -11289,7 +11428,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798139851', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798140063', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -12344,7 +12483,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798139851';
+const BUILD = '1798140063';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
