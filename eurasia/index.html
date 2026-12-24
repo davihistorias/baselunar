@@ -6331,7 +6331,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798080403').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798080403', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798081087').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798081087', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8327,20 +8327,115 @@ function onText(r, P, text, k) {
   if (/qual /.test(t)) return P1(['difícil escolher, gosto de vários', 'o primeiro que vier na cabeça é o certo kkkk', 'o da minha terra, sempre', 'ainda tô decidindo 🤔']);
   return asks ? P1(['pra mim sim!', 'acho que não, hein', 'com certeza', 'depende... explica melhor?', 'nunca tinha pensado nisso 🤔']) : P1(['concordo!', 'será? tenho minhas dúvidas', 'falou e disse 👏', 'aí já é exagero kkkk']);
 }
+// ---------- the voices: banks of lines per subject, mixed with openers and endings, each person typing their own way ----------
+const L_ = s => s.split('|');
+const BANCO = {
+  filme: L_('esse filme vai ser absurdo|já tô contando os dias|vou assistir na estreia nem que chova|o trailer me arrepiou todinho|a cena dos dois mundos é surreal|quero saber quem é o cara do trono|vai quebrar todos os recordes|eu já vi o trailer umas dez vezes|se esse filme for ruim eu choro|a trilha daquele trailer é coisa de outro mundo|vou de fantasia e ninguém me segura|alguém guarda um lugar pra mim|o final do trailer me deixou sem reação|nunca esperei tanto por um filme|a data tá anotada até na geladeira|vai ter fila dando volta no quarteirão|o mapa da Eurásia aparecendo foi lindo|aposto que vai ter reviravolta no meio|levo lenço porque sei que vou chorar|vai ser o filme do ano fácil|tô economizando pro ingresso e pra pipoca|a cidade virando de cabeça pra baixo, mds|queria dormir e acordar só na estreia|meu grupo não fala de outra coisa|se vazar spoiler eu largo o Eurogram|o vilão tem cara de que vai dar trabalho|esse vai passar em quantas salas?|bora marcar de ir todo mundo junto|já quero a camiseta|a qualidade tá um negócio de doido'),
+  trabalho: L_('força no trampo|sexta tá logo ali|meu chefe também é desses|eu só queria um feriado|trabalha mas não esquece de comer|esse turno não acaba nunca|quem acorda cedo entende|depois você descansa, merece demais|aqui o serviço tá acumulado também|boa sorte aí, vai dar certo|tomara que venha aumento|a reunião que podia ser um recado'),
+  estudo: L_('parabéns pelo foco|essa matéria é osso|me passa o resumo depois|você vai tirar nota boa, relaxa|estudei isso e já esqueci tudo|professor bom faz toda diferença|bebe água entre um capítulo e outro|quero essa disciplina também|sofrendo junto aqui|o esforço sempre aparece'),
+  jogo: L_('que jogo, hein|meu coração não aguenta mais|esse juiz tava de brincadeira|o goleiro salvou tudo|quero revanche|campeão a gente já sabe quem é|gritei tanto que o vizinho reclamou|a zaga precisa acordar|que golaço foi aquele|semana que vem tem mais|meu time só me faz sofrer|a copa esse ano tá boa demais'),
+  comida: L_('me deu uma fome agora|passa essa receita já|guarda um prato pra mim|isso com café é vida|eu comia uns três|tô de dieta e você posta isso|onde vende? quero hoje|minha vó fazia igualzinho|o cheiro chegou aqui|chama que eu levo o refri'),
+  festa: L_('queria ter ido|som tava bom demais|me chama na próxima|dancei só de ver o vídeo|que noite, hein|guarda ingresso pra mim|voltei sem voz da última|essa festa rende assunto a semana toda|quem tocou?|meu pé ainda dói'),
+  praia: L_('que mar é esse|já quero pegar uma cor|guarda um espaço na areia|saudade de um mergulho|a água tava gelada?|praia cura tudo|levo o guarda-sol e você o lanche|isso é melhor que feriado|olha esse azul|vou nesse fim de semana'),
+  calor: L_('tá um forno aqui também|já tomei três banhos|só sorvete salva|meu ventilador pediu demissão|bebe água, por favor|sol de fritar ovo na calçada|que verão é esse|nem a sombra tá ajudando'),
+  neve: L_('que frio é esse|não saio do cobertor nem pagando|quentão resolve|a neve tá linda mas meu nariz sofreu|queria uma lareira agora|bota casaco, pelo amor|meu dedo congelou digitando|chocolate quente pra todo mundo'),
+  chuva: L_('aqui o céu também fechou|leva guarda-chuva|barulhinho de chuva dá um sono|minha roupa no varal já era|cuidado com a rua alagada|as plantas agradecem|chuva e filme, perfeito|peguei toda ela voltando'),
+  gato: L_('que fofura|quero apertar|qual o nome dele?|esse manda na casa, certeza|olha essa carinha|meu coração derreteu|faz mais foto dele|o meu faz igualzinho|dá um carinho por mim|bichinho abençoado'),
+  amor: L_('que casal lindo|que sintonia a de vocês|shippo demais|felicidades pros dois|e eu aqui solteiro|quando sai o convite?|fofura demais pra um dia só|cuidem um do outro|isso sim é sorte'),
+  ponto: L_('preciso tirar foto aí|de noite fica mais bonito|fui nas férias e amei|cartão postal demais|tava cheio quando fui|vale cada passo até chegar|levo a família no domingo|a Eurásia tem cada lugar'),
+  governo: L_('quero ver sair do papel|cadê o prazo disso?|se cumprir eu aplaudo|meu bairro tá esperando há tempo|boa, mas e o preço das coisas?|vou acompanhar de perto|promessa a gente já ouviu várias|se for verdade é ótimo|alguém fiscaliza isso, por favor|finalmente uma notícia útil'),
+  opce: L_('essa votação vai pegar fogo|tomara que cheguem num acordo|diálogo antes de tudo|quero ver como cada país vota|a OPCE tem que ser firme|paz em primeiro lugar|reunião longa e resultado curto, aposto|tô torcendo pro bom senso'),
+  protesto: L_('tô junto nessa|o povo tem que ser ouvido|protesto pacífico é o caminho|o governo precisa responder|força pra quem tá na rua|amanhã eu apareço|já passou da hora|sem quebrar nada que a gente ganha'),
+  foto: L_('que foto boa|arrasou no clique|salvei aqui|essa luz tá perfeita|parece capa de revista|qual câmera?|merecia moldura|fiquei olhando um tempão|ficou linda demais|quero uma assim'),
+  meme: L_('KKKKKKKK|o pior é que é verdade|sou eu na segunda-feira|mandei no grupo da família|chorei de rir|quem fez isso merece um prêmio|me senti atacado|salvei pra usar depois|não aguento vocês|esse foi certeiro|passei mal aqui|ri mais do que devia'),
+  empolgado: L_('SIMMM|concordo demais|falou tudo|tô com você nessa|essa energia eu quero|também tô muito animado|é isso!!|não tem como discordar|você disse o que eu tava pensando|bora comemorar|só vem|assino embaixo|a internet hoje tá feliz|que alegria ler isso|o hype é real'),
+  critica: L_('poxa, eu até gostei|entendo seu lado|concordo em partes|pegou pesado hein|cada um com seu gosto|também achei meio fraco|dá uma segunda chance|falou verdade, alguém tinha que dizer|não é pra tanto, vai|o que te incomodou?'),
+  pergunta: L_('pra mim sim|eu acho que não|depende muito|boa pergunta|nunca parei pra pensar nisso|tô na dúvida também|com certeza|de jeito nenhum kkk|quero ver o que o povo responde|vou de sim, sem medo|hmm, talvez|pergunta difícil essa hein|sim e não dá pra explicar aqui|segue quem souber'),
+  geral: L_('vi isso agora|tô acompanhando|interessante isso|conta mais|gostei do post|passando pra deixar meu oi|o Eurogram hoje tá movimentado|alguém mais vendo isso?|anotado|faz sentido|olha só|essa eu não sabia|boa de saber|vou mostrar pro pessoal aqui|hmm, fiquei curioso|mais um dia na Eurásia')
+};
+const ABRE = L_('||||||||||gente, |mano, |olha, |nossa, |ai, |sério, |real, |véi, |pô, |eita, |ah, |então, |juro, |vou falar, |na moral, |menino, |misericórdia, |ó, ');
+const FECHA = L_('||||||||||| kkkk| kkkkkkk| viu| hein| né| 😂| 👀| ❤️| 🔥| 😍| haha| rs| tmj| aqui em {c}| , e você?');
+const ABRE_S = L_('||||||gente, |nossa, |olha, |ai, |meu Deus, |poxa, |sério, ');
+const FECHA_S = L_('||||||| 🙏| 😟| de verdade| , se cuidem| , pessoal');
+const MAIS_SERIO = {
+  lazarus: 'vou voltar mais cedo hoje|alguém acompanha a pessoa até em casa|que horas foi isso?|em qual rua? avisa o povo|fecha tudo e não abre pra estranho|liga pra polícia agora, não espera|tô de olho na janela daqui|fica em um lugar com gente|manda mensagem quando chegar em casa|de novo esse cara? socorro|avisei minha família aqui|não vai atrás dele de jeito nenhum|queria que fosse mentira|a cidade inteira tá em alerta|se você viu, conta pra polícia tudo que lembrar',
+  medo: 'onde você tá agora?|chama alguém de confiança pra ficar contigo|conta o que houve, com calma|tô aqui lendo, pode falar|respira fundo e vai pra um lugar seguro|avisa a família, por favor|não desliga o celular|a polícia precisa saber disso',
+  triste: 'tô mandando um abraço daqui|pode desabafar, ninguém vai julgar|você não precisa passar por isso sem ninguém|fala com alguém em quem você confia|tô torcendo por você|se quiser companhia, chama|hoje foi pesado, mas você importa|pensei em você agora',
+  desastre: 'alguém precisa de abrigo? me avisa|tô juntando doação aqui|que imagem triste|não volta pra casa antes de liberarem|os bombeiros já chegaram?|minha rua pode receber gente|torcendo pra ninguém ter se machucado|quem tiver notícia, posta aqui',
+  luto: 'que ela ou ele descanse em paz|um abraço bem apertado|não sei nem o que dizer, mas tô aqui|guarda as lembranças boas com carinho|minhas orações pra sua família|se precisar de qualquer coisa, chama'
+};
+for (const x of SERIO) if (MAIS_SERIO[x[0]]) x[2].push(...MAIS_SERIO[x[0]].split('|'));
+const hum = (r, a) => a[Math.floor(r() * a.length)];
+// each handle types the same way every time
+function jeito(r, t, handle, k, serio) {
+  const h = hashS(String(handle || '')) % 12, c = k >= 0 && NATIONS[k] ? NATIONS[k].name.replace('República de ', '') : 'casa';
+  t = t.replace('{c}', c);
+  if (h === 0 && !serio) return t.toUpperCase();
+  if (h === 1) return t.charAt(0).toUpperCase() + t.slice(1) + (/[?!.]$/.test(t) ? '' : '.');
+  if (h === 2) return t.replace(/\bvocê\b/g, 'vc').replace(/\bestá\b/g, 'tá').replace(/\bpara\b/g, 'pra').replace(/\btambém\b/g, 'tbm').replace(/\bporque\b/g, 'pq').replace(/\bmuito\b/g, 'mt');
+  if (h === 3) return t.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu, '').trim();
+  if (h === 4 && !serio) return t + '!!';
+  if (h === 5) return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return t;
+}
+const USADAS = new WeakMap();
+function monta(r, P, banco, k, handle, serio) {
+  let u = USADAS.get(P); if (!u) USADAS.set(P, u = new Set());
+  let core = hum(r, banco); for (let i = 0; i < 8 && u.has(core); i++) core = hum(r, banco); u.add(core);
+  let a = hum(r, serio ? ABRE_S : ABRE), f = hum(r, serio ? FECHA_S : FECHA);
+  if (/^(SIMMM|KKK|meu Deus|gente|nossa|olha)/i.test(core)) a = '';
+  if (/[?]$/.test(core)) f = f.startsWith(' ,') || /^ [a-z]/.test(f) ? '' : f;
+  if (/kkk|haha|rs$/i.test(core) && /kkk|haha| rs/.test(f)) f = '';
+  if (/\p{Extended_Pictographic}/u.test(core) && /\p{Extended_Pictographic}/u.test(f)) f = '';
+  return jeito(r, a + core + f.replace(' , ', ', '), handle, k, serio);
+}
+// which bank talks about this post (its own words first, then what it quotes)
+function assuntoDe(P) {
+  const proprio = norm([P.t, P.manchete, P.meme && P.meme.cap, P.ev && P.ev.name, P.prop && P.prop.t].filter(Boolean).join(' · ')), citado = norm(P.q && P.q.t), tudo = proprio + ' · ' + citado;
+  if (P.trailer || /filme|trailer|cinema|euraday|estreia|avengers/.test(tudo)) return 'filme';
+  const nomes = { protesto: 'protesto', gato: 'gato', neve: 'neve', chuva: 'chuva', calor: 'calor', praia: 'praia', amor: 'amor', ponto: 'ponto', festa: 'festa', comida: 'comida', estudo: 'estudo', trabalho: 'trabalho', jogo: 'jogo', governo: 'governo', opce: 'opce' };
+  const T = topicsOf(proprio, P).find(T => nomes[T[0]]) || topicsOf(citado, null).find(T => nomes[T[0]]);
+  return T ? nomes[T[0]] : '';
+}
+function humorDe(P) {
+  const bruto = String(P.t || ''), t = norm(bruto);
+  if (/horrivel|odiei|\bruim\b|\bfeio\b|chato|pior|sem graca|nao gostei|decepc/.test(t)) return 'critica';
+  if (/\?/.test(t)) return 'pergunta';
+  if (/!!|perfeit|incrivel|amei|\bamo\b|demais|ansios|melhor|top\b|🔥|😍/.test(t) || (bruto.length > 8 && bruto === bruto.toUpperCase() && /[A-Z]/.test(bruto))) return 'empolgado';
+  return '';
+}
+function falaSobre(r, P, k, handle) {
+  const a = assuntoDe(P), m = humorDe(P), x = r();
+  let b = a ? BANCO[a] : null;
+  if (P.meme) b = a && x < 0.35 ? BANCO[a] : BANCO.meme;
+  else if (m && (!b || x < 0.35)) b = BANCO[m];
+  else if (!b) b = BANCO[P.img ? 'foto' : 'geral'];
+  return monta(r, P, b, k, handle, false);
+}
+// people answering each other under a post
+const RESPOSTA = L_('concordo total|pensei a mesma coisa|discordo um pouco, viu|kkkkkk verdade|você leu minha mente|calma que não é bem assim|isso mesmo|eu ia falar isso agora|tô rindo do seu comentário|será? tenho minhas dúvidas|falou tudo|também acho|aí você exagerou kkk|boa, não tinha pensado nisso|me explica isso direito|somos dois|somos três|esse comentário merecia estar no topo|para de ler meus pensamentos|ok, você me convenceu');
+function conversa(P) {
+  const base = P.cm.filter(c => !c.a.player && !c.a.off && c.t[0] !== '@');
+  for (const c of base.slice(0, 40)) {
+    const r = gR(hashS(P.id + '>' + c.ts + c.t)); if (r() > 0.22 || serioDe(P.t || P.manchete || '')) continue;
+    const ts = c.ts + (30 + r() * 600) * 1000; if (ts > Date.now()) continue;
+    const who = author(r, hum(r, [0, 2, 3, 4])); if (who.name === c.a.name) continue;
+    P.cm.push({ a: who, t: `@${c.a.name} ${monta(r, P, RESPOSTA, who.k, who.handle, false)}`, ts });
+  }
+}
 // a comment about this very post
-function think(r, P, fallback, k) {
-  if (!P.meme && !P.prop) { const x = serioDe(P.t || ''); if (x) return PK(r, x[2]); }
-  if (!P.ev && !P.prop) { const said = onText(r, P, P.t || '', k); if (said) return said; }
-  if (P.meme) { const T = topicsOf(P.meme.cap, P); return T.length && r() < 0.3 ? PK(r, T[0][3]) : PK(r, MEME_SAY); }
-  const T = topicsOf(postText(P), P);
-  if (T.length) return PK(r, (T[1] && r() < 0.25 && T[0][0] !== 'protesto' ? T[1] : T[0])[3]);
-  if (P.prop) return PK(r, ['onde fica isso? quero ver', 'já passei aí, é muito legal', 'vou procurar no mapa', 'não sabia que isso existia!']);
-  return PK(r, fallback || (P.img ? PHOTO_SAY : ANY_SAY));
+function think(r, P, fallback, k, handle) {
+  if (!P.meme && !P.prop) { const x = serioDe([P.t, P.manchete, P.q && P.q.t].filter(Boolean).join(' ')); if (x) return monta(r, P, x[2], k, handle, true); }
+  if (!P.ev && !P.prop && !P.meme && assuntoDe(P) !== 'filme') { const said = onText(r, P, P.t || '', k); if (said) return jeito(r, (r() < 0.6 ? hum(r, ABRE) : '') + said + (r() < 0.3 && !/kkk|\?/.test(said) ? hum(r, FECHA) : ''), handle, k, false).replace('{c}', ''); }
+  if (fallback && !P.meme && !P.img && !assuntoDe(P) && !humorDe(P) && r() < 0.6) return monta(r, P, fallback, k, handle, false);
+  if (P.prop && !assuntoDe(P)) return monta(r, P, ['onde fica isso? quero ver', 'já passei aí, é muito legal', 'vou procurar no mapa', 'não sabia que isso existia', 'preciso conhecer', 'vou levar o pessoal', 'que lugar diferente', 'entrou na minha lista'], k, handle, false);
+  return falaSobre(r, P, k, handle);
 }
 // what kind of thing did the player write?
 function answerText(r, P, said) {
   const t = norm(said), P1 = s => PK(r, s);
-  const grave = serioDe(said); if (grave) return P1(grave[3]);
+  const grave = serioDe(said); if (grave) return P1(ABRE_S) + P1(grave[3]);
+  if (assuntoDe({ t: said }) === 'filme' || (assuntoDe(P) === 'filme' && !/\b(onde|quando|quanto|quem)\b/.test(t))) return monta(r, P, BANCO[/\?/.test(said) ? 'pergunta' : 'filme'], P.a && P.a.k, null, false);
   if (/o que (voce |vc )?ach|qual |concordo nao|melhor|pior/.test(t)) { const q = onText(r, P, said, P.a && P.a.k); if (q) return q; }
   if (/\b(onde|que lugar|localiza)/.test(t)) { const w = String(P.place || '').split(' · ')[0]; return w && !/perfil|memes|nao revelado/.test(norm(w)) ? P1([`foi em ${w} 📍`, `é em ${w}, vai lá!`]) : P1(['segredo por enquanto 🤫', 'pelas bandas da Eurásia mesmo 📍']); }
   if (/\b(quando|que dia|que horas)\b/.test(t)) return P1(['foi hoje mesmo!', 'essa semana ainda', 'quando der a gente marca de novo']);
@@ -8353,14 +8448,14 @@ function answerText(r, P, said) {
   if (/\b(oi|ola|eai|e ai|salve|bom dia|boa noite|boa tarde|tudo bem)\b/.test(t)) return P1(['oii, tudo bem? 👋', 'salve! que bom te ver aqui', 'oi! tudo certo e você?']);
   if (/(kkk|haha|rsrs|😂|🤣)/.test(t)) return P1(['kkkkkk né 😂', 'eu ri também', 'não dá pra aguentar kkkk']);
   const T = topicsOf(said, null)[0] || topicsOf(postText(P), P)[0];
-  if (T) return P1(T[4]);
-  if (/\?/.test(said)) return P1(['boa pergunta, vou descobrir 🤔', 'acho que sim!', 'depois te conto direito']);
-  if (/(concordo|verdade|isso|sim\b|exato|tambem)/.test(t)) return P1(['né? falei! 😄', 'ainda bem que não sou só eu', 'exatamente isso']);
-  return P1(['valeu por comentar! 💜', 'boa, anotado 😄', 'é isso aí', 'gostei do seu ponto']);
+  if (T && r() < 0.5) return P1(T[4]);
+  const m = humorDe({ t: said }) || (/\?/.test(said) ? 'pergunta' : assuntoDe({ t: said }) || assuntoDe(P) || 'empolgado');
+  return monta(r, P, BANCO[m] || BANCO.geral, P.a && P.a.k, null, false);
 }
 function npcComment(r, P, ts) {
   const ck = r() < 0.7 ? PK(r, [0, 2, 3, 4]) : (P.a.k >= 0 ? P.a.k : 2);
-  return { a: author(r, ck), t: think(r, P, null, ck), ts };
+  const a = author(r, ck);
+  return { a, t: think(r, P, null, ck, a.handle), ts };
 }
 // a player's post: likes and comments from the people of Eurásia keep coming in the first hours
 function npcEngage(P) {
@@ -8368,10 +8463,10 @@ function npcEngage(P) {
   P.kind = kind;
   const top = (kind === 'meme' ? 180 : kind === 'photo' ? 140 : 70) * (0.6 + r());
   P.likes += Math.floor(top * Math.pow(Math.min(1, age / 180), 0.55) + (age > 0.3 ? 1 + r() * 3 : 0));
-  const n = 3 + Math.floor(r() * (kind === 'daily' ? 4 : 7));
+  const n = 9 + Math.floor(r() * (kind === 'daily' ? 10 : 16));
   for (let i = 0; i < n; i++) {
     const at = i === 0 ? 0.6 + r() * 1.5 : Math.pow(r(), 1.6) * 150;   // the first one in a minute or two, the others in the next hours
-    const ck = PK(r, [0, 2, 3, 4]), c = { a: author(r, ck), t: think(r, P, null, ck), ts: P.ts + at * 60000 };
+    const ck = PK(r, [0, 2, 3, 4]), a = author(r, ck), c = { a, t: think(r, P, null, ck, a.handle), ts: P.ts + at * 60000 };
     if (c.ts <= Date.now() && !P.cm.some(x => x.t === c.t)) P.cm.push(c);
   }
 }
@@ -8469,7 +8564,7 @@ function newsPosts() {
     const r = gR(hashS(id)), P = { id, ts, a: offAuthor(NEWS_OFF), manchete, img, t, place, kind: 'daily', gen: true };
     P.likes = Math.floor((3000 + r() * 40000) * Math.min(1, 0.15 + (now - ts) / 14400000));
     const usados = new Set(); P.cm = [];
-    for (let j = 0; j < 4; j++) { const c = npcComment(r, P, ts + (j + 1) * 45000); c.t = NEWS_CM[Math.floor(r() * NEWS_CM.length)]; if (c.ts <= now && !usados.has(c.t)) { usados.add(c.t); P.cm.push(c); } }
+    for (let j = 0; j < 14; j++) { const c = npcComment(r, P, ts + (j + 1) * 45000); const g = serioDe(P.manchete || P.t || ''); c.t = g ? monta(r, P, g[2], c.a.k, c.a.handle, true) : assuntoDe(P) ? falaSobre(r, P, c.a.k, c.a.handle) : monta(r, P, NEWS_CM, c.a.k, c.a.handle, true); if (c.ts <= now && !usados.has(c.t)) { usados.add(c.t); P.cm.push(c); } }
     out.push(P);
   };
   try { const atual = disNow(); for (let n = atual.n; n >= 0 && n > atual.n - 3; n--) { const d = disOf(n), k = CID.indexOf(d.c), cidade = disCity(d.c);
@@ -8883,9 +8978,9 @@ const TR_FALA = ['gente, VOCÊS VIRAM O TRAILER?? 😱', 'não consigo parar de 
 function trailerPosts() {
   const out = [], now = Date.now(); if (now < TR_T0) return out;
   const grow = (n, ts) => Math.floor(n * Math.min(1, .55 + (now - ts) / 36e5 * .45));
-  const coment = (P, r, q, passo) => { const used = new Set(); for (let j = 0; j < q; j++) { const ts = P.ts + j * passo, t = TR_CM[Math.floor(r() * TR_CM.length)]; if (ts <= now && !used.has(t)) { used.add(t); P.cm.push({ a: author(r, [0, 2, 3, 4][Math.floor(r() * 4)]), t, ts }); } } };
+  const coment = (P, r, q, passo) => { const used = new Set(); for (let j = 0; j < q; j++) { const ts = P.ts + j * passo, a = author(r, [0, 2, 3, 4][Math.floor(r() * 4)]), t = r() < 0.3 ? TR_CM[Math.floor(r() * TR_CM.length)] : monta(r, P, BANCO.filme, a.k, a.handle, false); if (ts <= now && !used.has(t)) { used.add(t); P.cm.push({ a, t, ts }); } } };
   const main = { id: 'tr_main', ts: TR_T0, a: offAuthor(TRAILER_OFF), t: '🎬 AVENGERS: EURADAY\nTrailer oficial.\n\n06/07/21', img: 'euraday_1', place: 'Eurásia', likes: 24617000, cm: [], kind: 'daily', gen: true, trailer: 'euraday', views: '189 milhões de visualizações' };
-  coment(main, gR(hashS('tr_main')), 16, 1000); out.push(main);
+  coment(main, gR(hashS('tr_main')), 120, 700); out.push(main);
   const add = (id, min, off, extra) => { const ts = TR_T0 + min * 60000; if (ts > now) return; const r = gR(hashS(id)), P = Object.assign({ id, ts, a: offAuthor(off), place: 'Eurásia', likes: grow(20000 + r() * 90000, ts), cm: [], kind: 'daily', gen: true }, extra); coment(P, r, 8, 25000); out.push(P); };
   [['URGENTE', 'Trailer de Avengers: Euraday para a Eurásia e passa de 189 milhões de visualizações', 'euraday_1', 'Nos quatro países, ninguém fala de outra coisa. 🌍', .5],
    ['EXCLUSIVO', 'Cena dos dois mundos se chocando vira o assunto do continente', 'euraday_2', 'Fãs revisam o trailer quadro a quadro atrás de pistas. 🔎', 9],
@@ -8901,7 +8996,7 @@ function trailerPosts() {
     if (j % 3 === 0) P.q = quoteOf(main); if (j % 4 === 0) coment(P, r, 3, 40000); out.push(P); }
   return out;
 }
-function finish(list) { for (const P of list) { if (!P.player) addPlayerComments(P); npcReplies(P); P.cm.sort((a, b) => a.ts - b.ts); } return list.sort((a, b) => b.ts - a.ts); }
+function finish(list) { for (const P of list) { if (!P.player) addPlayerComments(P); conversa(P); npcReplies(P); P.cm.sort((a, b) => a.ts - b.ts); } return list.sort((a, b) => b.ts - a.ts); }
 function feed(slots = 60) {
   const s1 = Math.floor(Date.now() / GSLOT), out = [];
   for (let s = s1; s > s1 - slots; s--) { out.push(...slotPosts(s)); const o = offPost(s); if (o) out.push(o); }
@@ -8942,7 +9037,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ <b>${P.views}</b> · toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798080403" poster="nv/${escH(P.video)}.jpg?v=1798080403" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798081087" poster="nv/${escH(P.video)}.jpg?v=1798081087" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${likes.toLocaleString('pt-BR')} curtidas</div>
@@ -10668,7 +10763,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798080403', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798081087', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -11490,7 +11585,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798080403';
+const BUILD = '1798081087';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
