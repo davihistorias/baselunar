@@ -4558,9 +4558,9 @@ const DL = { est: 3, nac: 4, cont: 6 };
 // better security = fewer crimes
 const riskMul = c => clamp(1.4 - simOf(c).segS / 100, 0.55, 1.4);
 const ACTS = [
-  { id: 'pol', e: '🚓', t: 'Mandar a polícia', cost: 0.05, a: 8, b: 20, cd: 12 },
-  { id: 'per', e: '🔬', t: 'Perícia e inteligência', cost: 0.15, a: 15, b: 32, cd: 20 },
-  { id: 'ope', e: '🎯', t: 'Operação especial', cost: 0.4, a: 28, b: 55, cd: 40, risk: 0.15 },
+  { id: 'pol', e: '🚓', t: 'Mandar a polícia', cost: 0.05, bonus: 0 },
+  { id: 'per', e: '🔬', t: 'Perícia e inteligência', cost: 0.15, bonus: 0.7 },
+  { id: 'ope', e: '🎯', t: 'Operação especial', cost: 0.4, bonus: 1.5 },
 ];
 const CLUES = [
   ['🔎', 'A polícia achou digitais no local.'], ['📹', 'Câmeras de segurança mostraram um suspeito.'], ['📞', 'Uma denúncia anônima deu uma pista.'],
@@ -4647,27 +4647,25 @@ async function settle() {
   } finally { settling = false; }
 }
 
+let invBusy = false;
 async function invAct(id, actId) {
   const c = myCountry(); const cs = allCases().find(x => x.id === id), A = ACTS.find(x => x.id === actId);
-  if (!c || !cs || !A || !concerns(cs, c) || !active(cs)) return;
+  if (!c || !cs || !A || !concerns(cs, c) || !active(cs) || invBusy) return;
   const cur = (G.inv[id] || {})[c] || {};
-  if (cur.u && cur.u > Date.now()) { toast('⏳ A equipe ainda está trabalhando. Espere ' + waitTxt(cur.u)); return; }
   if (cur.p >= 100) { toast('Sua parte deste caso já está feita.'); return; }
-  const s0 = simOf(c), cost = A.cost / 100 * s0.pib, d = cs.dif || 2;
-  const skill = A.id === 'pol' ? s0.segS : A.id === 'per' ? s0.educS : (s0.segS + s0.mil) / 2;
-  const r = Math.random();
-  const fail = A.risk && r < A.risk;
-  const gain = fail ? 0 : Math.round((A.a + Math.random() * (A.b - A.a)) * (0.6 + skill / 100) / (0.6 + 0.4 * d));
-  const p = Math.min(100, (cur.p || 0) + gain);
-  const ok = await simEdit([c], s => { pay(s, cost); if (fail) s.shA -= 1; });
-  if (!ok && c !== 'zelkovia') { toast('Não consegui salvar. Confira a internet.'); return; }
-  const clue = CLUES[Math.floor(Math.random() * CLUES.length)];
-  await gw('PATCH', `inv/${id}/${c}`, { p, n: (cur.n || 0) + 1, t: Date.now(), u: Date.now() + A.cd * 60000, last: fail ? '💥 A operação deu errado e os suspeitos escaparam desta vez.' : clue.join(' ') });
-  G.inv[id] = G.inv[id] || {}; G.inv[id][c] = Object.assign({}, cur, { p, u: Date.now() + A.cd * 60000 });
-  toast(fail ? '💥 A operação falhou!' : p >= 100 ? (isCont(cs) ? '✅ Sua parte do caso continental está feita!' : '✅ Caso resolvido! Os culpados foram presos.') : `${clue[0]} +${gain}% na investigação`);
-  if (p >= 100 && !isCont(cs) && window.feedPut) feedPut(nowM(), 'resolvido_' + cs.id + '_' + Date.now(), { k: 'resolvido', c, t: `✅ Caso resolvido: ${typeOf(cs).t} · ${cShort(c)}`, x: 'Os culpados foram presos.' });
-  if (p >= 100 && isCont(cs) && solved(cs)) oLog(`🌍 A Eurásia resolveu junta o caso “${typeOf(cs).t}”.`, c);
-  lastSettle = 0; renderEcon(); settle();
+  invBusy = true;
+  try {
+    const cost = A.cost / 100 * simOf(c).pib;
+    const ok = await simEdit([c], s => { pay(s, cost); s.shA += A.bonus; });
+    if (!ok && c !== 'zelkovia') { toast('Não consegui salvar. Confira a internet.'); return; }
+    const novo = { p: 100, n: (cur.n || 0) + 1, t: Date.now(), u: 0, last: `${A.e} ${A.t}: resolvido na hora.` };
+    await gw('PATCH', `inv/${id}/${c}`, novo);
+    G.inv[id] = G.inv[id] || {}; G.inv[id][c] = Object.assign({}, cur, novo);
+    toast(isCont(cs) ? '✅ Sua parte do caso continental está feita!' : '✅ Caso resolvido! Os culpados foram presos.');
+    if (!isCont(cs) && window.feedPut) feedPut(nowM(), 'resolvido_' + cs.id + '_' + Date.now(), { k: 'resolvido', c, t: `✅ Caso resolvido: ${typeOf(cs).t} · ${cShort(c)}`, x: 'Os culpados foram presos.' });
+    if (isCont(cs) && solved(cs)) oLog(`🌍 A Eurásia resolveu junta o caso “${typeOf(cs).t}”.`, c);
+    lastSettle = 0; settle();
+  } finally { invBusy = false; }
 }
 
 async function createCase() {
@@ -4698,11 +4696,11 @@ function caseCard(cs, c) {
       + `<div class="note" style="margin-top:6px">${sol ? '✅ Todos fizeram a sua parte. Caso encerrado!' : 'Só termina quando <b>todos os países</b> chegarem a 100%.'}</div>`;
   } else {
     const p = progOf(cs, cs.c);
-    body = `<div class="bar"><i style="width:${p}%;background:${p >= 100 ? '#5fd38a' : '#7fb8ff'}"></i></div><div class="note" style="margin-top:4px">${stageOf(p)} · ${p}%</div>`;
+    body = `<div class="note">${p >= 100 ? '✅ Caso resolvido — os culpados foram presos' : isAct ? '📁 Aguardando a sua decisão' : '📁 Não foi resolvido'}</div>`;
   }
   const last = me ? ((G.inv[cs.id] || {})[me] || {}).last : null;
   const inv = me ? (G.inv[cs.id] || {})[me] || {} : {};
-  const wait = inv.u && inv.u > Date.now();
+  const wait = false;
   const btns = me && isAct && (inv.p || 0) < 100 ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${ACTS.map(A => `<button data-inv="${cs.id}" data-act="${A.id}" style="flex:1;min-width:92px;padding:8px 4px;font-size:12px" ${wait ? 'disabled' : ''}>${A.e} ${A.t}<br><small style="opacity:.75">${money(me, A.cost / 100 * simOf(me).pib)}</small></button>`).join('')}</div>${wait ? `<div class="note" style="margin-top:4px">⏳ A equipe volta em ${waitTxt(inv.u)}</div>` : ''}` : '';
   const status = sol ? '<span class="up">✅ Resolvido</span>' : expired(cs) ? '<span class="dn">❌ Prazo esgotado</span>' : `⏳ ${timeLeft(cs.m + cs.dl)}`;
   return `<div class="card" style="${isAct ? 'border-color:rgba(255,120,120,.35)' : 'opacity:.8'}">
@@ -4712,23 +4710,24 @@ function caseCard(cs, c) {
    ${body}${last && isAct ? `<div class="note" style="margin-top:6px">${esc(last)}</div>` : ''}${btns}</div>`;
 }
 
+const invDet = new Set();
 function renderInv(c) {
   const s = simOf(c), mine = myCountry() === c, k = kOf(c), mul = riskMul(c);
   const list = allCases().filter(cs => concerns(cs, c)).sort((a, b) => (active(b) - active(a)) || b.m - a.m);
   const act = list.filter(active), old = list.filter(cs => !active(cs)).slice(0, 8);
   const st = STATES.filter(x => x[3] === k);
   const tgt = ECON_C.map(x => `<option value="${x}" ${x === c ? 'selected' : ''}>${esc(cName(x))}</option>`).join('') + '<option value="cont">🌍 Continente inteiro (todos juntos)</option>';
-  return `<div class="card"><h3>🕵️ Polícia e investigação de ${esc(cShort(c))}</h3>
+  return `<div class="card"><h3>🕵️ Polícia de ${esc(cShort(c))}</h3>
    <div class="kv"><div><small>Segurança</small><b>${fmt(s.segS)}/100</b></div><div><small>Casos abertos</small><b>${act.length}</b></div>
    <div><small>Risco de crimes</small><b class="${mul > 1.1 ? 'dn' : mul < 0.8 ? 'up' : ''}">${mul > 1.1 ? 'Alto' : mul < 0.8 ? 'Baixo' : 'Médio'} (×${fmt(mul, 2)})</b></div><div><small>Investigação</small><b>${fmt(s.educS)}/100</b></div></div>
-   <div class="note" style="margin-top:8px">Todo mês (14 h reais) cada estado pode sofrer um crime, o país pode ter um caso nacional e a Eurásia pode ter um caso continental. Investir em 🚓 Segurança no Governar diminui a chance. Resolver dá aprovação; deixar o prazo acabar tira.</div></div>
+   <div class="note" style="margin-top:8px">Todo mês (14 h reais) cada estado pode sofrer um crime, o país pode ter um caso nacional e a Eurásia pode ter um caso continental. Toque em uma das três opções e o caso se resolve na hora; as mais caras dão mais aprovação. Investir em 🚓 Segurança no Governar diminui a chance. Resolver dá aprovação; deixar o prazo acabar tira.</div></div>
   ${act.length ? act.map(cs => caseCard(cs, c)).join('') : '<div class="card note">🕊️ Nenhum caso aberto agora. Quando acontecer um crime ele aparece aqui.</div>'}
-  ${renderArea(c)}
-  <div class="card"><details><summary style="font-weight:700">🎲 Chance de cada crime por mês</summary>
+  <div class="card"><details data-det="area"${invDet.has('area') ? ' open' : ''}><summary style="font-weight:700">🌳 Investigar uma área da floresta</summary>${renderArea(c)}</details></div>
+  <div class="card"><details data-det="ch"${invDet.has('ch') ? ' open' : ''}><summary style="font-weight:700">🎲 Chance de cada crime por mês</summary>
    <div class="note" style="margin:6px 0">Com a segurança atual de ${esc(cShort(c))}. Crimes estaduais: chance em cada um dos ${st.length} estados.</div>
    ${[['🏘️ Estaduais', CR_EST, mul], ['🏛️ Nacionais', CR_NAC, mul], ['🌍 Continentais (iguais para todos)', CR_CONT, 1]].map(([t, L, mm]) => `<div style="margin-top:8px"><b>${t}</b>${L.map(T => `<div class="rk"><span class="n">${T.e} ${T.t}</span><b style="font-size:13px">${fmt(T.p * mm, 1)}%</b></div>`).join('')}</div>`).join('')}
   </details></div>
-  ${mine ? `<div class="card"><h3>✍️ Criar um evento criminal</h3><div class="note">Invente um caso para o seu país, para outro país ou para o continente inteiro. Você escolhe a chance de ele acontecer.</div>
+  ${mine ? `<div class="card"><details data-det="cx"${invDet.has('cx') ? ' open' : ''}><summary style="font-weight:700">✍️ Criar um evento criminal</summary><div class="note">Invente um caso para o seu país, para outro país ou para o continente inteiro. Você escolhe a chance de ele acontecer.</div>
    <label class="sl"><span>Onde</span><select id="cx_alvo" class="gsel">${tgt}</select></label>
    <label class="sl"><span>Estado</span><select id="cx_st" class="gsel">${stOpts(c)}</select></label>
    <label class="sl"><span>Tipo de crime</span><select id="cx_ty" class="gsel"><option value="">✏️ Outro (escrevo eu)</option>${CR_ALL.map(T => `<option value="${T.id}">${T.e} ${T.t}</option>`).join('')}</select></label>
@@ -4737,7 +4736,7 @@ function renderInv(c) {
    <label class="sl"><span>Dificuldade</span><select id="cx_dif" class="gsel"><option value="1">Fácil</option><option value="2" selected>Médio</option><option value="3">Difícil</option></select></label>
    <label class="sl"><span>Prazo para resolver</span><select id="cx_dl" class="gsel"><option value="2">2 meses (28 h)</option><option value="3" selected>3 meses (42 h)</option><option value="4">4 meses (56 h)</option><option value="6">6 meses (3,5 dias)</option></select></label>
    <label class="sl"><span>Chance de acontecer</span><b id="cx_pv">50%</b></label><input type="range" id="cx_p" min="5" max="100" step="5" value="50" style="width:100%">
-   <button class="big on" id="cx_go">🎲 Criar evento</button></div>` : myCountry() ? '' : '<div class="card note">Entre com a sua letra (👑 Entrar) para investigar e criar eventos.</div>'}
+   <button class="big on" id="cx_go">🎲 Criar evento</button></details></div>` : myCountry() ? '' : '<div class="card note">Entre com a sua letra (👑 Entrar) para investigar e criar eventos.</div>'}
   ${old.length ? `<div class="card"><h3>📁 Casos encerrados</h3>${old.map(cs => { const T = typeOf(cs); return `<div class="rk"><span class="n">${T.e} ${esc(T.t)}${cs.st ? ' · ' + esc(cs.st) : ''}<br><small style="opacity:.6">${LVL[scopeOf(cs)]} · ${monthLabel(cs.m)}</small></span><b style="font-size:12px">${solved(cs) ? '<span class="up">✅ Resolvido</span>' : '<span class="dn">❌ Fugiram</span>'}</b></div>`; }).join('')}</div>` : ''}`;
 }
 const stOpts = c => c === 'cont' ? '<option value="">—</option>' : '<option value="">🏛️ Caso nacional (o país todo)</option>' + STATES.filter(x => x[3] === kOf(c)).map(x => { const n = x[2].replace(' ★', ''); return `<option value="${esc(n)}">${esc(n)}</option>`; }).join('');
@@ -5322,7 +5321,7 @@ async function comClick(k, c) {
 }
 
 const GEO_TABS = { inv: renderInv, terr: renderTerr, com: renderCom, war: renderWar };
-window.geoTabs = [['inv', '🕵️ Investigação'], ['terr', '🗺️ Território'], ['com', '🤝 Comércio'], ['war', '⚔️ Conflitos']];
+window.geoTabs = [['terr', '🗺️ Território'], ['com', '🤝 Comércio'], ['war', '⚔️ Conflitos']];
 window.geoRender = (tab, c) => GEO_TABS[tab] ? (gLoaded ? GEO_TABS[tab](c) : '<div class="card">Carregando…</div>') : null;
 window.geoAfterRender = tab => { if (tab === 'terr') drawMM(); if (tab === 'inv') { drawInvMap(); settle(); } };
 window.geoClick = async (b, c) => {
@@ -5348,11 +5347,15 @@ panel.addEventListener('change', e => {
   if (e.target.id === 'wTgt') { armWar = ''; renderEcon(); }
 });
 panel.addEventListener('input', e => { if (e.target.id === 'cx_p') document.getElementById('cx_pv').textContent = e.target.value + '%'; });
+function INVPICK(x, y) {
+  let p = -1; for (let rr = 0; rr <= 6 && p < 0; rr += 2) for (let dy = -rr; dy <= rr && p < 0; dy++) for (let dx = -rr; dx <= rr; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < HW && yy < HH && PID[yy * HW + xx]) { p = PID[yy * HW + xx] - 1; break; } }
+  return p;
+}
 panel.addEventListener('click', e => {
   const row = e.target.closest('[data-sel]'); if (row) { selP = +row.dataset.sel; renderEcon(); document.getElementById('geoMap')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   const cv = e.target.closest('#geoMap, #invMap'); if (!cv) return;
   const r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * HW), y = Math.floor((e.clientY - r.top) / r.height * HH);
-  let p = -1; for (let rr = 0; rr <= 6 && p < 0; rr += 2) for (let dy = -rr; dy <= rr && p < 0; dy++) for (let dx = -rr; dx <= rr; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < HW && yy < HH && PID[yy * HW + xx]) { p = PID[yy * HW + xx] - 1; break; } }
+  const p = INVPICK(x, y);
   if (p >= 0) { if (cv.id === 'invMap') selI = p; else selP = p; renderEcon(); if (cv.id === 'invMap') requestAnimationFrame(() => document.getElementById('invMap')?.scrollIntoView({ block: 'start' })); }
 });
 
@@ -5399,7 +5402,7 @@ pcss.textContent = `#protUI{position:fixed;inset:0;z-index:30;background:#0b1118
 #protUI header{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;border-bottom:1px solid rgba(255,255,255,.12)}
 #protUI h2{flex:1;margin:0;font-size:17px}#protUI main{flex:1;overflow-y:auto;padding:4px 14px calc(env(safe-area-inset-bottom) + 24px)}
 #protUI .card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:12px;margin:12px 0}
-#protUI .card.sel{border-color:#ffd166}#protUI .tag{display:inline-block;border-radius:9px;padding:3px 8px;font-weight:700;font-size:12px}
+#protUI .kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#protUI .kv div{background:rgba(255,255,255,.04);border-radius:10px;padding:8px}#protUI .kv b{display:block;font-size:17px}#protUI .kv small{opacity:.7;font-size:11px}#protUI .bar{height:8px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden}#protUI .bar i{display:block;height:100%}#protUI .rk{display:flex;align-items:center;gap:8px;padding:7px 0}#protUI .rk .n{flex:1}#protUI .rk img{height:16px}#protUI .note{font-size:12px;opacity:.75}#protUI .up{color:#5fd38a}#protUI .dn{color:#ff8a80}#protUI [data-act],#protUI .big{border:0;border-radius:12px;background:#dde6ee;color:#0b1b2b;font:700 12px system-ui,sans-serif;padding:11px 6px}#protUI .big{width:100%;margin-top:8px}#protUI details>.card{margin:8px 0 0}#protUI .sl{display:flex;justify-content:space-between;gap:8px;margin-top:8px}#protUI select,#protUI textarea,#protUI input[type=text]{width:100%;box-sizing:border-box;border-radius:9px;padding:8px}#protUI .card.sel{border-color:#ffd166}#protUI .tag{display:inline-block;border-radius:9px;padding:3px 8px;font-weight:700;font-size:12px}
 #protUI .opt{display:block;width:100%;text-align:left;margin-top:8px}#protUI .opt small{display:block;opacity:.8;font-weight:400}#protUI .res{margin-top:8px;padding:8px;border-radius:10px;background:rgba(255,255,255,.08)}`;
 document.head.appendChild(pcss); document.body.appendChild(pel);
 const polSeen = t => { try { const l = JSON.parse(localStorage.getItem('eu_pol') || '[]'); if (t && !l.includes(t)) localStorage.setItem('eu_pol', JSON.stringify([...l, t].slice(-30))); return l.includes(t); } catch (e) { return false; } };
@@ -5420,6 +5423,8 @@ function announce() {
 const pRead = async () => { if (SANDBOX) return; try { const r = await getJ('onu/geo/prot'); PALL = r || {}; if (window.__prot) { window.__prot.set(PALL); announce(); } } catch (e) {} };
 const pCost = (c, a) => PCOST[a] / 100 * simOf(c).pib;
 function pRender() {
+  const rolou = (pel.querySelector('main') || {}).scrollTop || 0, guarda = {};
+  pel.querySelectorAll('input[id],textarea[id],select[id]').forEach(el => guarda[el.id] = el.value);
   const list = window.__prot ? window.__prot.list() : [], me = myCountry();
   const money = v => '$ ' + pNum(v, 1) + ' bi';
   let dis = '<div class="card">Nenhum desastre agora. 🌤️</div>';
@@ -5430,7 +5435,7 @@ function pRender() {
         (!full && me && !SANDBOX ? [1, 3, 99].map(v => `<button class="opt" data-help="${v}">${v === 99 ? 'Pagar o resto' : (d.c === me ? 'Investir ' : 'Ajudar com ') + money(v)}</button>`).join('') : '') + '</div>'; }
   } catch (e) {}
   const h4 = t => `<h3 style="margin:16px 4px 4px">${t}</h3>`;
-  pel.innerHTML = `<header><h2>🚨 Central de Crises</h2><button data-x>✕ Fechar</button></header><main>` + h4('🚨 Crise do dia') + (window.__rpCrise ? window.__rpCrise() : '') + h4('🌪️ Desastre natural') + dis +
+  pel.innerHTML = `<header><h2>🚨 Central de Crises</h2><button data-x>✕ Fechar</button></header><main>` + h4('🚨 Crise do dia') + (window.__rpCrise ? window.__rpCrise() : '') + h4('🕵️ Casos de polícia') + (!gLoaded ? '<div class="card">Carregando…</div>' : me ? renderInv(me) : '<div class="card">Escolha um país para resolver os casos.</div>') + h4('🌪️ Desastre natural') + dis +
   h4('🏙️ Prefeitos') + (me ? prefHTML(me) : '<div class="card">Escolha um país para julgar os prefeitos.</div>') + h4('✊ Protestos') + (SANDBOX ? '<div class="card">Aqui dá para ver, mas as decisões só funcionam pelo site ou pelo app Eurásia 3D.</div>' : '') +
   (list.length ? '' : '<div class="card">Nenhum protesto agora. 🕊️</div>') + list.sort((a, b) => (CID[b.k] === me) - (CID[a.k] === me)).map(p => {
     const c = CID[p.k], x = p.x, mine = c === me && !SANDBOX;
@@ -5451,7 +5456,16 @@ function pRender() {
       ${x.pol ? `<button class="opt" data-a="replay" data-id="${p.id}">▶️ Assistir a ação da polícia</button>` : ''}<button class="opt" data-a="ver" data-id="${p.id}">📍 Ver no mapa</button></div>`;
   }).join('') + '</main>';
   if (window.__rpLegado) pel.querySelector('main').insertAdjacentHTML('beforeend', h4('📖 Legado dos presidentes') + window.__rpLegado());
+  for (const [id, v] of Object.entries(guarda)) { const el = pel.querySelector('#' + id); if (el) el.value = v; }
+  drawInvMap(); pel.querySelector('main').scrollTop = rolou;
 }
+pel.addEventListener('toggle', e => { const d = e.target.dataset.det; if (d) e.target.open ? invDet.add(d) : invDet.delete(d); }, true);
+pel.addEventListener('input', e => { if (e.target.id === 'cx_alvo') pel.querySelector('#cx_st').innerHTML = stOpts(e.target.value); if (e.target.id === 'cx_p') pel.querySelector('#cx_pv').textContent = e.target.value + '%'; });
+pel.addEventListener('click', e => {
+  const cv = e.target.closest('#invMap'); if (!cv) return;
+  const r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * HW), y = Math.floor((e.clientY - r.top) / r.height * HH);
+  const p = INVPICK(x, y); if (p >= 0) { selI = p; pRender(); pel.querySelector('#invMap').scrollIntoView({ block: 'start' }); }
+});
 async function pAct(id, a) {
   const p = window.__prot.list().find(q => q.id === id); if (!p) { toast('Esse protesto já acabou.'); pRender(); return; }
   if (a === 'replay') { watch(id); return; }
@@ -5490,13 +5504,17 @@ async function pAct(id, a) {
   } finally { pBusy = false; pOpen = id; pRender(); }
 }
 pel.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-x')) { pel.style.display = 'none'; return; }
+  if (b.dataset.inv || b.dataset.area != null || b.dataset.gop != null || b.id === 'cx_go') {
+    if (b.dataset.gop != null) pel.style.display = 'none';
+    await window.geoClick(b, myCountry()); if (pel.style.display !== 'none') pRender(); return;
+  }
   if (b.dataset.cr) { b.disabled = true; await window.__rpDecide(+b.dataset.cr); pRender(); return; }
   if (b.dataset.caso) { b.disabled = true; await decidirCaso(b.dataset.caso, +b.dataset.id); pRender(); return; }
   if (b.dataset.help) { b.disabled = true; await disHelp(+b.dataset.help); pRender(); return; }
   pAct(b.dataset.id, b.dataset.a); });
 window.openProtestos = async id => {
   pOpen = id || null; pel.style.display = 'flex'; pRender();
-  if (!SANDBOX) { try { await loadEcon(); } catch (e) {} await pRead(); if (window.__rpLe) await window.__rpLe(); }
+  if (!SANDBOX) { try { await loadEcon(); } catch (e) {} await pRead(); if (window.__rpLe) await window.__rpLe(); await refreshGeo(); await ensureGen(); settle(); }
   pRender(); const card = id && pel.querySelector(`[data-card="${id}"]`); if (card) card.scrollIntoView({ block: 'start' });
 };
 document.getElementById('bProt').onclick = () => window.openProtestos();
@@ -6374,7 +6392,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798188854').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798188854', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798189975').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798189975', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7796,8 +7814,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798188854', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798188854', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798189975', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798189975', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -9995,7 +10013,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798188854" poster="nv/${escH(P.video)}.jpg?v=1798188854" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798189975" poster="nv/${escH(P.video)}.jpg?v=1798189975" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -12798,7 +12816,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798188854', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798189975', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -13886,7 +13904,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798188854';
+const BUILD = '1798189975';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
