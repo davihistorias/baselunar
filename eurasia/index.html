@@ -6374,7 +6374,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798167245').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798167245', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798167500').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798167500', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7743,8 +7743,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798167245', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798167245', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798167500', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798167500', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -9924,7 +9924,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798167245" poster="nv/${escH(P.video)}.jpg?v=1798167245" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798167500" poster="nv/${escH(P.video)}.jpg?v=1798167500" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -10127,6 +10127,54 @@ function dmVida(a) {
 }
 const dmLimpa = s => norm(s).replace(/([a-z])\1{2,}/g, '$1').replace(/ (rs+|kk+)\b/g, '').replace(/\bvcs?\b|\bce\b|\bc\b/g, 'voce').replace(/\bpq\b|\bpor que\b|\bporque\b|\bpor q\b/g, 'porque').replace(/\boq\b|\bo q\b/g, 'o que').replace(/\bq\b/g, 'que').replace(/\bhj\b/g, 'hoje').replace(/\bamanha\b|\bamnh\b/g, 'amanha').replace(/\btbm?\b/g, 'tambem').replace(/\bblz\b/g, 'beleza').replace(/\bn\b/g, 'nao').replace(/\btd\b/g, 'tudo').replace(/\s+/g, ' ').trim();
 
+// ---------- better small talk: follows the subject and remembers what the player told ----------
+const DM_TIMES = /(flamengo|palmeiras|corinthians|sao paulo|santos|vasco|gremio|internacional|cruzeiro|atletico|botafogo|fluminense|bahia|fortaleza|sport|ceara|real madrid|barcelona|city|liverpool|psg|bayern)/;
+const DM_COMIDAS = /(pizza|hamburguer|lasanha|churrasco|pastel|acai|macarrao|arroz|feijao|frango|bolo|brigadeiro|panetone|rabanada|peru|chester|sorvete|coxinha|miojo|sushi|cachorro quente)/;
+const DM_FOFOCA = [['dizem que o prefeito da cidade vizinha comprou um carro novo e ninguém sabe com que dinheiro 👀', 'o porteiro da prefeitura, que sabe de tudo'], ['ouvi que um time da liga vai trocar o técnico antes da próxima rodada', 'um cara que trabalha no estádio'], ['tão falando que os two.sinks vão tocar música nova sem avisar ninguém', 'uma amiga que mora do lado do estúdio'], ['parece que um país aí tá escondendo quanto tem no cofre 👀', 'ninguém, eu juntei as peças sozinho kkk']];
+function dmPapo(a, t, text, x, v, um, diz) {
+  const m = x.sabe || (x.sabe = {}), h = hashS(a.handle), pergunta = /\?/.test(text), curta = t.length < 30;
+  const meu = v.fav || {};
+  // laughing is just laughing
+  if (/^(k{2,}|ha(ha)+|(rs)+|😂|🤣)[\s!k😂🤣]*$/i.test(text.trim()) || /^k+$/.test(t)) return diz(um(['KKKKKKK', 'ri junto aqui 😂', 'kkkkk para', 'eu rindo sozinho aqui']));
+  if (/posso ir|posso (colar|ir junto|ir contigo|ir com voce)|me chama( junto)?$|deixa eu ir/.test(t)) return diz(um(['hoje não dá, mas depois te conto como foi 😄', 'dessa vez não, mas te mando notícia de lá']), 'porque a gente só se fala por aqui', 'quis dizer que vou te contando pelo chat');
+  // hunger and food
+  if (/(com fome|que fome|morrendo de fome)/.test(t)) { x.topico = 'comida'; return diz(um(['vai comer alguma coisa então! o que tem aí?', 'eita, e o que você tá com vontade de comer?']), 'porque fome não espera', 'quis dizer pra você ir comer'); }
+  const comida = t.match(DM_COMIDAS);
+  if (comida && !pergunta) { x.topico = 'comida'; m.comida = comida[1]; return diz(um([comida[1] + '? agora me deu vontade', 'hmm, ' + comida[1] + ' é sacanagem, que inveja', 'aí sim, ' + comida[1] + ' nunca decepciona']), null, null, um(['feito em casa ou pediu?', 'sobrou um pedaço pra mim? kkk'])); }
+  if (x.topico === 'comida' && /(boa|bom|delicia|top|gostei|demais|ruim|horrivel|em casa|pedi)/.test(t)) { x.topico = null; return diz(/ruim|horrivel/.test(t) ? um(['que decepção, comida ruim estraga o dia', 'aí não, pede outra coisa na próxima']) : /em casa/.test(t) ? 'feito em casa é outro nível' : /pedi/.test(t) ? 'delivery salva demais' : um(['dá pra ver pela empolgação kkk', 'então valeu cada mordida']) + (m.comida ? ' ' + m.comida + ' entrou na minha lista' : '')); }
+  // football team
+  const time = t.match(DM_TIMES);
+  if (time && /(sou|torco|meu time|sou do|sou da)/.test(t)) { m.time = time[1]; x.topico = 'time'; const nome = time[1].replace(/(^| )\w/g, c => c.toUpperCase()); return diz(um([nome + '? então você sofre com emoção kkk', 'sabia que você tinha cara de torcedor do ' + nome, nome + ', hein. respeito, mas vou zoar quando perder']), 'porque torcida é assim', 'quis dizer que vou brincar com seu time', 'vai ver o próximo jogo?'); }
+  if (/(meu time|qual time eu)/.test(t) && m.time) return diz('você me disse que é ' + m.time + ', não esqueci 😎');
+  if (x.topico === 'futebol' || x.topico === 'time') {
+    if (/(foi (muito |mt )?bom|que jogo|jogaco|ganhou|ganhamos|vencemos|goleada)/.test(t)) return diz(um(['jogão então! quem jogou melhor pra você?', 'aí sim, vitória melhora a semana toda. de quanto foi?']), 'porque adoro jogo bom', 'quis saber os detalhes');
+    if (/(perdeu|perdemos|foi ruim|horrivel|empatou)/.test(t)) return diz(um(['poxa, dói né. foi culpa de quem, na sua opinião?', 'futebol maltrata. semana que vem devolve']));
+    if (/^(sim|vou|claro|bora)/.test(t)) return diz(um(['depois me conta o placar ⚽', 'boa, torce por mim também']));
+  }
+  // music
+  if (/(que musica|qual musica|musica favorita|gosta de musica|ouve o que|escuta o que)/.test(t)) { x.topico = 'musica'; const g = meu.musica || 'de tudo um pouco'; return diz(um(['ultimamente só dá ' + g + ' aqui', 'amo! tô viciado em ' + g]), 'porque gruda na cabeça', 'quis dizer que é o que mais ouço', 'e você, ouve o quê?'); }
+  if (x.topico === 'musica') {
+    if (/manda (uma|ai)|indica|recomenda/.test(t)) return diz('procura o show dos two.sinks no mapa 🎸 eles mudam de lugar todo mês, vale a caçada', 'porque é ao vivo', 'quis dizer pra ir ver o show no jogo');
+    if (!pergunta) { x.topico = null; m.musica = text.trim().slice(0, 30); return diz(um(['boa escolha, depois vou ouvir', 'não sabia que você curtia isso, gostei', 'combina com você'])); }
+  }
+  // gossip
+  if (/fofoca|bafo|babado/.test(t)) { x.fof = (h + (x.nf = (x.nf || 0) + 1)) % DM_FOFOCA.length; x.topico = 'fofoca'; return diz(DM_FOFOCA[x.fof][0], 'porque fofoca boa não se guarda', 'é o que tão comentando, não sei se é verdade', 'não espalha, hein'); }
+  if (x.topico === 'fofoca') {
+    if (/quem (te )?(contou|falou|disse)|onde voce ouviu|fonte/.test(t)) return diz(DM_FOFOCA[x.fof][1], 'porque tenho meus contatos kkk', 'foi de quem ouvi');
+    if (/(serio|verdade|jura|mentira|sera)/.test(t)) return diz('não boto a mão no fogo não, ouvi por aí 😅');
+    if (/(mais|outra|conta)/.test(t)) { x.fof = (x.fof + 1) % DM_FOFOCA.length; return diz(DM_FOFOCA[x.fof][0]); }
+  }
+  // a fight with a friend: listen, then give a real suggestion
+  if (/(briguei|discuti|falou mal|zoou de mim|me excluiu|me ignor|fofocou de mim)/.test(t)) { x.topico = 'briga_amigo'; x.passo = (x.passo || 0) + 1; return diz(um(['putz, isso magoa mesmo', 'que chato, ainda mais vindo de amigo']), 'porque amigo pesa mais que estranho', 'quis dizer que entendo ficar chateado', x.passo > 1 ? 'vocês já conversaram só os dois?' : 'o que rolou?'); }
+  if (/(o que (eu )?(faco|fasso)|me ajuda|o que voce faria|me da um conselho)/.test(t)) return diz(x.topico === 'briga_amigo' ? 'eu esperaria a raiva passar e chamaria ele no privado: "fiquei mal com o que você falou, o que aconteceu?"' : x.topico === 'apoio' ? 'hoje faz uma coisa pequena que te faz bem, e conta isso pra alguém em quem você confia' : 'me diz qual é o problema, aí eu penso junto', 'porque conversa direta evita mal-entendido', 'quis dizer pra resolver sem plateia');
+  if (x.topico === 'briga_amigo' && !pergunta) { x.passo = (x.passo || 1) + 1; return diz(x.passo % 2 ? um(['e como você ficou com isso?', 'faz tempo que vocês são amigos?']) : um(['entendo. às vezes a pessoa fala de cabeça quente, mas não tá certo', 'se for amigo de verdade, dá pra acertar numa conversa'])); }
+  // opinions
+  if (/(qual|que) pais .*(melhor|mais legal)|(melhor|mais legal) pais|pais e melhor|pais .* melhor/.test(t)) { x.topico = 'pais'; return diz('pra mim é ' + kName(a.k) + ', moro lá né 😌', 'porque é a minha casa', 'quis dizer que sou suspeito pra falar', 'e pra você?'); }
+  if (x.topico === 'pais' && !pergunta) { const p = t.match(/altamar|solarius|asteria|zelkovia/); x.topico = 'pais2'; const nome = p ? p[0][0].toUpperCase() + p[0].slice(1) : 'esse'; return diz(p && p[0] === norm(kName(a.k)) ? 'aí sim, time ' + nome + '! 🤝' : nome + '? tá, tem seus encantos, mas não supera ' + kName(a.k) + ' kkk'); }
+  if (/^concorda|voce concorda|o que voce acha/.test(t) && x.topico === 'pais2') return diz('concordo que dá pra discutir, mas eu continuo com ' + kName(a.k) + ' 😂');
+  return null;
+}
+
 // returns a list of messages to send back, and remembers what was being talked about
 function dmReply0(a, text, chat) {
   const t = dmLimpa(text).replace(/^(eu )?(to|estou|tava) (falando|dizendo) que |^eu (disse|falei) que /, ''), r = Math.random, x = chat.ctx || (chat.ctx = {});
@@ -10149,6 +10197,7 @@ function dmReply0(a, text, chat) {
   if (/\b(burr[oa]|idiota|otari[oa]|imbecil|lixo|voce e chat[oa]|seu chato|fei[oa]|odeio voce|cala a boca)\b/.test(t)) { x.topico = 'briga'; return diz(formal ? 'Pedimos que mantenha o respeito, por favor.' : um(['nossa, que grosseria 😒', 'acordou de mau humor?', 'eita, o que eu fiz?']), 'porque xingamento não é legal, né', 'quis dizer que não curti'); }
   if (/^(me )?(desculpa|foi mal|perdao)/.test(t)) return diz(um(['tudo bem, relaxa', 'de boa, já passou', 'tá perdoado kkk']), null, null, r() < .5 ? 'aconteceu alguma coisa?' : null);
 
+  const papo = dmPapo(a, t, text, x, v, um, diz); if (papo) return papo;
   // learning: the message after an unknown question is kept as its answer
   if (x.ensina) { const q = x.ensina; x.ensina = null;
     if (/^(sei la|nao sei|deixa|esquece|nada|nao)\b/.test(t)) return diz(um(['de boa, deixa pra lá', 'tá bom kkk']));
@@ -10221,8 +10270,7 @@ function dmReply0(a, text, chat) {
   if ((x.topico === 'voce' || x.topico === 'gosto') && !/\?/.test(text)) { x.topico = null; return diz(um(['que massa', 'ah, legal', 'entendi, faz sentido', 'gostei de saber']) + fim(), 'porque achei legal mesmo', 'quis dizer que achei legal o que você contou', r() < .5 ? um(['e o que mais?', 'conta outra']) : null); }
   if (/\?/.test(text) || /^(sera|voce|qual|quem|como|quando|onde|o que|tem|ja)\b/.test(t)) {
     if (/^voce (ja|viu|tem|vai|consegue|pode)/.test(t)) { const sim = hashS(a.handle + t) % 2; return diz(sim ? um(['já sim!', 'opa, sim', 'aham, por quê?']) : um(['ainda não, acredita?', 'não, nunca', 'não muito']), sim ? 'porque já passei por isso' : 'porque nunca surgiu a chance', sim ? 'quis dizer que sim' : 'quis dizer que não', 'e você?'); }
-    x.ensina = t;
-    return diz(um(['essa eu não sei 😅', 'boa pergunta, essa eu não sei', 'olha, não manjo disso ainda']), 'porque ninguém me ensinou ainda', 'quis dizer que não sei responder essa', um(['como você responderia? aí eu aprendo', 'me ensina: qual seria a resposta?']));
+    x.topico = 'voce'; return diz(um(['boa pergunta, nunca parei pra pensar', 'hmm, essa me pegou 🤔', 'sinceramente não sei te dizer']), 'porque nunca precisei saber isso', 'quis dizer que não sei essa', um(['o que você acha?', 'você sabe?']));
   }
   return diz(um(['hmm, entendi', 'saquei', 'ah, é?', 'interessante isso', 'nossa', 'tô ligado']) + fim(), 'porque tava prestando atenção no que você disse', 'só tava concordando, continua', um(['como assim, me explica melhor', 'e aí, o que aconteceu depois?', 'e você acha isso bom ou ruim?']));
 }
@@ -12349,7 +12397,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798167245', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798167500', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -13404,7 +13452,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798167245';
+const BUILD = '1798167500';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
