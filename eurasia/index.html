@@ -2148,7 +2148,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798229704' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798229941' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -6734,7 +6734,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798229704').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798229704', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798229941').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798229941', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8156,8 +8156,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798229704', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798229704', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798229941', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798229941', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10382,7 +10382,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798229704" poster="nv/${escH(P.video)}.jpg?v=1798229704" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798229941" poster="nv/${escH(P.video)}.jpg?v=1798229941" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -12121,24 +12121,25 @@ function logAt(n, i) {
   }
   return L[i];
 }
-// From T1 on the price moves every 5 seconds: a fresh random walk that starts where the old 3-minute one was,
-// with the same size of swings per 3 minutes, so nobody can see the next move coming
-const T1 = Date.UTC(2026, 11, 25, 20, 15), VIVO = 5000, K = 36, QUEBROU = null;
+// From T1 on the price moves every second. One point every 3 minutes follows the random walk (cheap even after months);
+// between two points it zigzags, so the next second cannot be read off the screen
+const T1 = Date.UTC(2026, 11, 25, 20, 15), VIVO = 1000, K = 180, QUEBROU = null;
 const passoVelho = t => Math.max(0, Math.floor((Math.min(t, T1) - T0) / SLOT));
-const marcos = Array.from({ length: TOTAL + 1 }, () => []), ultimo = [];   // one saved point every 3 minutes
+const marcos = Array.from({ length: TOTAL + 1 }, () => []);
 function anda(n, v, j) {
   if (v === QUEBROU) return v;
-  const e = sorte(n, j, 11); if (e < 0.0003 / K) return QUEBROU;
-  let x = v + (sorte(n, j, 12) - 0.5) * 0.12 / Math.sqrt(K);
-  if (e < 0.0028 / K) x += Math.log(2 + 3 * sorte(n, j, 13)); else if (e < 0.0053 / K) x -= Math.log(2 + 3 * sorte(n, j, 13));
+  const e = sorte(n, j, 11); if (e < 0.0003) return QUEBROU;
+  let x = v + (sorte(n, j, 12) - 0.5) * 0.12;
+  if (e < 0.0028) x += Math.log(2 + 3 * sorte(n, j, 13)); else if (e < 0.0053) x -= Math.log(2 + 3 * sorte(n, j, 13));
   return Math.max(-5, Math.min(8, x));
 }
+function marco(n, j) { const M = marcos[n]; if (!M.length) M.push(logAt(n, passoVelho(T1))); while (M.length <= j) M.push(anda(n, M[M.length - 1], M.length)); return M[j]; }
 function logVivo(n, i) {
-  const M = marcos[n]; if (!M.length) M.push(logAt(n, passoVelho(T1)));
-  while ((M.length - 1) * K + K <= i) { let j = (M.length - 1) * K, v = M[M.length - 1]; for (let k = 0; k < K; k++) v = anda(n, v, ++j); M.push(v); }
-  let j = Math.floor(i / K) * K, v = M[j / K]; const u = ultimo[n]; if (u && u[0] <= i && u[0] > j) { j = u[0]; v = u[1]; }
-  while (j < i) v = anda(n, v, ++j);
-  ultimo[n] = [i, v]; return v;
+  const j = Math.floor(i / K), f = i - j * K, a = marco(n, j), b = marco(n, j + 1);
+  if (a === QUEBROU) return a;
+  const no = m => sorte(n, j * 12 + m, 14) - 0.5, m = Math.floor(f / 15), g = f / 15 - m;
+  const onda = (no(m) * (1 - g) + no(m + 1) * g) * 0.09 + (sorte(n, i, 15) - 0.5) * 0.03, borda = Math.min(1, f / 12, (K - f) / 12);
+  return (b === QUEBROU ? a : a + (b - a) * f / K) + onda * borda;
 }
 const preco = (n, t = Date.now()) => { const v = t < T1 ? logAt(n, passoVelho(t)) : logVivo(n, Math.floor((t - T1) / VIVO)); return v === null ? 0 : Math.exp(v); };
 // money: 1000 reais of the old prices = 1 b, paid with the country's own cash
@@ -12153,17 +12154,17 @@ const save = async (c, v) => { if (!SANDBOX) { try { if (!(await wr('PUT', 'onu/
 const variacao = n => { const agora = Date.now(), p = preco(n, agora), a = preco(n, agora - 3600000); return a ? (p / a - 1) * 100 : 0; };   // last hour
 const selo = (p, v) => !p ? '<span style="color:#ff6b61">💀 quebrou</span>' : `<span style="color:${v >= 0 ? '#3ddc84' : '#ff6b61'}">${v > 80 ? '🚀 ' : v >= 0 ? '▲ ' : '▼ '}${Math.abs(v).toFixed(0)}%</span>`;
 // the chart of one coin, like the one in the currency app: touch it to see the price at a moment
-let sel = 0, faixa = '5M', pts = [], mexendo = 0, qtd = 1;
-const FAIXAS = { '5M': 3e5, '1H': 36e5, '1D': 864e5, 'Tudo': 1e12 };
+let sel = 0, faixa = '1M', pts = [], mexendo = 0, qtd = 1;
+const FAIXAS = { '1M': 6e4, '5M': 3e5, '1H': 36e5, '1D': 864e5, 'Tudo': 1e12 };
 const quando = t => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' });
 function grafico(n) {
-  const agora = Date.now(), ini = Math.max(T0, agora - FAIXAS[faixa]), q = Math.max(1, Math.min(160, Math.floor((agora - ini) / VIVO))), passoT = (agora - ini) / q;
-  pts = Array.from({ length: q + 1 }, (_, k) => { const t = k === q ? agora : ini + passoT * k; return [t, emB(n, t)]; });
+  const agora = Date.now(), ini = Math.max(T0, agora - FAIXAS[faixa]), passoT = Math.max(1, Math.ceil((agora - ini) / 150 / VIVO)) * VIVO, t0 = Math.ceil(ini / passoT) * passoT, q = Math.max(1, Math.floor((agora - t0) / passoT) + 1);
+  pts = Array.from({ length: q + 1 }, (_, k) => { const t = k === q ? agora : t0 + passoT * k; return [t, emB(n, t)]; });
   const ys = pts.map(p => p[1]), v = ys[q], lo = Math.min(...ys), hi = Math.max(...ys), pad = (hi - lo) * .1 || hi * .02 || .001, y0 = Math.max(0, lo - pad), y1 = hi + pad, d = v - ys[0], pc = ys[0] ? d / ys[0] * 100 : 0, cor = d >= 0 ? '#3ddc84' : '#ff6b61';
   const X = k => 4 + k * 312 / q, Y = a => 8 + (y1 - a) / (y1 - y0) * 164, linha = ys.map((a, k) => `${k ? 'L' : 'M'}${X(k).toFixed(1)} ${Y(a).toFixed(1)}`).join('');
   return `<div class="c" id="btcG" data-y0="${y0}" data-y1="${y1}"><div class="l" style="justify-content:flex-start;align-items:center">${logo(n, 38)}<b>${MOEDAS[n - 1].nome}</b></div>
-    <b id="btcNum" style="font-size:30px">${B(v)}</b><span id="btcVar" style="color:${cor};font-weight:700">${d >= 0 ? '+' : '−'}${B(Math.abs(d))} (${Math.abs(pc).toFixed(1).replace('.', ',')}%) ${d >= 0 ? '↑' : '↓'} ${faixa === 'Tudo' ? 'desde o começo' : 'em ' + { '5M': '5 min', '1H': '1 hora', '1D': '1 dia' }[faixa]}</span><small id="btcData">${quando(agora)}</small>
-    <div class="g" style="grid-template-columns:repeat(4,1fr)">${Object.keys(FAIXAS).map(f => `<button data-faixa="${f}" class="${f === faixa ? 'buy' : ''}">${f}</button>`).join('')}</div>
+    <b id="btcNum" style="font-size:30px">${B(v)}</b><span id="btcVar" style="color:${cor};font-weight:700">${d >= 0 ? '+' : '−'}${B(Math.abs(d))} (${Math.abs(pc).toFixed(1).replace('.', ',')}%) ${d >= 0 ? '↑' : '↓'} ${faixa === 'Tudo' ? 'desde o começo' : 'em ' + { '1M': '1 min', '5M': '5 min', '1H': '1 hora', '1D': '1 dia' }[faixa]}</span><small id="btcData">${quando(agora)}</small>
+    <div class="g" style="grid-template-columns:repeat(5,1fr);gap:5px">${Object.keys(FAIXAS).map(f => `<button data-faixa="${f}" class="${f === faixa ? 'buy' : ''}">${f}</button>`).join('')}</div>
     <svg id="btcSvg" viewBox="0 0 364 196" style="touch-action:pan-y"><defs><linearGradient id="btcF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cor}" stop-opacity=".35"/><stop offset="1" stop-color="${cor}" stop-opacity="0"/></linearGradient></defs>
     ${[0, 1, 2, 3].map(k => { const a = y0 + (y1 - y0) * (k + .5) / 4; return `<line x1="4" x2="316" y1="${Y(a)}" y2="${Y(a)}" stroke="#3c4043" stroke-width=".7"/><text x="321" y="${Y(a) + 3}" fill="#9aa0a6" font-size="9">${numB(a)}</text>`; }).join('')}
     <path d="${linha}L316 172L4 172Z" fill="url(#btcF)"/><path d="${linha}" fill="none" stroke="${cor}" stroke-width="2" stroke-linejoin="round"/>
@@ -12184,7 +12185,7 @@ function draw() {
   let h = '';
   if (w) {
     const meus = Object.entries(w.h);
-    h += `<div class="c"><small>Suas moedas valem</small><b style="font-size:36px;color:#3ddc84">${B(total(me))}</b><div class="l"><span>Caixa do país</span><b>${B(caixaDe())}</b></div>`;
+    h += `<div class="c"><small>Suas moedas valem</small><b id="btcTot" style="font-size:36px;color:#3ddc84">${B(total(me))}</b><div class="l"><span>Caixa do país</span><b>${B(caixaDe())}</b></div>`;
     h += meus.map(([k, q]) => { const n = +k.slice(1), p = emB(n); return `<div class="l" style="align-items:center">${logo(n, 38)}<span style="flex:1" data-ver="${n}"><b>${MOEDAS[n - 1].nome}</b> × ${q.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}<br><small>${B(q * p)}</small> ${selo(p, variacao(n))}</span><button class="sell" data-sell="${n}">${p ? 'Vender' : 'Descartar'}</button></div>`; }).join('');
     if (w.r >= 0.01) h += `<button data-troco>Passar o dinheiro antigo (${B(w.r / 1000)}) para o caixa</button>`;
     h += `<small>Quantas comprar por vez:</small><div class="g" style="grid-template-columns:repeat(4,1fr)">${[1, 10, 100, 1000].map(v => `<button data-qtd="${v}" class="${qtd === v ? 'buy' : ''}">${v}</button>`).join('')}</div></div>`;
@@ -12197,7 +12198,7 @@ function draw() {
   if (ordem === 'alta') L.sort((a, b) => b[1] - a[1]); else if (ordem === 'queda') L.sort((a, b) => a[1] - b[1]);
   h += `<div class="c"><b>Os ${TOTAL} Bitcoins</b><div class="g" style="grid-template-columns:1fr 1fr 1fr">${[['num', 'Número'], ['alta', '🚀 Mais caros'], ['queda', '📉 Mais baratos']].map(([v, t]) => `<button data-ordem="${v}" class="${ordem === v ? 'buy' : ''}">${t}</button>`).join('')}</div>`;
   h += `</div><div class="tres">${L.map(([n, p, v]) => `<div class="md" data-ver="${n}">${logo(n, 52)}<b>${MOEDAS[n - 1].nome}</b><span>${B(p)}</span><span>${selo(p, v)}</span><small>📈 ver gráfico</small><button data-buy="${n}" ${!p || !w ? 'disabled' : ''}>Comprar</button></div>`).join('')}</div>`;
-  h += '<small>Dinheiro só do jogo, pago com o caixa do país. É pura sorte: os preços mudam a cada 5 segundos, podem disparar ou quebrar do nada, e não tem como adivinhar.</small>';
+  h += '<small>Dinheiro só do jogo, pago com o caixa do país. É pura sorte: os preços mudam a cada segundo, podem disparar ou quebrar do nada, e não tem como adivinhar.</small>';
   const y = main.scrollTop; main.innerHTML = h; main.scrollTop = y;
 }
 async function troca(tipo, n) {
@@ -12240,6 +12241,7 @@ const open = async () => {
   clearInterval(vivo); vivo = setInterval(() => {
     if (el.style.display === 'none' || document.hidden || Date.now() - mexendo < 3000) return;
     const g = main.querySelector('#btcG'); if (!g) return;
+    const tot = main.querySelector('#btcTot'); if (tot && myCode) tot.textContent = B(total(myCode));
     const t = document.createElement('div'); t.innerHTML = grafico(sel); const novo = t.firstElementChild;
     g.dataset.y0 = novo.dataset.y0; g.dataset.y1 = novo.dataset.y1;
     for (const id of ['#btcNum', '#btcVar', '#btcData', '#btcSvg', '#btcBuy']) { const a = g.querySelector(id), b = novo.querySelector(id); a.innerHTML = b.innerHTML; if (id === '#btcVar') a.style.color = b.style.color; }
@@ -13766,7 +13768,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798229704', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798229941', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -14871,7 +14873,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798229704';
+const BUILD = '1798229941';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
