@@ -6374,7 +6374,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798169833').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798169833', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798170558').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798170558', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7743,8 +7743,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798169833', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798169833', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798170558', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798170558', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -9924,7 +9924,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798169833" poster="nv/${escH(P.video)}.jpg?v=1798169833" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798170558" poster="nv/${escH(P.video)}.jpg?v=1798170558" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -11278,13 +11278,15 @@ const main = el.querySelector('main'), LK = 'eu_amigo_local', ALL = ['L', 'R', '
 const eu = () => myCode;
 let D = {}, view = 'home', timer = 0, seen = '';
 const node = (o, path) => path.split('/').reduce((a, k) => a && a[k], o);
-const load = async () => { if (SANDBOX) { try { D = JSON.parse(ls.get(LK) || '{}'); } catch (e) { D = {}; } return true; } try { D = (await getJ('onu/amigo')) || {}; return true; } catch (e) { return false; } };
+const load = async () => { if (SANDBOX) { try { D = JSON.parse(ls.get(LK) || '{}'); } catch (e) { D = {}; } return true; } try { D = (await getJ('onu/amigo')) || {}; antigos(); return true; } catch (e) { return false; } };
 const save = async (path, v) => {
   if (!SANDBOX) { try { if (!(await wr('PUT', 'onu/amigo/' + path, v))) return false; } catch (e) { return false; } }
   const ks = path.split('/'), last = ks.pop(); let o = D; for (const k of ks) o = o[k] || (o[k] = {}); o[last] = v;
   if (SANDBOX) ls.set(LK, JSON.stringify(D));
   return true;
 };
+// a present sent before the guest left is kept when giver and receiver are still the same pair (only Gersus → Caramelo is)
+const antigos = () => { const old = ((D.r1 || {}).p || {}).R; if (old && !(((D.s1 || {}).p || {}).R)) { D.s1 = D.s1 || {}; D.s1.p = Object.assign({}, D.s1.p, { R: old }); } };
 const rodada = () => 's' + (+D.rodada || 1);
 const R = p => node(D, rodada() + '/' + p);
 const nome = c => ({ L: 'Lúcio', R: 'Caramelo', G: 'Gersus', M: 'Marco' })[c];
@@ -11297,30 +11299,40 @@ function sorteio() {
   return Object.fromEntries(l.map((c, i) => [c, l[(i + 1) % l.length]]));
 }
 const safeImg = s => typeof s === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
+// whose turn it is: walk the circle from a drawn starting player until a present is still closed
+function vez(S) {
+  let c = ALL[[...rodada()].reduce((a, ch) => a + ch.charCodeAt(0), 0) % ALL.length];
+  for (let i = 0; i < ALL.length; i++, c = S[c]) if (!R('o/' + S[c])) return c;
+  return null;
+}
 function home() {
   view = 'home';
   const me = eu();
   if (!me) { main.innerHTML = '<div class="c"><p>Entre com a sua letra no app 👑 para participar.</p></div>'; return; }
-  const alvo = sorteio()[me], meu = R('p/' + alvo), g = R('g/' + me) || {}, falta = faltam(), pronto = !falta.length;
-  const ganhei = pronto ? R('p/' + me) : null;
-  let h = `<div class="c"><p>Oi, ${escH(nome(me))}! Você tirou:</p>${ls.get('eu_amg_vi_' + me + rodada()) ? `<h3>🤫 ${escH(nome(alvo))}</h3>` : '<button class="go" data-ver>👀 Ver quem eu tirei</button>'}</div>`;
-  if (ls.get('eu_amg_vi_' + me + rodada())) {
-    h += `<div class="c"><h3>🎁 Seu presente para ${escH(nome(alvo))}</h3>${meu && safeImg(meu.ph) ? `<img src="${meu.ph}" alt="">${meu.t ? `<p>“${escH(meu.t)}”</p>` : ''}${pronto ? '' : '<button data-mandar>Trocar o presente</button>'}` : '<p>Escolha uma imagem para ser o presente.</p><button class="go" data-mandar>Escolher presente</button>'}</div>`;
+  const S = sorteio(), alvo = S[me], meu = R('p/' + alvo), falta = faltam(), pronto = !falta.length, vi = ls.get('eu_amg_vi_' + me + rodada());
+  let h = `<div class="c"><p>Oi, ${escH(nome(me))}! Você tirou:</p>${vi ? `<h3>🤫 ${escH(nome(alvo))}</h3>` : '<button class="go" data-ver>👀 Ver quem eu tirei</button>'}</div>`;
+  if (vi && !pronto) h += `<div class="c"><h3>🎁 Seu presente para ${escH(nome(alvo))}</h3>${meu && safeImg(meu.ph) ? `<img src="${meu.ph}" alt="">${meu.t ? `<p>“${escH(meu.t)}”</p>` : ''}<button data-mandar>Trocar o presente</button>` : '<p>Escolha uma imagem para ser o presente.</p><button class="go" data-mandar>Escolher presente</button>'}</div>`;
+  if (!pronto) h += `<div class="c"><p>🔒 A brincadeira começa quando todo mundo colocar o presente. Faltam ${falta.length}: <b>${falta.map(c => escH(nome(c))).join(', ')}</b>.</p></div>`;
+  else {
+    // one turn at a time: the giver gives clues, everyone else guesses, the friend opens and becomes the next giver
+    const v = vez(S);
+    if (v) {
+      const t = S[v], g = R('g2/' + v) || {}, quem = ALL.filter(c => c !== v), sem = quem.filter(c => !g[c]), revelado = R('rev/' + v) || !sem.length;
+      h += `<div class="c"><h3>🎤 Vez de ${v === me ? 'você' : escH(nome(v))}</h3>`;
+      if (!revelado) {
+        if (v === me) h += `<p>Dê pistas no chat sobre quem você tirou, sem falar o nome.</p><p>Faltam chutar: ${sem.map(c => escH(nome(c))).join(', ')}.</p><button data-revelar="${v}">Revelar agora</button>`;
+        else if (g[me]) h += `<p>Você chutou <b>${escH(nome(g[me]))}</b>. Esperando: ${sem.map(c => escH(nome(c))).join(', ')}.</p>`;
+        else h += `<p>${escH(nome(v))} está dando pistas no chat. Quem será que ${escH(nome(v))} tirou?</p><div class="g">${ALL.filter(c => c !== v).map(c => `<button data-chute="${c}">${c === me ? 'Eu!' : escH(nome(c))}</button>`).join('')}</div>`;
+      } else {
+        h += `<h3>🎉 Era ${t === me ? 'você' : escH(nome(t))}!</h3><p>${quem.map(c => `${escH(nome(c))}: ${g[c] ? (g[c] === t ? '✅' : '❌ ' + escH(nome(g[c]))) : '—'}`).join(' · ')}</p>`;
+        h += t === me ? '<div class="cx" data-abrir><i class="co"></i><i class="ta"></i><i class="la"></i><i class="la"></i></div><button class="go" data-abrir>🎀 Abrir presente</button>' : `<p>Esperando ${escH(nome(t))} abrir o presente…</p>`;
+      }
+      h += '</div>';
+    } else h += '<div class="c"><h3>🎄 Todo mundo abriu o presente!</h3></div><button class="go" data-nova>🔁 Sortear de novo</button>';
+    h += '<button class="go" data-chat>💬 Chat da turma</button>';
   }
-  h += '<div class="c"><h3>📦 O seu presente</h3>';
-  const aberto = ganhei && ls.get('eu_amg_ab_' + me + rodada()) === String(ganhei.ts);
-  if (ganhei && safeImg(ganhei.ph) && !aberto) {
-    h += '<p>Chegou um presente pra você! 👀</p><div class="cx" data-abrir><i class="co"></i><i class="ta"></i><i class="la"></i><i class="la"></i></div><button class="go" data-abrir>🎀 Abrir presente</button>';
-  } else if (ganhei && safeImg(ganhei.ph)) {
-    h += `<img src="${ganhei.ph}" alt="">${ganhei.t ? `<p>“${escH(ganhei.t)}”</p>` : ''}`;
-    const quem = Object.keys(sorteio()).find(c => sorteio()[c] === me);
-    h += g.ok ? `<h3>🎉 Era ${escH(nome(quem))}! Você descobriu em ${g.n} ${g.n > 1 ? 'tentativas' : 'tentativa'}.</h3>` : `<p>Quem será que mandou?${g.n ? ` (errou ${g.n}x)` : ''}</p><div class="g">${ALL.filter(c => c !== me).map(c => `<button data-chute="${c}">${escH(nome(c))}</button>`).join('')}</div>`;
-  } else h += `<p>🔒 Os presentes só abrem quando todo mundo colocar o seu. Faltam ${falta.length}: <b>${falta.map(c => escH(nome(c))).join(', ')}</b>.</p>`;
-  h += '</div>';
-  if (pronto) h += '<button class="go" data-chat>💬 Chat da turma</button>';
-  const abertos = ALL.filter(c => c !== me && R('o/' + c) && safeImg((R('p/' + c) || {}).ph));
+  const abertos = ALL.filter(c => R('o/' + c) && safeImg((R('p/' + c) || {}).ph));
   if (abertos.length) h += `<div class="c"><h3>👀 Presentes já abertos</h3><div class="g">${abertos.map(c => `<button data-rever="${c}">▶ ${escH(nome(c))}</button>`).join('')}</div></div>`;
-  if (ALL.every(c => (R('g/' + c) || {}).ok)) h += '<button class="go" data-nova>🔁 Todo mundo descobriu: sortear de novo</button>';
   main.innerHTML = h;
 }
 function form() {
@@ -11366,7 +11378,7 @@ function festa(dono, p, meu) {
     f.classList.add('ab'); if (navigator.vibrate && ls.get('eu_silencio') !== '1') navigator.vibrate([60, 40, 120]);
     for (let i = 0; i < 90; i++) { const c = document.createElement('i'); c.className = 'cf'; c.style.cssText = `left:${Math.random() * 100}%;background:${['#ffd34d', '#ff4d6d', '#3be37a', '#49a3e8', '#fff'][i % 5]};--dx:${(Math.random() - 0.5) * 160}px;animation-duration:${2 + Math.random() * 2}s;animation-delay:${Math.random() * 1.2}s`; f.appendChild(c); }
   }, 900);
-  f.querySelector('.ok').onclick = e => { e.stopPropagation(); if (meu) ls.set('eu_amg_ab_' + dono + rodada(), String(p.ts)); f.remove(); if (el.style.display !== 'none' && view === 'home') home(); };
+  f.querySelector('.ok').onclick = e => { e.stopPropagation(); f.remove(); if (el.style.display !== 'none' && view === 'home') home(); };
 }
 const vistos = () => { try { return JSON.parse(ls.get('eu_amg_vistos') || '[]'); } catch (e) { return []; } };
 const marcar = k => ls.set('eu_amg_vistos', JSON.stringify([...vistos(), k].slice(-40)));
@@ -11419,9 +11431,11 @@ el.addEventListener('click', async e => {
     ls.set('eu_amg_meus', JSON.stringify([...meus(), id].slice(-200)));
     if (await save(rodada() + '/chat/' + id, { c: anonimo ? '?' : me, t, ts: Date.now() })) msgs(); else { i.value = t; toast('Não deu para enviar.'); }
   } else if (d.chute) {
-    if (!confirm('Chutar que foi ' + nome(d.chute) + '?')) return;
-    const s = sorteio(), ok = s[d.chute] === me, g = R('g/' + me) || {};
-    if (await save(rodada() + '/g/' + me, { n: (g.n || 0) + 1, ok: ok ? 1 : 0 })) { toast(ok ? '🎉 Acertou!' : '❌ Não foi ' + nome(d.chute)); home(); } else toast('Sem conexão.');
+    const v = vez(sorteio()); if (!v || v === me) return;
+    if (!confirm('Chutar ' + (d.chute === me ? 'que é você' : nome(d.chute)) + '?')) return;
+    if (await save(rodada() + '/g2/' + v + '/' + me, d.chute)) home(); else toast('Sem conexão.');
+  } else if (d.revelar) {
+    if (confirm('Revelar sem esperar os outros chutes?') && await save(rodada() + '/rev/' + d.revelar, 1)) home();
   } else if (b.hasAttribute('data-nova')) { if (await save('rodada', (+D.rodada || 1) + 1)) home(); }
 });
 const open = async () => {
@@ -12593,7 +12607,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798169833', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798170558', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -13648,7 +13662,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798169833';
+const BUILD = '1798170558';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
