@@ -2148,7 +2148,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798235472' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798235771' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -6735,7 +6735,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798235472').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798235472', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798235771').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798235771', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8157,8 +8157,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798235472', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798235472', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798235771', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798235771', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10385,7 +10385,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798235472" poster="nv/${escH(P.video)}.jpg?v=1798235472" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798235771" poster="nv/${escH(P.video)}.jpg?v=1798235771" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -13771,7 +13771,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798235472', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798235771', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -14868,7 +14868,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798235472';
+const BUILD = '1798235771';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
@@ -14902,13 +14902,20 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
   const stateAt = (lon, lat) => { const x = Math.floor((lon - L0) / SW * IW), y = Math.floor((A0 - lat) / SH * IH); if (x < 0 || y < 0 || x >= IW || y >= IH) return 0; const k = (y * IW + x) * 4; return idd[k] + idd[k + 1] * 256; };
   const altAt = (lon, lat) => { const x = Math.floor((lon - L0) / SW * AW), y = Math.floor((A0 - lat) / SH * AH); return x < 0 || y < 0 || x >= AW || y >= AH ? 0 : altd[(y * AW + x) * 4] / 255; };
   const chao = (x, z) => altAt(lonOf(x), latOf(z)) * ALTO;
-  const caixas = [];   // lon/lat box of every state
-  for (let y = 0; y < IH; y++) for (let x = 0; x < IW; x++) { const k = (y * IW + x) * 4, id = idd[k] + idd[k + 1] * 256; if (!id) continue; const c = caixas[id] || (caixas[id] = [x, y, x, y, 0]); c[4]++; if (x < c[0]) c[0] = x; if (x > c[2]) c[2] = x; if (y > c[3]) c[3] = y; }
+  const caixas = [];
+  // which country is under each pixel of the fog (2 per degree): seeing a piece of a country opens all of it
+  const paises = [...new Set(dados.estados.map(e => e[1]))], FW = SW * 2, FH = SH * 2, donoCel = new Uint16Array(FW * FH), celas = paises.map(() => []), deId = dados.estados.map(e => paises.indexOf(e[1]));   // lon/lat box of every state
+  for (let y = 0; y < IH; y++) for (let x = 0; x < IW; x++) { const k = (y * IW + x) * 4, id = idd[k] + idd[k + 1] * 256; if (!id) continue; const cel = (y * FH / IH | 0) * FW + (x * FW / IW | 0), p = deId[id - 1]; if (p >= 0 && donoCel[cel] !== p + 1) { donoCel[cel] = p + 1; celas[p].push(cel); }
+    const c = caixas[id] || (caixas[id] = [x, y, x, y, 0]); c[4]++; if (x < c[0]) c[0] = x; if (x > c[2]) c[2] = x; if (y > c[3]) c[3] = y; }
 
   // fog of discovery: 2 px per degree; uTudo lifts it
   const fc = document.createElement('canvas'); fc.width = SW * 2; fc.height = SH * 2; const fg = fc.getContext('2d', { willReadFrequently: true }); fg.fillStyle = '#000'; fg.fillRect(0, 0, fc.width, fc.height);
   const fogT = new THREE.CanvasTexture(fc);
-  const revela = (lon, lat, r) => { const x = (lon - L0) * 2, y = (A0 - lat) * 2, g = fg.createRadialGradient(x, y, r, x, y, r * 2); g.addColorStop(0, '#fff'); g.addColorStop(1, '#fff0'); fg.fillStyle = g; fg.beginPath(); fg.arc(x, y, r * 2, 0, 7); fg.fill(); fogT.needsUpdate = true; fd = null; };
+  const revela = (lon, lat, r) => { const x = (lon - L0) * 2, y = (A0 - lat) * 2, g = fg.createRadialGradient(x, y, r, x, y, r * 2); g.addColorStop(0, '#fff'); g.addColorStop(1, '#fff0'); fg.fillStyle = g; fg.beginPath(); fg.arc(x, y, r * 2, 0, 7); fg.fill(); fogT.needsUpdate = true; fd = null; abrePais(x, y, r); };
+  const abertos = new Set();
+  const abrePais = (x, y, r) => { for (let j = Math.floor(y - r); j <= y + r; j++) for (let i = Math.floor(x - r); i <= x + r; i++) {
+    if (i < 0 || j < 0 || i >= FW || j >= FH || Math.hypot(i - x, j - y) > r) continue; const p = donoCel[j * FW + i] - 1; if (p < 0 || abertos.has(p)) continue;
+    abertos.add(p); fg.fillStyle = '#fff'; for (const c of celas[p]) fg.fillRect((c % FW) - 1, (c / FW | 0) - 1, 3, 3); } };
   let fd = null;
   const uF = { uNev: { value: fogT }, uTudo: { value: 0 }, uBox: { value: new THREE.Vector4(wx(L0), wz(A0), wx(L1) - wx(L0), wz(A1) - wz(A0)) } };
   const visto = (lon, lat) => { if (uF.uTudo.value) return true; const x = Math.floor((lon - L0) * 2), y = Math.floor((A0 - lat) * 2); return x >= 0 && y >= 0 && x < fc.width && y < fc.height && (fd || (fd = fg.getImageData(0, 0, fc.width, fc.height).data))[(y * fc.width + x) * 4] > 90; };
@@ -15414,7 +15421,7 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
     const cg2 = eu(camera.position.x, camera.position.z) ? Math.max(0, yOf(hAtW(camera.position.x, camera.position.z))) : chao(camera.position.x, camera.position.z);
     if (camera.position.y < cg2 + 0.35) camera.position.y = cg2 + 0.35;
   };
-  window.__pj = { contam, unido, reserva, aceita, rota, chaoDe, lonOf, latOf, doPais, aplica, aliancas, planeja, exercito, meuEstado, guerra, ficha, defesaDe, meioDe, abre, mostra, toque: (a, b) => { toque(a, b); mostra(); }, olha, G, casa, uF, navios, lonOf, latOf };
+  window.__pj = { visto, abertos, paises, revela, contam, unido, reserva, aceita, rota, chaoDe, lonOf, latOf, doPais, aplica, aliancas, planeja, exercito, meuEstado, guerra, ficha, defesaDe, meioDe, abre, mostra, toque: (a, b) => { toque(a, b); mostra(); }, olha, G, casa, uF, navios, lonOf, latOf };
 })().catch(e => console.error('mundo', e));
 }
 </script>
