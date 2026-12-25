@@ -2148,7 +2148,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798218847' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798219757' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -6411,7 +6411,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798218847').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798218847', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798219757').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798219757', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7833,8 +7833,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798218847', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798218847', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798219757', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798219757', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10032,7 +10032,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798218847" poster="nv/${escH(P.video)}.jpg?v=1798218847" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798219757" poster="nv/${escH(P.video)}.jpg?v=1798219757" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -13218,7 +13218,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798218847', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798219757', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -13899,9 +13899,9 @@ home.onclick = () => {
 };
 }
 
-// ---------- DAY AND NIGHT: 5 minutes each, by the clock, so every player sees the same sky ----------
+// ---------- DAY AND NIGHT: 14 minutes each, by the clock, so every player sees the same sky ----------
 {
-const CYCLE = 600, HALF = 300, FADE = 15;          // seconds; dusk and dawn take 30 s, centred on the change
+const CYCLE = 1680, HALF = 840, FADE = 15;          // seconds; dusk and dawn take 30 s, centred on the change
 const nightAt = s => { const sm = u => u * u * (3 - 2 * u);
   if (s < FADE) return sm(0.5 - s / (2 * FADE)); if (s > CYCLE - FADE) return sm((s - (CYCLE - FADE)) / (2 * FADE));
   return sm(THREE.MathUtils.clamp((s - (HALF - FADE)) / (2 * FADE), 0, 1)); };
@@ -13988,11 +13988,27 @@ const stars = (() => { const n = 500, pos = new Float32Array(n * 3); for (let i 
 const chip = document.createElement('div');
 chip.id = 'dnChip'; chip.style.cssText = 'position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 112px);z-index:5;background:rgba(10,16,26,.72);color:#fff;border-radius:11px;padding:3px 9px;font:700 11px system-ui,sans-serif;pointer-events:none';
 document.body.appendChild(chip);
+// night vision: green, bright picture with scan lines, turned on by its own button
+const nvCss = document.createElement('style');
+nvCss.textContent = `#nvBtn{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 138px);z-index:5;background:rgba(10,16,26,.72);color:#fff;border:0;border-radius:11px;padding:8px 10px;font:800 12px system-ui,sans-serif}
+#nvBtn.on{background:#1d7a2e}#nvTela{position:fixed;inset:0;z-index:0;pointer-events:none;display:none;background:radial-gradient(circle,transparent 45%,#000d 100%),repeating-linear-gradient(#0000 0 2px,#0014 2px 4px)}`;
+document.head.appendChild(nvCss);
+const nvTela = document.createElement('div'); nvTela.id = 'nvTela'; renderer.domElement.after(nvTela);
+const nvBtn = document.createElement('button'); nvBtn.id = 'nvBtn'; document.body.appendChild(nvBtn);
+let nvOn = false, nvF = '';
+const nvPinta = n => {       // stronger boost in the dark, softer by day so it does not wash out
+  const f = nvOn ? `brightness(${(1.0 + 0.75 * n).toFixed(2)}) contrast(1.15) grayscale(1) sepia(1) hue-rotate(60deg) saturate(3.2)` : '';
+  if (f !== nvF) renderer.domElement.style.filter = nvF = f;
+};
+const nvPoe = v => { nvOn = v; ls.set('eu_nv', v ? '1' : null); nvBtn.classList.toggle('on', v); nvBtn.textContent = v ? '🟢 Visão noturna' : '👁️ Visão noturna'; nvTela.style.display = v ? 'block' : 'none'; nvPinta(uNight.value); };
+nvBtn.onclick = () => nvPoe(!nvOn);
+nvPoe(ls.get('eu_nv') === '1');
 let last = -1, chipT = '';
 window.__nightTick = (dt, t) => {
   const s = window.__clockS != null ? window.__clockS : (Date.now() / 1000) % CYCLE, n = nightAt(s);
   const isNight = s >= HALF, left = Math.ceil((isNight ? CYCLE : HALF) - s), txt = `${isNight ? '🌙 Noite' : '☀️ Dia'} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
   if (txt !== chipT) chip.textContent = chipT = txt;
+  nvPinta(n);
   if (!fixed && n > 0) buildFixed();
   if (Math.abs(n - last) > 0.002 || (n === 0 && last !== 0)) {
     last = n; uNight.value = n;
@@ -14306,7 +14322,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798218847';
+const BUILD = '1798219757';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
