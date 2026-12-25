@@ -2148,7 +2148,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798235771' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798236486' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -6735,7 +6735,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798235771').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798235771', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798236486').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798236486', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8157,8 +8157,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798235771', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798235771', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798236486', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798236486', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10385,7 +10385,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798235771" poster="nv/${escH(P.video)}.jpg?v=1798235771" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798236486" poster="nv/${escH(P.video)}.jpg?v=1798236486" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -13771,7 +13771,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798235771', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798236486', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -14868,7 +14868,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798235771';
+const BUILD = '1798236486';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
@@ -14965,6 +14965,39 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
   const doPais = {}; dados.estados.forEach((e, i) => (doPais[e[1]] = doPais[e[1]] || []).push(i + 1));
   const contam = pais => { const t = doPais[pais] || [], g = t.filter(i => caixas[i] && caixas[i][4] >= 20); return g.length ? g : t.filter(i => caixas[i]); };
   const unido = (pais, c) => contam(pais).length > 0 && contam(pais).every(i => G.dono['e' + i] && G.dono['e' + i].c === c);
+  const redes = {};
+  const rede = pais => { if (redes[pais]) return redes[pais]; const v = (doPais[pais] || []).flatMap(i => porEstado[i] || []), liga = [], perto = v.map(() => [1e9, 0]), dentro = v.map((_, i) => !i);
+    for (let n = 1, u = 0; n < v.length; n++) { for (let i = 0; i < v.length; i++) if (!dentro[i]) { const d = Math.hypot(v[i].lon - v[u].lon, v[i].lat - v[u].lat); if (d < perto[i][0]) perto[i] = [d, u]; }
+      let m = -1; for (let i = 0; i < v.length; i++) if (!dentro[i] && (m < 0 || perto[i][0] < perto[m][0])) m = i; dentro[m] = true; liga.push([v[perto[m][1]], v[m]]); u = m; }
+    return (redes[pais] = { cidades: v, liga }); };
+  function estradas(g, pais, l0, a0, e) {
+    const R = rede(pais), X = lon => (lon - l0) * e, Y = lat => (a0 - lat) * e, w = Math.max(1.2, e / 16), r = sorteio(R.cidades.length * 331 + 7);
+    g.save(); g.globalCompositeOperation = 'source-atop'; g.lineCap = 'round';
+    for (const [p, q] of R.liga) { const x1 = X(p.lon), y1 = Y(p.lat), x2 = X(q.lon), y2 = Y(q.lat), t = r() * .3 - .15, mx = (x1 + x2) / 2 - (y2 - y1) * t, my = (y1 + y2) / 2 + (x2 - x1) * t;
+      g.strokeStyle = '#111622'; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.quadraticCurveTo(mx, my, x2, y2); g.stroke();
+      g.strokeStyle = '#ffa63d'; for (const [ax, ay] of [[x1, y1], [x2, y2]]) { g.beginPath(); g.moveTo(ax, ay); g.lineTo(ax + (mx - ax) * .45, ay + (my - ay) * .45); g.stroke(); } }
+    g.fillStyle = '#ffe9b8';
+    for (const c of R.cidades) { const raio = Math.min(2.2, .4 + Math.sqrt(c.pop) / 900) * e; for (let i = Math.min(70, 8 + Math.sqrt(c.pop) / 25); i > 0; i--) { const a = r() * 7, d = Math.sqrt(r()) * raio; g.fillRect(X(c.lon) + Math.cos(a) * d, Y(c.lat) + Math.sin(a) * d, w, w); } }
+    g.restore();
+  }
+  const DONO_NOME = { solarius: 'Caramelo', altamar: 'Lúcio', asteria: 'Gersus', zelkovia: 'Marco' };
+  const marcas = {};
+  function marca(pais, c) {
+    const cor = corDe(c), texto = `${pais.toUpperCase()} · 👑 ${(DONO_NOME[c] || nomeDe(c)).toUpperCase()}`, cv = document.createElement('canvas'), g = cv.getContext('2d');
+    g.font = '800 36px system-ui'; cv.width = Math.ceil(g.measureText(texto).width) + 56; cv.height = 70;
+    g.font = '800 36px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = cor; g.strokeStyle = '#ffffff66'; g.lineWidth = 4; g.beginPath(); g.roundRect(3, 3, cv.width - 6, 64, 24); g.globalAlpha = .9; g.fill(); g.globalAlpha = 1; g.stroke(); g.fillStyle = '#fff'; g.fillText(texto, cv.width / 2, 37);
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+    const nome = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, sizeAttenuation: false, depthTest: false, depthWrite: false, transparent: true })); nome.renderOrder = 12; nome.scale.set(0.03 * cv.width / cv.height, 0.03, 1);
+    const maior = contam(pais).reduce((a, b) => (caixas[b][4] > caixas[a][4] ? b : a)), onde = chaoDe(maior) || [wx(meioDe(maior)[0]), wz(meioDe(maior)[1])]; nome.position.set(onde[0], 4 + chao(onde[0], onde[1]), onde[1]);
+    const pos = [], r = sorteio(doPais[pais][0] * 911);
+    for (const cid of rede(pais).cidades) for (let i = Math.min(90, 10 + Math.sqrt(cid.pop) / 18); i > 0; i--) { const a = r() * 7, d = Math.sqrt(r()) * Math.min(22, 4 + Math.sqrt(cid.pop) / 120), x = wx(cid.lon) + Math.cos(a) * d, z = wz(cid.lat) + Math.sin(a) * d; if (seco(x, z)) pos.push(x, 0.6 + chao(x, z), z); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    const luzes = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffc766, size: 2.4, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, fog: false })); luzes.frustumCulled = false;
+    donos.add(nome, luzes); return { nome, luzes, c };
+  }
+  const unificados = () => { const vivos = {}; for (const [k, v] of Object.entries(G.dono)) { const pais = dados.estados[+k.slice(1) - 1]; if (pais && v && v.c && unido(pais[1], v.c)) vivos[pais[1]] = v.c; }
+    for (const p in marcas) if (marcas[p].c !== vivos[p]) { donos.remove(marcas[p].nome, marcas[p].luzes); delete marcas[p]; }
+    for (const p in vivos) if (!marcas[p]) marcas[p] = marca(p, vivos[p]); };
   async function pinta(id, quem) {
     const c = caixas[id]; if (!c) return;
     const um = unido(dados.estados[id - 1][1], quem);
@@ -14976,8 +15009,13 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
     ims.forEach((im, i) => g.drawImage(im, (L0 + i * TG - l0) * e, (a0 - A0) * e, TG * e, SH * e));
     const a = g.getImageData(0, 0, W, H), d = a.data, de = (x, y) => stateAt(l0 + (x + .5) / e, a0 - (y + .5) / e), b = 1;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = (y * W + x) * 4; if (de(x, y) !== id) { d[k + 3] = 0; continue; }
-      if ([de(x + b, y), de(x - b, y), de(x, y + b), de(x, y - b)].some(v => v && v !== id && !(um && dados.estados[v - 1] && dados.estados[v - 1][1] === dados.estados[id - 1][1]))) { d[k] = CR; d[k + 1] = CG; d[k + 2] = CB; } }
+      if (um) {   // the owner's colour over the whole country, one pale line round it
+        const meu = v => v && dados.estados[v - 1] && dados.estados[v - 1][1] === dados.estados[id - 1][1];
+        const beira = [de(x + 2, y), de(x - 2, y), de(x, y + 2), de(x, y - 2)].some(v => !meu(v));
+        d[k] = beira ? CR * .35 + 165 : d[k] * .55 + CR * .45; d[k + 1] = beira ? CG * .35 + 170 : d[k + 1] * .55 + CG * .45; d[k + 2] = beira ? CB * .35 + 180 : d[k + 2] * .55 + CB * .45; }
+      else if ([de(x + b, y), de(x - b, y), de(x, y + b), de(x, y - b)].some(v => v && v !== id)) { d[k] = CR; d[k + 1] = CG; d[k + 2] = CB; } }
     g.putImageData(a, 0, 0);
+    if (um) estradas(g, dados.estados[id - 1][1], l0, a0, e);
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     const sx = gx1 - gx0, sy = gy1 - gy0;   // same cells as the land, so it sits exactly on it
     const geo = new THREE.PlaneGeometry((l1 - l0) * K, (a0 - a1) * K, sx, sy).rotateX(-Math.PI / 2).translate(wx((l0 + l1) / 2), 0, wz((a0 + a1) / 2));
@@ -15062,7 +15100,7 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
   dados.paises.sort((a, b) => a[3] - b[3]);
   const nomes = dados.paises.map(([n, lon, lat, rank]) => { const c = document.createElement('canvas'), g = c.getContext('2d'); g.font = '600 34px system-ui'; c.width = Math.ceil(g.measureText(n).width) + 12; c.height = 44; g.font = '600 34px system-ui'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = '#000c'; g.strokeText(n, 6, 22); g.fillStyle = '#fff'; g.fillText(n, 6, 22);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, sizeAttenuation: false, transparent: true, fog: false }));
-    s.scale.set(c.width / 44 * .022, .022, 1); s.position.set(wx(envolve(lon)), 0.3 + altAt(envolve(lon), lat) * ALTO, wz(lat)); s.userData = { rank, lon: envolve(lon), lat }; s.renderOrder = 9; scene.add(s); return s; });
+    s.scale.set(c.width / 44 * .022, .022, 1); s.position.set(wx(envolve(lon)), 0.3 + altAt(envolve(lon), lat) * ALTO, wz(lat)); s.userData = { n, rank, lon: envolve(lon), lat }; s.renderOrder = 9; scene.add(s); return s; });
   const olha = (lon, lat, d) => { const x = wx(lon), z = wz(lat); fly = null; controls.target.set(x, 0, z); camera.position.set(x, d * .96, z + d * .28); controls.update(); markDirty(true); };
   const vai = f => () => { fecha(); f(); };
   const irEu = () => flyTo(0, 0, 260);
@@ -15373,6 +15411,7 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
     for (const id in pintados) if (!G.dono['e' + id] || pintados[id] !== G.dono['e' + id].c + unido(dados.estados[id - 1][1], G.dono['e' + id].c)) { (feito[id] || []).forEach(o => o.parent && o.parent.remove(o)); delete feito[id]; delete pintados[id]; }
     for (const k in G.dono) { const id = +k.slice(1); if (!pintados[id] && G.dono[k] && G.dono[k].c) { pintados[id] = G.dono[k].c + unido(dados.estados[id - 1][1], G.dono[k].c); pinta(id, G.dono[k].c).then(() => povoa(id)).catch(() => { delete pintados[id]; }); } }
     Object.values(G.vistos).forEach(v => v && viu(v));
+    unificados();
   }
   async function le() {
     if (document.hidden) return;
@@ -15398,7 +15437,7 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
     const dist = camera.position.distanceTo(controls.target), c0 = controls.target;
     const sobe = Math.max(0, dist - 500) * 0.0012; terras.forEach(m => m.position.y = sobe); veu.position.y = sobe * 1.4; donos.position.y = sobe * 1.2;
     const ocupados = [], v3 = new THREE.Vector3();
-    if ((quadro = (quadro + 1) % 6) === 0) for (const s of nomes) { const r = s.userData.rank, perto = Math.hypot(s.position.x - c0.x, s.position.z - c0.z); s.visible = dist > 120 && visto(s.userData.lon, s.userData.lat) && (dist > 6000 ? r <= 2 : dist > 2500 ? r <= 3 && perto < dist : perto < dist * .8);
+    if ((quadro = (quadro + 1) % 6) === 0) for (const s of nomes) { const r = s.userData.rank, perto = Math.hypot(s.position.x - c0.x, s.position.z - c0.z); s.visible = dist > 120 && visto(s.userData.lon, s.userData.lat) && !marcas[s.userData.n] && (dist > 6000 ? r <= 2 : dist > 2500 ? r <= 3 && perto < dist : perto < dist * .8);
       if (s.visible) { v3.copy(s.position).project(camera); const x = v3.x * innerWidth / 2, y = v3.y * innerHeight / 2, w = s.scale.x * innerHeight * 0.62, h = 20;
         if (ocupados.some(o => Math.abs(o[0] - x) < (o[2] + w) / 2 && Math.abs(o[1] - y) < h)) s.visible = false; else ocupados.push([x, y, w]); } }
     for (const c in navios) if (!G.barcos[c]) navios[c].n.visible = navios[c].r.visible = false;
@@ -15411,6 +15450,7 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
       if (Math.min(d, L) - R.d > 1.2 * K || (d >= L && R.d < L)) { trilha(B.pts, R.d, Math.min(d, L) + 0.01); revela(lonOf(q[0]), latOf(q[1]), 4); R.d = Math.min(d, L); }
       if (d >= L) { viu([B.lon, B.lat]); if (c === myCountry()) { grava('vistos', 'v' + Math.round(B.t), [B.lon, B.lat, c]); grava('barcos', c, null); if (icone()) icone().dataset.n = '1'; if (aberto) casa('<p>🗺️ Seu navio chegou!</p>'); } }
     }
+    for (const p in marcas) marcas[p].luzes.material.opacity = NIGHTU.value;
     marcha(t); mostra();
   };
   clampTarget = function () {
