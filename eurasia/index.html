@@ -2148,7 +2148,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798219757' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798221095' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -4898,6 +4898,54 @@ const borders = (c, P) => P.nc.includes(kOf(c)) || P.nb.some(n => ownerOf(n) ===
 const FAR_X = 2;   // a region that doesn't touch your land costs double
 const costFor = (c, P) => priceOf(P) * (c && !borders(c, P) ? FAR_X : 1);
 const BASE_AREA = NATIONS.map(n => n.area);
+// ---- what a bought region is used for ----
+const USOS = { cidade: ['🏙️', '🏙️ Cidade (investimento público)', 0.012], materia: ['⛏️', '⛏️ Extração de matéria-prima', 0], fabrica: ['🏭', '🏭 Fábricas', 0] };
+const usoCusto = (s, u) => Math.round(s.pib * { cidade: 0.02, materia: 0.008, fabrica: 0.014 }[u] * 10) / 10;
+const usoRende = (P, u) => u === 'materia' ? 0.5 * P.res.reduce((a, r) => a + RES[r].v, 0) : u === 'fabrica' ? 1.6 : 0.6;   // bi per game month
+function usoHTML(P) {
+  const t = G.terr[P.id] || {}, s = simOf(t.c);
+  if (t.uso) return `<div class="note" style="margin-top:8px">Uso: <b>${USOS[t.uso][1]}</b> · rende ${fmt(usoRende(P, t.uso), 1)} bi por mês do jogo</div>`;
+  const efeito = { cidade: 'mais moradores e aprovação', materia: 'dinheiro conforme os recursos, piora um pouco a natureza', fabrica: 'menos desemprego, piora um pouco a qualidade de vida' };
+  return '<div class="note" style="margin-top:8px"><b>Escolha o uso (não dá para mudar depois):</b></div>' + Object.keys(USOS).map(u => `<button class="big" data-uso="${P.id}:${u}">${USOS[u][1]} · custa ${fmt(usoCusto(s, u), 1)} bi<br><small>rende ${fmt(usoRende(P, u), 1)} bi/mês · ${efeito[u]}</small></button>`).join('');
+}
+let usando = false;
+async function setUso(id, u) {
+  const c = myCountry(), P = PARCELS[+id]; if (!c || !P || usando) return; usando = true;
+  try {
+    const cur = await getJ('onu/geo/terr/' + id).catch(() => null); if (!cur || cur.c !== c || cur.uso) { toast('Não dá para mudar esta região.'); return; }
+    const ok = await simEdit([c], s => { pay(s, usoCusto(s, u)); if (u === 'cidade') { s.pop = s.pop * 1.02; s.aprov = Math.min(100, s.aprov + 3); } if (u === 'fabrica') { s.desemp = Math.max(1, s.desemp - 1); s.qv = Math.max(0, s.qv - 1); } if (u === 'materia') s.qv = Math.max(0, s.qv - 1); });
+    if (!ok) return toast('Não consegui salvar.');
+    const t = Object.assign({}, cur, { uso: u, um: nowM() }); if (!(await gw('PUT', 'terr/' + id, t))) return toast('Não consegui salvar.'); G.terr[id] = t;
+    oLog(`${USOS[u][0]} ${cName(c)} decidiu o uso da região ${P.name}: ${USOS[u][1].slice(3)}.`, c); usoMapa(); renderEcon();
+  } finally { usando = false; }
+}
+// the owner collects what each region produced since last time (the month is marked first, so it never pays twice)
+async function usoRenda() {
+  const c = myCountry(); if (!c || usando || document.hidden) return; usando = true;
+  try {
+    const all = await getJ('onu/geo/terr').catch(() => null); if (!all) return; const m = nowM(); let total = 0;
+    for (const P of PARCELS) { const t = all[P.id]; if (!t || t.c !== c || !t.uso || t.um >= m) continue; const meses = Math.min(12, m - t.um); if (await gw('PATCH', 'terr/' + P.id, { um: m })) total += meses * usoRende(P, t.uso); }
+    if (total > 0 && await simEdit([c], s => { s.caixa += total; })) toast(`🌳 Seus territórios renderam ${fmt(total, 1)} bi`);
+  } finally { usando = false; }
+}
+setTimeout(usoRenda, 30000); setInterval(usoRenda, 240000);
+// little buildings on the map show what each region became
+const usoG = new THREE.Group(); scene.add(usoG); let usoKey = '';
+function usoMapa() {
+  const key = PARCELS.map(P => G.terr[P.id]?.uso || '').join() + exag; if (key === usoKey) return; usoKey = key;
+  usoG.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } }); usoG.clear();
+  const caixa = (x, z, w, h, d, cor) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: cor })); m.position.set(x, yOf(Math.max(0, hAtW(x, z))) + h / 2, z); usoG.add(m); };
+  for (const P of PARCELS) {
+    const u = G.terr[P.id]?.uso; if (!u) continue; const [x, z] = px2w(P.px, P.py), r = rng(hashS('uso' + P.id));
+    for (let i = 0; i < (u === 'cidade' ? 26 : u === 'fabrica' ? 6 : 8); i++) {
+      const a = x + (r() - 0.5) * 3.2, b = z + (r() - 0.5) * 3.2; if (hAtW(a, b) < 0.003) continue;
+      if (u === 'cidade') caixa(a, b, 0.24, 0.2 + r() * 0.8, 0.24, [0xe8e2d4, 0xc9d6e4, 0xd9a58a][i % 3]);
+      else if (u === 'fabrica') { caixa(a, b, 0.7, 0.3, 0.45, 0x9aa0a8); caixa(a + 0.25, b - 0.1, 0.1, 0.85, 0.1, 0x7a3b30); }
+      else { caixa(a, b, 0.35, 0.14, 0.35, 0x6b4a2f); if (i % 3 === 0) caixa(a, b, 0.08, 0.9, 0.08, 0xf2b01e); }
+    }
+  }
+}
+setInterval(usoMapa, 5000);
 let selP = -1;
 
 async function buyParcel(id) {
@@ -4960,10 +5008,15 @@ function geoPaint() {
   if (painted) for (let i = 0; i < O.length; i++) if (PID[i]) T[i] = 1;
   for (let pass = 0; pass < 3; pass++) { const T2 = T.slice(); for (let y = 1; y < HH - 1; y++) for (let x = 1; x < HW - 1; x++) { const i = y * HW + x; if (!T[i] && (T[i - 1] || T[i + 1] || T[i - HW] || T[i + HW])) T2[i] = 1; } T.set(T2); }
   const edge = i => { const o = O[i]; if (o < 0) return false; for (const j of [i - 1, i + 1, i - HW, i + HW]) { const q = O[j]; if (q >= 0 && q !== o) return true; } return false; };
+  // bought land next to the country's original land: a dashed white line keeps the two apart
+  const orig = i => (PID[i] ? -1 : O[i]);
+  const linha = i => { if (!PID[i] || own[PID[i] - 1] < 0) return false; const o = O[i], W2 = HW; for (const j of [i - 1, i + 1, i - W2, i + W2]) if (orig(j) === o) return ((i % HW) + Math.floor(i / HW)) % 7 < 5; return false; };
+  const LN = new Uint8Array(HW * HH); for (let i = HW + 1; i < O.length - HW - 1; i++) if (linha(i)) LN[i] = LN[i + 1] = LN[i + HW] = 1;
+  const claro = v => Math.round(v + (255 - v) * 0.22);      // bought land is a lighter shade of the country's colour
   // political colours
   const P1 = texBase('pol', polImg); if (!POLC) POLC = polColors(P1);
   { const W = P1.cv.width, H = P1.cv.height, d = P1.im.data; d.set(P1.base);
-    for (let y = 0; y < H; y++) { const iy = Math.floor(y * HH / H) * HW; for (let x = 0; x < W; x++) { const i = iy + Math.floor(x * HW / W); if (!T[i] || O[i] < 0) continue; const j = (y * W + x) * 4, c = POLC[O[i]]; d[j] = c[0]; d[j + 1] = c[1]; d[j + 2] = c[2]; d[j + 3] = edge(i) ? 0 : 255; } }
+    for (let y = 0; y < H; y++) { const iy = Math.floor(y * HH / H) * HW; for (let x = 0; x < W; x++) { const i = iy + Math.floor(x * HW / W); if (!T[i] || O[i] < 0) continue; const j = (y * W + x) * 4, c = POLC[O[i]]; if (LN[i]) { d[j] = d[j + 1] = d[j + 2] = 255; continue; } const nv = PID[i] && own[PID[i] - 1] >= 0; d[j] = nv ? claro(c[0]) : c[0]; d[j + 1] = nv ? claro(c[1]) : c[1]; d[j + 2] = nv ? claro(c[2]) : c[2]; d[j + 3] = edge(i) ? 0 : 255; } }
     P1.x.putImageData(P1.im, 0, 0); polTex.image = P1.cv; polTex.needsUpdate = true; }
   // states colours: sold land gets the owner's colour, borders stay dark
   const P3 = texBase('st', stateImg);
@@ -5033,6 +5086,7 @@ function renderTerr(c) {
      ${P.res.some(r => RES[r].mil) ? '<div class="note">🪖 Tem matéria-prima militar: deixa o exército mais forte.</div>' : ''}${P.res.includes('litio') ? '<div class="note">💻 Lítio: deixa os ataques e defesas cibernéticas mais fortes.</div>' : ''}
      <div class="note" style="margin-top:6px">Faz fronteira com: ${[...P.nc.map(k => NATIONS[k].name.replace('República de ', '')), ...P.nb.filter(n => ownerOf(n)).map(n => cShort(ownerOf(n)) + ' (região comprada)')].filter((v, i, a) => a.indexOf(v) === i).join(', ') || 'só floresta'}</div>
      ${can && far ? `<div class="note" style="margin-top:6px">✈️ Não encosta no seu território: custa o dobro (o preço comum seria ${money(mine, priceOf(P))}).</div>` : ''}
+     ${o && o === mine ? usoHTML(P) : o && G.terr[P.id].uso ? `<div class="note">Uso: ${USOS[G.terr[P.id].uso][1]}</div>` : ''}
      ${can ? `<button class="big on" data-buy="${P.id}">🖊️ Comprar por ${money(mine, pr)}</button>` : ''}
      <button class="big" data-goP="${P.id}">📍 Ver no mapa 3D</button></div>`;
   }
@@ -5040,7 +5094,7 @@ function renderTerr(c) {
    <canvas id="geoMap" width="${HW}" height="${HH}" style="width:100%;border-radius:10px;margin-top:8px;touch-action:manipulation"></canvas>
    <div class="note">🚩 já tem dono · 🌲 só madeira · os outros símbolos são a matéria-prima da região</div></div>
   ${sel}
-  <div class="card"><h3>${cFlag(c)} Territórios comprados por ${esc(cShort(c))}</h3>${my.length ? `<div class="kv"><div><small>Regiões</small><b>${my.length}</b></div><div><small>Área ganha</small><b>${fmt(area)} km²</b></div><div><small>Área total</small><b>${fmt(NATIONS[kOf(c)].area)} km²</b></div><div><small>PIB extra</small><b class="up">+${fmt(g, 2)}%/ano</b></div></div>${my.map(Q => `<div class="rk" data-sel="${Q.id}"><span class="n">${esc(Q.name)}<br><small style="opacity:.65">${Q.res.map(r => RES[r].e).join(' ')} · ${fmt(Q.area)} km²</small></span><b style="font-size:12px">›</b></div>`).join('')}` : '<span class="note">Nenhuma região comprada ainda.</span>'}</div>
+  <div class="card"><h3>${cFlag(c)} Territórios comprados por ${esc(cShort(c))}</h3>${my.length ? `<div class="kv"><div><small>Regiões</small><b>${my.length}</b></div><div><small>Área ganha</small><b>${fmt(area)} km²</b></div><div><small>Área total</small><b>${fmt(NATIONS[kOf(c)].area)} km²</b></div><div><small>PIB extra</small><b class="up">+${fmt(g, 2)}%/ano</b></div></div>${my.map(Q => `<div class="rk" data-sel="${Q.id}"><span class="n">${esc(Q.name)} ${G.terr[Q.id]?.uso ? USOS[G.terr[Q.id].uso][0] : '❔'}<br><small style="opacity:.65">${Q.res.map(r => RES[r].e).join(' ')} · ${fmt(Q.area)} km²</small></span><b style="font-size:12px">›</b></div>`).join('')}` : '<span class="note">Nenhuma região comprada ainda.</span>'}</div>
   <div class="card"><h3>🏷️ Regiões à venda (${free.length})</h3>${free.map(Q => `<div class="rk" data-sel="${Q.id}"><span class="n">${mine && borders(mine, Q) ? '✅ ' : ''}${esc(Q.name)}<br><small style="opacity:.65">${Q.res.map(r => RES[r].e).join(' ')} · ${fmt(Q.area)} km²</small></span><b style="font-size:13px">$ ${fmt(costFor(mine, Q))} bi</b></div>`).join('')}
    <div class="note" style="margin-top:6px">✅ = encosta no seu país (preço comum) · sem ✅ = o dobro</div></div>`;
 }
@@ -5371,6 +5425,7 @@ function INVPICK(x, y) {
   return p;
 }
 panel.addEventListener('click', e => {
+  const us = e.target.closest('[data-uso]'); if (us) { setUso(...us.dataset.uso.split(':')); return; }
   const row = e.target.closest('[data-sel]'); if (row) { selP = +row.dataset.sel; renderEcon(); document.getElementById('geoMap')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   const cv = e.target.closest('#geoMap, #invMap'); if (!cv) return;
   const r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * HW), y = Math.floor((e.clientY - r.top) / r.height * HH);
@@ -6411,7 +6466,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798219757').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798219757', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798221095').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798221095', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7833,8 +7888,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798219757', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798219757', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798221095', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798221095', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -9093,7 +9148,7 @@ const BANCO = {
   pergunta: L_('pra mim sim|eu acho que não|depende muito|boa pergunta|nunca parei pra pensar nisso|tô na dúvida também|com certeza|de jeito nenhum kkk|quero ver o que o povo responde|vou de sim, sem medo|hmm, talvez|pergunta difícil essa hein|sim e não dá pra explicar aqui|segue quem souber'),
   geral: L_('vi isso agora|tô acompanhando|interessante isso|conta mais|gostei do post|passando pra deixar meu oi|o Eurogram hoje tá movimentado|alguém mais vendo isso?|anotado|faz sentido|olha só|essa eu não sabia|boa de saber|vou mostrar pro pessoal aqui|hmm, fiquei curioso|mais um dia na Eurásia')
 };
-const ABRE = L_('||||||||||gente, |mano, |olha, |nossa, |ai, |sério, |real, |véi, |pô, |eita, |ah, |então, |juro, |vou falar, |na moral, |menino, |misericórdia, |ó, ');
+const ABRE = L_('||||||||||||||||gente, |olha, |nossa, |sério, |ah, |então, ');
 const FECHA = L_('||||||||||| kkkk| kkkkkkk| viu| hein| né| 😂| 👀| ❤️| 🔥| 😍| haha| rs| tmj| aqui em {c}| , e você?');
 const ABRE_S = L_('||||||gente, |nossa, |olha, |ai, |meu Deus, |poxa, |sério, ');
 const FECHA_S = L_('||||||| 🙏| 😟| de verdade| , se cuidem| , pessoal');
@@ -9110,12 +9165,9 @@ const hum = (r, a) => a[Math.floor(r() * a.length)];
 function jeito(r, t, handle, k, serio) {
   const h = hashS(String(handle || '')) % 12, c = k >= 0 && NATIONS[k] ? NATIONS[k].name.replace('República de ', '') : 'casa';
   t = t.replace('{c}', c);
-  if (h === 0 && !serio) return t.toUpperCase();
   if (h === 1) return t.charAt(0).toUpperCase() + t.slice(1) + (/[?!.]$/.test(t) ? '' : '.');
-  if (h === 2) return t.replace(/\bvocê\b/g, 'vc').replace(/\bestá\b/g, 'tá').replace(/\bpara\b/g, 'pra').replace(/\btambém\b/g, 'tbm').replace(/\bporque\b/g, 'pq').replace(/\bmuito\b/g, 'mt');
   if (h === 3) return t.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu, '').trim();
   if (h === 4 && !serio) return t + '!!';
-  if (h === 5) return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   return t;
 }
 const USADAS = new WeakMap();
@@ -9292,9 +9344,39 @@ function falaTema(r, P, T) {
   u.add(s); return s;
 }
 
+// ---------- ten kinds of people: each name in Eurásia always thinks, talks and reacts in its own way ----------
+const PERSONAS = [
+ { id: 'otimista', prof: 'professora de música', gosta: 'ensaiar o coral do bairro', oi: ['Oi! Que bom falar com você.', 'Olá! Seu dia está indo bem?'], c: ['Gostei de ver. Isso mostra que as coisas podem melhorar.', 'Que notícia boa para começar o dia!', 'Fico torcendo para dar certo.', 'Pequenos passos assim mudam uma cidade.'], s: ['Eu tento ver o lado bom, sempre tem um.', 'Hoje um aluno acertou a música inteira, fiquei feliz por ele.', 'Quando as pessoas cantam juntas, até briga de vizinho acalma.', 'Se não deu certo hoje, amanhã a gente tenta de outro jeito.'] },
+ { id: 'critico', prof: 'contador aposentado', gosta: 'conferir as contas da prefeitura', oi: ['Boa tarde. Diga.', 'Olá. Espero que seja coisa séria.'], c: ['Bonito no anúncio. Quero ver o custo disso.', 'Já ouvi promessa parecida antes. Vamos acompanhar.', 'Falta explicar quem vai pagar a conta.', 'Não sou contra, só quero ver o resultado.'], s: ['Número não mente, quem mente é quem apresenta.', 'Passei trinta anos fechando balanço, desconfio de conta redonda.', 'Elogio eu guardo para quando a obra fica pronta.', 'Prefiro ser o chato que pergunta do que o satisfeito enganado.'] },
+ { id: 'curioso', prof: 'estudante de geografia', gosta: 'desenhar mapas das trilhas', oi: ['Oi! Posso te fazer uma pergunta depois?', 'E aí, tudo certo? Conta alguma novidade.'], c: ['Onde fica isso exatamente? Quero marcar no meu mapa.', 'Como começou essa história? Alguém sabe?', 'Fiquei pensando no que muda na região com isso.', 'Tem mais detalhe? Fiquei com várias perguntas.'], s: ['Você sabia que dá para dar a volta na floresta em três dias?', 'Eu pergunto muito, pode me mandar parar.', 'Ontem descobri um atalho que não está em mapa nenhum.', 'Me diz uma coisa: que lugar da Eurásia você ainda não conhece?'] },
+ { id: 'sabio', prof: 'pescador', gosta: 'ficar olhando o mar de madrugada', oi: ['Bom dia. Sente um pouco.', 'Olá, meu caro. Sem pressa.'], c: ['Tudo que cresce depressa precisa de raiz.', 'Já vi maré subir e descer. Isso também passa.', 'Quem escuta antes de falar erra menos.', 'É cedo para comemorar e cedo para reclamar.'], s: ['O mar ensina paciência a quem aceita aprender.', 'Peixe grande não vem para quem faz barulho.', 'Quando a cabeça está cheia, eu conserto rede. Ajuda.', 'Cada um carrega um peso que o outro não vê.'] },
+ { id: 'engracado', prof: 'vendedor de pastel', gosta: 'inventar sabor estranho', oi: ['Fala! Chegou na hora do pastel.', 'Opa! Veio pelo papo ou pelo caldo de cana?'], c: ['Se isso der certo, eu lanço um pastel comemorativo.', 'Li duas vezes e continuei com fome.', 'Meu cunhado já está dizendo que foi ideia dele.', 'Só acredito se tiver inauguração com comida de graça.'], s: ['Criei um pastel de feijoada. A crítica ainda está dividida.', 'Meu negócio vai bem, o problema é que eu como o estoque.', 'Acordo cedo por amor à profissão e medo do boleto.', 'Se rir alimentasse, meu cliente saía gordo daqui.'] },
+ { id: 'pratico', prof: 'mestre de obras', gosta: 'consertar o que os outros largam', oi: ['Oi. Pode falar, estou no intervalo.', 'E aí. O que precisa resolver?'], c: ['Ideia boa. Agora precisa de prazo e de gente para fazer.', 'Começa pequeno, testa, depois aumenta.', 'Se fizer a base direito, o resto anda.', 'Menos discurso e mais ferramenta na mão.'], s: ['Problema grande eu corto em pedaços pequenos.', 'Metade das coisas quebradas só precisava de um parafuso.', 'Chuva atrasou a obra, aproveitei para arrumar o galpão.', 'Me fala o problema que a gente acha um jeito.'] },
+ { id: 'sonhador', prof: 'ilustradora', gosta: 'pintar o céu no fim da tarde', oi: ['Oi... eu estava distraída com as nuvens.', 'Olá! Que bom que apareceu.'], c: ['Consigo até imaginar o desenho desse momento.', 'E se cada praça tivesse uma cor própria?', 'Isso daria uma história bonita.', 'Queria viver num lugar onde isso fosse comum.'], s: ['Sonhei com uma cidade em cima de balões.', 'Guardo um caderno só para ideias que parecem impossíveis.', 'O fim de tarde de hoje tinha um laranja que não sei repetir.', 'Às vezes prefiro desenhar a explicar.'] },
+ { id: 'desconfiado', prof: 'segurança noturno', gosta: 'anotar coisas estranhas da rua', oi: ['Quem é? Ah, é você. Pode falar.', 'Oi. Fala baixo, acabei de sair do turno.'], c: ['Coincidência demais para o meu gosto.', 'Alguém está ganhando com isso. Quero saber quem.', 'Vou ficar de olho antes de opinar.', 'Tem coisa nessa história que não foi contada.'], s: ['De madrugada a gente vê coisa que de dia ninguém acredita.', 'Anoto placa, horário e cor do carro. Já ajudou duas vezes.', 'Não confio em porta que abre sozinha.', 'Posso estar exagerando, mas prefiro exagerar trancado.'] },
+ { id: 'esportista', prof: 'treinador de escolinha', gosta: 'correr na orla antes do sol', oi: ['Bom dia! Já se alongou?', 'Fala, campeão! Tudo em cima?'], c: ['É trabalho de equipe, sozinho ninguém ganha.', 'Gostei da atitude. Agora é manter o ritmo.', 'Perdeu hoje, treina e volta. Vale para tudo.', 'Isso merece torcida organizada.'], s: ['Meu time sub dez empatou e comemorou como título.', 'Disciplina é fazer mesmo quando a cama está boa.', 'Um quarteirão por dia já é melhor que nenhum.', 'Ensino a perder sem chutar a bola longe. É o mais difícil.'] },
+ { id: 'comunitario', prof: 'enfermeira', gosta: 'organizar mutirão no fim de semana', oi: ['Oi, tudo bem com você e com a sua família?', 'Olá! Está precisando de alguma coisa?'], c: ['Tomara que chegue também aos bairros mais afastados.', 'Se precisar de voluntário, eu conheço gente.', 'Importante é quem mais precisa ser ouvido.', 'Vale perguntar ao povo da região o que eles acham.'], s: ['No plantão a gente aprende quanta coisa uma boa conversa resolve.', 'Sábado tem mutirão de limpeza, sobra luva se quiser.', 'Bebeu água hoje? É mania de profissão.', 'Vizinho que se conhece se cuida.'] }
+];
+const personaDe = handle => PERSONAS[hashS('p' + String(handle || '')) % PERSONAS.length];
+// free chat: the fallbacks speak with the character's own voice and never repeat what was just said
+function personaResposta(a, t, chat) {
+  if (a.off) return null;
+  const P = personaDe(a.handle), ditas = new Set(chat.m.slice(-24).map(m => m.t)), novo = l => { const f = l.filter(s => !ditas.has(s)); return f.length ? f[Math.floor(Math.random() * f.length)] : null; };
+  if (/\b(oi+|ola|eai|e ai|salve|opa|bom dia|boa tarde|boa noite)\b/.test(t) && t.length < 30) return [novo(P.oi) || P.oi[0]];
+  if (/(o que voce faz|trabalha com o que|no que voce trabalha|sua profissao|quem (e|eh) voce)/.test(t)) return [`Sou ${P.prof}. Nas horas livres gosto de ${P.gosta}.`];
+  if (/(o que voce gosta|seu hobby|nas horas (livres|vagas)|curte fazer)/.test(t)) return [`Gosto de ${P.gosta}. E você, o que faz para relaxar?`];
+  return null;
+}
+function personaSolta(a, chat) {
+  if (a.off) return null;
+  const P = personaDe(a.handle), ditas = new Set(chat.m.map(m => m.t)), f = P.s.filter(s => !ditas.has(s));
+  return f.length ? f[Math.floor(Math.random() * f.length)] : null;
+}
 // a comment about this very post
 function think(r, P, fallback, k, handle) {
   const texto = [P.t, P.meme && P.meme.cap].filter(Boolean).join(' · ');
+  // half the time the person reacts as themselves (their own way of seeing things), when the subject is not serious
+  if (handle && !P.meme && !serioDe(texto) && !porNome('aposta').re.test(norm(texto)) && r() < 0.5) { let u = USADAS.get(P); if (!u) USADAS.set(P, u = new Set()); const c = personaDe(handle).c.filter(x => !u.has(x)); if (c.length) { const x = c[Math.floor(r() * c.length)]; u.add(x); return x; } }
   // betting talk is answered first: nobody cheers a promise of sure money
   if (porNome('aposta').re.test(norm(texto))) return falaTema(r, P, porNome('aposta'));
   if (P.player && !serioDe(texto)) {
@@ -10032,7 +10114,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798219757" poster="nv/${escH(P.video)}.jpg?v=1798219757" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798221095" poster="nv/${escH(P.video)}.jpg?v=1798221095" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -10073,6 +10155,28 @@ function showStory(i) {
 
 // ---------- the pages ----------
 const COVERS = ['linear-gradient(135deg,#8a2bff,#ff2fd0)', 'linear-gradient(135deg,#ff8a5b,#ff4f8b)', 'linear-gradient(135deg,#1fa2ff,#12d8fa)', 'linear-gradient(135deg,#11998e,#8ef58a)', 'linear-gradient(135deg,#f7971e,#ffd200)', 'linear-gradient(135deg,#141e30,#243b55)'];
+// confronting Vera: three rounds; calm questions and facts convince her, attacks make her dig in
+const VERA_FIM = 3;
+const VERA = [
+ ['“Vocês riem, mas o sol aqui troca de lugar no relógio. Dia e noite certinhos demais. Isso é código.”', [['Mundo regular não prova que é falso. Que prova você tem?', 1], ['Você precisa parar de inventar coisa.', 0], ['E se for código, o que muda na sua vida?', 1]]],
+ ['“Eu vi a mesma pessoa em duas cidades no mesmo minuto. Tenho PRINTS.”', [['Mostra os prints com horário. Pode ser gente parecida.', 1], ['Ninguém vai olhar print seu.', 0], ['Deve ter sido assustador. Você estava sozinha quando viu?', 1]]],
+ ['“Se eu parar de avisar, quem vai? Alguém lá de fora está olhando a gente agora.”', [['Se estiverem olhando, mais um motivo pra viver bem, não com medo.', 1], ['Ninguém liga pra você.', 0], ['Você pode investigar sem brigar com todo mundo. Eu ajudo a conferir.', 1]]]
+];
+const veraEstado = () => { try { return JSON.parse(ls.get('eu_vera_' + myCode) || '{}'); } catch (e) { return {}; } };
+function veraHTML() {
+  if (!myCode) return ''; const e = veraEstado();
+  const box = h => `<div style="margin:10px;padding:12px;border-radius:14px;background:#2a1d47;color:#fff;display:flex;flex-direction:column;gap:8px">${h}</div>`;
+  const bt = (v, t) => `<button data-vera="${v}" style="border:0;border-radius:12px;padding:11px;background:#5a3d8a;color:#fff;font-weight:700;text-align:left">${t}</button>`;
+  if (e.p == null) return box('<b>⚔️ Confrontar a Vera</b><small>Três rodadas. Argumentos calmos convencem, ataque faz ela se fechar.</small>' + bt('ini', 'Começar'));
+  if (e.p >= VERA_FIM) return box((e.pts >= 2 ? '<b>Vera ficou na dúvida</b><span>“Tá... você foi o primeiro que não riu de mim. Vou separar o que eu vi do que eu imaginei. Mas continuo de olho no céu.” 👁️</span>' : '<b>Vera não recuou</b><span>“Sabia. Você foi programado para me calar. Isso só confirma tudo.” 👁️</span>') + bt('ini', 'Confrontar de novo'));
+  const [fala, ops] = VERA[e.p];
+  return box(`<small>Rodada ${e.p + 1} de ${VERA_FIM}</small><span>${fala}</span>` + ops.map(([t], i) => bt(i, t)).join(''));
+}
+function veraToca(v) {
+  const e = veraEstado();
+  const n = v === 'ini' ? { p: 0, pts: 0 } : e.p < VERA_FIM ? { p: e.p + 1, pts: e.pts + VERA[e.p][1][+v][1] } : e;
+  ls.set('eu_vera_' + myCode, JSON.stringify(n));
+}
 function profilePage(key) {
   const t = key[0], id = key.slice(2), posts = feedCache;
   let a, name, at, bio, followers, following, cover, list, fk, verified = false;
@@ -10086,6 +10190,7 @@ function profilePage(key) {
   <div class="gstats"><div><b>${list.length}</b><span>posts</span></div><div><b>${fmt(followers)}</b><span>seguidores</span></div><div><b>${fmt(following)}</b><span>seguindo</span></div><div><b>${fmt(likes)}</b><span>curtidas</span></div></div>
   ${t === 'p' ? `<div class="glvl">${lv[1]}${nx ? ` · faltam ${fmt(nx[0] - followers)} para ${nx[1]}` : ''}</div><div class="gbar"><i style="width:${nx ? Math.round((followers - lv[0]) / (nx[0] - lv[0]) * 100) : 100}%"></i></div>` : ''}
   ${t === 'o' ? disputaHTML(offBy(id)) : ''}
+  ${id === 'verdade.oculta' ? veraHTML() : ''}
   <div class="gbtns">${mine ? '<button class="main" data-edit="1">✏️ Editar perfil</button><button data-new="1">➕ Novo post</button>' : `<button class="main" data-follow="${escH(fk)}">${iFollow(fk) ? '✓ Seguindo' : '+ Seguir'}</button>${dmBtn(t === 'o' ? 'o:' + id : 'n:' + id)}`}</div></div>
   ${list.length ? gridHTML(list) : `<div class="gh" style="text-align:center;color:#a797c8">${mine ? 'Faça seu primeiro post para ganhar seguidores ✨' : 'Sem posts recentes.'}</div>`}`;
 }
@@ -10370,7 +10475,8 @@ function dmReply0(a, text, chat) {
   if (/(kkk|haha|rsrs|😂|🤣)/.test(t)) return diz(um(['KKKKKK', 'ri alto aqui', 'para kkkkk', 'você é uma figura 😂']), 'porque foi engraçado ué', 'tava rindo');
   if (/(😥|😢|😭|☹|🙁|😞)/.test(text)) return diz(um(['ei, não fica assim 🥺', 'ô, que carinha é essa?']), null, 'quis dizer que não quero te ver triste', 'o que houve?');
 
-  const achou = dmAcha(t); if (achou) return diz(um(achou) + (r() < .3 ? fim() : ''), 'porque é o que eu penso, ué', 'quis dizer isso mesmo');
+  const achou = dmAcha(t); if (!achou && !/\?/.test(text)) { const s = personaSolta(a, chat); if (s && r() < .7) return diz(s, 'porque é o meu jeito de ver', 'quis dizer isso mesmo'); }
+  if (achou) return diz(um(achou) + (r() < .3 ? fim() : ''), 'porque é o que eu penso, ué', 'quis dizer isso mesmo');
   if (t.length < 22 && !/\?/.test(text) && /^(sim|s|claro|com certeza|aham|uhum|isso|quero|bora|vamos|pode ser)\b/.test(t)) return diz(um(x.perg ? ['sabia! kkk', 'aí sim', 'boa!'] : ['então tá', 'fechou', 'boa']) + fim(), null, null, um(x.topico === 'futebol' ? ['qual time?'] : ['me conta mais', 'e como é isso?', 'desde quando?']));
   if (t.length < 22 && !/\?/.test(text) && /^(nao|nn|nem|nunca|que nada)\b/.test(t)) return diz(um(['ah, entendi', 'tá bom então', 'beleza']), null, null, um(['então o que você curte?', 'por quê?']));
   const m = !/\?/.test(text) && t.match(/^(?:eu )?(vou|fui|estou|to|tava|fiz|tenho|quero|gosto|amo|odeio|moro|estudo|trabalho|jogo|acho|comprei|ganhei|vi|assisti)\b/);
@@ -10402,7 +10508,7 @@ function dmGenero(a) {
 const DM_HOMEM = [[/\bobrigada\b/g, 'valeu'], [/\bobrigado\b/g, 'valeu'], [/^(oii+|oi oi|oi, tudo bem\?|oi)(?![a-z])/i, 'eae'], [/^(aaah? |awn, |ahh? )/i, 'pô, '], [/que fofo/gi, 'da hora'], [/que carinho/gi, 'moral'], [/você é um amor/g, 'você é brabo'], [/\bamei\b/gi, 'curti'], [/\badorei\b/g, 'curti demais'], [/ ?[🥹🫂🙈💜✨🥺]/gu, ''], [/que gentil/g, 'valeu a moral']];
 const DM_MULHER = [[/\bobrigado\b/g, 'obrigada'], [/\bcurioso\b/g, 'curiosa'], [/\bsozinho mesmo\b/g, 'sozinha mesmo'], [/fico sem graça/g, 'fico até sem graça'], [/\bjá tô de olho\b/g, 'já tô de olho']];
 function dmReply(a, text, chat) {
-  const out = mtResposta(a, text, chat) || dmReply0(a, text, chat), g = dmGenero(a);
+  const out = mtResposta(a, text, chat) || (!chat.cuidado && !DM_RISCO.test(dmLimpa(text)) && personaResposta(a, dmLimpa(text), chat)) || dmReply0(a, text, chat), g = dmGenero(a);
   if (chat.cuidado || a.off === 'executor' || a.off === 'lazarus.k') return out;
   if (!g) return mtJeito(a, out);
   const jeito = s => { let t = s; for (const [de, para] of g === 'm' ? DM_HOMEM : DM_MULHER) t = t.replace(de, para); t = t.replace(/ {2,}/g, ' ').trim(); if (g === 'm' && Math.random() < .25 && !/mano|cara|irmão|\?$/.test(t) && t.length < 60) t += Math.random() < .5 ? ', mano' : ', pô'; return t || s; };
@@ -10494,7 +10600,7 @@ function mtResposta(a, text, chat) {
 // the way each one types
 function mtJeito(a, lista) {
   if (!mtPessoa(a) || a.off === 'two.sinks') return lista;
-  const h = hashS(a.handle), r = Math.random, abrev = h % 3 === 0, minus = h % 4 !== 1, riso = ['kkk', 'kkkk', 'haha', 'rsrs'][h % 4];
+  const h = hashS(a.handle), r = Math.random, abrev = false, minus = false, riso = ['kkk', 'kkkk', 'haha', 'rsrs'][h % 4];
   return lista.map(x => {
     if (typeof x !== 'string') return x;
     let s = x.replace(/\bk{3,}\b/g, riso);
@@ -10737,6 +10843,7 @@ document.getElementById('gBody').onclick = async e => {
     } else lastTap = { id: P.id, t: Date.now() };
     return;
   }
+  const vr = $t('[data-vera]'); if (vr) { veraToca(vr.dataset.vera); const y = gBody().scrollTop; vr.parentElement.outerHTML = veraHTML(); gBody().scrollTop = y; return; }
   const fw = $t('[data-follow]'); if (fw) { toggleFollow(fw.dataset.follow); return; }
   if ($t('[data-back]')) { volta(); return; }
   const st = $t('[data-story]'); if (st) { showStory(+st.dataset.story); return; }
@@ -11262,9 +11369,9 @@ const APPS = {   // id: [icon, label, colour 1, colour 2]
   bMoe: ['💱', 'Moedas', '#3fbf8a', '#0b4f3a'],
   bReset: ['🧭', 'Início', '#5b6b82', '#232c3b'], bTop: ['🛰️', 'Vista de cima', '#3b4a63', '#0d1524'], bPlay: ['👑', null, '#f6c445', '#a86f05'], bEcon: ['🏛️', 'Painel', '#49a3e8', '#17527e'],
   bBuild: ['🏗️', 'Construir', '#f09a35', '#7d430a'], bTele: ['🌀', 'Teleporte', '#a873ff', '#431f86'], bProt: ['🚨', 'Crises', '#f0665a', '#801d14'], bEarth: ['🌐', 'Terra', '#35c3d6', '#0b4c63'], bMore: ['⚙️', 'Ajustes', '#a9b2bf', '#49525f'],
-  bMelhor: ['📈', 'Melhorar', '#1fa06a', '#0c4a37'], bGov: ['🧠', 'Governo', '#6a4dff', '#27176b'], bFest: ['🎪', 'Diversões', '#d93a8c', '#4a1650'], bBtc: ['₿', 'Bitcoin', '#f7931a', '#7a4200'], bAmigo: ['🎁', 'Amigo Secreto', '#c81e34', '#0d5c33'], bAds: ['📢', 'EuroAds', '#ff9000', '#000000'], bGram: [null, 'Eurogram', '#8a2bff', '#ff2fd0'], bZap: ['💬', 'EuroZap', '#3be37a', '#0b7d55'], bBank: ['🏦', 'Eurabank', '#9a4dff', '#35107f'], bTig: ['🦁', 'Leãozinho', '#ff9a1f', '#d94f00'], bTrade: ['🤝', 'Comércio', '#23b08a', '#0c5a46'], bCall: ['📞', 'Telefone', '#4fd865', '#15803d'], bRank: ['🏆', 'Ranking', '#ffd34d', '#b7791f'], bLug: ['🏙️', 'Lugares', '#ff7a59', '#9c2f6a'], bNY: ['🎉', 'Festas', '#5b4bd6', '#1a1145'], bCam: ['📷', 'Câmera', '#8b93a1', '#1d2129'], bFut: ['⚽', 'EuroScore', '#25b063', '#0b5a2e'], bNews: ['📰', 'Jornal', '#d9cfb6', '#7a6f55'], bOnu: ['🕊️', 'OPCE', '#6f8cf0', '#22307a'], bMapas: ['🗺️', 'Mapas', '#48d29c', '#125c46'], bWalk: ['🚶', 'Andar', '#5fd36f', '#1c6b35']
+  bMelhor: ['📈', 'Melhorar', '#1fa06a', '#0c4a37'], bGov: ['🧠', 'Governo', '#6a4dff', '#27176b'], bData: ['🎉', 'Datas', '#e8663c', '#6a2410'], bVoz: ['🗣️', 'Voz do povo', '#2f9e8f', '#0d3f39'], bManual: ['📖', 'Manual', '#8a7a5c', '#3a3022'], bFest: ['🎪', 'Diversões', '#d93a8c', '#4a1650'], bBtc: ['₿', 'Bitcoin', '#f7931a', '#7a4200'], bAmigo: ['🎁', 'Amigo Secreto', '#c81e34', '#0d5c33'], bAds: ['📢', 'EuroAds', '#ff9000', '#000000'], bGram: [null, 'Eurogram', '#8a2bff', '#ff2fd0'], bZap: ['💬', 'EuroZap', '#3be37a', '#0b7d55'], bBank: ['🏦', 'Eurabank', '#9a4dff', '#35107f'], bTig: ['🦁', 'Leãozinho', '#ff9a1f', '#d94f00'], bTrade: ['🤝', 'Comércio', '#23b08a', '#0c5a46'], bCall: ['📞', 'Telefone', '#4fd865', '#15803d'], bRank: ['🏆', 'Ranking', '#ffd34d', '#b7791f'], bLug: ['🏙️', 'Lugares', '#ff7a59', '#9c2f6a'], bNY: ['🎉', 'Festas', '#5b4bd6', '#1a1145'], bCam: ['📷', 'Câmera', '#8b93a1', '#1d2129'], bFut: ['⚽', 'EuroScore', '#25b063', '#0b5a2e'], bNews: ['📰', 'Jornal', '#d9cfb6', '#7a6f55'], bOnu: ['🕊️', 'OPCE', '#6f8cf0', '#22307a'], bMapas: ['🗺️', 'Mapas', '#48d29c', '#125c46'], bWalk: ['🚶', 'Andar', '#5fd36f', '#1c6b35']
 };
-const GRID = ['bPlay', 'bEcon', 'bGov', 'bMelhor', 'bMoe', 'bFest', 'bBtc', 'bOnu', 'bFut', 'bNews', 'bTig', 'bTrade', 'bCall', 'bRank', 'bNY', 'bLug', 'bProt', 'bMapas', 'bAmigo', 'bAds', 'bBuild', 'bWalk', 'bTele', 'bReset', 'bTop', 'bEarth', 'bMore'], DOCK = ['bGram', 'bZap', 'bCam', 'bBank'];
+const GRID = ['bPlay', 'bEcon', 'bGov', 'bMelhor', 'bMoe', 'bFest', 'bData', 'bVoz', 'bManual', 'bBtc', 'bOnu', 'bFut', 'bNews', 'bTig', 'bTrade', 'bCall', 'bRank', 'bNY', 'bLug', 'bProt', 'bMapas', 'bAmigo', 'bAds', 'bBuild', 'bWalk', 'bTele', 'bReset', 'bTop', 'bEarth', 'bMore'], DOCK = ['bGram', 'bZap', 'bCam', 'bBank'];
 
 const css = document.createElement('style');
 css.textContent = `
@@ -12371,6 +12478,134 @@ setInterval(async () => { if (document.hidden) return; if (el.style.display === 
 window.openFest = open;
 const bt = document.getElementById('bFest'); if (bt) bt.onclick = () => open('home');
 }
+// ---------- holidays, voice of the people, the manual, and the Executor coming for you ----------
+{
+const css = document.createElement('style');
+css.textContent = `#mais{position:fixed;inset:0;z-index:33;background:#101522;color:#eef1f6;display:none;flex-direction:column;font-family:system-ui,sans-serif}
+#mais header{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 12px) 14px 8px}#mais header b{font-size:19px}
+#mais button{border:0;border-radius:12px;background:#27304a;color:#fff;font-weight:700;min-height:42px;padding:6px 12px;font-size:14px}#mais button:disabled{opacity:.4}#mais .ok{background:#1f8a4c}
+#mais main{flex:1;overflow-y:auto;padding:4px 14px calc(env(safe-area-inset-bottom) + 30px);display:flex;flex-direction:column;gap:10px}
+#mais .c{background:#1b2236;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px;flex:none;line-height:1.45}#mais .l{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#mais small{opacity:.7}#mais input,#mais select{border:0;border-radius:12px;padding:11px;font-size:16px;width:100%;box-sizing:border-box;background:#fff;color:#111}
+#mais summary{font-weight:800;font-size:16px}#mais .bar{height:10px;border-radius:6px;background:#2b3450;overflow:hidden}#mais .bar i{display:block;height:100%;background:#4aa3ff}`;
+document.head.appendChild(css);
+const el = document.createElement('div'); el.id = 'mais';
+el.innerHTML = '<header><b></b><button data-a="fechar">✕ fechar</button></header><main></main>';
+document.body.appendChild(el);
+const main = el.querySelector('main'), titulo = el.querySelector('header b');
+const PAIS = { L: 'altamar', R: 'solarius', G: 'asteria', M: 'zelkovia' }, QUEM = { L: 'Lúcio', R: 'Caramelo', G: 'Gersus', M: 'Marco' };
+const nomeC = c => NATIONS[CID.indexOf(c)].name.replace('República de ', ''), meuPais = () => PAIS[myCode];
+const dia = () => Math.floor((Date.now() - 3 * 3600000) / 86400000), mesAg = () => gameMonthNow();
+const hs = s => hashS('mais' + s), n1 = v => v.toFixed(1).replace('.', ','), lim = (v, a, b) => Math.max(a, Math.min(b, v));
+let D = {}, aba = 'datas', ocupado = false;
+const LK = 'eu_mais_local';
+async function load() { if (SANDBOX) { try { D = JSON.parse(ls.get(LK) || '{}'); } catch (e) { D = {}; } return true; } try { D = (await getJ('onu/mais')) || {}; return true; } catch (e) { return false; } }
+async function W(path, v) {
+  if (!SANDBOX) { try { if (!(await wr('PUT', 'onu/mais/' + path, v))) throw 0; } catch (e) { toast('Sem conexão: não salvou.'); return false; } }
+  const k = path.split('/'); let o = D; for (const x of k.slice(0, -1)) o = o[x] || (o[x] = {}); o[k.at(-1)] = v; if (SANDBOX) ls.set(LK, JSON.stringify(D)); return true;
+}
+async function pais(fn) {       // change my country's numbers
+  const c = meuPais(); if (!c || !(await syncEcon())) return false;
+  const s = E.sim[c]; if (!s || fn(s) === false) return false;
+  return await putJ('sim/' + c, s).catch(() => false);
+}
+const pagar = (s, v) => { s.caixa -= v; if (s.caixa < 0) { s.divida -= s.caixa; s.caixa = 0; } };
+
+// ---- 1) holidays: people spend more in those months and the money goes to the national bank ----
+const FIXAS = [[0, '🎆 Ano Novo'], [1, '🎭 Carnaval'], [3, '🐣 Páscoa'], [4, '💐 Dia das Mães'], [5, '🌽 Festa Junina'], [7, '👔 Dia dos Pais'], [9, '🎈 Dia das Crianças'], [10, '🛍️ Sexta de Ofertas'], [11, '🎄 Natal']];
+const minhas = c => Object.values(((D.datas || {})[c] || {}).l || {});
+let pagando = false;
+async function cobrarDatas() {
+  const c = meuPais(); if (!c || pagando) return; pagando = true;
+  try {
+    if (!(await load())) return;
+    const d = (D.datas || {})[c] || {}, agora = mesAg(), ult = d.ult ?? agora - 1; if (ult >= agora) return;
+    const lista = []; for (let m = Math.max(ult + 1, agora - 11); m <= agora; m++) { FIXAS.filter(f => f[0] === m % 12).forEach(f => lista.push([f[1], 0.0015])); minhas(c).filter(x => x.m === m % 12).forEach(x => lista.push(['🎉 ' + x.n, 0.003])); }
+    if (!(await W(`datas/${c}/ult`, agora)) || !lista.length) return;      // marked first, so it can never pay twice
+    let total = 0; const ok = await pais(s => { for (const [, p] of lista) total += p * s.pib; s.caixa += total; s.infl = lim(s.infl + 0.03 * lista.length, -2, 60); });
+    if (ok) { await W(`datas/${c}/hist`, { t: Date.now(), v: total, n: lista.map(x => x[0]).join(', ') }); toast(`${lista.at(-1)[0]}: o povo gastou mais! +${n1(total)} bi no cofre`); }
+  } finally { pagando = false; }
+}
+// ---- 5) what the people think and want ----
+const AREAS = [['saudeS', '🏥', 'Saúde', ['O posto do meu bairro está sempre lotado.', 'Falta médico à noite.'], 'Abrir um posto 24 horas'], ['educS', '📚', 'Educação', ['Minha escola precisa de biblioteca.', 'Professor bom está indo embora.'], 'Reformar as escolas'], ['segS', '🚓', 'Segurança', ['Tenho medo de voltar a pé.', 'Roubaram a bicicleta do meu filho.'], 'Mais ronda nos bairros'], ['infraS', '🛣️', 'Obras', ['A rua vira lama quando chove.', 'O ônibus demora demais.'], 'Asfaltar e melhorar o transporte']];
+const GERAIS = [['desemp', v => v > 8, '💼', ['Estou há meses procurando emprego.', 'Meu irmão teve que se mudar para trabalhar.'], 'Feirão de empregos'], ['infl', v => v > 5, '🛒', ['O mercado aumentou de novo.', 'O salário acaba antes do mês.'], 'Feira popular a preço de custo'], ['aprov', v => v < 40, '🏛️', ['O governo não escuta a gente.', 'Queria ver o presidente no meu bairro.'], 'Presidente visitar os bairros'], ['aprov', v => v >= 65, '👏', ['Estou gostando do governo.', 'A cidade melhorou, tem que continuar.'], 'Festa de agradecimento']];
+const vozes = (c, s) => {
+  const pior = [...AREAS].sort((a, b) => s[a[0]] - s[b[0]]).slice(0, 3).map(a => ({ id: a[0], e: a[1], falas: a[3], pedido: a[4], area: a[0] }));
+  GERAIS.filter(g => g[1](s[g[0]])).forEach(g => pior.unshift({ id: g[0], e: g[2], falas: g[3], pedido: g[4] }));
+  return pior.slice(0, 4);
+};
+const NOMES = ['Ana', 'Bruno', 'Célia', 'Davi', 'Elisa', 'Fábio', 'Gabi', 'Heitor', 'Ivone', 'Jonas', 'Lara', 'Mauro', 'Nina', 'Otávio', 'Paula', 'Raul', 'Sônia', 'Tiago'];
+const CONSULTAS = [['Construir um parque novo', s => 55 + (50 - s.infraS) * 0.4], ['Aumentar o imposto para melhorar a saúde', s => 30 + (55 - s.saudeS) * 0.6], ['Mais polícia na rua', s => 50 + (50 - s.segS) * 0.7], ['Festival de música de graça', s => 60 + (s.aprov - 50) * 0.3], ['Imprimir mais dinheiro', s => 35 - s.infl * 2]];
+
+// ---- 9) manual ----
+const MANUAL = [
+ ['📈 Como aumentar o PIB', ['Painel › Governar › Obras: porto, ferrovia, usina, aeroporto, universidade e programa espacial aumentam o crescimento quando ficam prontos.', 'Painel › Governar › Economia: imposto menor que 25% ajuda a crescer. Juros acima de 6% e salário acima de 3 seguram.', 'Gaste em Educação e Obras (o efeito é lento).', 'Painel › Governar › Fábricas e pedágio: construa fábricas.', 'Faça acordos com outros países e compre territórios.', 'Atrapalham: inflação acima de 5% e dívida maior que 60% do PIB.']],
+ ['⛏️ Como conseguir minério e matéria-prima', ['Cada país já produz sozinho, todo mês do jogo: Altamar tem pesca, ferro e água; Solarius tem petróleo, pesca e ouro; Astéria tem carvão, terras férteis e madeira; Zelkovia tem lítio, madeira e água.', 'Para ter outras (ou mais): Painel › Território, compre uma região que tenha o símbolo do recurso. Cada região dá +2 lotes por mês de cada recurso dela.', 'Símbolos: ⛏️ ferro, 🪨 carvão, 🛢️ petróleo, 🥇 ouro, 💎 diamante, 🔋 lítio, ☢️ urânio, 🌲 madeira, 🌾 terras férteis, 💧 água, 🐟 pesca.', 'Sem comprar região: Painel › Comércio, compre de outro país.', 'O estoque aparece em Painel › Comércio (máximo 30 lotes de cada).']],
+ ['🏭 Como fazer produtos', ['Painel › Comércio › Fábricas: cada produto mostra a matéria-prima de que precisa. Custa 0,5 bi por vez.', 'Depois você pode usar no seu país ou vender.']],
+ ['💰 Como ganhar dinheiro', ['Impostos (todo mês).', 'Painel › Comércio: vender matéria-prima e produtos.', 'Território comprado: depois de escolher o uso, rende todo mês (Extração e Fábricas rendem mais).', 'App Melhorar: feira, turismo, exportação, concessão e empréstimo (o empréstimo vira dívida).', 'Datas comemorativas: o povo gasta mais nesses meses.']],
+ ['👍 Como subir a aprovação', ['App Melhorar: Pronunciamento (de graça) e Festival.', 'App Voz do povo: atenda os pedidos.', 'Mantenha preços baixos, emprego alto e imposto perto de 25% ou menos.', 'Gaste em Saúde, Educação e Segurança.']],
+ ['🧊 Como baixar a inflação', ['Não imprima dinheiro.', 'Gaste menos do que arrecada.', 'Suba os juros para 10 a 12% e deixe o salário em 3 ou menos.', 'App Melhorar: Plano contra a inflação.']],
+ ['💼 Como baixar o desemprego', ['Faça a economia crescer.', 'Salário muito alto e imposto acima de 35% aumentam o desemprego.', 'Território com Fábricas tira 1 ponto de desemprego.']],
+ ['🌳 Como conseguir território', ['Painel › Território: toque numa região da floresta e compre. Encostada no seu país custa o preço normal; longe, o dobro.', 'Depois escolha o uso: Cidade, Extração ou Fábricas (não dá para mudar).', 'No mapa, o território comprado é mais claro e tem uma linha tracejada separando do original.']],
+ ['🪖 Como ficar mais forte', ['Gaste em Exército ou compre armamento em Painel › Conflitos.', 'Ferro e urânio deixam o exército mais forte; lítio melhora o cibernético.']],
+ ['🎟️ Fichas e Diversões', ['Fichas são só das Diversões e não mexem no dinheiro do país.', 'Ganhe no prêmio do dia, pescaria, fazendinha, corrida, tesouro e ilha secreta.']],
+ ['🗓️ Como funciona o tempo', ['1 semana real é 1 ano no jogo; 14 horas é 1 mês.', 'O céu tem 14 minutos de dia e 14 de noite. O botão Visão noturna ajuda no escuro.']]
+];
+
+// ---- screens ----
+const C = h => `<div class="c">${h}</div>`, B = (a, t, dis, cls) => `<button data-a="${a}"${dis ? ' disabled' : ''}${cls ? ` class="${cls}"` : ''}>${t}</button>`;
+const nomesApp = { datas: '🎉 Datas comemorativas', voz: '🗣️ Voz do povo', manual: '📖 Manual do jogo' };
+const TELAS = {
+  datas() { const c = meuPais(); if (!c) return C('Entre com a sua letra.'); const d = (D.datas || {})[c] || {}, mes = mesAg() % 12, l = Object.entries(d.l || {});
+    return C(`<b>Mês no jogo: ${MESES[mes]}</b><small>No mês de cada data o povo gasta mais e o dinheiro entra no cofre.</small>${d.hist ? `<span>Última arrecadação: +${n1(d.hist.v)} bi (${escH(d.hist.n)})</span>` : ''}`) +
+      C(`<b>Datas de ${nomeC(c)} (${l.length}/3)</b>${l.map(([id, x]) => `<div class="l"><span>🎉 ${escH(x.n)} · ${MESES[x.m]}</span>${B('apagar:' + id, 'Apagar')}</div>`).join('')}${l.length < 3 ? `<input id="mNome" maxlength="30" placeholder="Nome da data"><select id="mMes">${MESES.map((m, i) => `<option value="${i}">${m}</option>`).join('')}</select>${B('criar', 'Criar (campanha custa 0,2% do PIB)', false, 'ok')}` : ''}`) +
+      C(`<b>Datas de toda a Eurásia</b>${FIXAS.map(([m, n]) => `<span>${n} · ${MESES[m]}${m === mes ? ' ← agora' : ''}</span>`).join('')}`); },
+  voz() { const c = meuPais(), s = c && E.sim[c]; if (!s) return C(c ? 'Carregando os números…' : 'Entre com a sua letra.'); const feitos = ((D.voz || {})[c] || {})['d' + dia()] || {}, custo = 0.002 * s.pib;
+    const ped = vozes(c, s).map((v, i) => C(`<span>${v.e} <b>${NOMES[hs(c + v.id + dia()) % NOMES.length]}</b>: “${v.falas[hs(v.id + dia()) % v.falas.length]}”</span><small>Pedido: ${v.pedido} (${n1(custo)} bi)</small>${feitos[v.id] ? `<small>${feitos[v.id] === 1 ? '✅ Atendido hoje' : '🙅 Ignorado hoje'}</small>` : `<div class="l">${B('atende:' + v.id, 'Atender', false, 'ok')}${B('ignora:' + v.id, 'Ignorar')}</div>`}`)).join('');
+    const bom = Math.round(s.aprov), ruim = Math.round((100 - bom) * 0.65);
+    return C(`<b>O que acham do governo de ${nomeC(c)}</b><span>👍 Aprovam: ${bom}%</span><div class="bar"><i style="width:${bom}%"></i></div><small>👎 Reprovam: ${ruim}% · 🤷 Não sabem: ${100 - bom - ruim}%</small>`) + ped +
+      C(`<b>Consulta popular</b><small>Pergunte antes de decidir.</small>${CONSULTAS.map((q, i) => { const p = Math.round(lim(q[1](s) + (hs(c + i + mesAg()) % 11) - 5, 4, 96)); return el.dataset.q === String(i) ? `<span>${q[0]}: <b>${p}% a favor</b></span><div class="bar"><i style="width:${p}%"></i></div>` : B('consulta:' + i, q[0]); }).join('')}`); },
+  manual: () => MANUAL.map(([t, x]) => `<details class="c"><summary>${t}</summary>${x.map(p => `<p style="margin:8px 0 0">• ${p}</p>`).join('')}</details>`).join('')
+};
+function desenhar() {
+  titulo.textContent = nomesApp[aba]; const vals = {}; main.querySelectorAll('input,select').forEach(i => vals[i.id] = i.value); const foco = document.activeElement?.id, y = main.scrollTop;
+  main.innerHTML = TELAS[aba]();
+  for (const id in vals) { const i = document.getElementById(id); if (i) i.value = vals[id]; }
+  if (foco) document.getElementById(foco)?.focus(); main.scrollTop = y;
+}
+async function open(q) { aba = q; el.dataset.q = ''; el.style.display = 'flex'; main.innerHTML = ''; desenhar(); await load(); if (q === 'voz') await syncEcon(); if (q === 'datas') await cobrarDatas(); desenhar(); }
+const val = id => (document.getElementById(id)?.value || '').trim();
+const A = {
+  async criar() { const c = meuPais(), n = val('mNome'); if (!n) return toast('Dê um nome para a data.'); if (minhas(c).length >= 3) return; const m = +val('mMes'); if (!(await pais(s => pagar(s, 0.002 * s.pib)))) return; if (await W(`datas/${c}/l/d${Date.now()}`, { n: n.slice(0, 30), m })) { document.getElementById('mNome').value = ''; toast('🎉 Data criada!'); } },
+  async apagar(id) { await W(`datas/${meuPais()}/l/${id}`, null); if (D.datas?.[meuPais()]?.l) delete D.datas[meuPais()].l[id]; },
+  async atende(id) { const c = meuPais(); if (((D.voz || {})[c] || {})['d' + dia()]?.[id]) return; if (!(await W(`voz/${c}/d${dia()}/${id}`, 1))) return; const area = AREAS.find(a => a[0] === id); if (await pais(s => { pagar(s, 0.002 * s.pib); s.aprov = lim(s.aprov + 2, 0, 100); if (area) s[id] = lim(s[id] + 4, 0, 100); if (id === 'desemp') s.desemp = lim(s.desemp - 0.4, 1, 40); if (id === 'infl') s.infl = lim(s.infl - 0.3, -2, 60); })) toast('O povo agradeceu!'); },
+  async ignora(id) { const c = meuPais(); if (((D.voz || {})[c] || {})['d' + dia()]?.[id]) return; if (await W(`voz/${c}/d${dia()}/${id}`, 2)) await pais(s => { s.aprov = lim(s.aprov - 1, 0, 100); }); },
+  consulta(i) { el.dataset.q = i; },
+
+};
+el.addEventListener('click', async e => {
+  const b = e.target.closest('[data-a]'); if (!b) return; const [a, x] = b.dataset.a.split(':');
+  if (a === 'fechar') return void (el.style.display = 'none');
+  if (!A[a] || ocupado) return; ocupado = true;
+  try { await load(); await A[a](x); } finally { ocupado = false; }
+  desenhar();
+});
+window.openMais = open;
+for (const [id, q] of [['bData', 'datas'], ['bVoz', 'voz'], ['bManual', 'manual']]) { const b = document.getElementById(id); if (b) b.onclick = () => open(q); }
+setTimeout(cobrarDatas, 20000); setInterval(() => { if (!document.hidden) cobrarDatas(); }, 180000);
+
+// ---- 2) the Executor comes for every player: a message and a call, the first time soon, then every two days ----
+function executorVem() {
+  if (!myCode || document.hidden || !window.__liga13 || Date.now() - (+ls.get('eu_exec_t') || 0) < 2 * 86400000) return;
+  // not in the middle of something: wait while any full screen is open
+  if ([...document.querySelectorAll('#gram,#fest,#mais,#btc,#onu,#gov,#ring')].some(x => x && getComputedStyle(x).display !== 'none')) return;
+  ls.set('eu_exec_t', String(Date.now()));
+  try { const d = JSON.parse(ls.get('eu_dm_' + myCode) || '{}'), k = d['o:executor'] || (d['o:executor'] = { m: [] }); k.m.push({ t: 'agora é a sua vez.', ts: Date.now() }, { t: 'atende.', ts: Date.now() + 1 }); k.un = (k.un || 0) + 2; k.ts = Date.now(); ls.set('eu_dm_' + myCode, JSON.stringify(d)); } catch (e) {}
+  toast('✉️ EXECUTOR: agora é a sua vez.');
+  setTimeout(() => window.__liga13(), 6000);
+}
+setTimeout(executorVem, 45000); setInterval(executorVem, 90000);
+}
 
 // ---------- the phone's new apps: EuroZap (chat), Banco (the government's real treasury) and Câmera (photos of the map) ----------
 {
@@ -13085,6 +13320,7 @@ function fCai(t) {
 }
 requestAnimationFrame(fCai); setInterval(fMarcas, 120);
 // the Executor calls: answering plays the scare
+window.__liga13 = () => liga13();
 function liga13() {
   if (lOn) return; const d = document.createElement('div'); d.id = 'ring'; document.body.appendChild(d); lOn = d;
   for (const ev of ['pointerdown', 'touchstart', 'wheel', 'mousedown']) d.addEventListener(ev, e => e.stopPropagation(), { passive: true });
@@ -13218,7 +13454,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798219757', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798221095', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -14322,7 +14558,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798219757';
+const BUILD = '1798221095';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
