@@ -2148,7 +2148,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798232831' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798233623' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -6734,7 +6734,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798232831').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798232831', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798233623').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798233623', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8156,8 +8156,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798232831', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798232831', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798233623', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798233623', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10384,7 +10384,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798232831" poster="nv/${escH(P.video)}.jpg?v=1798232831" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798233623" poster="nv/${escH(P.video)}.jpg?v=1798233623" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -13770,7 +13770,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798232831', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798233623', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -14867,7 +14867,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798232831';
+const BUILD = '1798233623';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
@@ -14935,13 +14935,13 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
   veu.renderOrder = 3; scene.add(veu);
 
   // ---- save: shared between the players (a preview in the Claude app keeps it on the device) ----
-  const G = { dono: {}, barcos: {}, vistos: {}, exercito: {}, ataque: {}, ameaca: {}, perda: {}, relatorio: {}, sorteio: {}, aliados: {}, tensao: {}, mundial: {}, noticias: {}, unidos: {} };
+  const G = { dono: {}, barcos: {}, vistos: {}, exercito: {}, ataque: {}, ameaca: {}, perda: {}, relatorio: {}, sorteio: {}, aliados: {}, tensao: {}, mundial: {}, noticias: {}, unidos: {}, convite: {} };
   const local = () => { try { return JSON.parse(localStorage.getItem('eu_mundo')) || {}; } catch (e) { return {}; } };
   const grava = async (ramo, k, v) => { if (v === null) delete G[ramo][k]; else G[ramo][k] = v;
     if (SANDBOX) { try { localStorage.setItem('eu_mundo', JSON.stringify(G)); } catch (e) {} return true; }
     try { return await putJ(`onu/geo/novo/${ramo}/${k}`, v); } catch (e) { return false; } };
   const feitos = new Set();
-  const viu = v => { const k = v[0] + ',' + v[1]; if (!feitos.has(k)) { feitos.add(k); trilha(rota(v[0], v[1]), 0, 1e9); revela(v[0], v[1], 8); } };
+  const viu = v => { const k = v[0] + ',' + v[1]; if (!feitos.has(k)) { feitos.add(k); trilha(rota(v[0], v[1], v[2]), 0, 1e9); revela(v[0], v[1], 8); } };
   // the ship uncovers everything it sails past, from distance `de` to `ate` along its route
   const trilha = (pts, de, ate) => { const fim = Math.min(ate, compr(pts)); for (let d = de; d < fim; d += 1.2 * K) { const q = ponto(pts, d); revela(lonOf(q[0]), latOf(q[1]), 4); } };
   const rastro = {};
@@ -15006,19 +15006,25 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
     return merge(p);
   };
   const navioDe = c => navios[c] || (navios[c] = (() => { const n = new THREE.Mesh(warShip(corDe(c)), vMat), r = new THREE.Mesh(wakeGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide })); n.scale.setScalar(OBJ); n.visible = r.visible = false; scene.add(n, r); return { n, r }; })());
-  const portoL = PORTS.reduce((a, b) => (b.wx > a.wx ? b : a)), portoO = PORTS.reduce((a, b) => (b.wx < a.wx ? b : a));
   const GS = 1, GW = SW * GS, GH = SH * GS, mar = new Uint8Array(GW * GH);
-  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) mar[y * GW + x] = stateAt(L0 + (x + .5) / GS, A0 - (y + .5) / GS) ? 0 : 1;
-  function rota(lon, lat) {   // breadth-first over water, so it never crosses land
-    const oeste = lon < LC, porto = oeste ? portoO : portoL, lado = oeste ? -1 : 1, fora = lado * (WW / 2 + 30);
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) mar[y * GW + x] = stateAt(L0 + (x + .5) / GS, A0 - (y + .5) / GS) || (Math.abs(wx(L0 + (x + .5) / GS)) < WW / 2 + 20 && Math.abs(wz(A0 - (y + .5) / GS)) < WH / 2 + 20) ? 0 : 1;
+  // every ship leaves from a port of its own country (one with no coast uses the neutral port, Vila Fria)
+  const saidas = quem => { const k = CID.indexOf(quem); let meus = PORTS.filter(p => p.k === k); if (!meus.length) meus = PORTS.filter(p => p.id === 'frio');
+    return meus.flatMap(P => Object.keys(ROUTES.paths).filter(n => n.startsWith(P.id + '>x')).map(n => { const via = ROUTES.paths[n].map(q => px2w(...q)), [x, z] = via[via.length - 1];
+      const fora = Math.abs(x) / WW > Math.abs(z) / WH ? [Math.sign(x) * (WW / 2 + 30), z] : [x, Math.sign(z) * (WH / 2 + 30)];
+      return { via, fora }; })); };
+  function rota(lon, lat, quem) {   // breadth-first over water, so it never crosses land
+    const q = quem || myCountry() || 'solarius', tx = wx(lon), tz = wz(lat);
+    const custo = s => compr(s.via) + Math.hypot(s.fora[0] - tx, s.fora[1] - tz);
+    const { via, fora } = saidas(q).reduce((a, b) => (custo(b) < custo(a) ? b : a));
     const cel = (a, b) => Math.max(0, Math.min(GH - 1, Math.floor((A0 - b) * GS))) * GW + Math.max(0, Math.min(GW - 1, Math.floor((a - L0) * GS)));
-    const ini = cel(lonOf(fora), latOf(porto.wz)), de = new Int32Array(GW * GH).fill(-1), fila = [ini]; de[ini] = ini;
+    const ini = cel(lonOf(fora[0]), latOf(fora[1])), de = new Int32Array(GW * GH).fill(-1), fila = [ini]; de[ini] = ini;
     const alvo = cel(lon, lat), ax = alvo % GW, ay = alvo / GW | 0; let melhor = ini, md = 1e9;
     for (let i = 0; i < fila.length; i++) { const u = fila[i], x = u % GW, y = u / GW | 0, d = Math.hypot(x - ax, y - ay); if (d < md) { md = d; melhor = u; if (d < 1) break; }
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const nx = x + dx, ny = y + dy, v = ny * GW + nx; if (nx >= 0 && ny >= 0 && nx < GW && ny < GH && de[v] < 0 && mar[v]) { de[v] = u; fila.push(v); } } }
     const c = []; for (let v = melhor; v !== ini; v = de[v]) c.push(v); c.push(ini); c.reverse();
     const pts = c.filter((_, i) => i % 3 === 0 || i === c.length - 1).map(v => [wx(L0 + (v % GW + .5) / GS), wz(A0 - ((v / GW | 0) + .5) / GS)]);
-    return [[porto.wx, porto.wz], [porto.wx + porto.dir.x * 8, porto.wz + porto.dir.y * 8], [fora, porto.wz], ...pts];
+    return [...via, fora, ...pts];
   }
   const compr = pts => pts.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]), 0);
   const ponto = (pts, d) => { for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d <= l && l > 0) { const k = d / l; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, b[0] - a[0], b[1] - a[1]]; } d -= l; } const u = pts[pts.length - 1], v = pts[pts.length - 2] || u; return [u[0], u[1], u[0] - v[0], u[1] - v[1]]; };
@@ -15101,8 +15107,11 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
   const TATICAS = { frontal: ['💥 Ataque frontal', 'Forte com tanques. Ruim contra muitas defesas.'], cerco: ['🔒 Cerco', 'Fura metade das defesas. Precisa de muitos soldados.'], aereo: ['✈️ Bombardeio antes', 'Os jatos destroem defesas. Ruim contra antiaéreas.'] };
   const zero = () => ({ s: 0, t: 0, j: 0, d: 0, a: 0 }), junta = f => Object.assign(zero(), f);
   const lista = f => Object.keys(UN).filter(k => f[k] > 0).map(k => `${UN[k][0]} ${f[k]} ${UN[k][1].toLowerCase()}`).join(' · ') || 'nada';
-  const reserva = () => junta(G.exercito[myCountry()] || INICIAL);
-  const guardaReserva = f => grava('exercito', myCountry(), f);
+  const simEu = () => myCountry() && E.sim[myCountry()];
+  const doPainel = () => { const m = (simEu() && simEu().mil) || 0; return { s: Math.round(m * 0.4), t: Math.round(m * 0.12), j: Math.round(m * 0.05), d: Math.round(m / 20), a: Math.round(m / 25) }; };
+  const extra = () => { const v = G.exercito[myCountry()]; if (!v) return zero(); if (v.v === 2) return junta(v.x); const x = zero(); for (const k in x) x[k] = Math.max(0, (v[k] || 0) - INICIAL[k]); return x; };
+  const reserva = () => { const b = doPainel(), x = extra(); for (const k in b) b[k] = Math.max(0, b[k] + x[k]); return b; };
+  const guardaReserva = async f => { if (!simEu()) return false; const b = doPainel(), x = zero(); for (const k in x) x[k] = (f[k] || 0) - b[k]; return grava('exercito', myCountry(), { v: 2, x }); };
   const gasta = async v => { if (!(await syncEcon())) return false; const c = myCountry(), s = E.sim[c]; if (!s || s.caixa < v) return false; s.caixa -= v; const ok = await putJ('sim/' + c, s).catch(() => false); if (!ok) s.caixa += v; return ok; };
   const nomeE = id => (dados.estados[id - 1] || ['?'])[0], paisE = id => (dados.estados[id - 1] || ['?', '?'])[1];
   const sorteio = semente => { let s = (semente % 2147483646) + 1; return () => ((s = (s * 16807) % 2147483647) / 2147483647); };
@@ -15141,7 +15150,7 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
     ['Egito', 'Arábia Saudita', 'Emirados Árabes Unidos', 'Jordânia', 'Marrocos', 'Iraque'], ['África do Sul', 'Nigéria', 'Quénia', 'Etiópia', 'Angola']];
   const blocoDe = p => (BLOCOS.find(b => b.includes(p)) || []).filter(x => x !== p);
   const meusAliados = () => Object.keys(G.aliados[myCountry()] || {}).filter(p => G.aliados[myCountry()][p]);
-  const socorro = () => meusAliados().reduce((f, p) => { const m = POTENCIAS.includes(p) ? 2 : 1; f.s += 3 * m; f.t += m; f.j += m; return f; }, zero());
+  const socorro = () => meusAliados().slice(0, 8).reduce((f, p) => { const m = POTENCIAS.includes(p) ? 2 : 1; f.s += 3 * m; f.t += m; f.j += m; return f; }, zero());
   const soma = (a, b) => { const x = junta(a); for (const k in x) x[k] += (b && b[k]) || 0; return x; };
   const tensao = () => { const t = G.tensao[myCountry()]; return t ? Math.max(0, t.v - (Date.now() - t.t) / 120000) : 0; };
   const mundialAtiva = () => { const m = G.mundial[myCountry()]; return m && Date.now() - m.t < 36e5 ? m : null; };
@@ -15152,26 +15161,40 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
     if (v >= 100 && !mundialAtiva()) { await grava('mundial', eu, { t: Date.now(), prox: Date.now() + 2 * 6e4 });
       await noticia('🌍 GUERRA MUNDIAL! As potências se levantam contra ' + nomeDe(eu), 'Depois de tantos ataques, vários países declararam guerra ao mesmo tempo. Vai durar 1 hora.', 'Mundo'); relata('🌍 <b>Começou a Guerra Mundial!</b> Reforce o seu país.'); }
   }
-  function aliancas(aviso) {
+  const AMIGOS = () => CID.filter(c => c && c !== myCountry());
+  const convitesPraMim = () => AMIGOS().filter(c => G.convite[myCountry() + '_' + c]);
+  async function aceita(c, sim) {
+    const eu = myCountry(); await grava('convite', eu + '_' + c, null);
+    if (sim) { await grava('aliados', eu, { ...G.aliados[eu], [nomeDe(c)]: Date.now() }); await grava('aliados', c, { ...G.aliados[c], [nomeDe(eu)]: Date.now() }); await noticia(`🤝 ${nomeDe(eu)} e ${nomeDe(c)} agora são aliados`, 'Dois países de Eurásia juntos.', 'Eurásia'); }
+    aliancas(sim ? `<p>${esc(nomeDe(c))} agora é aliado!</p>` : ''); mostra();
+  }
+  function aliancas(aviso, todos) {
     sel = 1; const eu = myCountry(), tem = meusAliados();
-    msg = (aviso || '') + `<p><b>🤝 Aliados</b> (${tem.length}/4): ${tem.length ? tem.map(esc).join(', ') : 'nenhum'}</p><p style="opacity:.75">Aliado manda reforço nos seus ataques e na sua defesa. Se você atacar um amigo dele, a aliança acaba.</p>`;
-    botoes = [...new Set([...POTENCIAS, ...DESTINOS])].filter(p => !tem.includes(p)).map(p => { const preco = POTENCIAS.includes(p) ? 25 : 10; return [`${esc(p)} · ${preco} b`, async () => {
-      if (meusAliados().length >= 4) return aliancas('<p>Já tem 4 aliados.</p>'), mostra();
-      if (meus().some(i => paisE(i) === p)) return aliancas(`<p>${esc(p)} não aceita: vocês tomaram terra deles.</p>`), mostra();
-      if (tensao() > 70) return aliancas('<p>Ninguém quer se aliar com tanta guerra. Espere a tensão baixar.</p>'), mostra();
-      if (!(await gasta(preco))) return aliancas('<p>O caixa não deu.</p>'), mostra();
-      await grava('aliados', eu, { ...G.aliados[eu], [p]: Date.now() }); await noticia(`🤝 ${nomeDe(eu)} e ${p} fecham aliança militar`, `Os dois países prometem defender um ao outro.`, p); aliancas(`<p>${esc(p)} agora é aliado!</p>`); mostra(); }, '#31445e']; });
+    msg = (aviso || '') + `<p><b>🤝 Aliados</b> (${tem.length}): ${tem.length ? tem.map(esc).join(', ') : 'nenhum'}</p><p style="opacity:.75">Aliado manda reforço nos seus ataques e na sua defesa (contam até 8). Se você atacar um aliado, a aliança com ele acaba.</p>`;
+    botoes = [];
+    for (const c of convitesPraMim()) botoes.push([`✅ Aceitar ${esc(nomeDe(c))}`, () => aceita(c, true), '#1d7a2e'], [`✖ Recusar ${esc(nomeDe(c))}`, () => aceita(c, false), '#31445e']);
+    for (const c of AMIGOS()) { if (tem.includes(nomeDe(c)) || G.convite[myCountry() + '_' + c]) continue; const ja = G.convite[c + '_' + eu];
+      botoes.push([`${ja ? '⏳ Convite enviado:' : '🤝 Convidar'} ${esc(nomeDe(c))} · grátis`, async () => { if (!ja) await grava('convite', c + '_' + eu, Date.now()); aliancas(`<p>Convite para ${esc(nomeDe(c))}: falta aceitarem no app Mundo.</p>`); mostra(); }, '#4a3a6e']); }
+    const nomes3 = todos ? dados.paises.map(p => p[0]).sort((a, b) => a.localeCompare(b, 'pt')) : [...new Set([...POTENCIAS, ...DESTINOS])];
+    for (const p of nomes3.filter(p => !tem.includes(p))) { const preco = POTENCIAS.includes(p) ? 5 : 2; botoes.push([`${esc(p)} · ${preco} b`, async () => {
+      if (meus().some(i => paisE(i) === p)) return aliancas(`<p>${esc(p)} não aceita: vocês tomaram terra deles.</p>`, todos), mostra();
+      if (!(await gasta(preco))) return aliancas('<p>O caixa não deu.</p>', todos), mostra();
+      await grava('aliados', eu, { ...G.aliados[eu], [p]: Date.now() }); await noticia(`🤝 ${nomeDe(eu)} e ${p} fecham aliança militar`, `Os dois países prometem defender um ao outro.`, p); aliancas(`<p>${esc(p)} agora é aliado!</p>`, todos); mostra(); }, '#31445e']); }
+    if (!todos) botoes.push(['🌎 Ver todos os países', () => aliancas('', true)]);
   }
 
   // -- screens --
+  const precisaDados = depois => { if (simEu()) return false; sel = 1; msg = '<p>Carregando os dados do país…</p>'; botoes = []; syncEcon().then(ok => { if (ok && simEu()) { depois(); mostra(); } }); return true; };
   function exercito(aviso) {
-    sel = 1; const R = reserva(), cx = (E.sim[myCountry()] || {}).caixa || 0;
-    msg = (aviso || '') + `<p><b>Seu exército na reserva</b><br>${lista(R)}</p><p style="opacity:.75">Caixa: ${cx.toFixed(1)} b. As defesas e antiaéreas da reserva protegem o país de vocês em Eurásia.</p>`;
+    if (precisaDados(() => exercito(aviso))) return;
+    sel = 1; const R = reserva(), cx = simEu().caixa || 0;
+    msg = (aviso || '') + `<p><b>Seu exército na reserva</b><br>${lista(R)}</p><p style="opacity:.75">🏛️ O exército do painel (${Math.round(simEu().mil || 0)}/100) já vira tropa aqui: investindo nele no Governo, cresce.<br>Caixa: ${cx.toFixed(1)} b. As defesas e antiaéreas da reserva protegem o país de vocês em Eurásia.</p>`;
     botoes = Object.entries(UN).map(([k, [i, n, preco]]) => [`${i} +${k === 's' || k === 't' ? 5 : 1} ${n} · ${preco * (k === 's' || k === 't' ? 5 : 1)} b`, async () => {
       const q = k === 's' || k === 't' ? 5 : 1; if (!(await gasta(preco * q))) return exercito('<p>O caixa não deu (ou sem internet).</p>'), mostra();
       const F = reserva(); F[k] += q; await guardaReserva(F); exercito(`<p>Comprado: ${q} ${n.toLowerCase()}.</p>`); mostra(); }, '#31445e']);
   }
   function planeja(id, parte = 0.5, tat = 'frontal') {
+    if (precisaDados(() => planeja(id, parte, tat))) return;
     sel = 1; const R = reserva(), f = zero(); for (const k of ['s', 't', 'j']) f[k] = Math.ceil(R[k] * parte);
     const def = defesaDe(id), c = chance(f, def, tat, montanhoso(id)), terra = perto(id), m = meioDe(id);
     const pts = terra ? null : rota(m[0], m[1]), dur = terra ? 60 : Math.max(60, compr(pts) / VEL);
@@ -15185,7 +15208,7 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
     if (!(f.s + f.t)) return casa('<p>Precisa de soldados ou tanques. Compre no Exército.</p>');
     const custo = pts ? 5 : 2; if (!(await gasta(custo))) return casa(`<p>A guerra custa ${custo} b em combustível e comida, e o caixa não deu.</p>`), mostra();
     const R = reserva(); for (const k of ['s', 't', 'j']) R[k] = Math.max(0, R[k] - f[k]);
-    const alvo = paisE(id), bloco = blocoDe(alvo), rompe = meusAliados().filter(p => p === alvo || bloco.includes(p));
+    const alvo = paisE(id), bloco = blocoDe(alvo), rompe = meusAliados().filter(p => p === alvo);
     let ajuda = null; const amigos = bloco.filter(p => !meusAliados().includes(p));
     if (amigos.length && (mundialAtiva() || Math.random() < Math.min(0.85, 0.15 + tensao() / 130))) { const p = amigos[Math.floor(Math.random() * Math.min(4, amigos.length))], m = POTENCIAS.includes(p) ? 1.6 : 1; ajuda = { pais: p, f: { s: Math.round(5 * m), t: Math.round(2 * m), j: Math.round(1 * m) } }; }
     const t0 = Date.now(), ok = await grava('ataque', myCountry(), { id, f, tat, pts, ajuda, t0, t1: t0 + dur * 1000 });
@@ -15198,6 +15221,7 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
     casa(`<p>⚔️ Tropas a caminho de <b>${esc(nomeE(id))}</b> (custou ${custo} b).</p>${ajuda ? `<p>⚠️ <b>${esc(ajuda.pais)}</b> mandou reforço para defender.</p>` : ''}`); mostra();
   }
   function meuEstado(id, aviso) {
+    if (precisaDados(() => meuEstado(id, aviso))) return;
     sel = 1; const o = G.dono['e' + id]; if (!o) return casa(); const g = junta(o.g), m = meioDe(id);
     msg = (aviso || '') + `<p><b>${esc(nomeE(id))}</b> (${esc(paisE(id))}) é de vocês.<br>Guarnição: ${lista(g)}</p>`;
     const salva = async (ng) => { await grava('dono', 'e' + id, { ...o, g: ng }); poeTropas(); };
@@ -15206,7 +15230,7 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
     const faz = k => async () => { if (!(await gasta(UN[k][2]))) return meuEstado(id, '<p>O caixa não deu.</p>'), mostra(); const G2 = junta(o.g); G2[k]++; await salva(G2); meuEstado(id); mostra(); };
     botoes = [['➕ Mandar tropas', manda], ['↩️ Chamar de volta', volta, '#31445e'], [`🧱 Defesa · ${UN.d[2]} b`, faz('d'), '#4a3a6e'], [`🎯 Antiaérea · ${UN.a[2]} b`, faz('a'), '#4a3a6e'], ['Ver no mapa', vai(() => olha(m[0], m[1], 160)), '#31445e']];
   }
-  const avisos = () => { let h = ''; const tv = Math.round(tensao()); if (mundialAtiva()) h += '<p style="background:#a31515;border-radius:10px;padding:8px 10px">🌍 <b>GUERRA MUNDIAL em andamento!</b></p>'; else if (tv) h += `<p>🌡️ Tensão mundial: <b>${tv}/100</b>. Em 100 vira guerra mundial.</p>`; const at = meuAtaque(); if (at) h += `<p>⚔️ Atacando <b>${esc(nomeE(at.id))}</b>: chega em <b data-t="${at.t1}">${falta(at.t1)}</b>.</p>`;
+  const avisos = () => { let h = ''; for (const c of convitesPraMim()) h += `<p style="background:#1d5a2e;border-radius:10px;padding:8px 10px">🤝 <b>${esc(nomeDe(c))}</b> quer ser seu aliado. Toque em Aliados para aceitar.</p>`; const tv = Math.round(tensao()); if (mundialAtiva()) h += '<p style="background:#a31515;border-radius:10px;padding:8px 10px">🌍 <b>GUERRA MUNDIAL em andamento!</b></p>'; else if (tv) h += `<p>🌡️ Tensão mundial: <b>${tv}/100</b>. Em 100 vira guerra mundial.</p>`; const at = meuAtaque(); if (at) h += `<p>⚔️ Atacando <b>${esc(nomeE(at.id))}</b>: chega em <b data-t="${at.t1}">${falta(at.t1)}</b>.</p>`;
     for (const x of ameacas()) h += `<p style="background:#7a1f1f;border-radius:10px;padding:8px 10px">🚨 <b>${esc(x.pais)}</b> vai ${x.id ? `contra-atacar <b>${esc(nomeE(x.id))}</b>` : 'invadir <b>o seu país em Eurásia</b>'} em <b data-t="${x.t1}">${falta(x.t1)}</b>!<br>Eles vêm com: ${lista(x.f)}<br><small>${x.id ? 'Mande tropas e defesas para o estado.' : 'Quem defende é a reserva: compre no Exército.'}</small></p>`;
     const r = G.relatorio[myCountry()]; if (r && Date.now() - r.t < 36e5) h += `<p style="background:#ffffff14;border-radius:10px;padding:8px 10px">${r.txt}</p>`; return h; };
 
@@ -15215,6 +15239,7 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
   async function guerra() {
     const eu = myCountry(); if (!eu || resolvendo || document.hidden) return; resolvendo = true;
     try {
+      if (!E.sim[eu] && !((await syncEcon()) && E.sim[eu])) return;
       const agora = Date.now(), at = meuAtaque();
       if (at && agora >= at.t1 && !jaFoi.has('a' + at.t0)) {
         jaFoi.add('a' + at.t0); await grava('ataque', eu, null);
@@ -15258,8 +15283,9 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
       if (ult !== janela) {
         await grava('sorteio', eu, janela);
         const tomados = meus(), chanceCasa = tomados.length ? 0.4 : 0.15;
-        if (!G.ameaca[eu + '_casa'] && Math.random() < chanceCasa) {
-          const pais = tomados.length ? paisE(tomados[Math.floor(Math.random() * tomados.length)]) : POTENCIAS[Math.floor(Math.random() * POTENCIAS.length)];
+        const inimigos = (tomados.length ? tomados.map(paisE) : POTENCIAS).filter(p => !meusAliados().includes(p));
+        if (inimigos.length && !G.ameaca[eu + '_casa'] && Math.random() < chanceCasa) {
+          const pais = inimigos[Math.floor(Math.random() * inimigos.length)];
           const f = POTENCIAS.includes(pais) ? 1.5 : 1, t = Date.now();
           await grava('ameaca', eu + '_casa', { pais, f: { s: Math.round((6 + Math.random() * 6) * f), t: Math.round((2 + Math.random() * 3) * f), j: Math.round((1 + Math.random()) * f), d: 0, a: 0 }, t0: t, t1: t + 30 * 6e4 });
           await noticia(`🚨 ${pais} manda navios para invadir ${nomeDe(eu)}`, 'Chegam em 30 minutos.', pais); relata(`🚨 <b>${esc(pais)} está mandando navios para invadir o seu país!</b> Chegam em 30 min.`);
@@ -15321,7 +15347,7 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
     for (const [c, at] of Object.entries(G.ataque)) if (at && at.pts) { vivas.add('a_' + c); frota('a_' + c, corDe(c), at.pts, (agora - at.t0) / (at.t1 - at.t0), t, true); }
     const x = G.ameaca[myCountry() + '_casa'];
     if (x) { const p = dados.paises.find(p => p[0] === x.pais) || dados.paises.find(p => p[0].startsWith(x.pais));
-      if (p) { const r = rotasCasa[x.pais] || (rotasCasa[x.pais] = rota(envolve(p[1]), p[2]).slice().reverse()); vivas.add('c_' + x.pais); frota('c_' + x.pais, '#d22f22', r, (agora - x.t0) / (x.t1 - x.t0), t, false); } }
+      if (p) { const r = rotasCasa[x.pais] || (rotasCasa[x.pais] = rota(envolve(p[1]), p[2], myCountry()).slice().reverse()); vivas.add('c_' + x.pais); frota('c_' + x.pais, '#d22f22', r, (agora - x.t0) / (x.t1 - x.t0), t, false); } }
     for (const k in frotas) if (!vivas.has(k)) frotas[k].forEach(n => n.visible = false);
     for (const a of jatos) { const g = t * 0.9 + a.a; a.j.position.set(a.x + Math.cos(g) * a.r, a.y, a.z + Math.sin(g) * a.r); a.j.rotation.y = -g - Math.PI / 2; }
   }
@@ -15372,7 +15398,7 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
       v.r.rotation.y = v.n.rotation.y; v.r.scale.set(CARGO.L * 1.4 * OBJ, 1, CARGO.L * 0.35 * OBJ); v.r.position.set(q[0], 0.01, q[1]);
       const R = rastro[c] && rastro[c].t === B.t ? rastro[c] : (rastro[c] = { t: B.t, d: 0 });
       if (Math.min(d, L) - R.d > 1.2 * K || (d >= L && R.d < L)) { trilha(B.pts, R.d, Math.min(d, L) + 0.01); revela(lonOf(q[0]), latOf(q[1]), 4); R.d = Math.min(d, L); }
-      if (d >= L) { viu([B.lon, B.lat]); if (c === myCountry()) { grava('vistos', 'v' + Math.round(B.t), [B.lon, B.lat]); grava('barcos', c, null); if (icone()) icone().dataset.n = '1'; if (aberto) casa('<p>🗺️ Seu navio chegou!</p>'); } }
+      if (d >= L) { viu([B.lon, B.lat]); if (c === myCountry()) { grava('vistos', 'v' + Math.round(B.t), [B.lon, B.lat, c]); grava('barcos', c, null); if (icone()) icone().dataset.n = '1'; if (aberto) casa('<p>🗺️ Seu navio chegou!</p>'); } }
     }
     marcha(t); mostra();
   };
@@ -15384,7 +15410,7 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
     const cg2 = eu(camera.position.x, camera.position.z) ? Math.max(0, yOf(hAtW(camera.position.x, camera.position.z))) : chao(camera.position.x, camera.position.z);
     if (camera.position.y < cg2 + 0.35) camera.position.y = cg2 + 0.35;
   };
-  window.__pj = { chaoDe, lonOf, latOf, doPais, aplica, aliancas, planeja, exercito, meuEstado, guerra, ficha, defesaDe, meioDe, abre, mostra, toque: (a, b) => { toque(a, b); mostra(); }, olha, G, casa, uF, navios, lonOf, latOf };
+  window.__pj = { reserva, aceita, rota, chaoDe, lonOf, latOf, doPais, aplica, aliancas, planeja, exercito, meuEstado, guerra, ficha, defesaDe, meioDe, abre, mostra, toque: (a, b) => { toque(a, b); mostra(); }, olha, G, casa, uF, navios, lonOf, latOf };
 })().catch(e => console.error('mundo', e));
 }
 </script>
