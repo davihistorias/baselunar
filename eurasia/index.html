@@ -2148,7 +2148,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798234839' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798235472' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -6735,7 +6735,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798234839').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798234839', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798235472').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798235472', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8157,8 +8157,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798234839', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798234839', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798235472', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798235472', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10385,7 +10385,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798234839" poster="nv/${escH(P.video)}.jpg?v=1798234839" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798235472" poster="nv/${escH(P.video)}.jpg?v=1798235472" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -13771,7 +13771,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798234839', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798235472', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -14868,7 +14868,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798234839';
+const BUILD = '1798235472';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
@@ -14903,7 +14903,7 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
   const altAt = (lon, lat) => { const x = Math.floor((lon - L0) / SW * AW), y = Math.floor((A0 - lat) / SH * AH); return x < 0 || y < 0 || x >= AW || y >= AH ? 0 : altd[(y * AW + x) * 4] / 255; };
   const chao = (x, z) => altAt(lonOf(x), latOf(z)) * ALTO;
   const caixas = [];   // lon/lat box of every state
-  for (let y = 0; y < IH; y++) for (let x = 0; x < IW; x++) { const k = (y * IW + x) * 4, id = idd[k] + idd[k + 1] * 256; if (!id) continue; const c = caixas[id] || (caixas[id] = [x, y, x, y]); if (x < c[0]) c[0] = x; if (x > c[2]) c[2] = x; if (y > c[3]) c[3] = y; }
+  for (let y = 0; y < IH; y++) for (let x = 0; x < IW; x++) { const k = (y * IW + x) * 4, id = idd[k] + idd[k + 1] * 256; if (!id) continue; const c = caixas[id] || (caixas[id] = [x, y, x, y, 0]); c[4]++; if (x < c[0]) c[0] = x; if (x > c[2]) c[2] = x; if (y > c[3]) c[3] = y; }
 
   // fog of discovery: 2 px per degree; uTudo lifts it
   const fc = document.createElement('canvas'); fc.width = SW * 2; fc.height = SH * 2; const fg = fc.getContext('2d', { willReadFrequently: true }); fg.fillStyle = '#000'; fg.fillRect(0, 0, fc.width, fc.height);
@@ -14956,7 +14956,8 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
   const carregaRico = () => rico || (rico = Promise.all(seis.map(i => img(`mundo/rico${i}.jpg`))));
   const pintados = {}, feito = {};
   const doPais = {}; dados.estados.forEach((e, i) => (doPais[e[1]] = doPais[e[1]] || []).push(i + 1));
-  const unido = (pais, c) => (doPais[pais] || []).length > 0 && doPais[pais].every(i => G.dono['e' + i] && G.dono['e' + i].c === c);
+  const contam = pais => { const t = doPais[pais] || [], g = t.filter(i => caixas[i] && caixas[i][4] >= 20); return g.length ? g : t.filter(i => caixas[i]); };
+  const unido = (pais, c) => contam(pais).length > 0 && contam(pais).every(i => G.dono['e' + i] && G.dono['e' + i].c === c);
   async function pinta(id, quem) {
     const c = caixas[id]; if (!c) return;
     const um = unido(dados.estados[id - 1][1], quem);
@@ -15094,11 +15095,11 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
   function invadir() {
     const por = livres(), nomes2 = Object.keys(por).sort(); sel = 1;
     msg = nomes2.length ? '<p><b>Lugares descobertos.</b> Escolha o país:</p>' : '<p>Nada descoberto ainda. Mande um navio primeiro.</p>';
-    botoes = nomes2.map(p => [`${esc(p)} (${por[p].length})`, () => { const q = (doPais[p] || []).filter(i => meus().includes(i)).length; msg = `<p><b>${esc(p)}</b>: escolha o estado.<br>Você tem ${q} de ${(doPais[p] || []).length}. Com todos, o país se unifica.</p>`; botoes = por[p].map(id => [esc(dados.estados[id - 1][0]), () => ficha(id), '#31445e']); }, '#31445e']);
+    botoes = nomes2.map(p => [`${esc(p)} (${por[p].length})`, () => { const q = contam(p).filter(i => meus().includes(i)).length; msg = `<p><b>${esc(p)}</b>: escolha o estado.<br>Você tem ${q} de ${contam(p).length}. Com todos, o país se unifica.</p>`; botoes = por[p].map(id => [esc(dados.estados[id - 1][0]), () => ficha(id), '#31445e']); }, '#31445e']);
   }
   function meusEstados() {
     sel = 1; msg = '<p><b>Seus estados.</b> Toque para cuidar da defesa.</p>';
-    const meusP = [...new Set(meus().map(paisE))]; msg += meusP.map(p => `<p style="margin:4px 0">${unido(p, myCountry()) ? '👑' : '🏴'} <b>${esc(p)}</b>: ${doPais[p].filter(i => meus().includes(i)).length}/${doPais[p].length} estados${unido(p, myCountry()) ? ' · unificado' : ''}</p>`).join('');
+    const meusP = [...new Set(meus().map(paisE))]; msg += meusP.map(p => `<p style="margin:4px 0">${unido(p, myCountry()) ? '👑' : '🏴'} <b>${esc(p)}</b>: ${contam(p).filter(i => meus().includes(i)).length}/${contam(p).length} estados${unido(p, myCountry()) ? ' · unificado' : ''}</p>`).join('');
     botoes = meus().map(id => [esc(dados.estados[id - 1][0]), () => meuEstado(id), '#31445e']);
   }
   // ---- war: armies, sea expeditions, counter-attacks and raids on us ----
@@ -15210,7 +15211,7 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
     const custo = pts ? 5 : 2; if (!(await gasta(custo))) return casa(`<p>A guerra custa ${custo} b em combustível e comida, e o caixa não deu.</p>`), mostra();
     const R = reserva(); for (const k of ['s', 't', 'j']) R[k] = Math.max(0, R[k] - f[k]);
     const alvo = paisE(id), bloco = blocoDe(alvo), rompe = meusAliados().filter(p => p === alvo);
-    let ajuda = null; const amigos = bloco.filter(p => !meusAliados().includes(p));
+    let ajuda = null; const amigos = bloco.filter(p => !meusAliados().includes(p) && !unido(p, myCountry()));
     if (amigos.length && (mundialAtiva() || Math.random() < Math.min(0.85, 0.15 + tensao() / 130))) { const p = amigos[Math.floor(Math.random() * Math.min(4, amigos.length))], m = POTENCIAS.includes(p) ? 1.6 : 1; ajuda = { pais: p, f: { s: Math.round(5 * m), t: Math.round(2 * m), j: Math.round(1 * m) } }; }
     const t0 = Date.now(), ok = await grava('ataque', myCountry(), { id, f, tat, pts, ajuda, t0, t1: t0 + dur * 1000 });
     if (!ok) { delete G.ataque[myCountry()]; return casa('<p>Não consegui salvar. Tente de novo.</p>'), mostra(); }
@@ -15284,7 +15285,7 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
       if (ult !== janela) {
         await grava('sorteio', eu, janela);
         const tomados = meus(), chanceCasa = tomados.length ? 0.4 : 0.15;
-        const inimigos = (tomados.length ? tomados.map(paisE) : POTENCIAS).filter(p => !meusAliados().includes(p));
+        const inimigos = (tomados.length ? tomados.map(paisE) : POTENCIAS).filter(p => !meusAliados().includes(p) && !unido(p, eu));
         if (inimigos.length && !G.ameaca[eu + '_casa'] && Math.random() < chanceCasa) {
           const pais = inimigos[Math.floor(Math.random() * inimigos.length)];
           const f = POTENCIAS.includes(pais) ? 1.5 : 1, t = Date.now();
@@ -15295,13 +15296,15 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
       for (const pais of new Set(meus().map(paisE))) {
         const k = 'p' + doPais[pais][0]; if (!unido(pais, eu) || (G.unidos[k] && G.unidos[k].c === eu)) continue;
         await grava('unidos', k, { c: eu, t: Date.now() });
-        const premio = Math.min(40, doPais[pais].length); await syncEcon(); await gasta(-premio);
+        for (const i of doPais[pais]) if (!G.dono['e' + i]) await grava('dono', 'e' + i, { c: eu, t: Date.now() });
+        aplica();
+        const premio = Math.min(40, contam(pais).length); await syncEcon(); await gasta(-premio);
         for (const tipo of ['contra', 'casa']) { const x = G.ameaca[eu + '_' + tipo]; if (x && x.pais === pais) await grava('ameaca', eu + '_' + tipo, null); }
-        await noticia(`👑 ${pais} é unificado por ${nomeDe(eu)}`, `Todos os ${doPais[pais].length} estados agora têm a mesma bandeira.`, pais);
+        await noticia(`👑 ${pais} é unificado por ${nomeDe(eu)}`, 'O país inteiro agora tem a mesma bandeira.', pais);
         relata(`👑 <b>${esc(pais)} unificado!</b> O país inteiro é de vocês. O tesouro de lá rendeu ${premio} b.`);
       }
       const W = mundialAtiva();
-      if (W && Date.now() >= W.prox && !G.ameaca[eu + '_casa']) { const pais = POTENCIAS[Math.floor(Math.random() * POTENCIAS.length)], t = Date.now(); if (!meusAliados().includes(pais)) {
+      if (W && Date.now() >= W.prox && !G.ameaca[eu + '_casa']) { const pais = POTENCIAS[Math.floor(Math.random() * POTENCIAS.length)], t = Date.now(); if (!meusAliados().includes(pais) && !unido(pais, eu)) {
         await grava('mundial', eu, { ...W, prox: t + 15 * 6e4 }); await grava('ameaca', eu + '_casa', { pais, f: { s: 14, t: 5, j: 3, d: 0, a: 0 }, t0: t, t1: t + 10 * 6e4 });
         await noticia(`🌍 Guerra Mundial: frota de ${pais} avança contra ${nomeDe(eu)}`, 'Chega em 10 minutos.', pais); relata(`🌍 <b>${esc(pais)}</b> está chegando pela guerra mundial!`); } }
       poeTropas();
@@ -15411,7 +15414,7 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
     const cg2 = eu(camera.position.x, camera.position.z) ? Math.max(0, yOf(hAtW(camera.position.x, camera.position.z))) : chao(camera.position.x, camera.position.z);
     if (camera.position.y < cg2 + 0.35) camera.position.y = cg2 + 0.35;
   };
-  window.__pj = { reserva, aceita, rota, chaoDe, lonOf, latOf, doPais, aplica, aliancas, planeja, exercito, meuEstado, guerra, ficha, defesaDe, meioDe, abre, mostra, toque: (a, b) => { toque(a, b); mostra(); }, olha, G, casa, uF, navios, lonOf, latOf };
+  window.__pj = { contam, unido, reserva, aceita, rota, chaoDe, lonOf, latOf, doPais, aplica, aliancas, planeja, exercito, meuEstado, guerra, ficha, defesaDe, meioDe, abre, mostra, toque: (a, b) => { toque(a, b); mostra(); }, olha, G, casa, uF, navios, lonOf, latOf };
 })().catch(e => console.error('mundo', e));
 }
 </script>
