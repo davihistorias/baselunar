@@ -1801,13 +1801,13 @@ function renderOwners() {
     const st = mine ? '✅ Este é o seu país' : o ? `👑 Comandado por ${esc(dn(o.name))}` : 'O dono ainda não entrou';
     return `<div class="nrow">${FLAG_URI[k] ? `<img src="${FLAG_URI[k]}" alt="" style="width:42px;height:auto;border-radius:3px;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.4)">` : ''}<div class="nm">${esc(n.name)}<span class="st">${st}</span></div></div>`;
   }).join('');
-  const k = myCode ? CID.indexOf(myCountry()) : -1, convidado = !myCode && ls.get('eu_convidado') === '1';
+  const k = myCode ? CID.indexOf(myCountry()) : -1;
   document.getElementById('playWho').innerHTML = myCode
     ? `Você é <b>${esc(dn(myCode))}</b> (${myCode}) e comanda <b>${esc(NATIONS[k].name)}</b>. Este aparelho já lembra de você.`
-    : convidado ? 'Você é <b>convidado</b> (P), sem país. Abra o app 🎁 Amigo Secreto.' : 'Digite a sua letra só uma vez. Depois o mapa já sabe quem você é.';
-  document.getElementById('playName').style.display = myCode || convidado ? 'none' : 'flex';
-  document.getElementById('playOut').style.display = myCode || convidado ? 'inline-block' : 'none';
-  document.getElementById('bPlay').textContent = myCode ? `${myCode} · ${NATIONS[k].name.replace('República de ', '')}` : convidado ? 'P · Convidado' : 'Entrar';
+    : 'Digite a sua letra só uma vez. Depois o mapa já sabe quem você é.';
+  document.getElementById('playName').style.display = myCode ? 'none' : 'flex';
+  document.getElementById('playOut').style.display = myCode ? 'inline-block' : 'none';
+  document.getElementById('bPlay').textContent = myCode ? `${myCode} · ${NATIONS[k].name.replace('República de ', '')}` : 'Entrar';
   markDirty();
 }
 async function patch(body) {
@@ -1818,12 +1818,8 @@ function randKey() { const a = new Uint8Array(16); crypto.getRandomValues(a); re
 async function login() {
   const inp = document.getElementById('nameIn');
   const code = (inp.value || '').trim().toUpperCase();
-  if (code === 'P') {   // guest: no country, joins the secret santa
-    myCode = ''; ls.set('eu_code', null); ls.set('eu_convidado', '1'); inp.style.borderColor = ''; renderOwners();
-    document.getElementById('play').style.display = 'none'; toast('🎁 Bem-vindo, convidado! Você não comanda país.'); if (window.openAmigo) window.openAmigo(); return;
-  }
   if (!CODES[code]) { inp.style.borderColor = '#e05050'; toast('Letra não reconhecida. Use a letra que você recebeu.'); return; }
-  myCode = code; ls.set('eu_code', code); ls.set('eu_convidado', null);
+  myCode = code; ls.set('eu_code', code);
   const c = CODES[code], idx = CID.indexOf(c);
   // first time this player enters: mark the country as theirs for everyone
   if (!SANDBOX && !owners[c]) {
@@ -1837,7 +1833,7 @@ async function login() {
 }
 document.getElementById('loginBtn').onclick = login;
 document.getElementById('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
-document.getElementById('playOut').onclick = () => { myCode = ''; ls.set('eu_code', null); ls.set('eu_convidado', null); document.getElementById('nameIn').value = ''; renderOwners(); };
+document.getElementById('playOut').onclick = () => { myCode = ''; ls.set('eu_code', null); document.getElementById('nameIn').value = ''; renderOwners(); };
 document.getElementById('bPlay').onclick = () => { const p = document.getElementById('play'); p.style.display = p.style.display === 'block' ? 'none' : 'block'; setMode(true); };
 document.getElementById('playX').onclick = () => { document.getElementById('play').style.display = 'none'; };
 // live updates
@@ -6378,7 +6374,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798169230').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798169230', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798169833').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798169833', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7747,8 +7743,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798169230', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798169230', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798169833', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798169833', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -9928,7 +9924,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798169230" poster="nv/${escH(P.video)}.jpg?v=1798169230" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798169833" poster="nv/${escH(P.video)}.jpg?v=1798169833" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -11247,7 +11243,7 @@ const open = async () => { el.style.display = 'flex'; main.innerHTML = '<p class
 const bt = document.getElementById('bAds'); if (bt) bt.onclick = open;
 }
 
-// ---------- AMIGO SECRETO: the four players plus a guest "P" with no country (Firebase onu/amigo) ----------
+// ---------- AMIGO SECRETO: the four players (Firebase onu/amigo) ----------
 {
 const css = document.createElement('style');
 css.textContent = `#amg{position:fixed;inset:0;z-index:33;background:linear-gradient(170deg,#7a0d1b,#22060a 55%,#0d3b22);color:#fff;display:none;flex-direction:column;font-family:system-ui,sans-serif}
@@ -11273,13 +11269,13 @@ css.textContent = `#amg{position:fixed;inset:0;z-index:33;background:linear-grad
 @keyframes amTreme{0%,70%,100%{transform:none}74%,82%,90%{transform:rotate(-5deg) translateY(-4px)}78%,86%{transform:rotate(5deg)}}
 @keyframes amForte{15%,35%,55%,75%{transform:rotate(-9deg) scale(1.08)}25%,45%,65%,85%{transform:rotate(9deg) scale(1.12)}}
 @keyframes amSome{to{transform:translateY(120px) scale(.4);opacity:0}}@keyframes amGira{to{transform:rotate(360deg)}}@keyframes amCai{to{transform:translate(var(--dx),108vh) rotate(720deg)}}
-#amg .l{display:flex;gap:8px}#amg .l input{flex:1}#amg .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}`;
+#amg .m small{display:block;font-size:11px;opacity:.75;font-weight:800}#amg .l{display:flex;gap:8px}#amg .l input{flex:1}#amg .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}`;
 document.head.appendChild(css);
 const el = document.createElement('div'); el.id = 'amg';
 el.innerHTML = '<header><b>🎁 Amigo Secreto</b><button data-x>✕ fechar</button></header><main></main>';
 document.body.appendChild(el);
-const main = el.querySelector('main'), LK = 'eu_amigo_local', ALL = ['L', 'R', 'G', 'M', 'P'];
-const eu = () => myCode || (ls.get('eu_convidado') === '1' ? 'P' : '');
+const main = el.querySelector('main'), LK = 'eu_amigo_local', ALL = ['L', 'R', 'G', 'M'];
+const eu = () => myCode;
 let D = {}, view = 'home', timer = 0, seen = '';
 const node = (o, path) => path.split('/').reduce((a, k) => a && a[k], o);
 const load = async () => { if (SANDBOX) { try { D = JSON.parse(ls.get(LK) || '{}'); } catch (e) { D = {}; } return true; } try { D = (await getJ('onu/amigo')) || {}; return true; } catch (e) { return false; } };
@@ -11289,9 +11285,9 @@ const save = async (path, v) => {
   if (SANDBOX) ls.set(LK, JSON.stringify(D));
   return true;
 };
-const rodada = () => 'r' + (+D.rodada || 1);
+const rodada = () => 's' + (+D.rodada || 1);
 const R = p => node(D, rodada() + '/' + p);
-const nome = c => c === 'P' ? String((D.nomes || {}).P || 'P (convidado)').slice(0, 20) : ({ L: 'Lúcio', R: 'Caramelo', G: 'Gersus', M: 'Marco' })[c];
+const nome = c => ({ L: 'Lúcio', R: 'Caramelo', G: 'Gersus', M: 'Marco' })[c];
 // the same draw on every phone: one single circle, so nobody draws themself
 function sorteio() {
   let h = 2166136261; for (const ch of 'amigo-eurasia-2026-' + rodada()) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
@@ -11304,23 +11300,24 @@ const safeImg = s => typeof s === 'string' && /^data:image\/jpeg;base64,[A-Za-z0
 function home() {
   view = 'home';
   const me = eu();
-  if (!me) { main.innerHTML = '<div class="c"><p>Entre com a sua letra no app 👑 para participar. Quem não tem país usa a letra <b>P</b>.</p></div>'; return; }
-  if (me === 'P' && !(D.nomes || {}).P) { main.innerHTML = '<div class="c"><h3>Como te chamam?</h3><input id="amN" maxlength="20" placeholder="Seu nome ou apelido"><button class="go" data-nome>Entrar na brincadeira</button></div>'; return; }
-  const alvo = sorteio()[me], meu = R('p/' + alvo), ganhei = R('p/' + me), g = R('g/' + me) || {};
+  if (!me) { main.innerHTML = '<div class="c"><p>Entre com a sua letra no app 👑 para participar.</p></div>'; return; }
+  const alvo = sorteio()[me], meu = R('p/' + alvo), g = R('g/' + me) || {}, falta = faltam(), pronto = !falta.length;
+  const ganhei = pronto ? R('p/' + me) : null;
   let h = `<div class="c"><p>Oi, ${escH(nome(me))}! Você tirou:</p>${ls.get('eu_amg_vi_' + me + rodada()) ? `<h3>🤫 ${escH(nome(alvo))}</h3>` : '<button class="go" data-ver>👀 Ver quem eu tirei</button>'}</div>`;
   if (ls.get('eu_amg_vi_' + me + rodada())) {
-    h += `<div class="c"><h3>🎁 Seu presente para ${escH(nome(alvo))}</h3>${meu && safeImg(meu.ph) ? `<img src="${meu.ph}" alt="">${meu.t ? `<p>“${escH(meu.t)}”</p>` : ''}<button data-chat="${alvo}">💬 Conversar escondido com ${escH(nome(alvo))}</button><button data-mandar>Trocar o presente</button>` : '<p>Escolha uma imagem para ser o presente.</p><button class="go" data-mandar>Escolher presente</button>'}</div>`;
+    h += `<div class="c"><h3>🎁 Seu presente para ${escH(nome(alvo))}</h3>${meu && safeImg(meu.ph) ? `<img src="${meu.ph}" alt="">${meu.t ? `<p>“${escH(meu.t)}”</p>` : ''}${pronto ? '' : '<button data-mandar>Trocar o presente</button>'}` : '<p>Escolha uma imagem para ser o presente.</p><button class="go" data-mandar>Escolher presente</button>'}</div>`;
   }
   h += '<div class="c"><h3>📦 O seu presente</h3>';
   const aberto = ganhei && ls.get('eu_amg_ab_' + me + rodada()) === String(ganhei.ts);
   if (ganhei && safeImg(ganhei.ph) && !aberto) {
     h += '<p>Chegou um presente pra você! 👀</p><div class="cx" data-abrir><i class="co"></i><i class="ta"></i><i class="la"></i><i class="la"></i></div><button class="go" data-abrir>🎀 Abrir presente</button>';
   } else if (ganhei && safeImg(ganhei.ph)) {
-    h += `<img src="${ganhei.ph}" alt="">${ganhei.t ? `<p>“${escH(ganhei.t)}”</p>` : ''}<button data-chat="${me}">💬 Conversar com o amigo secreto</button>`;
+    h += `<img src="${ganhei.ph}" alt="">${ganhei.t ? `<p>“${escH(ganhei.t)}”</p>` : ''}`;
     const quem = Object.keys(sorteio()).find(c => sorteio()[c] === me);
     h += g.ok ? `<h3>🎉 Era ${escH(nome(quem))}! Você descobriu em ${g.n} ${g.n > 1 ? 'tentativas' : 'tentativa'}.</h3>` : `<p>Quem será que mandou?${g.n ? ` (errou ${g.n}x)` : ''}</p><div class="g">${ALL.filter(c => c !== me).map(c => `<button data-chute="${c}">${escH(nome(c))}</button>`).join('')}</div>`;
-  } else h += '<p>Ainda não chegou. Quando chegar, aparece aqui com o chat para descobrir quem foi.</p>';
+  } else h += `<p>🔒 Os presentes só abrem quando todo mundo colocar o seu. Faltam ${falta.length}: <b>${falta.map(c => escH(nome(c))).join(', ')}</b>.</p>`;
   h += '</div>';
+  if (pronto) h += '<button class="go" data-chat>💬 Chat da turma</button>';
   const abertos = ALL.filter(c => c !== me && R('o/' + c) && safeImg((R('p/' + c) || {}).ph));
   if (abertos.length) h += `<div class="c"><h3>👀 Presentes já abertos</h3><div class="g">${abertos.map(c => `<button data-rever="${c}">▶ ${escH(nome(c))}</button>`).join('')}</div></div>`;
   if (ALL.every(c => (R('g/' + c) || {}).ok)) h += '<button class="go" data-nova>🔁 Todo mundo descobriu: sortear de novo</button>';
@@ -11386,20 +11383,23 @@ setInterval(async () => {
   } catch (e) {}
   olhando = false;
 }, 5000);
-// the chat belongs to whoever receives: "to" is that person, the other side is the hidden giver
-const lista = to => Object.values(R('c/' + to) || {}).filter(x => x && typeof x.t === 'string').sort((a, b) => a.ts - b.ts).slice(-60);
-function msgs(to) {
+// one public chat for the whole group; a message can be signed or sent as the mystery secret friend
+const meus = () => { try { return JSON.parse(ls.get('eu_amg_meus') || '[]'); } catch (e) { return []; } };
+const lista = () => Object.entries(R('chat') || {}).filter(([, x]) => x && typeof x.t === 'string').sort((a, b) => a[1].ts - b[1].ts).slice(-80);
+const faltam = () => ALL.filter(c => !safeImg((R('p/' + sorteio()[c]) || {}).ph));
+function msgs() {
   const box = main.querySelector('.msgs'); if (!box) return;
-  const meu = to === eu() ? 'r' : 'g', l = lista(to), sig = to + l.length;
+  const l = lista(), sig = 'c' + l.length;
   if (sig === seen) return; seen = sig;
-  box.innerHTML = l.length ? l.map(x => `<div class="m${x.w === meu ? ' me' : ''}">${escH(x.t.slice(0, 200))}</div>`).join('') : '<p>Mande a primeira mensagem.</p>';
+  const meusIds = meus();
+  box.innerHTML = l.length ? l.map(([id, x]) => { const mine = meusIds.includes(id); return `<div class="m${mine ? ' me' : ''}"><small>${x.c === '?' ? '🎅 Amigo secreto' : escH(nome(x.c) || '?')}${mine && x.c === '?' ? ' (você)' : ''}</small>${escH(x.t.slice(0, 200))}</div>`; }).join('') : '<p>Mande a primeira mensagem.</p>';
   main.scrollTop = main.scrollHeight;
 }
-function chat(to) {
-  view = 'chat:' + to; seen = '';
-  const souEu = to === eu();
-  main.innerHTML = `<div class="c"><button data-back>‹ Voltar</button><h3>${souEu ? '🎅 Amigo secreto misterioso' : '💬 ' + escH(nome(to))}</h3><p>${souEu ? 'Faça perguntas para descobrir quem é.' : `${escH(nome(to))} não sabe que é você. Não se entregue!`}</p></div><div class="msgs"></div><div class="l"><input id="amM" maxlength="200" placeholder="Mensagem"><button class="go" data-send="${to}">➤</button></div>`;
-  msgs(to);
+let anonimo = false;
+function chat() {
+  view = 'chat'; seen = '';
+  main.innerHTML = `<div class="c"><button data-back>‹ Voltar</button><h3>💬 Chat da turma</h3><p>Todo mundo vê. Para dar pista sem se entregar, mande como 🎅 Amigo secreto.</p></div><div class="msgs"></div><button data-anon>${anonimo ? '🎅 Mandando como Amigo secreto' : '🙋 Mandando com o meu nome'}</button><div class="l"><input id="amM" maxlength="200" placeholder="Mensagem"><button class="go" data-send>➤</button></div>`;
+  msgs();
   document.getElementById('amM').onkeydown = e => { if (e.key === 'Enter') main.querySelector('[data-send]').click(); };
 }
 el.addEventListener('click', async e => {
@@ -11408,14 +11408,16 @@ el.addEventListener('click', async e => {
   const d = b.dataset, me = eu();
   if (b.hasAttribute('data-x')) { el.style.display = 'none'; clearInterval(timer); }
   else if (b.hasAttribute('data-back')) home();
-  else if (b.hasAttribute('data-nome')) { const n = document.getElementById('amN').value.trim().slice(0, 20); if (!n) return toast('Escreva um nome.'); if (await save('nomes/P', n)) home(); else toast('Sem conexão.'); }
   else if (b.hasAttribute('data-ver')) { ls.set('eu_amg_vi_' + me + rodada(), '1'); home(); }
   else if (b.hasAttribute('data-mandar')) form();
   else if (d.rever) { const p = R('p/' + d.rever); if (p && safeImg(p.ph)) festa(d.rever, p, false); }
-  else if (d.chat) chat(d.chat);
-  else if (d.send) {
+  else if (b.hasAttribute('data-chat')) chat();
+  else if (b.hasAttribute('data-anon')) { anonimo = !anonimo; b.textContent = anonimo ? '🎅 Mandando como Amigo secreto' : '🙋 Mandando com o meu nome'; }
+  else if (b.hasAttribute('data-send')) {
     const i = document.getElementById('amM'), t = i.value.trim().slice(0, 200); if (!t) return; i.value = '';
-    if (await save(rodada() + '/c/' + d.send + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), { w: d.send === me ? 'r' : 'g', t, ts: Date.now() })) msgs(d.send); else { i.value = t; toast('Não deu para enviar.'); }
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    ls.set('eu_amg_meus', JSON.stringify([...meus(), id].slice(-200)));
+    if (await save(rodada() + '/chat/' + id, { c: anonimo ? '?' : me, t, ts: Date.now() })) msgs(); else { i.value = t; toast('Não deu para enviar.'); }
   } else if (d.chute) {
     if (!confirm('Chutar que foi ' + nome(d.chute) + '?')) return;
     const s = sorteio(), ok = s[d.chute] === me, g = R('g/' + me) || {};
@@ -11430,7 +11432,7 @@ const open = async () => {
   timer = setInterval(async () => {
     if (el.style.display === 'none' || document.hidden || view === 'form' || !(await load())) return;
     const now = JSON.stringify(D); if (now === last) return; last = now;
-    if (view.startsWith('chat:')) msgs(view.slice(5)); else if (view === 'home' && !document.getElementById('amN')) home();
+    if (view === 'chat') msgs(); else if (view === 'home') home();
   }, 4000);
 };
 window.openAmigo = open;
@@ -12591,7 +12593,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798169230', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798169833', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -13646,7 +13648,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798169230';
+const BUILD = '1798169833';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
