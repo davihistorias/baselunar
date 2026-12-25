@@ -6374,7 +6374,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798170558').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798170558', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798171365').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798171365', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7743,8 +7743,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798170558', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798170558', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798171365', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798171365', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -9924,7 +9924,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798170558" poster="nv/${escH(P.video)}.jpg?v=1798170558" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798171365" poster="nv/${escH(P.video)}.jpg?v=1798171365" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -11247,7 +11247,7 @@ const bt = document.getElementById('bAds'); if (bt) bt.onclick = open;
 {
 const css = document.createElement('style');
 css.textContent = `#amg{position:fixed;inset:0;z-index:33;background:linear-gradient(170deg,#7a0d1b,#22060a 55%,#0d3b22);color:#fff;display:none;flex-direction:column;font-family:system-ui,sans-serif}
-#amg header{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 12px) 14px 10px}#amg header b{font-size:22px}
+#amg header{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 12px) 14px 10px}#amg header b{font-size:19px}#amg.conversa main{overflow:hidden;padding-bottom:calc(env(safe-area-inset-bottom) + 12px)}#amg.conversa .msgs{min-height:0;overflow-y:auto}#amg.conversa .m{flex:none}#amg.conversa .l,#amg.conversa main>button,#amg.conversa .c{flex:none}
 #amg button{border:0;border-radius:14px;background:#ffffff22;color:#fff;font-weight:800;min-height:46px;padding:0 16px;font-size:15px}#amg .go{background:#ffd34d;color:#3a1500}
 #amg main{flex:1;min-height:0;overflow-y:auto;padding:6px 14px calc(env(safe-area-inset-bottom) + 30px);display:flex;flex-direction:column;gap:12px}
 #amg .c{background:#0006;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;flex:none}#amg h3{margin:0;font-size:18px}#amg p{margin:0;font-size:14px;opacity:.9}
@@ -11272,7 +11272,7 @@ css.textContent = `#amg{position:fixed;inset:0;z-index:33;background:linear-grad
 #amg .m small{display:block;font-size:11px;opacity:.75;font-weight:800}#amg .l{display:flex;gap:8px}#amg .l input{flex:1}#amg .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}`;
 document.head.appendChild(css);
 const el = document.createElement('div'); el.id = 'amg';
-el.innerHTML = '<header><b>🎁 Amigo Secreto</b><button data-x>✕ fechar</button></header><main></main>';
+el.innerHTML = '<header><button data-back style="display:none">‹ Voltar</button><b>🎁 Amigo Secreto</b><button data-x>✕ fechar</button></header><main></main>';
 document.body.appendChild(el);
 const main = el.querySelector('main'), LK = 'eu_amigo_local', ALL = ['L', 'R', 'G', 'M'];
 const eu = () => myCode;
@@ -11299,6 +11299,7 @@ function sorteio() {
   return Object.fromEntries(l.map((c, i) => [c, l[(i + 1) % l.length]]));
 }
 const safeImg = s => typeof s === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
+const barra = () => { el.querySelector('header [data-back]').style.display = view === 'home' ? 'none' : ''; el.classList.toggle('conversa', view === 'chat'); };
 // whose turn it is: walk the circle from a drawn starting player until a present is still closed
 function vez(S) {
   let c = ALL[[...rodada()].reduce((a, ch) => a + ch.charCodeAt(0), 0) % ALL.length];
@@ -11306,7 +11307,7 @@ function vez(S) {
   return null;
 }
 function home() {
-  view = 'home';
+  view = 'home'; barra();
   const me = eu();
   if (!me) { main.innerHTML = '<div class="c"><p>Entre com a sua letra no app 👑 para participar.</p></div>'; return; }
   const S = sorteio(), alvo = S[me], meu = R('p/' + alvo), falta = faltam(), pronto = !falta.length, vi = ls.get('eu_amg_vi_' + me + rodada());
@@ -11336,9 +11337,9 @@ function home() {
   main.innerHTML = h;
 }
 function form() {
-  view = 'form';
+  view = 'form'; barra();
   const alvo = sorteio()[eu()];
-  main.innerHTML = `<div class="c"><h3>Presente para ${escH(nome(alvo))}</h3><input type="file" accept="image/*" id="amF"><img id="amP" alt="" style="display:none"><input id="amT" maxlength="80" placeholder="Bilhete (sem assinar!)"><button class="go" data-enviar>Embrulhar e enviar 🎀</button><button data-back>Voltar</button><p>A foto vai para o jogo, que é público na internet. Use só fotos que você pode mostrar.</p></div>`;
+  main.innerHTML = `<div class="c"><h3>Presente para ${escH(nome(alvo))}</h3><input type="file" accept="image/*" id="amF"><img id="amP" alt="" style="display:none"><input id="amT" maxlength="80" placeholder="Bilhete (sem assinar!)"><button class="go" data-enviar>Embrulhar e enviar 🎀</button><p>A foto vai para o jogo, que é público na internet. Use só fotos que você pode mostrar.</p></div>`;
   let ph = '';
   document.getElementById('amF').onchange = e => {
     const file = e.target.files && e.target.files[0]; if (!file) return;
@@ -11401,16 +11402,16 @@ const lista = () => Object.entries(R('chat') || {}).filter(([, x]) => x && typeo
 const faltam = () => ALL.filter(c => !safeImg((R('p/' + sorteio()[c]) || {}).ph));
 function msgs() {
   const box = main.querySelector('.msgs'); if (!box) return;
-  const l = lista(), sig = 'c' + l.length;
+  const l = lista(), sig = 'c' + l.length + (l.length ? l[l.length - 1][0] : '');
   if (sig === seen) return; seen = sig;
   const meusIds = meus();
   box.innerHTML = l.length ? l.map(([id, x]) => { const mine = meusIds.includes(id); return `<div class="m${mine ? ' me' : ''}"><small>${x.c === '?' ? '🎅 Amigo secreto' : escH(nome(x.c) || '?')}${mine && x.c === '?' ? ' (você)' : ''}</small>${escH(x.t.slice(0, 200))}</div>`; }).join('') : '<p>Mande a primeira mensagem.</p>';
-  main.scrollTop = main.scrollHeight;
+  box.scrollTop = box.scrollHeight;
 }
 let anonimo = false;
 function chat() {
-  view = 'chat'; seen = '';
-  main.innerHTML = `<div class="c"><button data-back>‹ Voltar</button><h3>💬 Chat da turma</h3><p>Todo mundo vê. Para dar pista sem se entregar, mande como 🎅 Amigo secreto.</p></div><div class="msgs"></div><button data-anon>${anonimo ? '🎅 Mandando como Amigo secreto' : '🙋 Mandando com o meu nome'}</button><div class="l"><input id="amM" maxlength="200" placeholder="Mensagem"><button class="go" data-send>➤</button></div>`;
+  view = 'chat'; seen = ''; barra();
+  main.innerHTML = `<div class="c"><h3>💬 Chat da turma</h3><p>Todo mundo vê. Para dar pista sem se entregar, mande como 🎅 Amigo secreto.</p></div><div class="msgs"></div><button data-anon>${anonimo ? '🎅 Mandando como Amigo secreto' : '🙋 Mandando com o meu nome'}</button><div class="l"><input id="amM" maxlength="200" placeholder="Mensagem"><button class="go" data-send>➤</button></div>`;
   msgs();
   document.getElementById('amM').onkeydown = e => { if (e.key === 'Enter') main.querySelector('[data-send]').click(); };
 }
@@ -11442,12 +11443,22 @@ const open = async () => {
   el.style.display = 'flex'; main.innerHTML = '<div class="c"><p>Carregando…</p></div>';
   const ok = await load(); if (!ok) toast('Sem conexão: não deu para carregar.'); home();
   clearInterval(timer);
-  let last = JSON.stringify(D);
+  let last = '', ocupado = false;
   timer = setInterval(async () => {
-    if (el.style.display === 'none' || document.hidden || view === 'form' || !(await load())) return;
-    const now = JSON.stringify(D); if (now === last) return; last = now;
-    if (view === 'chat') msgs(); else if (view === 'home') home();
-  }, 4000);
+    if (SANDBOX || ocupado || el.style.display === 'none' || document.hidden || view === 'form') return;
+    ocupado = true;
+    try {
+      const r = rodada(), base = 'onu/amigo/' + r + '/';
+      if (view === 'chat') { const c = await getJ(base + 'chat'); D[r] = D[r] || {}; D[r].chat = c; msgs(); }
+      else {
+        const [o, g, v, n, p] = await Promise.all([getJ(base + 'o'), getJ(base + 'g2'), getJ(base + 'rev'), getJ('onu/amigo/rodada'), fetch(DB + '/' + base + 'p.json?shallow=true').then(x => x.json())]);
+        const now = JSON.stringify([o, g, v, n, Object.keys(p || {}).sort()]);
+        if (last && now !== last && await load() && view === 'home') home();
+        last = now;
+      }
+    } catch (e) {}
+    ocupado = false;
+  }, 3000);
 };
 window.openAmigo = open;
 const bt = document.getElementById('bAmigo'); if (bt) bt.onclick = open;
@@ -12607,7 +12618,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798170558', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798171365', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -13662,7 +13673,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798170558';
+const BUILD = '1798171365';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
