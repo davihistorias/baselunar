@@ -93,7 +93,8 @@ const LUGARES = [['🌍 Globo', -45, -10, 1.4, 0], ['🏔️ Everest', 86.92, 27
 (async () => {
   let style;
   try { style = await estilo(); } catch (e) { $('aviso').textContent = 'Sem conexão: o mundo real precisa de internet.'; return; }
-  const map = window.map = new maplibregl.Map({ container: 'm', style, center: [-45, -10], zoom: 1.4, maxPitch: 75, attributionControl: { compact: true }, pixelRatio: Math.min(devicePixelRatio, 2) });
+  let map;
+  try { map = window.map = new maplibregl.Map({ container: 'm', style, center: [-45, -10], zoom: 1.4, maxPitch: 75, attributionControl: { compact: true }, pixelRatio: Math.min(devicePixelRatio, 2) }); } catch (e) { $('aviso').textContent = 'Este aparelho ou navegador não conseguiu abrir o 3D.'; return; }
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
   map.once('idle', () => { $('aviso').textContent = ''; });
   map.once('load', () => setTimeout(() => { $('aviso').textContent = ''; }, 3000));
