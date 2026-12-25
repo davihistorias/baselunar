@@ -2009,6 +2009,9 @@ function jorEfeito(c, m) {
   return { a, d };
 }
 
+// a country in great shape builds twice as fast; s.acel keeps the extra months each work has gained
+const otimo = s => !!s && s.aprov >= 65 && s.infl <= 6 && s.desemp <= 9 && s.qv >= 55;
+const obraIni = (s, id, st) => st - (((s || {}).acel || {})[id] || 0);
 // one game month for one country
 function stepMonth(s, p, c, ratingAvg, dealBonus, proj) {
   const m = s.month;
@@ -2022,8 +2025,11 @@ function stepMonth(s, p, c, ratingAvg, dealBonus, proj) {
   // finished public works
   for (const [id, st] of Object.entries(proj || {})) {
     const P = PROJECTS.find(x => x.id === id); if (!P) continue;
-    if (m >= st + P.months) { for (const k of ['g', 'q', 'a', 'educ', 'saude', 'mil', 'infra']) X[k] += P[k] || 0; }
-    else if (m + 1 === st + P.months) s.events = [{ m, id: 'proj_' + id }, ...(s.events || [])].slice(0, 10);
+    const rapido = otimo(s) && m < obraIni(s, id, st) + P.months;
+    if (rapido) s.acel = Object.assign({}, s.acel, { [id]: ((s.acel || {})[id] || 0) + 1 });
+    const fim = obraIni(s, id, st) + P.months;
+    if (m >= fim) { for (const k of ['g', 'q', 'a', 'educ', 'saude', 'mil', 'infra']) X[k] += P[k] || 0; }
+    if ((rapido && m >= fim) || (m < fim && m + 1 >= fim)) s.events = [{ m, id: 'proj_' + id }, ...(s.events || [])].slice(0, 10);
   }
   const spendPct = p.saude + p.educ + p.seg + p.obras + p.exerc + X.cost;
   // long-term investment "stocks"
@@ -2292,7 +2298,7 @@ function renderFicha(c) {
   ${(() => { const ne = nextElection(s.month); return `<div class="card"><h3>🗳️ Próxima eleição: ${monthLabel(ne)}</h3><div class="note">Se fosse hoje, o governo teria cerca de ${fmt(s.aprov)}% dos votos: ${s.aprov >= 50 ? 'seria reeleito ✅' : 'perderia ❌'}.</div></div>`; })()}
   ${(() => { const mins = MINISTRIES.filter(([id]) => info[id]); return mins.length ? `<div class="card"><h3>👔 Gabinete</h3>${mins.map(([id, t]) => `<div class="rk"><span class="n">${t}</span><b style="font-size:13px">${esc(info[id])}</b></div>`).join('')}</div>` : ''; })()}
   ${(() => { const L = LAWS.filter(x => p[x.id]); return `<div class="card"><h3>📜 Leis em vigor</h3>${L.length ? L.map(x => `<div>${x.t}</div>`).join('') : '<span class="note">Nenhuma lei especial.</span>'}</div>`; })()}
-  ${(() => { const pj = projOf(c), items = Object.entries(pj).map(([id, st]) => { const P = PROJECTS.find(x => x.id === id); return P ? `<div>${P.e} ${P.t} ${s.month >= st + P.months ? '<span class="up">✅</span>' : '🚧 até ' + monthLabel(st + P.months)}</div>` : ''; }).join(''); return items ? `<div class="card"><h3>🏗️ Obras nacionais</h3>${items}</div>` : ''; })()}
+  ${(() => { const pj = projOf(c), items = Object.entries(pj).map(([id, st]) => { const P = PROJECTS.find(x => x.id === id); st = obraIni(s, id, st); return P ? `<div>${P.e} ${P.t} ${s.month >= st + P.months ? '<span class="up">✅</span>' : '🚧 até ' + monthLabel(st + P.months)}</div>` : ''; }).join(''); return items ? `<div class="card"><h3>🏗️ Obras nacionais</h3>${items}</div>` : ''; })()}
   ${(() => { const bc = window.buildCounts ? window.buildCounts(c) : {}, tot = Object.values(bc).reduce((a, b) => a + b, 0); return tot ? `<div class="card"><h3>🏗️ Construções do governo (${fmt(tot)})</h3><div>${(window.BTYPES || []).filter(T => bc[T.id]).map(T => `${T.e} ${fmt(bc[T.id])} ${bc[T.id] > 1 ? (T.pl || T.n.toLowerCase() + 's') : T.n.toLowerCase()}`).join(' · ')}</div></div>` : ''; })()}
   <div class="card"><h3>🗺️ Estados (${states.length})</h3><div>${states.map(esc).join(' · ')}</div></div>`;
 }
@@ -2394,9 +2400,10 @@ function renderGov(c) {
     <div class="card"><h3>🛣️ Imposto de pedágio</h3><div class="note">${nP} praças de pedágio no país. Mais caro rende mais até certo ponto, depois os motoristas somem. O povo também reclama.</div>
       <label class="sl"><span><b>Preço por passagem</b><em id="v_pedagio">${info.simbolo || '$'} ${p.pedagio || 0}</em></span><input type="range" id="p_pedagio" min="0" max="20" step="1" value="${p.pedagio || 0}" oninput="document.getElementById('v_pedagio').textContent='${esc(info.simbolo || '$').replace(/'/g, '')} '+this.value"></label>
       <button class="big on" id="savePed">✅ Cobrar este pedágio</button></div>`; }
-  if (govSec === 'obras') { const busy = Object.entries(pj).filter(([id, st]) => { const P = PROJECTS.find(x => x.id === id); return P && s.month < st + P.months; }).length;
+  if (govSec === 'obras') { const busy = Object.entries(pj).filter(([id, st]) => { const P = PROJECTS.find(x => x.id === id); return P && s.month < obraIni(s, id, st) + P.months; }).length;
     body = `<div class="card"><h3>🏗️ Ministério da Infraestrutura</h3><div class="note">Obras são pagas com o cofre do governo (${money(c, s.caixa)}). Se não tiver dinheiro, o país pega empréstimo. No máximo 3 obras ao mesmo tempo (${busy}/3).</div></div>
-   ${PROJECTS.map(P => { const st = pj[P.id]; const done = st != null && s.month >= st + P.months; const doing = st != null && !done; const cost = P.cost / 100 * s.pib;
+   <div class="note" style="margin:6px 0">${otimo(s) ? '⚡ País em ótimas condições: as obras andam em dobro.' : 'Obras em dobro quando: aprovação 65% ou mais, inflação até 6%, desemprego até 9% e qualidade de vida 55 ou mais.'}</div>
+   ${PROJECTS.map(P => { const st = pj[P.id] == null ? pj[P.id] : obraIni(s, P.id, pj[P.id]); const done = st != null && s.month >= st + P.months; const doing = st != null && !done; const cost = P.cost / 100 * s.pib;
      const fx = [P.g ? 'economia ▲' : '', P.q ? 'vida ▲' : '', P.a ? 'aprovação ▲' : '', P.saude ? 'saúde ▲' : '', P.educ ? 'educação ▲' : '', P.mil ? 'exército ▲' : '', P.infra ? 'transporte ▲' : ''].filter(Boolean).join(' · ');
      return `<div class="card" style="${done ? 'border-color:#5fd38a' : doing ? 'border-color:#e0b040' : ''}"><div class="rk" style="border:0;padding:0"><span class="n"><b>${P.e} ${P.t}</b><br><small class="note">${P.d}</small><br><small>${fx} · ${P.months} meses</small></span>
      ${done ? '<b class="up">✅ Pronto</b>' : doing ? `<small>🚧 Fica pronto em<br>${monthLabel(st + P.months)}</small>` : `<button data-proj="${P.id}" class="on" ${busy >= 3 ? 'disabled style="opacity:.4"' : ''}>Construir<br><small>${money(c, cost)}</small></button>`}</div>
@@ -6367,7 +6374,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798166699').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798166699', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798167245').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798167245', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7736,8 +7743,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798166699', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798166699', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798167245', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798167245', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -9917,7 +9924,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798166699" poster="nv/${escH(P.video)}.jpg?v=1798166699" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798167245" poster="nv/${escH(P.video)}.jpg?v=1798167245" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -11227,7 +11234,7 @@ function fatores(c, s) {
   let xa = -(p.pedagio || 0) * 0.6;
   for (const L of LAWS) if (p[L.id]) xa += L.a || 0;
   for (const F of FABS) xa += Math.min(FAB_MAX, p[F.id] || 0) * F.a;
-  for (const [id, st] of Object.entries(projOf(c) || {})) { const P = PROJECTS.find(x => x.id === id); if (P && s.month >= st + P.months) xa += P.a || 0; }
+  for (const [id, st] of Object.entries(projOf(c) || {})) { const P = PROJECTS.find(x => x.id === id); if (P && s.month >= obraIni(s, id, st) + P.months) xa += P.a || 0; }
   return [
     ['Qualidade de vida', (s.qv - 55) * 0.8, 'Invista em saúde, educação, segurança e obras no Painel. Sobe devagar.'],
     ['Impostos', -(p.tax - 25), `Está em ${p.tax}%. Abaixo de 25% o povo gosta.`],
@@ -11339,7 +11346,7 @@ const rodadaO = () => Math.floor(Date.now() / (12 * HORA));
 function pedidos(c) { const r = semente(c, 'orc', 12 * HORA); return PEDIDOS.map(p => [r(), p]).sort((a, b) => a[0] - b[0]).slice(0, 3).map(x => x[1]); }
 function orcHTML(c, s, g) {
   if (g.orc === rodadaO()) return `<div class="k"><h4>Orçamento decidido ✅</h4>Novos pedidos em ${tempo((rodadaO() + 1) * 12 * HORA - Date.now())}.</div>`;
-  return `<div class="k"><h4>3 pedidos, dinheiro para 1</h4><small>O efeito chega em 12 h. Quem ficar sem verba reclama (aprovação −1).</small>${pedidos(c).map((p, i) => `<button class="w" data-orc="${i}"${s.caixa < p[2] ? ' disabled' : ''}>${p[0]} ${p[1]} · ${p[2]} bi<br><small>${txtEf(p[3])}</small></button>`).join('')}</div>`;
+  return `<div class="k"><h4>3 pedidos, dinheiro para 1</h4><small>O resultado só aparece quando chegar, em ${otimo(s) ? '6 h (país em ótimas condições)' : '12 h'}.</small>${pedidos(c).map((p, i) => `<button class="w" data-orc="${i}"${s.caixa < p[2] ? ' disabled' : ''}>${p[0]} ${p[1]} · ${p[2]} bi</button>`).join('')}</div>`;
 }
 // ---- 2. trade: each country produces one thing the others want ----
 const REC = { altamar: ['🌾', 'comida', { aprov: 2 }], solarius: ['⚡', 'energia', { pibx: 0.5 }], asteria: ['⛏️', 'ferro', { infraS: 3 }], zelkovia: ['🛢️', 'petróleo', { infl: -0.4 }] };
@@ -11406,7 +11413,7 @@ const dilema = c => DIL[(rodadaD() + hashS(c)) % DIL.length];
 function dilHTML(c, s, g) {
   if (g.dil === rodadaD()) return `<div class="k"><h4>Decisão tomada ✅</h4>Outro dilema em ${tempo((rodadaD() + 1) * 8 * HORA - Date.now())}.</div>`;
   const d = dilema(c);
-  return `<div class="k"><h4>${d[0]} ${d[1]}</h4><small>Só o efeito imediato aparece. A consequência chega em 1 dia, e você tem que prever qual é.</small>${[2, 3].map(i => `<button class="w" data-dil="${i}">${d[i][0]}<br><small>agora: ${txtEf(d[i][1])}</small></button>`).join('')}</div>`;
+  return `<div class="k"><h4>${d[0]} ${d[1]}</h4><small>Pense bem: o que cada escolha causa não aparece.</small>${[2, 3].map(i => `<button class="w" data-dil="${i}">${d[i][0]}</button>`).join('')}</div>`;
 }
 // ---- 5. promises ----
 const METAS = [
@@ -11449,7 +11456,7 @@ el.addEventListener('click', async e => {
   if (b.hasAttribute('data-x')) { el.style.display = 'none'; return; }
   if (d.aba) { aba = d.aba; if (aba === 'mer') await leMercado(); metas.clear(); draw(); return; }
   if (!c) return;
-  if (d.orc != null) await muda((s, g, c) => { if (g.orc === rodadaO()) return false; const p = pedidos(c)[+d.orc]; if (s.caixa < p[2]) return false; aplica(s, { caixa: -p[2], aprov: -1 }); depois(g, p[3], 12, p[1]); g.orc = rodadaO(); return 'Verba liberada. O resultado chega em 12 h.'; });
+  if (d.orc != null) await muda((s, g, c) => { if (g.orc === rodadaO()) return false; const p = pedidos(c)[+d.orc]; if (s.caixa < p[2]) return false; aplica(s, { caixa: -p[2], aprov: -1 }); const h = otimo(s) ? 6 : 12; depois(g, p[3], h, p[1]); g.orc = rodadaO(); return `Verba liberada. O resultado chega em ${h} h.`; });
   else if (d.par != null) { const i = +d.par; votos.on.has(i) ? votos.on.delete(i) : votos.on.add(i); }
   else if (d.vot) await muda((s, g, c) => {
     if (g.ass === rodadaA()) return false; const P = plenario(c), on = [...votos.on], soma = P.cad.reduce((a, v, i) => a + (P.lado[i] === 'sim' || votos.on.has(i) ? v : 0), 0);
@@ -12342,7 +12349,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798166699', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798167245', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -13397,7 +13404,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798166699';
+const BUILD = '1798167245';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
