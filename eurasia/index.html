@@ -6349,7 +6349,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798158700').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798158700', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798160227').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798160227', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -6876,6 +6876,144 @@ window.__walkState = () => walk.on ? { x: walk.x, z: walk.z, car: walk.car } : n
 window.__hint = (t, ms) => hint(t, ms);
 window.__wdbg = { blocked, groundY, roadAt, camera, scene, mapPeers, cityPeers, get CD() { return CDATA; } };
 window.__cities = { CITY_SPOTS, enterCity, startWalk, stopWalk, openCityCard, groundY };
+
+// ---------- ROTINA E CELULAR: residents follow the hour of the game's sky; the phone rings ----------
+{
+// --- residents around whoever is walking ---
+const MAXN = LITE ? 22 : 40, H = 0.06, CYC = 600;
+// one merged body: dark legs, torso and arms in the shirt colour (vertex colour times instance colour)
+const part = (w, h, d, x, y, shade) => { const g = new THREE.BoxGeometry(H * w, H * h, H * d).translate(H * x, H * y, 0).toNonIndexed(); g.setAttribute('color', new THREE.Float32BufferAttribute(new Array(g.attributes.position.count * 3).fill(shade), 3)); return g; };
+const merge = list => { const g = new THREE.BufferGeometry(); for (const [n, k] of [['position', 3], ['normal', 3], ['color', 3]]) g.setAttribute(n, new THREE.Float32BufferAttribute(list.flatMap(p => [...p.attributes[n].array]), k)); return g; };
+const body = new THREE.InstancedMesh(merge([part(.09, .38, .1, -.065, .19, .22), part(.09, .38, .1, .065, .19, .22), part(.25, .34, .13, 0, .55, 1), part(.06, .32, .08, -.16, .555, .75), part(.06, .32, .08, .16, .555, .75)]), new THREE.MeshLambertMaterial({ vertexColors: true }), MAXN);
+const head = new THREE.InstancedMesh(new THREE.SphereGeometry(H * 0.105, 8, 6).translate(0, H * 0.83, 0), new THREE.MeshLambertMaterial(), MAXN);
+const SHIRT = [0xc0392b, 0x2e86de, 0xf1c40f, 0xecf0f1, 0x27ae60, 0x8e44ad, 0x34495e, 0xe67e22], SKIN = [0xf2c9a0, 0xd9a37a, 0xa86f4a, 0x6e4430];
+const col = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P0 = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
+for (let i = 0; i < MAXN; i++) { body.setColorAt(i, col.setHex(SHIRT[i % SHIRT.length])); head.setColorAt(i, col.setHex(SKIN[(i * 7) % SKIN.length])); }
+body.count = head.count = 0; body.frustumCulled = head.frustumCulled = false; scene.add(body, head);
+// the sky: 0-300 s day, 300-600 s night, the same for every player
+const PERIOD = [
+  { ate: 60, n: 1, v: 1.6, rumo: 0, t: '🌅 Manhã: todo mundo indo trabalhar' },
+  { ate: 240, n: 0.55, v: 0.8, t: '🏢 Expediente: cidade no ritmo normal' },
+  { ate: 300, n: 1, v: 1.5, rumo: Math.PI, t: '🌇 Fim de tarde: hora de voltar pra casa' },
+  { ate: 450, n: 0.8, v: 0.5, bar: true, t: '🍻 Noite: a galera saiu pra se divertir' },
+  { ate: 600, n: 0.1, v: 0.6, t: '🌌 Madrugada: ruas quase vazias' },
+];
+const period = () => { const s = window.__clockS != null ? window.__clockS : (Date.now() / 1000) % CYC; return PERIOD.find(p => s < p.ate) || PERIOD[4]; };
+const folk = [];
+const urban = (x, z) => (window.__inCity && window.__inCity(x, z)) || TOWNS.some(t => { const [tx, tz] = px2w(t[0], t[1]); return Math.hypot(tx - x, tz - z) < 3; });
+function spot(cx, cz) {
+  for (let k = 0; k < 6; k++) { const a = Math.random() * 6.283, d = 0.2 + Math.random() * 0.75, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (!groundY(x, z).water && !blocked(x, z, 0.015)) return [x, z]; }
+  return null;
+}
+const chip = document.createElement('div');
+chip.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 142px);z-index:5;background:rgba(10,16,26,.72);color:#fff;border-radius:12px;padding:4px 12px;font:700 11.5px system-ui,sans-serif;white-space:nowrap;display:none;pointer-events:none';
+document.body.appendChild(chip);
+let chipT = '', chipLeft = 0, lastUrb = 0, isUrb = false;
+function residents(dt, t) {
+  const w = window.__walkState(); if (!w) return;
+  if ((lastUrb -= dt) <= 0) { lastUrb = 1; isUrb = urban(w.x, w.z); }
+  const p = period(), want = isUrb ? Math.round(MAXN * p.n) : 0;
+  if (p.t !== chipT) { chipT = p.t; chip.textContent = p.t; chip.style.display = isUrb ? 'block' : 'none'; chipLeft = 7; }
+  if (chipLeft > 0 && (chipLeft -= dt) <= 0) chip.style.display = 'none';
+  while (folk.length > want) folk.pop();
+  for (let i = 0; i < 4 && folk.length < want; i++) { const s = spot(w.x, w.z); if (s) folk.push({ x: s[0], z: s[1], a: Math.random() * 6.283, ph: Math.random() * 6 }); }
+  const bars = [[Math.floor(w.x) + 0.35, Math.floor(w.z) + 0.4], [Math.floor(w.x) + 0.75, Math.floor(w.z) + 0.7]];
+  for (let i = 0; i < folk.length; i++) {
+    const f = folk[i]; let v = 0.02 * p.v * (0.8 + (i % 5) * 0.1);
+    if (Math.hypot(f.x - w.x, f.z - w.z) > 1.2) { const s = spot(w.x, w.z); if (s) { f.x = s[0]; f.z = s[1]; } }
+    if (p.rumo != null) f.a += Math.atan2(Math.sin(p.rumo + (i % 2 ? 0.15 : -0.15) - f.a), Math.cos(p.rumo - f.a)) * Math.min(1, dt);
+    else if (p.bar && i % 3) { const b = bars[i % 2], tx = b[0] + Math.cos(i * 2.4) * 0.07 - f.x, tz = b[1] + Math.sin(i * 2.4) * 0.07 - f.z; f.a = Math.atan2(tx, tz); if (Math.hypot(tx, tz) < 0.025) v = 0; }
+    else if (Math.random() < dt * 0.25) f.a += (Math.random() - 0.5) * 2.5;
+    const nx = f.x + Math.sin(f.a) * v * dt, nz = f.z + Math.cos(f.a) * v * dt, g = groundY(nx, nz);
+    if (v && (g.water || blocked(nx, nz, 0.012))) f.a += 1.6 + Math.random(); else { f.x = nx; f.z = nz; }
+    const px = f.x - w.x, pz = f.z - w.z, pd = Math.hypot(px, pz) || 0.001;   // keeps a little room around the player
+    if (pd < 0.09) { f.x = w.x + px / pd * 0.09; f.z = w.z + pz / pd * 0.09; }
+    f.ph += dt * (v ? 9 * p.v : 2);
+    Q.setFromAxisAngle(UP, f.a); P0.set(f.x, groundY(f.x, f.z).y + 0.004 + Math.abs(Math.sin(f.ph)) * (v ? 0.004 : 0.001), f.z);
+    M.compose(P0, Q, S1); body.setMatrixAt(i, M); head.setMatrixAt(i, M);
+  }
+  body.count = head.count = folk.length; body.instanceMatrix.needsUpdate = head.instanceMatrix.needsUpdate = true;
+}
+const wt = window.__walkTick;
+window.__walkTick = (dt, t) => { if (wt) wt(dt, t); if (window.__walkOn) residents(dt, t); };
+setInterval(() => { if (!window.__walkOn) { body.count = head.count = 0; folk.length = 0; chip.style.display = 'none'; chipT = ''; } }, 700);
+window.__rotina = () => ({ n: folk.length, p: period().t });
+
+// --- the phone rings ---
+const css = document.createElement('style');
+css.textContent = `#ntf,#lig{position:fixed;left:10px;right:10px;max-width:390px;margin:0 auto;z-index:60;font-family:system-ui,sans-serif;color:#fff;background:#151b28f5;border:1px solid #ffffff22;border-radius:22px;box-shadow:0 12px 30px #000a;animation:ntfIn .35s cubic-bezier(.2,1.3,.4,1)}
+#ntf{top:calc(env(safe-area-inset-top) + 8px);display:flex;gap:10px;align-items:center;padding:10px 12px}#ntf i{font-style:normal;font-size:28px}#ntf div{flex:1;min-width:0;font-size:13px;line-height:1.3}#ntf small{display:block;opacity:.65;font-size:11px}
+#ntf button,#lig button{border:0;background:#ffffff1f;color:#fff;border-radius:14px;min-width:36px;min-height:36px;font-size:14px}
+#lig{top:calc(env(safe-area-inset-top) + 60px);text-align:center;padding:22px 18px}#lig i{font-style:normal;font-size:52px;display:block;animation:ligT .5s infinite}#lig b{display:block;font-size:19px;margin:6px 0}#lig p{margin:6px 0 16px;font-size:14px;line-height:1.45;opacity:.92}
+#lig .b{display:flex;gap:12px}#lig .b button{flex:1;min-height:48px;font-weight:800}#lig .sim{background:#1fa855}#lig .nao{background:#d0342c}
+@keyframes ntfIn{from{transform:translateY(-40px);opacity:0}}@keyframes ligT{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}`;
+document.head.appendChild(css);
+const mute = () => ls.get('eu_silencio') === '1';
+let AC = null; addEventListener('pointerdown', () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} });
+const beep = (freqs, step) => { if (!AC || AC.state !== 'running') return; freqs.forEach((f, i) => { const o = AC.createOscillator(), g = AC.createGain(), at = AC.currentTime + i * step; o.frequency.value = f; g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.12, at + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, at + step * 0.9); o.connect(g).connect(AC.destination); o.start(at); o.stop(at + step); }); };
+const buzz = v => { try { navigator.vibrate && navigator.vibrate(v); } catch (e) {} };
+const shown = id => { const e = document.getElementById(id); return e && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'; };
+const busy = () => document.hidden || document.getElementById('phEx') || [...document.querySelectorAll('video')].some(v => !v.paused && v.offsetParent) || ['play', 'econ', 'onu', 'gram', 'bank', 'news', 'mapas', 'protUI', 'tele', 'zap', 'camView'].some(shown) || document.getElementById('panel').classList.contains('open');
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const nome = c => NATIONS[kOf(c)].name.replace('República de ', '');
+const myC = () => myCountry() || pick(ECON_C);
+const num = v => (Math.round(v * 10) / 10).toLocaleString('pt-BR');
+function aviso() {
+  const c = myC(), s = E.sim[c] || {};
+  const L = [
+    ['🍞', 'Mercadinho', `Pão fresquinho saindo agora em ${nome(c)}!`, null],
+    ['⛽', 'Posto da Estrada', (s.infl || 0) > 6 ? 'Combustível subiu de novo. Inflação tá pesada.' : 'Combustível com preço estável hoje.', null],
+    ['📰', 'Jornal da Eurásia', 'Tem notícia nova no seu jornal.', 'bNews'],
+    ['📸', 'Eurogram', pick(['Sua timeline tá movimentada.', 'Tem post novo bombando.', 'Luiza e Vanessa seguem disputando seguidores.']), 'bGram'],
+    ['💱', 'Moedas', 'Confira quanto sua moeda está valendo agora.', 'bMoe'],
+  ];
+  if (typeof s.caixa === 'number') L.push(['🏦', 'Eurabank', `Caixa de ${nome(c)}: ${num(s.caixa)} bi.`, 'bBank']);
+  if (typeof s.aprov === 'number') L.push(['📊', 'Pesquisa', `Aprovação do governo de ${nome(c)}: ${Math.round(s.aprov)}%.`, 'bEcon']);
+  return pick(L);
+}
+function ligacao() {
+  const c = myC(), s = E.sim[c] || {}, n = nome(c);
+  return pick([
+    ['👷', 'Prefeitura', (s.aprov || 50) >= 60 ? `Chefe, o povo de ${n} tá elogiando o governo. Aproveita pra inaugurar alguma coisa!` : `Chefe, o povo de ${n} tá reclamando. Vale olhar o painel do país hoje.`],
+    ['🏦', 'Gerente do Eurabank', (s.infl || 0) > 6 ? 'Aviso amigo: a inflação tá alta e isso derruba a moeda.' : 'Passando pra dizer que a inflação tá sob controle. Bom momento.'],
+    ['📞', 'Telemarketing', 'Boa noite! O senhor tem um minutinho para conhecer o plano EuroNet 900 mega? ...Alô? Alô?!'],
+    ['🚒', 'Central dos Bombeiros', `Tudo calmo em ${n} por enquanto. Se aparecer desastre, confere no app Crises.`],
+    ['🛵', 'Entregador', 'Tô aqui na porta com o lanche! ...Ué, rua errada. Foi mal!'],
+  ]);
+}
+function showAviso(a) {
+  a = a || aviso(); document.getElementById('ntf')?.remove();
+  const d = document.createElement('div'); d.id = 'ntf';
+  d.innerHTML = `<i>${a[0]}</i><div><small>${escH(a[1])} · agora</small>${escH(a[2])}</div><button aria-label="Silenciar avisos">🔕</button><button aria-label="Fechar">✕</button>`;
+  const [bm, bx] = d.querySelectorAll('button');
+  bm.onclick = e => { e.stopPropagation(); ls.set('eu_silencio', '1'); d.remove(); toast('Celular no silencioso. Para voltar: celular › Ajustes.'); paint(); };
+  bx.onclick = e => { e.stopPropagation(); d.remove(); };
+  d.onclick = () => { d.remove(); if (a[3]) document.getElementById(a[3])?.click(); };
+  document.body.appendChild(d); beep([880, 1320], 0.13); buzz(120); setTimeout(() => d.remove(), 8000);
+}
+function showLig(l) {
+  l = l || ligacao(); document.getElementById('lig')?.remove();
+  const d = document.createElement('div'); d.id = 'lig';
+  d.innerHTML = `<i>${l[0]}</i><b>${escH(l[1])}</b><p>está ligando…</p><div class="b"><button class="nao">Recusar</button><button class="sim">Atender</button></div>`;
+  const ring = () => { beep([740, 932, 740, 932], 0.16); buzz([300, 200, 300]); };
+  const iv = setInterval(ring, 2000), fim = () => { clearInterval(iv); clearTimeout(to); buzz(0); d.remove(); };
+  const to = setTimeout(() => { fim(); showAviso([l[0], l[1], 'Chamada perdida.', null]); }, 14000);
+  d.querySelector('.nao').onclick = fim;
+  d.querySelector('.sim').onclick = () => { clearInterval(iv); clearTimeout(to); buzz(0); d.querySelector('i').style.animation = 'none'; d.querySelector('p').textContent = l[2]; d.querySelector('.b').innerHTML = '<button class="nao">Desligar</button>'; d.querySelector('.nao').onclick = () => d.remove(); };
+  document.body.appendChild(d); ring();
+}
+let n = 0, next = Date.now() + 50000;
+setInterval(() => {
+  if (mute() || Date.now() < next || !E.loaded || busy() || document.getElementById('lig')) return;
+  next = Date.now() + 150000 + Math.random() * 120000;
+  if (++n % 3 === 0) showLig(); else showAviso();
+}, 3000);
+const bt = document.createElement('button'); bt.style.cssText = 'width:100%;min-height:48px;border-radius:14px;margin:8px 0';
+const paint = () => bt.textContent = mute() ? '🔕 Celular no silencioso (tocar pra ligar)' : '🔔 Avisos e ligações ligados';
+bt.onclick = () => { ls.set('eu_silencio', mute() ? '0' : '1'); paint(); };
+paint(); document.getElementById('more')?.appendChild(bt);
+window.__toca = { aviso: showAviso, lig: showLig };
+}
 }
 
 // =====================================================================
@@ -7580,8 +7718,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798158700', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798158700', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798160227', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798160227', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -8326,7 +8464,7 @@ bandBtn.onclick = enterShow;
 setInterval(() => {
   if (!bandBuilt) return;
   if (Math.floor(gameFrac()) !== BAND.month) placeBand();
-  const w = window.__walkState && window.__walkState(), d = w ? Math.hypot(walk.x - BAND.x, walk.z - BAND.z) : camera.position.distanceTo(bandStage.position);
+  const w = window.__walkState && window.__walkState(), d = w ? Math.hypot(w.x - BAND.x, w.z - BAND.z) : camera.position.distanceTo(bandStage.position);
   bandBtn.style.display = d < (w ? 2 : 7) && !window.__pauseMain ? 'block' : 'none';
 }, 600);
 window.__bandTick = () => {
@@ -8387,7 +8525,7 @@ window.__band = BAND; window.__sinks = { spotAt, spots, enterShow };
   };
   setInterval(() => {
     if (!spot) return;
-    const w = window.__walkState && window.__walkState(), d = w ? Math.hypot(walk.x - spot.x, walk.z - spot.z) : camera.position.distanceTo(G.position);
+    const w = window.__walkState && window.__walkState(), d = w ? Math.hypot(w.x - spot.x, w.z - spot.z) : camera.position.distanceTo(G.position);
     btn.style.display = d < (w ? 2.5 : 8) && !window.__pauseMain ? 'block' : 'none';
   }, 600);
   window.__praia = { enter, get spot() { return spot; } };
@@ -9726,7 +9864,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798158700" poster="nv/${escH(P.video)}.jpg?v=1798158700" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798160227" poster="nv/${escH(P.video)}.jpg?v=1798160227" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -11785,7 +11923,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798158700', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798160227', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -12840,7 +12978,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798158700';
+const BUILD = '1798160227';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
