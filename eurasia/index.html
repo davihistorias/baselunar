@@ -2148,7 +2148,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798223696' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798224578' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -3297,9 +3297,9 @@ gcss.textContent = `
 body.earth #mode,body.earth #panel,body.earth #legend,body.earth #hud,body.earth #labels,body.earth #compass,body.earth #info,body.earth #build{display:none!important}`;
 document.head.appendChild(gcss);
 const eUI = document.createElement('div'); eUI.id = 'earthUI';
-eUI.innerHTML = `<div class="bar"><button id="eBack">⬅ Voltar para a Eurásia</button><h2>🌐 Planeta Terra</h2><button id="eFind">📍 Eurásia</button></div><div class="pop" id="ePop"></div><div class="hint" id="eHint">Toque num país para ver o nome · 2 dedos: zoom</div>`;
+eUI.innerHTML = `<div class="bar"><button id="eBack">⬅ Voltar para a Eurásia</button><h2>🌐 Planeta Terra</h2><button id="eFind">📍 Eurásia</button></div><div class="pop" id="ePop"></div><div class="hint" id="eHint">Toque num país: comércio ou guerra · 2 dedos: zoom</div>`;
 document.body.appendChild(eUI);
-let earthOn = false, earth = null;
+let earthOn = false, earth = null, mundoTap = null;
 window.__earthOn = () => earthOn;
 async function buildEarth() {
   const base = new URL('.', location.href);
@@ -3365,10 +3365,13 @@ async function buildEarth() {
     if (id >= 250 && id <= 254) { const k = id - 250; html = `${k === 1 ? '🌳 ' : flagImg(k).replace('class="fi" ', '').replace('height:13px', 'height:12px')}${escH(NATIONS[k].name)}<small>continente Eurásia · ${k === 1 ? 'território neutro' : (owners[CID[k]] ? '👑 ' + escH(dn2(owners[CID[k]].name)) : 'sem governante')}</small>`; }
     else if (id > 0 && names[id]) html = `${escH(names[id])}<small>${(90 - (1 - hit.uv.y) * 180).toFixed(0)}° · ${(hit.uv.x * 360 - 180).toFixed(0)}°</small>`;
     else html = '🌊 Oceano' + (Math.abs(hit.uv.x * 360 - 180 - EU_LON) < 60 && Math.abs(90 - (1 - hit.uv.y) * 180 - EU_LAT) < 40 ? '<small>Oceano Pacífico, perto da Eurásia</small>' : '');
+    if (mundoTap) mundoTap(id);
     pop.innerHTML = html; pop.style.display = 'block'; clearTimeout(popT); popT = setTimeout(() => pop.style.display = 'none', 4000);
   });
   document.getElementById('eFind').onclick = () => { gc.autoRotate = false; flyE = { t: 0, a: gCam.position.clone(), b: llToV(EU_LAT + 6, EU_LON, Math.max(19, fitD() * 0.5)) }; };
   let flyE = null;
+  const M = window.__mundo && window.__mundo.init({ gScene, globe, gCam, gc, idd, iw: idc.width, ih: idc.height, names, llToV, pxToLatLon, tImg, ui: eUI });
+  mundoTap = id => { if (M) { if (id > 0 && id < 250 && names[id]) M.tap(id); else M.hide(); } };
   return {
     resize() { gCam.aspect = innerWidth / innerHeight; gCam.fov = innerWidth < innerHeight ? 55 : 40; gCam.updateProjectionMatrix(); },
     tick(dt) {
@@ -3376,6 +3379,7 @@ async function buildEarth() {
       gc.rotateSpeed = THREE.MathUtils.clamp((gCam.position.length() - 10) / 22, 0.08, 0.5);
       gc.update();
       gSun.position.copy(gCam.position).applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.6).add(new THREE.Vector3(0, 8, 0));
+      if (M) M.tick(dt);
       renderer.render(gScene, gCam); placePins();
     },
     set on(v) { gc.enabled = v; if (v) { gc.autoRotate = true; } }
@@ -3389,7 +3393,7 @@ async function openEarth() {
     document.getElementById('eHint').textContent = 'Carregando o planeta…';
     try { earth = await buildEarth(); }
     catch (e) { document.body.classList.remove('earth'); eUI.style.display = 'none'; toast('Não consegui carregar o planeta. Precisa de internet.'); return; }
-    document.getElementById('eHint').textContent = 'Toque num país para ver o nome · 2 dedos: zoom';
+    document.getElementById('eHint').textContent = 'Toque num país: comércio ou guerra · 2 dedos: zoom';
   }
   earthOn = true; controls.enabled = false; earth.on = true; earth.resize();
 }
@@ -5605,6 +5609,265 @@ window.openProtestos = async id => {
 };
 document.getElementById('bProt').onclick = () => window.openProtestos();
 if (!SANDBOX) { setTimeout(pRead, 6000); setInterval(() => { if (!document.hidden) pRead(); }, 8000); }
+
+// ---------------------------------------------------------------------
+// 9) THE REAL WORLD on the game's own planet: every country can be traded with, attacked and conquered
+// ---------------------------------------------------------------------
+{
+  let W = {}, V = null, busy = false, sel = 0, confirmWar = 0;
+  const COR = { altamar: '#46c8ff', solarius: '#2f62ff', asteria: '#ffc814', zelkovia: '#a45ad8' };
+  const FORTE = { 'Estados Unidos': 3.2, 'China': 3, 'Rússia': 2.8, 'Índia': 2.2, 'Reino Unido': 1.8, 'França': 1.8, 'Alemanha': 1.6, 'Japão': 1.6, 'Brasil': 1.4, 'Itália': 1.3, 'Coreia do Sul': 1.5, 'Coreia do Norte': 1.4, 'Turquia': 1.4, 'Paquistão': 1.4, 'Irão': 1.4, 'Israel': 1.6, 'Arábia Saudita': 1.3, 'Canadá': 1.3, 'Austrália': 1.3, 'Egipto': 1.2, 'Egito': 1.2, 'Indonésia': 1.2, 'Ucrânia': 1.2, 'Espanha': 1.2, 'Polónia': 1.2, 'México': 1.1 };
+  const TEM = { 'Estados Unidos': ['petroleo', 'ouro', 'ferteis'], 'China': ['ferro', 'carvao', 'litio'], 'Rússia': ['petroleo', 'ferro', 'madeira'], 'Brasil': ['ferro', 'ferteis', 'madeira'], 'Arábia Saudita': ['petroleo'], 'Venezuela': ['petroleo'], 'Irão': ['petroleo'], 'Chile': ['litio', 'pesca'], 'Austrália': ['ferro', 'litio', 'ouro'], 'África do Sul': ['ouro', 'carvao'], 'Índia': ['ferteis', 'carvao'], 'Argentina': ['ferteis', 'litio'], 'Canadá': ['madeira', 'agua', 'petroleo'], 'Noruega': ['pesca', 'petroleo'], 'Japão': ['pesca'], 'Alemanha': ['carvao'], 'França': ['ferteis'], 'Indonésia': ['carvao', 'madeira'] };
+  const CIDADES = [['Nova York', 40.71, -74], ['Los Angeles', 34.05, -118.24], ['Cidade do México', 19.43, -99.13], ['Toronto', 43.65, -79.38], ['São Paulo', -23.55, -46.63], ['Rio de Janeiro', -22.91, -43.17], ['Buenos Aires', -34.6, -58.38], ['Lima', -12.05, -77.04], ['Bogotá', 4.71, -74.07], ['Londres', 51.5, -0.12], ['Paris', 48.86, 2.35], ['Berlim', 52.52, 13.4], ['Madrid', 40.42, -3.7], ['Roma', 41.9, 12.5], ['Moscou', 55.75, 37.62], ['Istambul', 41.01, 28.98], ['Cairo', 30.04, 31.24], ['Lagos', 6.52, 3.38], ['Joanesburgo', -26.2, 28.05], ['Nairóbi', -1.29, 36.82], ['Dubai', 25.2, 55.27], ['Teerã', 35.69, 51.39], ['Mumbai', 19.08, 72.88], ['Nova Délhi', 28.61, 77.2], ['Pequim', 39.9, 116.4], ['Xangai', 31.23, 121.47], ['Tóquio', 35.68, 139.76], ['Seul', 37.57, 126.98], ['Bangkok', 13.76, 100.5], ['Singapura', 1.35, 103.82], ['Jacarta', -6.2, 106.85], ['Sydney', -33.87, 151.21]];
+  const RIOS = [ // [name, then lat,lon pairs along the river]
+    ['Amazonas', [-4.4, -73.5, -3.8, -70, -3.3, -64.7, -3.1, -60, -2.6, -56.7, -2.4, -54.7, -1.5, -52, -0.2, -50]],
+    ['Nilo', [0.4, 33.2, 4.8, 31.6, 9.5, 31.6, 15.6, 32.5, 19.2, 30.5, 24, 32.9, 26.2, 32.7, 30, 31.2, 31.4, 30.4]],
+    ['Mississippi', [47.2, -95.2, 45, -93.3, 41.5, -90.6, 38.6, -90.2, 35.1, -90.1, 32.3, -90.9, 29.2, -89.3]],
+    ['Yangtzé', [33.4, 91, 29, 99, 26.6, 101.7, 29.6, 106.6, 30.7, 111.3, 30.6, 114.3, 32.1, 118.8, 31.4, 121.8]],
+    ['Danúbio', [48.1, 8.2, 49, 12.1, 48.2, 16.4, 47.5, 19, 44.8, 20.5, 43.7, 25.9, 45.2, 29.7]],
+    ['Volga', [57.2, 32.5, 57.6, 39.9, 56.3, 44, 55.8, 49.1, 53.2, 50.1, 48.7, 44.5, 46, 48]],
+    ['Ganges', [31, 78.9, 28, 78.2, 25.4, 81.9, 25.6, 85.1, 24.8, 87.9, 22, 90.5]],
+    ['Congo', [-11, 26, -2.9, 25.9, 0.5, 25.2, 1.7, 22, 0, 18.2, -4.3, 15.3, -6, 12.4]]];
+  const vivo = id => W['n' + id] || {};
+  const nome = id => V.names[id];
+  const forca = id => { const base = ECON_C.reduce((a, c) => a + milPow(c), 0) / ECON_C.length || 100, f = FORTE[nome(id)] || (V.area[id] > 1500 ? 0.8 : V.area[id] > 150 ? 0.6 : 0.35); return { f, v: f * base * 1.1 }; };
+  const tem = id => TEM[nome(id)] || [['ferteis', 'pesca', 'madeira', 'agua', 'carvao', 'ferro'][id % 6]];
+  const ler = async () => { if (SANDBOX) return; try { W = (await getJ('onu/geo/mundo')) || {}; } catch (e) { return; } redraw(); };
+  const grava = async (path, v) => { if (!(await gw('PUT', 'mundo/' + path, v))) return false; const k = path.split('/'); let o = W; k.slice(0, -1).forEach(p => o = o[p] = o[p] || {}); if (v === null) delete o[k[k.length - 1]]; else o[k[k.length - 1]] = v; return true; };
+
+  // money from trade routes and conquered countries, once per game month, on the owner's phone
+  async function renda() {
+    const c = myCountry(); if (!c || SANDBOX || busy || !V || !OC.includes(c)) return;
+    busy = true;
+    try {
+      const all = await getJ('onu/geo/mundo'); if (!all) return; W = all; const m = nowM(); let total = 0; const marcas = [];
+      for (const [k, x] of Object.entries(W)) {
+        const id = +k.slice(1), f = forca(id).f;
+        if (x.d === c && m > x.um) { total += Math.min(12, m - x.um) * f * 0.6; marcas.push([k + '/um', m]); }
+        const r = (x.r || {})[c]; if (r && m > r.um) { total += Math.min(12, m - r.um) * f * 0.5; marcas.push([k + '/r/' + c + '/um', m]); }
+      }
+      if (total <= 0) return;
+      for (const [p, v] of marcas) if (!(await grava(p, v))) return; // mark first: a failure can never pay twice
+      if (await simEdit([c], s => { s.caixa += total; })) toast(`🌍 O mundo rendeu ${money(c, total)} (rotas e territórios).`);
+    } catch (e) {} finally { busy = false; }
+  }
+
+  async function acao(kind, arg) {
+    const c = myCountry(), id = sel; if (!c || !OC.includes(c)) return toast('Só quem tem país pode fazer isso.');
+    if (SANDBOX) return toast('Aqui é só a prévia: jogue pelo app.');
+    if (busy) return; busy = true;
+    try {
+      W = (await getJ('onu/geo/mundo')) || {}; const x = vivo(id), k = 'n' + id, s = simOf(c), m = nowM();
+      if (kind === 'rota') {
+        if ((x.r || {})[c]) return toast('A rota já existe.');
+        if ((x.g || {})[c]) return toast('Vocês estão em guerra.');
+        const custo = s.pib * 0.005;
+        if (!(await simEdit([c], z => { if (z.caixa < custo) return false; z.caixa -= custo; }))) return toast('Sem dinheiro no cofre.');
+        await grava(`${k}/r/${c}`, { m, um: m }); oLog(`🚢 ${cShort(c)} abriu uma rota de comércio com ${nome(id)}.`, c); toast('🚢 Rota aberta! Olhe os navios e aviões.');
+      } else if (kind === 'fecha') { await grava(`${k}/r/${c}`, null); toast('Rota fechada.'); }
+      else if (kind === 'compra') {
+        const preco = basePrice(arg) * 1.2, q = await freshStock(c);
+        if ((q[arg] || 0) >= CAP) return toast('Estoque cheio.');
+        if (!(await simEdit([c], z => { if (z.caixa < preco) return false; z.caixa -= preco; }))) return toast('Sem dinheiro no cofre.');
+        q[arg] = (q[arg] || 0) + 1; if (await saveStock(c, q)) toast(`${RES[arg].e} 1 lote de ${RES[arg].t} comprado.`);
+      } else if (kind === 'vende') {
+        const q = await freshStock(c); if (!(q[arg] >= 1)) return toast('Você não tem esse lote.');
+        q[arg]--; if (!(await saveStock(c, q))) return;
+        const ganho = basePrice(arg) * ((x.r || {})[c] ? 0.95 : 0.8);
+        await simEdit([c], z => { z.caixa += ganho; }); toast(`💰 Vendido por ${money(c, ganho)}.`);
+      } else if (kind === 'guerra') {
+        if (x.d === c) return toast('Esse país já é seu.');
+        await grava(`${k}/r/${c}`, null); await grava(`${k}/g/${c}`, { p: 0, e: 0, t: 0 }); oLog(`⚔️ ${cShort(c)} declarou guerra contra ${nome(id)}.`, c); toast('⚔️ Guerra declarada!');
+      } else if (kind === 'paz') { await grava(`${k}/g/${c}`, null); toast('🕊️ Guerra encerrada.'); }
+      else if (kind === 'ataca') {
+        const g = (x.g || {})[c]; if (!g) return;
+        if (Date.now() - g.t < 10 * 60000) return toast(`⏳ As tropas descansam mais ${Math.ceil((g.t + 600000 - Date.now()) / 60000)} min.`);
+        const custo = s.pib * 0.006; if (s.caixa < custo) return toast('Sem dinheiro para a ofensiva.');
+        const me = milPow(c), ele = x.d ? milPow(x.d) * 0.7 : forca(id).v, chance = Math.max(0.12, Math.min(0.85, me / (me + ele || 1)));
+        const ok = Math.random() < chance, pts = 22 + Math.floor(Math.random() * 14);
+        const n = { p: g.p + (ok ? pts : 0), e: g.e + (ok ? 0 : pts), t: Date.now() };
+        const fim = n.p >= 100 ? 1 : n.e >= 100 ? -1 : 0;
+        if (!(await grava(`${k}/g/${c}`, fim ? null : n))) return;
+        await simEdit([c], z => { z.caixa = Math.max(0, z.caixa - custo - (fim < 0 ? z.pib * 0.02 : 0)); z.mil = Math.max(0, z.mil - (ok ? 0.5 : 1.5)); if (fim) z.aprov = Math.max(0, Math.min(100, z.aprov + (fim > 0 ? 4 : -5))); });
+        if (fim > 0) { await grava(`${k}/d`, c); await grava(`${k}/um`, m); oLog(`🏴 ${cShort(c)} conquistou ${nome(id)}!`, c); toast(`🏴 ${nome(id)} agora é seu!`); }
+        else if (fim < 0) { oLog(`🛡️ ${nome(id)} expulsou as tropas de ${cShort(c)}.`, c); toast('Você perdeu a guerra e pagou indenização.'); }
+        else toast(ok ? `💥 Ofensiva deu certo: +${pts}` : `🛡️ Eles resistiram: +${pts} para ${nome(id)}`);
+      }
+    } catch (e) { toast('Sem conexão. Confira e tente de novo.'); }
+    finally { busy = false; redraw(); ficha(); }
+  }
+
+  function ficha() {
+    if (!V || !sel) return;
+    const c = myCountry(), joga = c && OC.includes(c), id = sel, x = vivo(id), F = forca(id), r = joga && (x.r || {})[c], g = joga && (x.g || {})[c];
+    const b = (t, k, a, cor) => `<button data-mk="${k}" data-ma="${a || ''}" style="${cor ? 'background:' + cor : ''}">${t}</button>`;
+    const dono = x.d ? `🏴 Território de <b style="color:${COR[x.d]}">${escH(cShort(x.d))}</b>` : 'Independente';
+    const estoque = joga ? stockOf(c) : {};
+    const vendas = Object.keys(RES).filter(q => estoque[q] >= 1).slice(0, 6);
+    const guerras = Object.keys(x.g || {}).map(o => `${escH(cShort(o))} ${x.g[o].p} × ${x.g[o].e}`).join(' · ');
+    V.box.innerHTML = `<div class="mh"><b>${escH(nome(id))}</b><button data-mk="x">✕</button></div>
+      <small>${dono} · força militar ${F.f >= 2 ? 'muito alta' : F.f >= 1.1 ? 'alta' : F.f >= 0.6 ? 'média' : 'baixa'}${guerras ? ' · ⚔️ ' + guerras : ''}</small>
+      ${!joga ? '' : `<div class="mr">${r ? b('🚢 Fechar rota', 'fecha') : b(`🚢 Abrir rota (${money(c, simOf(c).pib * 0.005)})`, 'rota', '', '#14633a')}
+        ${tem(id).map(q => b(`Comprar ${RES[q].e} ${RES[q].t} (${money(c, basePrice(q) * 1.2)})`, 'compra', q)).join('')}
+        ${vendas.map(q => b(`Vender ${RES[q].e} (${money(c, basePrice(q) * (r ? 0.95 : 0.8))})`, 'vende', q)).join('')}</div>
+      <div class="mr">${g ? `<small style="width:100%">Guerra: você ${g.p} × ${g.e} eles (100 vence)</small>${b(`💥 Atacar (${money(c, simOf(c).pib * 0.006)})`, 'ataca', '', '#8c2020')}${b('🕊️ Encerrar', 'paz')}`
+        : x.d === c ? `<small>Este país paga tributo a você todo mês do jogo.</small>` : b(confirmWar === id ? '⚠️ Toque de novo: declarar guerra' : '⚔️ Invadir', 'war', '', confirmWar === id ? '#c02828' : '#5a1f1f')}</div>`}`;
+    V.box.style.display = 'block';
+  }
+
+  // ----- the planet itself: borders, conquests, snow, relief, rivers, cities, ships and planes -----
+  function redraw() {
+    if (!V) return;
+    const { iw, ih, idd, over } = V, g = over.getContext('2d'), img = g.createImageData(iw, ih), a = img.data;
+    const cor = {}; for (const [k, x] of Object.entries(W)) if (x.d && COR[x.d]) cor[+k.slice(1)] = [1, 3, 5].map(i => parseInt(COR[x.d].slice(i, i + 2), 16));
+    for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) {
+      const p = (y * iw + x) * 4, id = idd[p];
+      const borda = id < 250 && ((x + 1 < iw && idd[p + 4] !== id) || (y + 1 < ih && idd[p + iw * 4] !== id)) && (id || idd[p + 4] || idd[p + iw * 4]);
+      if (borda) { a[p] = a[p + 1] = 255; a[p + 2] = 210; a[p + 3] = 150; }
+      else if (cor[id]) { a[p] = cor[id][0]; a[p + 1] = cor[id][1]; a[p + 2] = cor[id][2]; a[p + 3] = 140; }
+    }
+    g.putImageData(img, 0, 0); V.overTex.needsUpdate = true;
+    rotas();
+  }
+  const GW = 360, GH = 180;
+  const celula = (lat, lon) => [((Math.floor(lon + 180) % GW) + GW) % GW, Math.max(0, Math.min(GH - 1, Math.floor(90 - lat)))];
+  const agua = (x, y) => V.mar[y * GW + x];
+  function porto(lat, lon) { // nearest sea cell
+    const [x0, y0] = celula(lat, lon);
+    for (let r = 0; r < 14; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const x = (x0 + dx + GW) % GW, y = y0 + dy; if (y >= 0 && y < GH && agua(x, y)) return y * GW + x; }
+    return -1;
+  }
+  const marMemo = {};
+  function caminhoMar(a, b) { // breadth-first search over the water only, so ships never cross land
+    if (a < 0 || b < 0) return null; const key = a + ':' + b; if (key in marMemo) return marMemo[key];
+    const de = new Int32Array(GW * GH).fill(-1), fila = [a]; de[a] = a;
+    for (let i = 0; i < fila.length && de[b] < 0; i++) {
+      const u = fila[i], x = u % GW, y = (u / GW) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const nx = (x + dx + GW) % GW, ny = y + dy; if (ny < 0 || ny >= GH) continue; const v = ny * GW + nx; if (de[v] < 0 && V.mar[v]) { de[v] = u; fila.push(v); } }
+    }
+    if (de[b] < 0) return marMemo[key] = null;
+    const p = []; for (let v = b; v !== a; v = de[v]) p.push(v); p.push(a); p.reverse();
+    return marMemo[key] = p.filter((_, i) => i % 3 === 0 || i === p.length - 1).map(v => V.llToV(90 - (((v / GW) | 0) + 0.5), (v % GW) + 0.5 - 180, 10.04));
+  }
+  const caminhoAr = (A, B) => { const a = V.llToV(A[0], A[1], 1), b = V.llToV(B[0], B[1], 1), ang = a.angleTo(b), eixo = new THREE.Vector3().crossVectors(a, b).normalize(); return Array.from({ length: 41 }, (_, i) => a.clone().applyAxisAngle(eixo, ang * i / 40).multiplyScalar(10.05 + Math.sin(Math.PI * i / 40) * Math.min(1.1, ang * 0.7))); };
+  const mat = hex => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.6 });
+  function veiculo(tipo, hex) {
+    const o = new THREE.Group(), bx = (w, h, d, c, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(0, y || 0, z || 0); o.add(m); };
+    if (tipo === 'navio') { bx(0.05, 0.022, 0.15, hex); bx(0.035, 0.03, 0.04, 0xffffff, 0.025, -0.035); }
+    else { bx(0.022, 0.022, 0.13, 0xffffff); bx(0.14, 0.006, 0.03, hex); bx(0.05, 0.006, 0.018, hex, 0, -0.055); bx(0.005, 0.035, 0.022, hex, 0.02, -0.055); }
+    return o;
+  }
+  const centro = id => V.centro[id];
+  const casa = c => { const [px, py] = capitalPx(CID.indexOf(c)); return V.pxToLatLon(px, py); };
+  function rotas() {
+    V.mov.forEach(m => V.frota.remove(m.o)); V.mov.length = 0;
+    V.linhas.children.slice().forEach(l => { V.linhas.remove(l); l.geometry.dispose(); l.material.dispose(); });
+    const linha = (pts, hex, op) => V.linhas.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: hex, transparent: true, opacity: op })));
+    const poe = (tipo, hex, pts, vel, fase) => { if (!pts || pts.length < 2 || V.mov.length > 60) return; const o = veiculo(tipo, hex); V.frota.add(o); V.mov.push({ o, pts, vel: vel / (pts.length - 1), t: fase }); };
+    const liga = (A, B, hex, navios, avioes, op) => {
+      const ar = caminhoAr(A, B), mar = caminhoMar(porto(...A), porto(...B));
+      linha(ar, hex, op); if (mar) linha(mar, hex, op * 0.6);
+      for (let i = 0; i < avioes; i++) poe('aviao', hex, ar, 2.2, i * 1.1 + Math.random() * 0.4);
+      for (let i = 0; i < navios; i++) poe('navio', hex, mar, 1.1, i * 0.9 + Math.random() * 0.4);
+    };
+    for (const [k, x] of Object.entries(W)) {
+      const id = +k.slice(1), B = centro(id); if (!B) continue;
+      for (const c of Object.keys(x.r || {})) if (COR[c]) liga(casa(c), B, COR[c], 2, 1, 0.7);
+      for (const c of Object.keys(x.g || {})) if (COR[c]) liga(casa(c), B, '#ff3b30', 3, 3, 0.9);
+      if (x.d && COR[x.d]) liga(casa(x.d), B, COR[x.d], 1, 1, 0.45);
+    }
+    // the rest of the world never stops either
+    const ix = n => V.names.indexOf(n);
+    [['China', 'Estados Unidos'], ['Brasil', 'França'], ['Japão', 'Austrália'], ['Índia', 'Reino Unido'], ['África do Sul', 'Argentina'], ['Rússia', 'China'], ['Estados Unidos', 'Alemanha']].forEach(([a, b], i) => {
+      const A = centro(ix(a)), B = centro(ix(b)); if (!A || !B) return;
+      const ar = caminhoAr(A, B), mar = caminhoMar(porto(...A), porto(...B));
+      poe('aviao', '#9aa7b4', ar, 1.6, i * 0.37); if (i % 2 === 0) poe('navio', '#8a939c', mar, 0.8, i * 0.21);
+    });
+  }
+  const _p = new THREE.Vector3(), _q = new THREE.Vector3();
+  function tick(dt) {
+    const esc = THREE.MathUtils.clamp((V.cam.position.length() - 10) * 0.42, 0.7, 3.2); // always big enough to see
+    for (const m of V.mov) {
+      m.o.scale.setScalar(esc);
+      m.t += dt * m.vel * 0.45; const u = m.t % 2, volta = u > 1, k = (volta ? 2 - u : u) * (m.pts.length - 1), i = Math.min(m.pts.length - 2, Math.floor(k)), f = k - i;
+      _p.lerpVectors(m.pts[i], m.pts[i + 1], f); m.o.position.copy(_p); m.o.up.copy(_p).normalize(); _q.copy(m.pts[volta ? i : i + 1]); if (_q.distanceToSquared(_p) > 1e-6) m.o.lookAt(_q);
+    }
+    const perto = V.cam.position.length() < 17, lado = V.cam.position.clone().normalize();
+    for (const p of V.cidades) {
+      _p.copy(p.v); const show = perto && _p.clone().normalize().dot(lado) > 0.75; p.el.style.display = show ? 'block' : 'none';
+      if (show) { _p.project(V.cam); p.el.style.left = (_p.x * 0.5 + 0.5) * innerWidth + 'px'; p.el.style.top = (-_p.y * 0.5 + 0.5) * innerHeight + 'px'; }
+    }
+  }
+
+  // snow of the time of year and mountains, from the same open elevation pictures used by maps
+  async function relevo() {
+    try {
+      const Z = 3, N = 8, merc = document.createElement('canvas'); merc.width = merc.height = 256 * N; const g = merc.getContext('2d', { willReadFrequently: true });
+      await Promise.all(Array.from({ length: N * N }, (_, i) => new Promise((ok, no) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { g.drawImage(im, (i % N) * 256, ((i / N) | 0) * 256); ok(); }; im.onerror = no; im.src = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${Z}/${i % N}/${(i / N) | 0}.png`; })));
+      const d = g.getImageData(0, 0, merc.width, merc.height).data, w = 2048, h = 1024;
+      const alt = document.createElement('canvas'), neve = document.createElement('canvas'); alt.width = neve.width = w; alt.height = neve.height = h;
+      const ai = alt.getContext('2d').createImageData(w, h), ni = neve.getContext('2d').createImageData(w, h);
+      const now = new Date(), inv = (1 + Math.cos(2 * Math.PI * (now.getMonth() + now.getDate() / 31 - 0.5) / 12)) / 2;
+      for (let y = 0; y < h; y++) {
+        const lat = 90 - (y + 0.5) / h * 180, rad = Math.max(-85, Math.min(85, lat)) * Math.PI / 180;
+        const my = Math.min(merc.height - 1, Math.floor((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2 * merc.height));
+        const al = Math.abs(lat), f = lat >= 0 ? inv : 1 - inv, kk = Math.max(0, al - 25) * 105;
+        for (let x = 0; x < w; x++) {
+          const s = (my * merc.width + Math.floor(x / w * merc.width)) * 4, el = d[s] * 256 + d[s + 1] + d[s + 2] / 256 - 32768, p = (y * w + x) * 4;
+          const gr = Math.max(0, Math.min(255, el / 6000 * 255)); ai.data[p] = ai.data[p + 1] = ai.data[p + 2] = gr; ai.data[p + 3] = 255;
+          const lon = x / w * 360 - 180, linha = 5200 - kk - f * kk + (lat > 35 && lat < 62 && lon > -11 && lon < 15 ? 900 : 0);
+          const n = el > 1 ? Math.max(0, Math.min(1, (el - linha + 500) / 1000)) * 0.9 : (al > 82 - f * 9 ? 0.85 : 0);
+          ni.data[p] = 240; ni.data[p + 1] = 246; ni.data[p + 2] = 255; ni.data[p + 3] = n * 255;
+        }
+      }
+      alt.getContext('2d').putImageData(ai, 0, 0); neve.getContext('2d').putImageData(ni, 0, 0);
+      const cor = document.createElement('canvas'); cor.width = V.tImg.width; cor.height = V.tImg.height; const cg = cor.getContext('2d'); cg.drawImage(V.tImg, 0, 0); cg.drawImage(neve, 0, 0, cor.width, cor.height);
+      const mt = V.globe.material, t = new THREE.CanvasTexture(cor); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = mt.map.anisotropy; mt.map = t; mt.bumpMap = new THREE.CanvasTexture(alt); mt.bumpScale = 6; mt.needsUpdate = true;
+    } catch (e) { /* no internet or blocked: the plain planet stays */ }
+  }
+
+  window.__mundo = {
+    init(o) {
+      const { gScene, globe, gCam, gc, idd, iw, ih, names, llToV, pxToLatLon, tImg, ui } = o;
+      V = { globe, cam: gCam, idd, iw, ih, names, llToV, pxToLatLon, tImg, mov: [], cidades: [], area: {}, centro: {}, mar: new Uint8Array(GW * GH) };
+      gc.minDistance = 10.45;
+      const soma = {};
+      for (let y = 0; y < ih; y += 2) { const lat = 90 - (y + 0.5) / ih * 180, cl = Math.cos(lat * Math.PI / 180);
+        for (let x = 0; x < iw; x += 2) { const id = idd[(y * iw + x) * 4]; if (!id || id >= 250) continue; const v = llToV(lat, x / iw * 360 - 180, 1); (soma[id] = soma[id] || new THREE.Vector3()).addScaledVector(v, cl); V.area[id] = (V.area[id] || 0) + 1; } }
+      for (const [id, v] of Object.entries(soma)) { v.normalize(); V.centro[id] = [Math.asin(v.y) * 180 / Math.PI, ((Math.atan2(v.z, -v.x) * 180 / Math.PI - 180 + 540) % 360) - 180]; }
+      for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) V.mar[y * GW + x] = idd[(Math.floor((y + 0.5) / GH * ih) * iw + Math.floor((x + 0.5) / GW * iw)) * 4] === 0 ? 1 : 0;
+      const over = document.createElement('canvas'); over.width = iw; over.height = ih; V.over = over; V.overTex = new THREE.CanvasTexture(over); V.overTex.colorSpace = THREE.SRGBColorSpace;
+      gScene.add(new THREE.Mesh(new THREE.SphereGeometry(10.015, 96, 64), new THREE.MeshBasicMaterial({ map: V.overTex, transparent: true, depthWrite: false })));
+      V.frota = new THREE.Group(); V.linhas = new THREE.Group(); gScene.add(V.frota, V.linhas);
+      for (const [, p] of RIOS) { const pts = []; for (let i = 0; i < p.length; i += 2) pts.push(llToV(p[i], p[i + 1], 1)); gScene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(new THREE.CatmullRomCurve3(pts).getPoints(120).map(v => v.normalize().multiplyScalar(10.022))), new THREE.LineBasicMaterial({ color: 0x3fb4ff }))); }
+      // cities: little 3D towns
+      const caixa = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat(0xd9dde3), CIDADES.length * 14), d = new THREE.Object3D(); let n = 0;
+      CIDADES.forEach(([t, lat, lon], ci) => {
+        for (let i = 0; i < 14; i++) { const a = i * 2.4 + ci, r = Math.sqrt(i) * 0.14, h = 0.012 + ((i * 7 + ci) % 5) * 0.008 * (1 - i / 20);
+          d.position.copy(llToV(lat + Math.sin(a) * r, lon + Math.cos(a) * r, 10 + h / 2)); d.lookAt(0, 0, 0); d.scale.set(0.014, 0.014, h); d.updateMatrix(); caixa.setMatrixAt(n++, d.matrix); }
+        const el = document.createElement('div'); el.className = 'pin'; el.textContent = '🏙️ ' + t; ui.appendChild(el); V.cidades.push({ el, v: llToV(lat, lon, 10.07) });
+      });
+      gScene.add(caixa);
+      const st = document.createElement('style'); st.textContent = `body.earth #nvBtn,body.earth #trofeu,body.earth #dnChip{display:none!important}#mBox{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 34px);max-height:46vh;overflow-y:auto;pointer-events:auto;display:none;background:rgba(10,18,26,.94);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:10px 12px;font-size:13px}#mBox .mh{display:flex;justify-content:space-between;align-items:center;font-size:16px}#mBox .mr{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#mBox button{border:0;border-radius:10px;padding:8px 10px;background:#243447;color:#fff;font:700 12px system-ui,sans-serif}`; document.head.appendChild(st);
+      V.box = document.createElement('div'); V.box.id = 'mBox'; ui.appendChild(V.box);
+      V.box.onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.mk;
+        if (k === 'x') { sel = 0; confirmWar = 0; V.box.style.display = 'none'; return; }
+        if (k === 'war') { if (confirmWar !== sel) { confirmWar = sel; return ficha(); } confirmWar = 0; return acao('guerra'); }
+        acao(k, b.dataset.ma); };
+      redraw(); relevo(); ler().then(renda);
+      window.__mundoIr = n => { const id = names.indexOf(n), B = V.centro[id]; if (!B) return false; gc.autoRotate = false; gCam.position.copy(llToV(B[0] - 8, B[1], 19)); gc.update(); sel = id; ficha(); return true; };
+      return { tick, tap(id) { sel = id; confirmWar = 0; ficha(); ler().then(ficha); }, hide() { sel = 0; V.box.style.display = 'none'; } };
+    }
+  };
+  setInterval(() => { if (document.hidden || !V) return; if (window.__earthOn && window.__earthOn()) ler(); renda(); }, 45000);
+  // zooming all the way out of Eurásia takes you to the planet, no button needed
+  let longe = true;
+  setInterval(() => {
+    const d = camera.position.distanceTo(controls.target), lim = controls.maxDistance;
+    if (d < lim * 0.8) longe = false;
+    else if (d > lim * 0.96 && !longe && controls.enabled) { longe = true; const b = document.getElementById('bEarth'); if (b) b.click(); }
+  }, 400);
+}
 }
 
 // =====================================================================
@@ -6478,7 +6741,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798223696').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798223696', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798224578').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798224578', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7900,8 +8163,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798223696', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798223696', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798224578', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798224578', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10126,7 +10389,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798223696" poster="nv/${escH(P.video)}.jpg?v=1798223696" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798224578" poster="nv/${escH(P.video)}.jpg?v=1798224578" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -13470,7 +13733,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798223696', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798224578', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -14275,10 +14538,6 @@ window.__nightTick = (dt, t) => {
 };
 }
 
-// ---- "real world" mode: a separate page, so the continent is not slowed down ----
-const mrBtn = document.createElement('button'); mrBtn.id = 'mrBtn'; mrBtn.textContent = '🌎 Mundo real'; document.body.appendChild(mrBtn);
-mrBtn.style.cssText = 'position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 180px);z-index:5;background:rgba(10,16,26,.72);color:#fff;border:0;border-radius:11px;padding:8px 10px;font:800 12px system-ui,sans-serif';
-mrBtn.onclick = () => { if (location.hostname.endsWith('github.io') || location.hostname === 'localhost') location.href = 'mundo.html'; else window.open('https://davihistorias.github.io/baselunar/eurasia/mundo.html', '_blank'); };
 
 // =====================================================================
 // ---------- MAP EDITOR: raise / lower / flatten / smooth the ground, remove rivers and roads ----------
@@ -14579,7 +14838,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798223696';
+const BUILD = '1798224578';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
