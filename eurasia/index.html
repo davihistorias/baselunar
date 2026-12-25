@@ -6349,7 +6349,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798160227').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798160227', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798162098').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798162098', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -7718,8 +7718,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798160227', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798160227', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798162098', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798162098', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -7907,6 +7907,15 @@ const mundAtual = () => { for (let s = contDone(); s >= 0; s--) if (over(cont(s)
 function clubs(s) {
   if (CW.has(s)) return CW.get(s);
   const base = mundBase(s), r = frng(s, 7373), ch = winner(cont(s).final), eur = { ...ch, f: 1.15, id: 'cl' + ch.k };
+  // from the tournament after 25/12/2026: one club per continent; the European one waits in the semi-final
+  if (wm(`M${s}.q0`, eur, eur, base, true).ts > Date.UTC(2026, 11, 27)) {
+    const um = c => shuf(CLW.filter(t => t.cont === c), r)[0], europeu = um('Europa');
+    const L = shuf([eur, ...['América do Sul', 'América do Norte', 'Ásia', 'África', 'Oceania'].map(um)], r);
+    const qf = [0, 1, 2].map(n => wm(`M${s}.q${n}`, L[n * 2], L[n * 2 + 1], base, true));
+    const sf = [wm(`M${s}.s0`, winner(qf[0]), winner(qf[1]), base + 1, true), wm(`M${s}.s1`, europeu, winner(qf[2]), base + 1, true)];
+    const E = { s, eur, qf, sf, europeu, final: wm(`M${s}.f`, winner(sf[0]), winner(sf[1]), base + 2, true) };
+    CW.set(s, E); return E;
+  }
   const fortes = shuf(CLW.filter(t => t.f >= 1.18), r).slice(0, 3), outros = shuf(CLW.filter(t => t.f < 1.18), r).slice(0, 4);
   const L = shuf([eur, ...fortes, ...outros], r);
   const qf = [0, 1, 2, 3].map(n => wm(`M${s}.q${n}`, L[n * 2], L[n * 2 + 1], base, true));
@@ -7920,7 +7929,7 @@ function mundDay(d) {
     for (let p = 0; p < 3; p++) {
       const L = fases[p]; if (Math.floor((L[0].ts + BR_MS) / DAY_MS) !== d) continue;
       if (p && !fases[p - 1].every(over)) return [];
-      return L.map(m => ({ m, comp: 'Mundial de Clubes', h: 'mundial.clubes', lbl: p === 2 ? 'FINAL do Mundial de Clubes' : p === 1 ? 'Semifinal do Mundial' : 'Quartas do Mundial', champ: p === 2 }));
+      return L.map(m => ({ m, comp: 'Mundial de Clubes', h: 'mundial.clubes', lbl: p === 2 ? 'FINAL do Mundial de Clubes' : p === 1 ? 'Semifinal do Mundial' : E.europeu ? '1ª fase do Mundial' : 'Quartas do Mundial', champ: p === 2 }));
     }
   }
   return [];
@@ -8082,14 +8091,15 @@ function worldHTML() {
 }
 function clubHTML() {
   const s = mundAtual();
-  let h = wbox('🌐', 'Mundial de Clubes', 'Só o campeão da Eurocup vai, contra 7 clubes de fora. Jogos às 22h.');
+  let h = wbox('🌐', 'Mundial de Clubes', 'Só o campeão da Eurocup vai. Jogos às 22h. Do próximo em diante: um clube por continente.');
   if (s < 0) { const n = contDone() + 1;
     h += later(`Ainda não tem representante. A final da Eurocup é ${wd(n, 2)}; o Mundial começa em seguida.`);
     h += `<h5>${CLW.length} clubes de fora podem ser sorteados</h5>` + [...new Set(CLW.map(t => t.cont))].map(c => `<h5>${c}</h5><p class="nota">${CLW.filter(t => t.cont === c).map(t => t.name).join(' · ')}</p>`).join('');
     return h; }
   const E = clubs(s), b = mundBase(s);
   h += over(E.final) ? `<div class="big">${crest(winner(E.final))}<div><b>${winner(E.final).name} é campeão mundial!</b></div></div>` : `<div class="big">${crest(E.eur)}<div><b>${E.eur.name}</b><br><small>representa a Eurásia</small></div></div>`;
-  h += `<h5>Quartas de final · ${dd(b)}</h5>` + E.qf.map(m => card(m)).join('');
+  h += `<h5>${E.europeu ? '1ª fase' : 'Quartas de final'} · ${dd(b)}</h5>` + E.qf.map(m => card(m)).join('');
+  if (E.europeu && !E.qf.every(over)) h += `<p class="nota">${E.europeu.name} (Europa) já entra direto na semifinal.</p>`;
   if (E.qf.every(over)) h += `<h5>Semifinais · ${dd(b + 1)}</h5>` + E.sf.map(m => card(m)).join('');
   if (E.sf.every(over)) h += `<h5>Final · ${dd(b + 2)}</h5>` + card(E.final);
   if (s > 0) h += '<h5>Última final</h5>' + card(clubs(s - 1).final);
@@ -9864,7 +9874,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${escH(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798160227" poster="nv/${escH(P.video)}.jpg?v=1798160227" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798162098" poster="nv/${escH(P.video)}.jpg?v=1798162098" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -11923,7 +11933,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798160227', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798162098', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -12978,7 +12988,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798160227';
+const BUILD = '1798162098';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
