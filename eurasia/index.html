@@ -1801,13 +1801,13 @@ function renderOwners() {
     const st = mine ? '✅ Este é o seu país' : o ? `👑 Comandado por ${esc(dn(o.name))}` : 'O dono ainda não entrou';
     return `<div class="nrow">${FLAG_URI[k] ? `<img src="${FLAG_URI[k]}" alt="" style="width:42px;height:auto;border-radius:3px;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.4)">` : ''}<div class="nm">${esc(n.name)}<span class="st">${st}</span></div></div>`;
   }).join('');
-  const k = myCode ? CID.indexOf(myCountry()) : -1;
+  const k = myCode ? CID.indexOf(myCountry()) : -1, convidado = !myCode && ls.get('eu_convidado') === '1';
   document.getElementById('playWho').innerHTML = myCode
     ? `Você é <b>${esc(dn(myCode))}</b> (${myCode}) e comanda <b>${esc(NATIONS[k].name)}</b>. Este aparelho já lembra de você.`
-    : 'Digite a sua letra só uma vez. Depois o mapa já sabe quem você é.';
-  document.getElementById('playName').style.display = myCode ? 'none' : 'flex';
-  document.getElementById('playOut').style.display = myCode ? 'inline-block' : 'none';
-  document.getElementById('bPlay').textContent = myCode ? `${myCode} · ${NATIONS[k].name.replace('República de ', '')}` : 'Entrar';
+    : convidado ? 'Você é <b>convidado</b> (P), sem país. Abra o app 🎁 Amigo Secreto.' : 'Digite a sua letra só uma vez. Depois o mapa já sabe quem você é.';
+  document.getElementById('playName').style.display = myCode || convidado ? 'none' : 'flex';
+  document.getElementById('playOut').style.display = myCode || convidado ? 'inline-block' : 'none';
+  document.getElementById('bPlay').textContent = myCode ? `${myCode} · ${NATIONS[k].name.replace('República de ', '')}` : convidado ? 'P · Convidado' : 'Entrar';
   markDirty();
 }
 async function patch(body) {
@@ -1818,8 +1818,12 @@ function randKey() { const a = new Uint8Array(16); crypto.getRandomValues(a); re
 async function login() {
   const inp = document.getElementById('nameIn');
   const code = (inp.value || '').trim().toUpperCase();
+  if (code === 'P') {   // guest: no country, joins the secret santa
+    myCode = ''; ls.set('eu_code', null); ls.set('eu_convidado', '1'); inp.style.borderColor = ''; renderOwners();
+    document.getElementById('play').style.display = 'none'; toast('🎁 Bem-vindo, convidado! Você não comanda país.'); if (window.openAmigo) window.openAmigo(); return;
+  }
   if (!CODES[code]) { inp.style.borderColor = '#e05050'; toast('Letra não reconhecida. Use a letra que você recebeu.'); return; }
-  myCode = code; ls.set('eu_code', code);
+  myCode = code; ls.set('eu_code', code); ls.set('eu_convidado', null);
   const c = CODES[code], idx = CID.indexOf(c);
   // first time this player enters: mark the country as theirs for everyone
   if (!SANDBOX && !owners[c]) {
@@ -1833,7 +1837,7 @@ async function login() {
 }
 document.getElementById('loginBtn').onclick = login;
 document.getElementById('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
-document.getElementById('playOut').onclick = () => { myCode = ''; ls.set('eu_code', null); document.getElementById('nameIn').value = ''; renderOwners(); };
+document.getElementById('playOut').onclick = () => { myCode = ''; ls.set('eu_code', null); ls.set('eu_convidado', null); document.getElementById('nameIn').value = ''; renderOwners(); };
 document.getElementById('bPlay').onclick = () => { const p = document.getElementById('play'); p.style.display = p.style.display === 'block' ? 'none' : 'block'; setMode(true); };
 document.getElementById('playX').onclick = () => { document.getElementById('play').style.display = 'none'; };
 // live updates
@@ -6374,7 +6378,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798167500').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798167500', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798169047').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798169047', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -6978,7 +6982,7 @@ let AC = null; addEventListener('pointerdown', () => { try { AC = AC || new (win
 const beep = (freqs, step) => { if (!AC || AC.state !== 'running') return; freqs.forEach((f, i) => { const o = AC.createOscillator(), g = AC.createGain(), at = AC.currentTime + i * step; o.frequency.value = f; g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.12, at + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, at + step * 0.9); o.connect(g).connect(AC.destination); o.start(at); o.stop(at + step); }); };
 const buzz = v => { try { navigator.vibrate && navigator.vibrate(v); } catch (e) {} };
 const shown = id => { const e = document.getElementById(id); return e && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'; };
-const busy = () => document.hidden || document.getElementById('phEx') || [...document.querySelectorAll('video')].some(v => !v.paused && v.offsetParent) || ['play', 'econ', 'onu', 'gram', 'bank', 'news', 'mapas', 'protUI', 'tele', 'zap', 'camView', 'ads', 'gst', 'gov'].some(shown) || document.getElementById('panel').classList.contains('open');
+const busy = () => document.hidden || document.getElementById('phEx') || [...document.querySelectorAll('video')].some(v => !v.paused && v.offsetParent) || ['play', 'econ', 'onu', 'gram', 'bank', 'news', 'mapas', 'protUI', 'tele', 'zap', 'camView', 'ads', 'gst', 'gov', 'amg'].some(shown) || document.getElementById('panel').classList.contains('open');
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const nome = c => NATIONS[kOf(c)].name.replace('República de ', '');
 const myC = () => myCountry() || pick(ECON_C);
@@ -7743,8 +7747,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798167500', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798167500', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798169047', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798169047', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -9924,7 +9928,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798167500" poster="nv/${escH(P.video)}.jpg?v=1798167500" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798169047" poster="nv/${escH(P.video)}.jpg?v=1798169047" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -11036,9 +11040,9 @@ const APPS = {   // id: [icon, label, colour 1, colour 2]
   bMoe: ['💱', 'Moedas', '#3fbf8a', '#0b4f3a'],
   bReset: ['🧭', 'Início', '#5b6b82', '#232c3b'], bTop: ['🛰️', 'Vista de cima', '#3b4a63', '#0d1524'], bPlay: ['👑', null, '#f6c445', '#a86f05'], bEcon: ['🏛️', 'Painel', '#49a3e8', '#17527e'],
   bBuild: ['🏗️', 'Construir', '#f09a35', '#7d430a'], bTele: ['🌀', 'Teleporte', '#a873ff', '#431f86'], bProt: ['🚨', 'Crises', '#f0665a', '#801d14'], bEarth: ['🌐', 'Terra', '#35c3d6', '#0b4c63'], bMore: ['⚙️', 'Ajustes', '#a9b2bf', '#49525f'],
-  bMelhor: ['📈', 'Melhorar', '#1fa06a', '#0c4a37'], bGov: ['🧠', 'Governo', '#6a4dff', '#27176b'], bAds: ['📢', 'EuroAds', '#ff9000', '#000000'], bGram: [null, 'Eurogram', '#8a2bff', '#ff2fd0'], bZap: ['💬', 'EuroZap', '#3be37a', '#0b7d55'], bBank: ['🏦', 'Eurabank', '#9a4dff', '#35107f'], bTig: ['🦁', 'Leãozinho', '#ff9a1f', '#d94f00'], bTrade: ['🤝', 'Comércio', '#23b08a', '#0c5a46'], bCall: ['📞', 'Telefone', '#4fd865', '#15803d'], bRank: ['🏆', 'Ranking', '#ffd34d', '#b7791f'], bLug: ['🏙️', 'Lugares', '#ff7a59', '#9c2f6a'], bNY: ['🎉', 'Festas', '#5b4bd6', '#1a1145'], bCam: ['📷', 'Câmera', '#8b93a1', '#1d2129'], bFut: ['⚽', 'EuroScore', '#25b063', '#0b5a2e'], bNews: ['📰', 'Jornal', '#d9cfb6', '#7a6f55'], bOnu: ['🕊️', 'OPCE', '#6f8cf0', '#22307a'], bMapas: ['🗺️', 'Mapas', '#48d29c', '#125c46'], bWalk: ['🚶', 'Andar', '#5fd36f', '#1c6b35']
+  bMelhor: ['📈', 'Melhorar', '#1fa06a', '#0c4a37'], bGov: ['🧠', 'Governo', '#6a4dff', '#27176b'], bAmigo: ['🎁', 'Amigo Secreto', '#c81e34', '#0d5c33'], bAds: ['📢', 'EuroAds', '#ff9000', '#000000'], bGram: [null, 'Eurogram', '#8a2bff', '#ff2fd0'], bZap: ['💬', 'EuroZap', '#3be37a', '#0b7d55'], bBank: ['🏦', 'Eurabank', '#9a4dff', '#35107f'], bTig: ['🦁', 'Leãozinho', '#ff9a1f', '#d94f00'], bTrade: ['🤝', 'Comércio', '#23b08a', '#0c5a46'], bCall: ['📞', 'Telefone', '#4fd865', '#15803d'], bRank: ['🏆', 'Ranking', '#ffd34d', '#b7791f'], bLug: ['🏙️', 'Lugares', '#ff7a59', '#9c2f6a'], bNY: ['🎉', 'Festas', '#5b4bd6', '#1a1145'], bCam: ['📷', 'Câmera', '#8b93a1', '#1d2129'], bFut: ['⚽', 'EuroScore', '#25b063', '#0b5a2e'], bNews: ['📰', 'Jornal', '#d9cfb6', '#7a6f55'], bOnu: ['🕊️', 'OPCE', '#6f8cf0', '#22307a'], bMapas: ['🗺️', 'Mapas', '#48d29c', '#125c46'], bWalk: ['🚶', 'Andar', '#5fd36f', '#1c6b35']
 };
-const GRID = ['bPlay', 'bEcon', 'bGov', 'bMelhor', 'bMoe', 'bOnu', 'bFut', 'bNews', 'bTig', 'bTrade', 'bCall', 'bRank', 'bNY', 'bLug', 'bProt', 'bMapas', 'bAds', 'bBuild', 'bWalk', 'bTele', 'bReset', 'bTop', 'bEarth', 'bMore'], DOCK = ['bGram', 'bZap', 'bCam', 'bBank'];
+const GRID = ['bPlay', 'bEcon', 'bGov', 'bMelhor', 'bMoe', 'bOnu', 'bFut', 'bNews', 'bTig', 'bTrade', 'bCall', 'bRank', 'bNY', 'bLug', 'bProt', 'bMapas', 'bAmigo', 'bAds', 'bBuild', 'bWalk', 'bTele', 'bReset', 'bTop', 'bEarth', 'bMore'], DOCK = ['bGram', 'bZap', 'bCam', 'bBank'];
 
 const css = document.createElement('style');
 css.textContent = `
@@ -11241,6 +11245,134 @@ el.addEventListener('click', async e => {
 });
 const open = async () => { el.style.display = 'flex'; main.innerHTML = '<p class="nota">Carregando…</p>'; if (await load()) list(); else { list(); toast('Sem conexão: não deu para carregar.'); } };
 const bt = document.getElementById('bAds'); if (bt) bt.onclick = open;
+}
+
+// ---------- AMIGO SECRETO: the four players plus a guest "P" with no country (Firebase onu/amigo) ----------
+{
+const css = document.createElement('style');
+css.textContent = `#amg{position:fixed;inset:0;z-index:33;background:linear-gradient(170deg,#7a0d1b,#22060a 55%,#0d3b22);color:#fff;display:none;flex-direction:column;font-family:system-ui,sans-serif}
+#amg header{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 12px) 14px 10px}#amg header b{font-size:22px}
+#amg button{border:0;border-radius:14px;background:#ffffff22;color:#fff;font-weight:800;min-height:46px;padding:0 16px;font-size:15px}#amg .go{background:#ffd34d;color:#3a1500}
+#amg main{flex:1;min-height:0;overflow-y:auto;padding:6px 14px calc(env(safe-area-inset-bottom) + 30px);display:flex;flex-direction:column;gap:12px}
+#amg .c{background:#0006;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;flex:none}#amg h3{margin:0;font-size:18px}#amg p{margin:0;font-size:14px;opacity:.9}
+#amg img{max-width:100%;border-radius:14px;align-self:center}#amg input{color:#fff;background:#0007;border:1px solid #ffffff55;border-radius:12px;padding:11px;font:inherit;min-width:0}
+#amg .msgs{flex:1;display:flex;flex-direction:column;gap:7px}#amg .m{max-width:80%;padding:9px 12px;border-radius:14px;background:#ffffff24;overflow-wrap:anywhere;align-self:flex-start}#amg .m.me{align-self:flex-end;background:#1f7a46}
+#amg .l{display:flex;gap:8px}#amg .l input{flex:1}#amg .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}`;
+document.head.appendChild(css);
+const el = document.createElement('div'); el.id = 'amg';
+el.innerHTML = '<header><b>🎁 Amigo Secreto</b><button data-x>✕ fechar</button></header><main></main>';
+document.body.appendChild(el);
+const main = el.querySelector('main'), LK = 'eu_amigo_local', ALL = ['L', 'R', 'G', 'M', 'P'];
+const eu = () => myCode || (ls.get('eu_convidado') === '1' ? 'P' : '');
+let D = {}, view = 'home', timer = 0, seen = '';
+const node = (o, path) => path.split('/').reduce((a, k) => a && a[k], o);
+const load = async () => { if (SANDBOX) { try { D = JSON.parse(ls.get(LK) || '{}'); } catch (e) { D = {}; } return true; } try { D = (await getJ('onu/amigo')) || {}; return true; } catch (e) { return false; } };
+const save = async (path, v) => {
+  if (!SANDBOX) { try { if (!(await wr('PUT', 'onu/amigo/' + path, v))) return false; } catch (e) { return false; } }
+  const ks = path.split('/'), last = ks.pop(); let o = D; for (const k of ks) o = o[k] || (o[k] = {}); o[last] = v;
+  if (SANDBOX) ls.set(LK, JSON.stringify(D));
+  return true;
+};
+const rodada = () => 'r' + (+D.rodada || 1);
+const R = p => node(D, rodada() + '/' + p);
+const nome = c => c === 'P' ? String((D.nomes || {}).P || 'P (convidado)').slice(0, 20) : ({ L: 'Lúcio', R: 'Caramelo', G: 'Gersus', M: 'Marco' })[c];
+// the same draw on every phone: one single circle, so nobody draws themself
+function sorteio() {
+  let h = 2166136261; for (const ch of 'amigo-eurasia-2026-' + rodada()) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  let s = (h >>> 0) % 2147483646 + 1; const rnd = () => (s = s * 48271 % 2147483647) / 2147483647;
+  for (let i = 0; i < 8; i++) rnd();
+  const l = ALL.slice(); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+  return Object.fromEntries(l.map((c, i) => [c, l[(i + 1) % l.length]]));
+}
+const safeImg = s => typeof s === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
+function home() {
+  view = 'home';
+  const me = eu();
+  if (!me) { main.innerHTML = '<div class="c"><p>Entre com a sua letra no app 👑 para participar. Quem não tem país usa a letra <b>P</b>.</p></div>'; return; }
+  if (me === 'P' && !(D.nomes || {}).P) { main.innerHTML = '<div class="c"><h3>Como te chamam?</h3><input id="amN" maxlength="20" placeholder="Seu nome ou apelido"><button class="go" data-nome>Entrar na brincadeira</button></div>'; return; }
+  const alvo = sorteio()[me], meu = R('p/' + alvo), ganhei = R('p/' + me), g = R('g/' + me) || {};
+  let h = `<div class="c"><p>Oi, ${escH(nome(me))}! Você tirou:</p>${ls.get('eu_amg_vi_' + me + rodada()) ? `<h3>🤫 ${escH(nome(alvo))}</h3>` : '<button class="go" data-ver>👀 Ver quem eu tirei</button>'}</div>`;
+  if (ls.get('eu_amg_vi_' + me + rodada())) {
+    h += `<div class="c"><h3>🎁 Seu presente para ${escH(nome(alvo))}</h3>${meu && safeImg(meu.ph) ? `<img src="${meu.ph}" alt="">${meu.t ? `<p>“${escH(meu.t)}”</p>` : ''}<button data-chat="${alvo}">💬 Conversar escondido com ${escH(nome(alvo))}</button><button data-mandar>Trocar o presente</button>` : '<p>Escolha uma imagem para ser o presente.</p><button class="go" data-mandar>Escolher presente</button>'}</div>`;
+  }
+  h += '<div class="c"><h3>📦 O seu presente</h3>';
+  if (ganhei && safeImg(ganhei.ph)) {
+    h += `<img src="${ganhei.ph}" alt="">${ganhei.t ? `<p>“${escH(ganhei.t)}”</p>` : ''}<button data-chat="${me}">💬 Conversar com o amigo secreto</button>`;
+    const quem = Object.keys(sorteio()).find(c => sorteio()[c] === me);
+    h += g.ok ? `<h3>🎉 Era ${escH(nome(quem))}! Você descobriu em ${g.n} ${g.n > 1 ? 'tentativas' : 'tentativa'}.</h3>` : `<p>Quem será que mandou?${g.n ? ` (errou ${g.n}x)` : ''}</p><div class="g">${ALL.filter(c => c !== me).map(c => `<button data-chute="${c}">${escH(nome(c))}</button>`).join('')}</div>`;
+  } else h += '<p>Ainda não chegou. Quando chegar, aparece aqui com o chat para descobrir quem foi.</p>';
+  h += '</div>';
+  if (ALL.every(c => (R('g/' + c) || {}).ok)) h += '<button class="go" data-nova>🔁 Todo mundo descobriu: sortear de novo</button>';
+  main.innerHTML = h;
+}
+function form() {
+  view = 'form';
+  const alvo = sorteio()[eu()];
+  main.innerHTML = `<div class="c"><h3>Presente para ${escH(nome(alvo))}</h3><input type="file" accept="image/*" id="amF"><img id="amP" alt="" style="display:none"><input id="amT" maxlength="80" placeholder="Bilhete (sem assinar!)"><button class="go" data-enviar>Embrulhar e enviar 🎀</button><button data-back>Voltar</button><p>A foto vai para o jogo, que é público na internet. Use só fotos que você pode mostrar.</p></div>`;
+  let ph = '';
+  document.getElementById('amF').onchange = e => {
+    const file = e.target.files && e.target.files[0]; if (!file) return;
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      let side = 720, out = '';
+      for (let i = 0; i < 8; i++, side = Math.round(side * 0.82)) { const k = Math.min(1, side / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k)); const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); out = c.toDataURL('image/jpeg', 0.72); if (out.length < 90000) break; }
+      URL.revokeObjectURL(url); ph = out; const p = document.getElementById('amP'); p.src = out; p.style.display = 'block';
+    };
+    img.onerror = () => toast('Não deu para abrir essa foto.'); img.src = url;
+  };
+  main.querySelector('[data-enviar]').onclick = async e => {
+    e.stopPropagation(); if (!ph) return toast('Escolha uma imagem.');
+    const b = e.target; b.disabled = true;
+    if (await save(rodada() + '/p/' + alvo, { ph, t: document.getElementById('amT').value.trim().slice(0, 80), ts: Date.now() })) { toast('🎁 Presente enviado!'); home(); } else { b.disabled = false; toast('Não deu para enviar.'); }
+  };
+}
+// the chat belongs to whoever receives: "to" is that person, the other side is the hidden giver
+const lista = to => Object.values(R('c/' + to) || {}).filter(x => x && typeof x.t === 'string').sort((a, b) => a.ts - b.ts).slice(-60);
+function msgs(to) {
+  const box = main.querySelector('.msgs'); if (!box) return;
+  const meu = to === eu() ? 'r' : 'g', l = lista(to), sig = to + l.length;
+  if (sig === seen) return; seen = sig;
+  box.innerHTML = l.length ? l.map(x => `<div class="m${x.w === meu ? ' me' : ''}">${escH(x.t.slice(0, 200))}</div>`).join('') : '<p>Mande a primeira mensagem.</p>';
+  main.scrollTop = main.scrollHeight;
+}
+function chat(to) {
+  view = 'chat:' + to; seen = '';
+  const souEu = to === eu();
+  main.innerHTML = `<div class="c"><button data-back>‹ Voltar</button><h3>${souEu ? '🎅 Amigo secreto misterioso' : '💬 ' + escH(nome(to))}</h3><p>${souEu ? 'Faça perguntas para descobrir quem é.' : `${escH(nome(to))} não sabe que é você. Não se entregue!`}</p></div><div class="msgs"></div><div class="l"><input id="amM" maxlength="200" placeholder="Mensagem"><button class="go" data-send="${to}">➤</button></div>`;
+  msgs(to);
+  document.getElementById('amM').onkeydown = e => { if (e.key === 'Enter') main.querySelector('[data-send]').click(); };
+}
+el.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset, me = eu();
+  if (b.hasAttribute('data-x')) { el.style.display = 'none'; clearInterval(timer); }
+  else if (b.hasAttribute('data-back')) home();
+  else if (b.hasAttribute('data-nome')) { const n = document.getElementById('amN').value.trim().slice(0, 20); if (!n) return toast('Escreva um nome.'); if (await save('nomes/P', n)) home(); else toast('Sem conexão.'); }
+  else if (b.hasAttribute('data-ver')) { ls.set('eu_amg_vi_' + me + rodada(), '1'); home(); }
+  else if (b.hasAttribute('data-mandar')) form();
+  else if (d.chat) chat(d.chat);
+  else if (d.send) {
+    const i = document.getElementById('amM'), t = i.value.trim().slice(0, 200); if (!t) return; i.value = '';
+    if (await save(rodada() + '/c/' + d.send + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), { w: d.send === me ? 'r' : 'g', t, ts: Date.now() })) msgs(d.send); else { i.value = t; toast('Não deu para enviar.'); }
+  } else if (d.chute) {
+    if (!confirm('Chutar que foi ' + nome(d.chute) + '?')) return;
+    const s = sorteio(), ok = s[d.chute] === me, g = R('g/' + me) || {};
+    if (await save(rodada() + '/g/' + me, { n: (g.n || 0) + 1, ok: ok ? 1 : 0 })) { toast(ok ? '🎉 Acertou!' : '❌ Não foi ' + nome(d.chute)); home(); } else toast('Sem conexão.');
+  } else if (b.hasAttribute('data-nova')) { if (await save('rodada', (+D.rodada || 1) + 1)) home(); }
+});
+const open = async () => {
+  el.style.display = 'flex'; main.innerHTML = '<div class="c"><p>Carregando…</p></div>';
+  const ok = await load(); if (!ok) toast('Sem conexão: não deu para carregar.'); home();
+  clearInterval(timer);
+  let last = JSON.stringify(D);
+  timer = setInterval(async () => {
+    if (el.style.display === 'none' || document.hidden || view === 'form' || !(await load())) return;
+    const now = JSON.stringify(D); if (now === last) return; last = now;
+    if (view.startsWith('chat:')) msgs(view.slice(5)); else if (view === 'home' && !document.getElementById('amN')) home();
+  }, 4000);
+};
+window.openAmigo = open;
+const bt = document.getElementById('bAmigo'); if (bt) bt.onclick = open;
 }
 
 // ---------- MELHORAR: what is pushing the country up or down, things to do about it, and ways to earn ----------
@@ -12397,7 +12529,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798167500', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798169047', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -13452,7 +13584,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798167500';
+const BUILD = '1798169047';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
