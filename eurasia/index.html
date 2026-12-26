@@ -2150,7 +2150,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798244882' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798245931' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -6737,7 +6737,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798244882').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798244882', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798245931').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798245931', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8159,8 +8159,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798244882', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798244882', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798245931', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798245931', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10400,7 +10400,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798244882" poster="nv/${escH(P.video)}.jpg?v=1798244882" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798245931" poster="nv/${escH(P.video)}.jpg?v=1798245931" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -11844,7 +11844,7 @@ const ARTISTAS = {
   bringel: { n: 'Bringel', c: ['#d9a514', '#3a2503'], ico: '👑', o: 58400000, foto: BASE + 'bringel.jpg', bio: 'O maior artista de Eurásia. A música toca pelo player oficial do YouTube.' }
 };
 // Bringel's song plays through the official YouTube player, shown where the cover goes
-SPT_MUSICAS.push({ id: 'br1', t: 'Oh Mãe, Compra Bobbie Goods', a: 'bringel', d: 0, l: [], yt: 'o4i_GbP5B2o' });
+SPT_MUSICAS.push({ id: 'br1', t: 'Oh Mãe, Compra Bobbie Goods', a: 'bringel', d: 0, l: [], yt: 'o4i_GbP5B2o', cred: 'MC Bringel, Lukão Mec' });
 const M = Object.fromEntries(SPT_MUSICAS.map(m => [m.id, m])), TODAS = SPT_MUSICAS.map(m => m.id);
 const ARTE = { lj1: ['💞', '#ff4f87', '#4b1248'], lj2: ['🌑', '#3b3f56', '#07080d'], lj3: ['🍃', '#5ec9b5', '#14405a'], dn1: ['🔊', '#ff6a2b', '#5a0f10'], dn2: ['🗣️', '#2f9e5b', '#08301c'], dn3: ['🔥', '#e0245e', '#2b0636'] };
 const svg = (ico, a, b) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/><text x="50" y="52" font-size="44" text-anchor="middle" dominant-baseline="middle">${ico}</text></svg>`);
@@ -11951,7 +11951,7 @@ for (const ev of ['play', 'pause']) au.addEventListener(ev, () => { mini(); el.q
 au.addEventListener('error', () => { if (atual && !M[atual].yt) toast('Não consegui carregar essa música. Confira a internet.'); });
 
 // ---- pages ----
-const linha = (id, lista) => `<div class="m${id === atual ? ' on' : ''}"><button class="tx" data-toca="${id}" data-lista="${lista.join(',')}"><img src="${capa(id)}" alt="" loading="lazy"><span><b>${escH(M[id].t)}</b><small>${ARTISTAS[M[id].a].n}</small></span></button>
+const linha = (id, lista) => `<div class="m${id === atual ? ' on' : ''}"><button class="tx" data-toca="${id}" data-lista="${lista.join(',')}"><img src="${capa(id)}" alt="" loading="lazy"><span><b>${escH(M[id].t)}</b><small>${M[id].cred || ARTISTAS[M[id].a].n}</small></span></button>
 <button class="ic${curtidas.includes(id) ? ' on' : ''}" data-curte="${id}" aria-label="Curtir">${curtidas.includes(id) ? '♥' : '♡'}</button><button class="ic" data-add="${id}" aria-label="Pôr numa playlist">＋</button></div>`;
 const doArtista = k => TODAS.filter(id => M[id].a === k);
 const colecao = chave => {
@@ -12019,9 +12019,10 @@ function desenhaTela() {
     tela.dataset.yt = atual;
     tela.innerHTML = `<div class="cab"><button data-ac="baixa">⌄</button><span>TOCANDO NO SPORTIY</span><button data-add="${atual}">＋</button></div>
     <iframe style="flex:none;margin-top:40px;margin-bottom:28px" src="https://www.youtube-nocookie.com/embed/${m.yt}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="${escH(m.t)}"></iframe>
-    <div class="nome"><div><b>${escH(m.t)}</b><button style="font-size:15px;color:#c9c9c9" data-ir="art:${m.a}">${ARTISTAS[m.a].n}</button></div><button data-curte="${atual}" class="${coracao ? 'on' : ''}">${coracao ? '♥' : '♡'}</button></div>
+    <div class="nome"><div><b>${escH(m.t)}</b><button style="font-size:15px;color:#c9c9c9" data-ir="art:${m.a}">${m.cred}</button></div><button data-curte="${atual}" class="${coracao ? 'on' : ''}">${coracao ? '♥' : '♡'}</button></div>
     <div class="ctl" style="justify-content:center;gap:60px"><button data-ac="ant">⏮</button><button data-ac="prox">⏭</button></div>
-    <a href="https://youtu.be/${m.yt}" target="_blank" rel="noopener" style="text-align:center">Abrir no YouTube ↗</a>`;
+    <a href="https://youtu.be/${m.yt}" target="_blank" rel="noopener" style="text-align:center">Abrir no YouTube ↗</a>
+    <div class="sobre"><b>Créditos</b><br>Música: MC Bringel e Lukão Mec<br>Fonte: canal oficial Bringel, no YouTube</div>`;
     return;
   }
   delete tela.dataset.yt;
@@ -14087,7 +14088,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798244882', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798245931', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -15185,7 +15186,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798244882';
+const BUILD = '1798245931';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
