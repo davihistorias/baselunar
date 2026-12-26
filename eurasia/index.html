@@ -2150,7 +2150,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798244435' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798244691' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -6737,7 +6737,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798244435').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798244435', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798244691').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798244691', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8159,8 +8159,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798244435', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798244435', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798244691', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798244691', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -9894,7 +9894,7 @@ function donaoPosts() {
 // Bringel: the biggest artist of Eurásia, with the biggest profile on Eurogram
 const BRINGEL_OFF = { h: 'bringel', n: 'Bringel', ico: '👑', k: 2, col: '#a87f0c', seg: 58400000, bio: 'O maior artista de Eurásia 👑 Ouça no Sportiy. Perfil oficial.' };
 const BRINGEL_T0 = Date.UTC(2026, 11, 26, 0, 10);
-const BRINGEL_CAP = ['Meus clipes agora estão no Sportiy 👑🎧 Corre lá, Eurásia!', 'O maior de Eurásia chegou no Sportiy. Qual clipe é o seu favorito?', 'Obrigado, Eurásia. Sem vocês não tem show 💛'];
+const BRINGEL_CAP = ['Meu som agora está no Sportiy 👑🎧 Corre lá, Eurásia!', 'Oh Mãe, Compra Bobbie Goods já está no Sportiy 🎨', 'Obrigado, Eurásia. Sem vocês não tem show 💛'];
 function bringelPosts() {
   return BRINGEL_CAP.map((t, i) => {
     const ts = BRINGEL_T0 - i * 5 * 3600000, r = gR(hashS('bringel' + i)), P = { id: 'brg' + i, ts, a: offAuthor(BRINGEL_OFF), t, place: 'Eurásia', likes: Math.floor(2400000 + r() * 3000000), cm: [], kind: 'daily' };
@@ -10400,7 +10400,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798244435" poster="nv/${escH(P.video)}.jpg?v=1798244435" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798244691" poster="nv/${escH(P.video)}.jpg?v=1798244691" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -11841,12 +11841,14 @@ const ARTISTAS = {
   jack: { n: 'Lil Jackzin', c: ['#7b2ff7', '#2a0a5e'], ico: '🎤', o: 2184300, bio: 'Trap, rap e viagem. Três faixas no Sportiy.' },
   sinks: { n: 'two.sinks', c: ['#7a0b16', '#120306'], ico: '🖤', o: 4820000, foto: BASE + 'sinks.jpg', bio: 'Banda oficial. Um lugar novo no mapa a cada mês.' },
   donao: { n: 'MC Donão', c: ['#e5501e', '#4a0d0a'], ico: '🔊', o: 3800000, foto: 'gram/donao_3.jpg', bio: 'Cria do Morro da Esperança. O Baile do Donão é nosso.' },
-  bringel: { n: 'Bringel', c: ['#d9a514', '#3a2503'], ico: '👑', o: 58400000, bio: 'O maior artista de Eurásia.', videos: ['7maFDue06b4', 'o4i_GbP5B2o'] }
+  bringel: { n: 'Bringel', c: ['#d9a514', '#3a2503'], ico: '👑', o: 58400000, bio: 'O maior artista de Eurásia.' }
 };
+// Bringel's song plays through the official YouTube player, shown where the cover goes
+SPT_MUSICAS.push({ id: 'br1', t: 'Oh Mãe, Compra Bobbie Goods', a: 'bringel', d: 0, l: [], yt: 'o4i_GbP5B2o' });
 const M = Object.fromEntries(SPT_MUSICAS.map(m => [m.id, m])), TODAS = SPT_MUSICAS.map(m => m.id);
 const ARTE = { lj1: ['💞', '#ff4f87', '#4b1248'], lj2: ['🌑', '#3b3f56', '#07080d'], lj3: ['🍃', '#5ec9b5', '#14405a'], dn1: ['🔊', '#ff6a2b', '#5a0f10'], dn2: ['🗣️', '#2f9e5b', '#08301c'], dn3: ['🔥', '#e0245e', '#2b0636'] };
 const svg = (ico, a, b) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/><text x="50" y="52" font-size="44" text-anchor="middle" dominant-baseline="middle">${ico}</text></svg>`);
-const capa = id => (M[id].a === 'sinks' ? BASE + 'sinks.jpg' : svg(...ARTE[id]));
+const capa = id => (M[id].yt ? `https://i.ytimg.com/vi/${M[id].yt}/mqdefault.jpg` : M[id].a === 'sinks' ? BASE + 'sinks.jpg' : svg(...ARTE[id]));
 const fotoArt = k => ARTISTAS[k].foto || svg(ARTISTAS[k].ico, ...ARTISTAS[k].c);
 const ler = (k, d) => { try { return JSON.parse(ls.get(k)) || d; } catch (e) { return d; } };
 let curtidas = ler('eu_spt_like', []), listas = ler('eu_spt_pl', []), seguindo = ler('eu_spt_seg', []);
@@ -11926,8 +11928,9 @@ const fmt = s => (Number.isFinite(s) ? `${s / 60 | 0}:${String(s % 60 | 0).padSt
 function toca(id, lista) {
   if (lista) fila = lista.slice();
   pos = Math.max(0, fila.indexOf(id)); atual = id; marcando = null;
-  au.src = BASE + id + '.mp3'; au.play().catch(() => toast('Toque no play para começar.'));
-  if (navigator.mediaSession) {
+  if (M[id].yt) { au.pause(); au.removeAttribute('src'); au.load(); if (el.style.display === 'flex') tela.style.display = 'flex'; }
+  else { au.src = BASE + id + '.mp3'; au.play().catch(() => toast('Toque no play para começar.')); }
+  if (navigator.mediaSession && !M[id].yt) {
     navigator.mediaSession.metadata = new MediaMetadata({ title: M[id].t, artist: ARTISTAS[M[id].a].n, album: 'Sportiy' });
     for (const [a, f] of [['play', () => au.play()], ['pause', () => au.pause()], ['nexttrack', () => pula(1)], ['previoustrack', () => pula(-1)]]) try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {}
   }
@@ -11939,12 +11942,13 @@ function pula(d, fim) {
   if (d < 0 && au.currentTime > 3) { au.currentTime = 0; return; }
   let n = aleat && d > 0 && fila.length > 1 ? (pos + 1 + Math.floor(Math.random() * (fila.length - 1))) % fila.length : pos + d;
   if (fim && n >= fila.length && !repete) return;
+  if (fim) for (let k = 0; k < fila.length && M[fila[(n + fila.length) % fila.length]].yt; k++) n++;   // a video never opens by itself
   toca(fila[(n + fila.length) % fila.length]);
 }
-const alterna = () => { if (!atual) return toca(fila[0]); au.paused ? au.play() : au.pause(); };
+const alterna = () => { if (!atual) return toca(fila[0]); if (M[atual].yt) { tela.style.display = 'flex'; return desenhaTela(); } au.paused ? au.play() : au.pause(); };
 au.addEventListener('ended', () => pula(1, true));
 for (const ev of ['play', 'pause']) au.addEventListener(ev, () => { mini(); el.querySelectorAll('[data-ac="pp"]').forEach(b => (b.textContent = au.paused ? '▶' : '❚❚')); });
-au.addEventListener('error', () => { if (atual) toast('Não consegui carregar essa música. Confira a internet.'); });
+au.addEventListener('error', () => { if (atual && !M[atual].yt) toast('Não consegui carregar essa música. Confira a internet.'); });
 
 // ---- pages ----
 const linha = (id, lista) => `<div class="m${id === atual ? ' on' : ''}"><button class="tx" data-toca="${id}" data-lista="${lista.join(',')}"><img src="${capa(id)}" alt="" loading="lazy"><span><b>${escH(M[id].t)}</b><small>${ARTISTAS[M[id].a].n}</small></span></button>
@@ -11987,11 +11991,9 @@ function desenha() {
     html = `<div class="heroi art" style="background:linear-gradient(${a.c[0]},#121212)"><button class="volta" data-ac="volta">‹</button><img src="${fotoArt(arg)}" alt=""><small style="color:#fff">✔️ Artista verificado</small><h1>${a.n}</h1><small>${a.o.toLocaleString('pt-BR')} ouvintes mensais</small></div>
     <div class="acoes"><button class="pill" data-segue="${arg}">${seg ? 'Seguindo' : 'Seguir'}</button>${ids.length ? `<button class="tocar" data-ouve="${ids.join(',')}">▶</button>` : ''}</div>
     ${ids.length ? `<h2>Populares</h2>${ids.map(id => linha(id, ids)).join('')}` : ''}
-    ${a.videos ? `<h2>Clipes</h2>${a.videos.map(v => `<iframe src="https://www.youtube-nocookie.com/embed/${v}?playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" title="Clipe de ${a.n}"></iframe><a href="https://youtu.be/${v}" target="_blank" rel="noopener">Abrir no YouTube ↗</a>`).join('')}` : ''}
     <h2>Sobre</h2><div class="sobre">${a.bio}</div>`;
   }
   const mesma = corpo.dataset.pag === pag[pag.length - 1];
-  if (mesma && tipo === 'art' && ARTISTAS[arg].videos) { const b = corpo.querySelector('[data-segue]'); if (b) b.textContent = seguindo.includes(arg) ? 'Seguindo' : 'Seguir'; return; }   // don't reload a playing video
   if (mesma && tipo === 'busca') { busca(); return; }
   corpo.innerHTML = html; corpo.dataset.pag = pag[pag.length - 1]; corpo.scrollTop = mesma ? rolou : 0;
 }
@@ -12005,12 +12007,24 @@ function busca() {
 function mini() {
   const m = $('#sptMini'); if (!atual) { m.style.display = 'none'; return; }
   m.style.display = 'flex'; m.style.background = M[atual].a === 'jack' ? '#3a2a5e' : M[atual].a === 'sinks' ? '#4a1018' : '#5a2a12';
-  m.innerHTML = `<img src="${capa(atual)}" alt=""><button class="tx" data-ac="abre"><b>${escH(M[atual].t)}</b><small style="color:#ddd">${ARTISTAS[M[atual].a].n}</small></button><button data-curte="${atual}">${curtidas.includes(atual) ? '♥' : '♡'}</button><button data-ac="pp">${au.paused ? '▶' : '❚❚'}</button><i></i>`;
+  m.innerHTML = `<img src="${capa(atual)}" alt=""><button class="tx" data-ac="abre"><b>${escH(M[atual].t)}</b><small style="color:#ddd">${ARTISTAS[M[atual].a].n}</small></button><button data-curte="${atual}">${curtidas.includes(atual) ? '♥' : '♡'}</button><button data-ac="${M[atual].yt ? 'abre' : 'pp'}">${M[atual].yt || au.paused ? '▶' : '❚❚'}</button><i></i>`;
 }
 const corDe = id => ARTISTAS[M[id].a].c[0];
 function desenhaTela() {
   if (!atual) return; const m = M[atual], L = tempos(atual);
   tela.style.background = `linear-gradient(${corDe(atual)},#121212 75%)`;
+  if (m.yt) {
+    const coracao = curtidas.includes(atual);
+    if (tela.dataset.yt === atual && tela.querySelector('iframe')) { const b = tela.querySelector('[data-curte]'); b.textContent = coracao ? '♥' : '♡'; b.className = coracao ? 'on' : ''; return; }   // don't restart the video
+    tela.dataset.yt = atual;
+    tela.innerHTML = `<div class="cab"><button data-ac="baixa">⌄</button><span>TOCANDO NO SPORTIY</span><button data-add="${atual}">＋</button></div>
+    <iframe style="flex:none;margin-top:40px;margin-bottom:28px" src="https://www.youtube-nocookie.com/embed/${m.yt}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="${escH(m.t)}"></iframe>
+    <div class="nome"><div><b>${escH(m.t)}</b><button style="font-size:15px;color:#c9c9c9" data-ir="art:${m.a}">${ARTISTAS[m.a].n}</button></div><button data-curte="${atual}" class="${coracao ? 'on' : ''}">${coracao ? '♥' : '♡'}</button></div>
+    <div class="ctl" style="justify-content:center;gap:60px"><button data-ac="ant">⏮</button><button data-ac="prox">⏭</button></div>
+    <a href="https://youtu.be/${m.yt}" target="_blank" rel="noopener" style="text-align:center">Abrir no YouTube ↗</a>`;
+    return;
+  }
+  delete tela.dataset.yt;
   tela.innerHTML = `<div class="cab"><button data-ac="baixa">⌄</button><span>TOCANDO NO SPORTIY</span><button data-add="${atual}">＋</button></div><img id="sptCapa" src="${capa(atual)}" alt="">
   <div class="nome"><div><b>${escH(m.t)}</b><button style="font-size:15px;color:#c9c9c9" data-ir="art:${m.a}">${ARTISTAS[m.a].n}</button></div><button data-curte="${atual}" class="${curtidas.includes(atual) ? 'on' : ''}">${curtidas.includes(atual) ? '♥' : '♡'}</button></div>
   <input type="range" id="sptSeek" min="0" max="${m.d}" step="0.1" value="${au.currentTime || 0}" aria-label="Posição da música"><div class="t"><span id="sptT">0:00</span><span>${fmt(m.d)}</span></div>
@@ -12032,7 +12046,7 @@ function anda() {
   if (!atual) return;
   const t = au.currentTime, i = marcando ? marcando.length : (() => { const L = tempos(atual); let k = -1; while (k + 1 < L.length && L[k + 1][0] <= t + 0.15) k++; return k; })();
   const s = $('#sptSeek'), st = $('#sptT'); if (s && !s.dataset.preso) s.value = t; if (st) st.textContent = fmt(t);
-  const bar = $('#sptMini i'); if (bar) bar.style.width = `calc((100% - 20px) * ${Math.min(1, t / M[atual].d)})`;
+  const bar = $('#sptMini i'); if (bar) bar.style.width = `calc((100% - 20px) * ${Math.min(1, t / (M[atual].d || 1))})`;
   if (i === ultima) return; ultima = i;
   for (const [box, rol] of [[$('#sptPrev'), $('#sptPrev')], [$('#sptLetra .rol'), $('#sptLetra .rol')]]) {
     if (!box) continue; const ps = box.querySelectorAll('.spl'); ps.forEach((p, k) => (p.className = 'spl' + (k < i ? ' foi' : k === i ? ' ja' : '')));
@@ -12051,13 +12065,14 @@ function escolhe(id) {
   const p = +n === listas.length + 1 ? novaPlaylist() : listas[+n - 1]; if (!p) return;
   if (!p.m.includes(id)) p.m.push(id); guarda(); toast(`Adicionada em ${p.n}.`); desenha();
 }
-const fechaTudo = () => { tela.style.display = 'none'; letra.style.display = 'none'; marcando = null; };
+const paraClipe = () => { if (tela.dataset.yt) { tela.innerHTML = ''; delete tela.dataset.yt; } };
+const fechaTudo = () => { paraClipe(); tela.style.display = 'none'; letra.style.display = 'none'; marcando = null; };
 el.addEventListener('input', e => { if (e.target.id === 'sptQ') busca(); if (e.target.id === 'sptSeek') { e.target.dataset.preso = 1; const st = $('#sptT'); if (st) st.textContent = fmt(+e.target.value); } });
 el.addEventListener('change', e => { if (e.target.id === 'sptSeek') { au.currentTime = +e.target.value; delete e.target.dataset.preso; } });
 el.addEventListener('click', async e => {
   const b = e.target.closest('[data-ac],[data-toca],[data-ir],[data-curte],[data-add],[data-ouve],[data-segue],[data-apaga],[data-tira],.spl[data-t]'); if (!b) return;
   const d = b.dataset;
-  if (d.toca) { if (d.toca === atual) { alterna(); } else toca(d.toca, d.lista.split(',')); tela.style.display = 'flex'; desenhaTela(); }
+  if (d.toca) { if (d.toca === atual && !M[atual].yt) { alterna(); } else toca(d.toca, d.lista.split(',')); tela.style.display = 'flex'; desenhaTela(); }
   else if (d.ouve !== undefined) { const ids = d.ouve.split(',').filter(Boolean); if (ids.length) toca(ids[0], ids); }
   else if (d.ir) { fechaTudo(); pag.push(d.ir); desenha(); }
   else if (d.curte) { curtidas = curtidas.includes(d.curte) ? curtidas.filter(i => i !== d.curte) : [...curtidas, d.curte]; guarda(); mini(); if (tela.style.display === 'flex') desenhaTela(); desenha(); }
@@ -12066,7 +12081,7 @@ el.addEventListener('click', async e => {
   else if (d.apaga) { if (confirm('Apagar esta playlist?')) { listas = listas.filter(p => p.id !== d.apaga); guarda(); pag.pop(); desenha(); } }
   else if (d.tira) { const [p, id] = d.tira.split(':'), l = listas.find(q => q.id === p); if (l) { l.m = l.m.filter(i => i !== id); guarda(); desenha(); } }
   else if (d.t !== undefined && !marcando) { au.currentTime = +d.t; au.play(); ultima = -2; }
-  else if (d.ac === 'fecha') { el.style.display = 'none'; window.__pauseMain = false; markDirty(); }   // the music keeps playing
+  else if (d.ac === 'fecha') { paraClipe(); el.style.display = 'none'; window.__pauseMain = false; markDirty(); }   // the music keeps playing
   else if (d.ac === 'volta') { pag.pop(); if (!pag.length) pag = ['inicio']; desenha(); }
   else if (d.ac === 'pp') alterna();
   else if (d.ac === 'ant') pula(-1);
@@ -12075,7 +12090,7 @@ el.addEventListener('click', async e => {
   else if (d.ac === 'rep') { repete = (repete + 1) % 3; toast(['Repetição desligada', 'Repetindo a lista', 'Repetindo a música'][repete]); desenhaTela(); }
   else if (d.ac === 'nova') { const p = novaPlaylist(); if (p) { pag.push('col:' + p.id); desenha(); } }
   else if (d.ac === 'abre') { tela.style.display = 'flex'; desenhaTela(); }
-  else if (d.ac === 'baixa') { tela.style.display = 'none'; desenha(); }
+  else if (d.ac === 'baixa') { paraClipe(); tela.style.display = 'none'; desenha(); }
   else if (d.ac === 'letra') { letra.style.display = 'flex'; desenhaLetra(); }
   else if (d.ac === 'fechaLetra') { marcando = null; letra.style.display = 'none'; ultima = -2; }
   else if (d.ac === 'ajusta') { if (!myCountry()) return toast('Entre com a sua letra no app 👑 para ajustar.'); marcando = []; au.currentTime = 0; au.play(); desenhaLetra(); }
@@ -14072,7 +14087,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798244435', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798244691', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -15170,7 +15185,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798244435';
+const BUILD = '1798244691';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
