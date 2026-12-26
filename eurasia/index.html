@@ -2150,7 +2150,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798244793' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798244882' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -6737,7 +6737,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798244793').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798244793', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798244882').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798244882', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8159,8 +8159,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798244793', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798244793', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798244882', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798244882', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10400,7 +10400,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798244793" poster="nv/${escH(P.video)}.jpg?v=1798244793" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798244882" poster="nv/${escH(P.video)}.jpg?v=1798244882" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -11841,14 +11841,14 @@ const ARTISTAS = {
   jack: { n: 'Lil Jackzin', c: ['#7b2ff7', '#2a0a5e'], ico: '🎤', o: 2184300, bio: 'Trap, rap e viagem. Três faixas no Sportiy.' },
   sinks: { n: 'two.sinks', c: ['#7a0b16', '#120306'], ico: '🖤', o: 4820000, foto: BASE + 'sinks.jpg', bio: 'Banda oficial. Um lugar novo no mapa a cada mês.' },
   donao: { n: 'MC Donão', c: ['#e5501e', '#4a0d0a'], ico: '🔊', o: 3800000, foto: 'gram/donao_3.jpg', bio: 'Cria do Morro da Esperança. O Baile do Donão é nosso.' },
-  bringel: { n: 'Bringel', c: ['#d9a514', '#3a2503'], ico: '👑', o: 58400000, bio: 'O maior artista de Eurásia. A música toca pelo player oficial do YouTube.' }
+  bringel: { n: 'Bringel', c: ['#d9a514', '#3a2503'], ico: '👑', o: 58400000, foto: BASE + 'bringel.jpg', bio: 'O maior artista de Eurásia. A música toca pelo player oficial do YouTube.' }
 };
 // Bringel's song plays through the official YouTube player, shown where the cover goes
 SPT_MUSICAS.push({ id: 'br1', t: 'Oh Mãe, Compra Bobbie Goods', a: 'bringel', d: 0, l: [], yt: 'o4i_GbP5B2o' });
 const M = Object.fromEntries(SPT_MUSICAS.map(m => [m.id, m])), TODAS = SPT_MUSICAS.map(m => m.id);
 const ARTE = { lj1: ['💞', '#ff4f87', '#4b1248'], lj2: ['🌑', '#3b3f56', '#07080d'], lj3: ['🍃', '#5ec9b5', '#14405a'], dn1: ['🔊', '#ff6a2b', '#5a0f10'], dn2: ['🗣️', '#2f9e5b', '#08301c'], dn3: ['🔥', '#e0245e', '#2b0636'] };
 const svg = (ico, a, b) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/><text x="50" y="52" font-size="44" text-anchor="middle" dominant-baseline="middle">${ico}</text></svg>`);
-const capa = id => (M[id].yt ? `https://i.ytimg.com/vi/${M[id].yt}/mqdefault.jpg` : M[id].a === 'sinks' ? BASE + 'sinks.jpg' : svg(...ARTE[id]));
+const capa = id => (M[id].a === 'bringel' ? BASE + 'bringel.jpg' : M[id].yt ? `https://i.ytimg.com/vi/${M[id].yt}/mqdefault.jpg` : M[id].a === 'sinks' ? BASE + 'sinks.jpg' : svg(...ARTE[id]));
 const fotoArt = k => ARTISTAS[k].foto || svg(ARTISTAS[k].ico, ...ARTISTAS[k].c);
 const ler = (k, d) => { try { return JSON.parse(ls.get(k)) || d; } catch (e) { return d; } };
 let curtidas = ler('eu_spt_like', []), listas = ler('eu_spt_pl', []), seguindo = ler('eu_spt_seg', []);
@@ -14087,7 +14087,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798244793', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798244882', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -15185,7 +15185,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798244793';
+const BUILD = '1798244882';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
