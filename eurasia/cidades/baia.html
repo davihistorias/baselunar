@@ -734,7 +734,7 @@ build().then(()=>{size();P.y=floor(P.x,P.z);frame(.001);$('play').disabled=false
  const D={get s(){return{x:P.x,z:P.z,yaw:P.yaw,pitch:P.pitch,sp:SP.map(s=>s.img),extra}}};
  const h=window.claude?.hot;h?.snapshot?.(()=>$('hud').hidden?{}:D.s);const go=d=>{if(d&&d.sp){SP.forEach((s,i)=>s.img=d.sp[i]);extra=d.extra||[];$('count').textContent=SP.filter(s=>s.img).length+'/6';if(ground(d.x,d.z)>-.4){P.x=d.x;P.z=d.z;P.y=floor(P.x,P.z)}lod(true)}};h?.ready?h.ready(go):go(h?.data);
  window.Banhista&&Banhista(scene,floor,[-78,61],[-66,63]);
-window.Jamile&&Jamile(scene,floor,cam,{em:[-70.2,80],olha:[-72,86]});
+window.Jamile&&Jamile(scene,floor,cam,{em:[-72,80],olha:[-72,86]});
 window.__g={npcs,npcTick,cam,NG:()=>NG,trail:()=>trail,solids,U,P,frame,lod,SP,floor,ground,move,K,acts,photo,mir,AIR,ares,RAIL,cars,TORRE,get ship(){return ship},PIER,size,ren,boat,setQ:v=>{q=v;size()},get act(){return act},doAct}
 }).catch(e=>{$('play').textContent='Seu navegador não conseguiu abrir o 3D';console.error(e)});
 }
