@@ -2150,7 +2150,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798241788' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798244224' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -6737,7 +6737,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798241788').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798241788', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798244224').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798244224', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8159,8 +8159,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798241788', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798241788', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798244224', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798244224', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -9891,6 +9891,18 @@ function donaoPosts() {
     return P;
   }).filter(P => P.ts <= Date.now());
 }
+// Bringel: the biggest artist of Eurásia, with the biggest profile on Eurogram
+const BRINGEL_OFF = { h: 'bringel', n: 'Bringel', ico: '👑', k: 2, col: '#a87f0c', seg: 58400000, bio: 'O maior artista de Eurásia 👑 Ouça no Sportiy. Perfil oficial.' };
+const BRINGEL_T0 = Date.UTC(2026, 11, 26, 0, 10);
+const BRINGEL_CAP = ['Meus clipes agora estão no Sportiy 👑🎧 Corre lá, Eurásia!', 'O maior de Eurásia chegou no Sportiy. Qual clipe é o seu favorito?', 'Obrigado, Eurásia. Sem vocês não tem show 💛'];
+function bringelPosts() {
+  return BRINGEL_CAP.map((t, i) => {
+    const ts = BRINGEL_T0 - i * 5 * 3600000, r = gR(hashS('bringel' + i)), P = { id: 'brg' + i, ts, a: offAuthor(BRINGEL_OFF), t, place: 'Eurásia', likes: Math.floor(2400000 + r() * 3000000), cm: [], kind: 'daily' };
+    const falas = ['REI 👑', 'o maior de Eurásia, sem discussão', 'já ouvi dez vezes', 'BRINGEL!!!', 'manda show em Solarius ☀️', 'Astéria te ama', 'clipe perfeito', 'corre pro Sportiy'], usados = new Set();
+    for (let j = 0; j < 10; j++) { const c = { a: author(r, PK(r, [0, 2, 3, 4])), t: PK(r, falas), ts: ts + (j + 1) * 25000 }; if (c.ts <= Date.now() && !usados.has(c.t)) { usados.add(c.t); P.cm.push(c); } }
+    return P;
+  }).filter(P => P.ts <= Date.now());
+}
 // Vanessa: beach model, Luiza's rival
 const VANESSA_OFF = { h: 'vanessa', n: 'Vanessa', ico: '🌊', k: 1, col: '#c2452d', seg: 12100000, pic: 'vanessa_av', bio: 'Modelo 🌊 Sol, mar e vôlei. Perfil oficial.' };
 const VANESSA_T0 = Date.UTC(2026, 11, 24, 19, 45);
@@ -9916,7 +9928,7 @@ function disputaHTML(o) {
   const a = offSeg(LUIZA_OFF), b = offSeg(VANESSA_OFF), pa = Math.round(a / (a + b) * 100);
   return `<div style="margin:10px 0;padding:10px 12px;border-radius:12px;background:#ffffff12;text-align:left"><b>🏆 Disputa de seguidores</b><div style="display:flex;justify-content:space-between;margin-top:6px"><span data-prof="o:luiza">🖤 Luiza <b>${fmt(a)}</b></span><span data-prof="o:vanessa"><b>${fmt(b)}</b> Vanessa 🌊</span></div><div style="display:flex;height:8px;border-radius:4px;overflow:hidden;margin:6px 0;background:#c2452d"><i style="width:${pa}%;background:#7a4ab0"></i></div><small>${a >= b ? 'Luiza' : 'Vanessa'} está na frente por ${fmt(Math.abs(a - b))}</small></div>`;
 }
-const offBy = h => h === DONAO_OFF.h ? DONAO_OFF : h === VANESSA_OFF.h ? VANESSA_OFF : h === LUIZA_OFF.h ? LUIZA_OFF : h === RANK_OFF.h ? RANK_OFF : h === NEWS_OFF.h || h === 'alerta.eurasia' ? NEWS_OFF : h === TRAILER_OFF.h ? TRAILER_OFF : OFF.find(o => o.h === h) || FUT_OFF.find(o => o.h === h) || LORE_OFF.find(o => o.h === h);
+const offBy = h => h === BRINGEL_OFF.h ? BRINGEL_OFF : h === DONAO_OFF.h ? DONAO_OFF : h === VANESSA_OFF.h ? VANESSA_OFF : h === LUIZA_OFF.h ? LUIZA_OFF : h === RANK_OFF.h ? RANK_OFF : h === NEWS_OFF.h || h === 'alerta.eurasia' ? NEWS_OFF : h === TRAILER_OFF.h ? TRAILER_OFF : OFF.find(o => o.h === h) || FUT_OFF.find(o => o.h === h) || LORE_OFF.find(o => o.h === h);
 const offAuthor = o => ({ name: o.n, handle: o.h, k: o.k, off: o.h });
 const GOV_TXT = [
   'Obras de recuperação de ruas começam esta semana em {cidade}. Atenção aos desvios. 🚧', 'Campanha de vagas abertas em {estado}: procure o posto de atendimento mais próximo.', 'Escolas de {cidade} abrem inscrições para atividades no contraturno. 📚', 'Patrulha reforçada nas estradas de {pais} neste fim de semana. Dirija com cuidado. 🚓', 'Coleta de lixo com novo horário em {cidade}. Coloque os sacos para fora à noite.', 'Feira de produtores de {estado} no centro de {cidade}. Prestigie quem planta aqui! 🍎', '{lider} visitou {cidade} hoje e ouviu os moradores de {estado}.', 'Mutirão de atendimento ao cidadão em {cidade}: documentos, orientação e serviços.', 'Turismo em alta! {pais} convida a Eurásia inteira para conhecer {estado}. 🗺️', 'Lembrete: praças e pontos turísticos são de todos. Cuide deles. 💚', 'Nova sinalização nas estradas perto de {cidade}. Fique atento às placas.', 'Canal do cidadão aberto: comente aqui o que precisa melhorar em {cidade}.'];
@@ -9977,6 +9989,7 @@ function profilePosts(h) {
   for (let s = s1 - (((s1 - i) % OFF.length) + OFF.length) % OFF.length, n = 0; n < 40; s -= OFF.length, n++) { const P = offPost(s); if (P) out.push(P); }
   if (h === RANK_OFF.h) return rankPosts();
   if (h === DONAO_OFF.h) return donaoPosts();
+  if (h === BRINGEL_OFF.h) return bringelPosts();
   if (h === LUIZA_OFF.h) return luizaPosts();
   if (h === VANESSA_OFF.h) return vanessaPosts();
   if (h === TRAILER_OFF.h) return [...trailer2Posts(), ...trailerPosts()].filter(p => p.a.off === h);
@@ -9991,7 +10004,7 @@ const seasonSlot = slot => { const m0 = (slot * GSLOT - GAME_START) / MONTH_MS, 
 function profHTML(o) {
   return `<div class="gprof"><button data-back="1">← Voltar ao feed</button><div class="top">${avatar(offAuthor(o))}<div><b>${escH(o.n)}</b><span class="vf">✔</span><small>@${o.h}</small></div></div><p>${escH(o.bio)}</p><small><b>${fmt(offSeg(o))}</b> seguidores · Perfil oficial verificado</small>${disputaHTML(o)}</div>`;
 }
-const stripHTML = () => `<div class="goff">${[DONAO_OFF, LUIZA_OFF, VANESSA_OFF, TRAILER_OFF, NEWS_OFF, RANK_OFF, ...FUT_OFF, ...OFF].map(o => `<button data-prof="${o.h}">${avatar(offAuthor(o))}<span>${escH(o.n.replace('Governo de ', 'Gov. ').replace(' da Eurásia', ''))}</span></button>`).join('')}</div>`;
+const stripHTML = () => `<div class="goff">${[BRINGEL_OFF, DONAO_OFF, LUIZA_OFF, VANESSA_OFF, TRAILER_OFF, NEWS_OFF, RANK_OFF, ...FUT_OFF, ...OFF].map(o => `<button data-prof="${o.h}">${avatar(offAuthor(o))}<span>${escH(o.n.replace('Governo de ', 'Gov. ').replace(' da Eurásia', ''))}</span></button>`).join('')}</div>`;
 // antes e depois das estações, postado pela Meteorologia (fotos tiradas do próprio mapa)
 const CLIMA = [
   ['Hórus', '🌡️ Hórus: verão x inverno. A neve chega até a parte sul da região! ☀️➡️❄️'],
@@ -10325,7 +10338,7 @@ function finish(list) { for (const P of list) { if (!P.player) addPlayerComments
 function feed(slots = 60) {
   const s1 = Math.floor(Date.now() / GSLOT), out = [];
   for (let s = s1; s > s1 - slots; s--) { out.push(...slotPosts(s)); const o = offPost(s); if (o) out.push(o); }
-  out.push(...futPosts(author, null, 1)); out.push(...lorePosts(author, 3).filter(p => p.a.off !== NEWS_OFF.h)); const jn = newsPosts(), jg = playerPosts(); out.push(...jn, ...jg, ...falaPosts(), ...trailerPosts(), ...trailer2Posts(), ...palhPosts(), ...rankPosts().slice(0, 1), ...luizaPosts(), ...vanessaPosts(), ...donaoPosts()); out.push(...quotePosts(out.filter(p => p.a.off !== LUIZA_OFF.h && p.a.off !== VANESSA_OFF.h))); const L = finish(out); for (const [id, t0] of [['tr_main', TR_T0], ['tr2_main', TR2_T0]]) { const i = L.findIndex(P => P.id === id); if (i > 0 && Date.now() - t0 < 2 * 86400000) L.unshift(...L.splice(i, 1)); } return L;
+  out.push(...bringelPosts(), ...futPosts(author, null, 1)); out.push(...lorePosts(author, 3).filter(p => p.a.off !== NEWS_OFF.h)); const jn = newsPosts(), jg = playerPosts(); out.push(...jn, ...jg, ...falaPosts(), ...trailerPosts(), ...trailer2Posts(), ...palhPosts(), ...rankPosts().slice(0, 1), ...luizaPosts(), ...vanessaPosts(), ...donaoPosts()); out.push(...quotePosts(out.filter(p => p.a.off !== LUIZA_OFF.h && p.a.off !== VANESSA_OFF.h))); const L = finish(out); for (const [id, t0] of [['tr_main', TR_T0], ['tr2_main', TR2_T0]]) { const i = L.findIndex(P => P.id === id); if (i > 0 && Date.now() - t0 < 2 * 86400000) L.unshift(...L.splice(i, 1)); } return L;
 }
 const likedOf = P => P.player ? P.liked : myLikes.has(P.id);
 // ---------- quoting a post, like on Twitter ----------
@@ -10355,7 +10368,7 @@ function quotePosts(fontes) {
   return out;
 }
 // ---------- tagging accounts with @ ----------
-const allAccs = () => Object.keys(CODES).map(c => playerAuthor(c)).concat(OFF.map(offAuthor), [DONAO_OFF, LUIZA_OFF, VANESSA_OFF, NEWS_OFF, RANK_OFF, TRAILER_OFF, ...FUT_OFF].map(offAuthor), LORE_OFF.map(o => loreAcc(o.h)), [...NPCS.values()]).filter(a => a && a.handle);
+const allAccs = () => Object.keys(CODES).map(c => playerAuthor(c)).concat(OFF.map(offAuthor), [BRINGEL_OFF, DONAO_OFF, LUIZA_OFF, VANESSA_OFF, NEWS_OFF, RANK_OFF, TRAILER_OFF, ...FUT_OFF].map(offAuthor), LORE_OFF.map(o => loreAcc(o.h)), [...NPCS.values()]).filter(a => a && a.handle);
 function marcas(t) {
   t = String(t || ''); if (!t.includes('@')) return escH(t);
   const m = new Map(); for (const a of allAccs()) if (!m.has(a.handle.toLowerCase())) m.set(a.handle.toLowerCase(), a);
@@ -10387,7 +10400,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798241788" poster="nv/${escH(P.video)}.jpg?v=1798241788" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798244224" poster="nv/${escH(P.video)}.jpg?v=1798244224" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -10468,7 +10481,7 @@ function profilePage(key) {
   ${list.length ? gridHTML(list) : `<div class="gh" style="text-align:center;color:#a797c8">${mine ? 'Faça seu primeiro post para ganhar seguidores ✨' : 'Sem posts recentes.'}</div>`}`;
 }
 function peopleRows(q) {
-  const L = Object.keys(CODES).map(c => playerAuthor(c)).concat(OFF.map(offAuthor), [DONAO_OFF, LUIZA_OFF, VANESSA_OFF, NEWS_OFF, RANK_OFF, TRAILER_OFF, ...FUT_OFF].map(offAuthor), LORE_OFF.map(o => loreAcc(o.h)), [...NPCS.values()]);
+  const L = Object.keys(CODES).map(c => playerAuthor(c)).concat(OFF.map(offAuthor), [BRINGEL_OFF, DONAO_OFF, LUIZA_OFF, VANESSA_OFF, NEWS_OFF, RANK_OFF, TRAILER_OFF, ...FUT_OFF].map(offAuthor), LORE_OFF.map(o => loreAcc(o.h)), [...NPCS.values()]);
   // quem aparece na história (vítimas do Executor) também pode ser procurado
   lorePosts(author, 14).forEach(p => { const x = p.a; if (!x.off && !x.player && !L.some(y => y.handle === x.handle)) { NPCS.set(x.handle, x); L.push(x); } });
   const n = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -11665,12 +11678,13 @@ const LEAO_ICO = 'a/d87abf179abd.jpg';
 {
 const panel = document.getElementById('panel'), $p = id => document.getElementById(id);
 const APPS = {   // id: [icon, label, colour 1, colour 2]
+  bSpot: ['🎧', 'Sportiy', '#1fe0a4', '#06402e'],
   bMoe: ['💱', 'Moedas', '#3fbf8a', '#0b4f3a'],
   bReset: ['🧭', 'Início', '#5b6b82', '#232c3b'], bTop: ['🛰️', 'Vista de cima', '#3b4a63', '#0d1524'], bPlay: ['👑', null, '#f6c445', '#a86f05'], bEcon: ['🏛️', 'Painel', '#49a3e8', '#17527e'],
   bBuild: ['🏗️', 'Construir', '#f09a35', '#7d430a'], bTele: ['🌀', 'Teleporte', '#a873ff', '#431f86'], bProt: ['🚨', 'Crises', '#f0665a', '#801d14'], bMundo: ['🌍', 'Mundo', '#35c3d6', '#0b4c63'], bMore: ['⚙️', 'Ajustes', '#a9b2bf', '#49525f'],
   bMelhor: ['📈', 'Melhorar', '#1fa06a', '#0c4a37'], bGov: ['🧠', 'Governo', '#6a4dff', '#27176b'], bData: ['🎉', 'Datas', '#e8663c', '#6a2410'], bVoz: ['🗣️', 'Voz do povo', '#2f9e8f', '#0d3f39'], bManual: ['📖', 'Manual', '#8a7a5c', '#3a3022'], bFest: ['🎪', 'Diversões', '#d93a8c', '#4a1650'], bBtc: ['₿', 'Bitcoin', '#f7931a', '#7a4200'], bAmigo: ['🎁', 'Amigo Secreto', '#c81e34', '#0d5c33'], bAds: ['📢', 'EuroAds', '#ff9000', '#000000'], bGram: [null, 'Eurogram', '#8a2bff', '#ff2fd0'], bZap: ['💬', 'EuroZap', '#3be37a', '#0b7d55'], bBank: ['🏦', 'Eurabank', '#9a4dff', '#35107f'], bTig: ['🦁', 'Leãozinho', '#ff9a1f', '#d94f00'], bTrade: ['🤝', 'Comércio', '#23b08a', '#0c5a46'], bCall: ['📞', 'Telefone', '#4fd865', '#15803d'], bRank: ['🏆', 'Ranking', '#ffd34d', '#b7791f'], bLug: ['🏙️', 'Lugares', '#ff7a59', '#9c2f6a'], bNY: ['🎉', 'Festas', '#5b4bd6', '#1a1145'], bCam: ['📷', 'Câmera', '#8b93a1', '#1d2129'], bFut: ['⚽', 'EuroScore', '#25b063', '#0b5a2e'], bNews: ['📰', 'Jornal', '#d9cfb6', '#7a6f55'], bOnu: ['🕊️', 'OPCE', '#6f8cf0', '#22307a'], bMapas: ['🗺️', 'Mapas', '#48d29c', '#125c46'], bWalk: ['🚶', 'Andar', '#5fd36f', '#1c6b35']
 };
-const GRID = ['bPlay', 'bMundo', 'bEcon', 'bGov', 'bMelhor', 'bMoe', 'bFest', 'bData', 'bVoz', 'bManual', 'bBtc', 'bOnu', 'bFut', 'bNews', 'bTig', 'bTrade', 'bCall', 'bRank', 'bNY', 'bLug', 'bProt', 'bMapas', 'bAmigo', 'bAds', 'bBuild', 'bWalk', 'bTele', 'bReset', 'bTop', 'bMore'], DOCK = ['bGram', 'bZap', 'bCam', 'bBank'];
+const GRID = ['bPlay', 'bSpot', 'bMundo', 'bEcon', 'bGov', 'bMelhor', 'bMoe', 'bFest', 'bData', 'bVoz', 'bManual', 'bBtc', 'bOnu', 'bFut', 'bNews', 'bTig', 'bTrade', 'bCall', 'bRank', 'bNY', 'bLug', 'bProt', 'bMapas', 'bAmigo', 'bAds', 'bBuild', 'bWalk', 'bTele', 'bReset', 'bTop', 'bMore'], DOCK = ['bGram', 'bZap', 'bCam', 'bBank'];
 
 const css = document.createElement('style');
 css.textContent = `
@@ -11817,6 +11831,267 @@ panel.addEventListener('click', e => {
 for (const ev of ['pointerdown', 'touchstart', 'wheel', 'mousedown']) panel.addEventListener(ev, e => e.stopPropagation(), { passive: true });
 new MutationObserver(tick).observe($p('phScr'), { subtree: true, attributes: true, attributeFilter: ['data-n'] });
 setInterval(tick, 5000); setTimeout(tick, 1500);
+}
+{
+const SPT_MUSICAS = [{"id":"lj1","t":"26 laços de amor","a":"jack","d":162,"l":[[12.2,"Liga no rádio e já sabe"],[15.0,"Coração do Lil Jaquesin nunca desiste da fase"],[19.5,"Vinte e oito é meu número da sorte, meu guia"],[23.8,"Meu coração bate forte, meu peito vibra a harmonia"],[28.4,"Seus olhos cor de mar me fazem mergulhar"],[31.9,"Tipo mergulho no seu peito e já sinto o ar"],[36.2,"Brilha como estrela, não deixa o brilho sumir"],[40.9,"Como a lua ilumina a noite, você ilumina minha vida, mina"],[48.2,"É uma chama, não me apaga"],[51.4,"Eu te amo, meu amor"],[53.8,"Eu te amo, meu amor"],[56.0,"Você é uma estrela, não me apaga"],[60.0,"Eu te amo, meu amor"],[62.7,"Eu te amo, meu amor"],[71.6,"É uma chama, não me apaga"],[74.6,"É o nome do Jaquesin"],[78.0,"Liga no rádio e já sabe"],[80.7,"É a tropa do Jaquesin, a tropa do trap"],[84.5,"No som do rádio, a galera já vem"],[87.8,"Vem no baile do DJ, vem pro baile do Jaquesin"],[91.7,"Já se diverte, mina"],[94.4,"A galera tá na vibe dançando"],[97.8,"No meu beat, mina"],[99.6,"Vem no baile do Jaquesin, vem no baile do Jaquesin"],[104.4,"Aí a galera vem, a galera vem"],[108.3,"Como a luz do sol me ilumina"],[111.4,"Eu te amo, meu amor"],[113.5,"Eu te amo, meu amor"],[115.9,"Como a luz do sol me ilumina"],[119.3,"Seus olhos cor de mar me fazem mergulhar"],[123.3,"Tipo mergulho no seu peito e já sinto o ar"],[128.7,"Brilha como estrela, não deixa o brilho sumir"],[133.5,"Como a lua ilumina a noite, você ilumina minha vida, mina"],[142.2,"É uma chama, não me apaga"],[145.6,"Eu te amo, meu amor"],[149.2,"Canto rap, meu som faz o flow"],[152.9,"Eu te amo, meu amor"]]},{"id":"lj2","t":"16 Tons de Escuridão","a":"jack","d":197,"l":[[25.0,"Na escuridão eu procuro ver a luz"],[29.7,"Um grito de socorro em mim mesmo se reluz"],[35.3,"Na escuridão da noite eu ouço um blues"],[39.7,"Na escuridão da noite eu ouço um blues"],[45.7,"16 tons de escuridão"],[48.4,"Cada nota desse som te afunda mais no chão"],[55.8,"16 tons de escuridão"],[61.8,"Não é sobre dor, é sobre a maldição"],[67.9,"Pulei dentro do poço e foi assim que eu me encontrei"],[73.6,"Eu sou um lobo em pele de ovelha, um cavaleiro das trevas"],[79.7,"O meu próprio monstro, meu pesadelo"],[83.2,"A minha própria medusa e o medo de me ver no espelho"],[89.1,"Por isso escrevo no escuro um rap que dá medo"],[94.8,"Um rap tipo um filme de terror"],[99.0,"É a única coisa que eu faço com amor"],[104.0,"Desde os 13 eu escrevo histórias de pavor"],[108.6,"Foda-se a sua popularidade"],[112.3,"Eu gosto do estranho, do grotesco e da anormalidade"],[120.6,"Tipo Edgar Allan Poe"],[124.1,"E eu sou o corvo que bate na sua porta gritando \"Nevermore\""],[131.8,"Se o mundo não é um lugar bom pra mim"],[136.6,"Eu vou construir o meu próprio mundo, me chama de Jack Skellington"],[142.1,"Você já viu a minha arte? Você já viu a minha arte?"],[147.6,"Você já viu a minha arte?"],[151.8,"Eu sou o MC das trevas no meu clã"],[154.9,"Tipo uma bruxa na fogueira ou o flautista de Hamelin"],[160.6,"Tipo um pirata no meio do mar, seguindo o sol"],[165.2,"Tô 16 anos no game, agora eu vou roubar o farol"],[170.9,"16 tons de escuridão"],[173.1,"Cada nota desse som te afunda mais no chão"],[177.5,"16 tons de escuridão"],[179.6,"Não é sobre dor, é sobre a maldição"]]},{"id":"lj3","t":"SoproVento","a":"jack","d":145,"l":[[11.1,"No sopro de um vento, eu me lanço ao ar,"],[18.0,"Entre o que sou e o que ainda vou ser."],[25.3,"Cada traço que pinto, cada passo a voar,"],[31.5,"É uma forma de dançar sem saber."],[37.9,"Caminho, eu caminho,"],[42.2,"Vou, vou, vou, vou, vou, vou, vou, vou, vou, vou, vou."],[50.8,"Entre o chão e o céu,"],[54.8,"Entre o chão e o céu,"],[58.6,"Sem saber se chego ao fim,"],[62.4,"Ou se o fim é só o mar."],[67.2,"Há um brilho no que é leve,"],[71.4,"Há uma força no que breve,"],[76.7,"Se dissolve no ar."],[80.7,"Vou, vou, vou, vou, vou, vou, vou, vou, vou, vou, vou."],[86.2,"Vou, vou, vou, vou, vou, vou, vou, vou, vou, vou, vou."],[92.6,"Quando o palco vira asa,"],[98.3,"E o risco vira casa,"],[102.7,"A minha alma a esvoaçar."],[107.2,"No silêncio das alturas,"],[111.3,"Onde o sonho se mistura,"],[115.7,"Só consigo me encontrar."],[120.7,"Entre o chão e o céu,"],[124.3,"Entre o chão e o céu,"],[127.6,"A vida me chama,"],[130.9,"E a música me leva."]]},{"id":"ts1","t":"Me leve embora","a":"sinks","d":124,"l":[]},{"id":"ts2","t":"Jerk","a":"sinks","d":246,"l":[]},{"id":"dn1","t":"Baile do Donão","a":"donao","d":137,"l":[[1.8,"Chega mais, chega mais, chega mais, chega mais"],[4.7,"Ó o Donão chegando, ó o Donão chegando"],[8.4,"Meneia la cintura, meneia la cadera"],[11.4,"Meneia la cintura, meneia la cadera"],[14.2,"Aumenta o grave, abaixa o grave, no mandelão é o Donão quem comanda"],[19.3,"Aumenta o grave, abaixa o grave, no mandelão é o Donão quem comanda"],[24.2,"Aqui não tem fofoca, a gente manda o papo reto"],[28.7,"No baile de favela, é sempre assim, parceiro"],[32.0,"É sempre assim, parceiro, no baile de favela, é sempre assim, parceiro"],[37.0,"Com MC Donão, a festa tá garantida"],[39.5,"Então levanta as mãos pro céu, quem tá junto na batida"],[43.5,"No baile de favela, é sempre assim, parceiro"],[46.9,"Com MC Donão, a festa tá garantida"],[49.5,"Então levanta as mãos pro céu, quem tá junto na batida"],[53.3,"Quem tá junto na batida, quem tá junto na batida, quem tá junto na batida"],[58.0,"O Donão chegou e mandou"],[59.9,"Ó, vem no quatro, vem, vem, vem no quatro"],[62.5,"Vem no quatro, vem, vem, vem no quatro"],[64.8,"Ó o Donão chegando, ó o Donão chegando"],[69.1,"Aumenta o grave, abaixa o grave, no mandelão é o Donão quem comanda"],[74.9,"Aumenta o grave, abaixa o grave, no mandelão é o Donão quem comanda"],[80.0,"Aqui não tem fofoca, a gente manda o papo reto"],[83.8,"No baile de favela, é sempre assim, parceiro"],[87.2,"Com MC Donão, a festa tá garantida"],[90.4,"Então levanta as mãos pro céu, quem tá junto na batida"],[93.9,"Quem tá junto na batida, quem tá junto na batida, quem tá junto na batida"],[98.9,"O Donão chegou e mandou"],[101.2,"Ó, vem no quatro, vem, vem, vem no quatro"],[103.8,"Vem no quatro, vem, vem, vem no quatro"],[106.0,"No mandelão quem comanda é o Donão"],[108.8,"E todo mundo senta no chão"],[110.9,"Senta no chão, senta no chão"],[112.9,"Todo mundo senta no chão"],[114.8,"E todo mundo senta no chão"],[117.5,"Senta no chão, senta no chão"],[119.5,"Todo mundo senta no chão"],[121.8,"Chega mais, chega mais, chega mais, chega mais"],[124.5,"Ó o Donão chegando, ó o Donão chegando"],[130.2,"No mandelão quem comanda é o Donão"]]},{"id":"dn2","t":"Papo Reto","a":"donao","d":181,"l":[[13.5,"Quem já passou sabe como é difícil"],[17.2,"Ter o seu esforço visto no final do precipício"],[21.8,"Um povo que sofre por um pré-conceito"],[25.1,"Que no dia a dia somos vítimas desse preconceito"],[29.8,"E é o sistema governamental"],[32.9,"Não é culpa do povo, mas é tudo igual"],[36.7,"Mas a favela tem sua cultura"],[40.6,"Se eles estão no chão, favela tá na altura"],[44.7,"A vida é cheia de surpresa"],[47.3,"Mas a favela também tem sua beleza"],[50.8,"Só quem sofre sabe o que é sofrer"],[53.7,"E o preconceito está na TV"],[56.3,"A vida não para, só nos traz o tempo"],[59.5,"Mas a favela também tem seu talento"],[63.0,"Quem tem o axé, quem tem o axé, axé"],[69.1,"MC Donão, mandando seu refrão"],[72.6,"Quem tem o axé, quem tem o axé, axé"],[76.0,"Quem tem o axé, quem tem o axé, axé"],[79.7,"Quem tem o axé, quem tem o axé, axé"],[83.1,"MC Donão, mandando seu refrão"],[85.8,"Quem tem o axé, quem tem o axé, axé"],[89.3,"Quem tem o axé, quem tem o axé, axé"],[92.9,"Quem tem o axé, quem tem o axé, axé"],[96.5,"MC Donão, mandando seu refrão"],[99.9,"A favela não é como se imagina"],[103.4,"A favela é um lugar que o povo se determina"],[108.0,"O povo é forte e resiste"],[110.9,"Mas é o sistema governamental"],[114.2,"E a favela tem a sua cultura"],[118.2,"A vida é cheia de surpresa"],[120.7,"Mas a favela também tem sua beleza"],[124.0,"Só quem sofre sabe o que é sofrer"],[127.2,"E o preconceito está na TV"],[130.0,"A vida não para, só nos traz o tempo"],[134.4,"Mas a favela também tem seu talento"],[139.1,"Quem tem o axé, quem tem o axé, axé"],[143.2,"MC Donão, mandando seu refrão"],[146.4,"Quem tem o axé, quem tem o axé, axé"],[149.8,"Quem tem o axé, quem tem o axé, axé"],[153.6,"Quem tem o axé, quem tem o axé, axé"],[157.1,"MC Donão, mandando seu refrão"],[159.8,"Quem tem o axé, quem tem o axé, axé"],[163.4,"Quem tem o axé, quem tem o axé, axé"],[168.5,"Quem tem o axé, quem tem o axé, axé"],[173.8,"MC Donão, mandando seu refrão"]]},{"id":"dn3","t":"Senta e Quica","a":"donao","d":151,"l":[[14.3,"Não precisa ficar nervoso não"],[18.2,"É só tu dar o papo que eu chego de motorzão"],[23.2,"E a princesa não quer não, não"],[26.3,"Mas a bandida quer que senta pro MC Donão"],[31.3,"É o que eles querem"],[34.1,"É o que eles querem"],[36.9,"É o que elas querem"],[39.6,"É o que elas querem"],[42.1,"É o que eles querem"],[44.8,"É o que eles querem"],[47.3,"É o que elas querem"],[49.8,"É o que elas querem"],[53.2,"Papo reto e sério"],[55.8,"Eu nasci aqui"],[57.8,"E vou continuar aqui"],[60.3,"Eu sigo meus aliados"],[62.9,"E o resto eu quero que se exploda"],[66.7,"Fica de olho no olho"],[70.1,"Papo reto e discreto"],[73.7,"Não vou deixar a brisa bater na mente"],[78.1,"MC Donão, papo reto e discreto"],[81.8,"MC Donão"],[83.9,"MC Donão, o que que acontece?"],[87.1,"Por que tu é assim?"],[89.8,"O MC Donão tá o terror dos mares sim"],[93.6,"Mano me deixa, eu não mudo nunca"],[97.5,"Dando rolê com as amigas que só tem pernas e bundas"],[103.8,"MC Donão eu sou foda demais"],[106.7,"Aonde eu chego e deixo eu faço minha marca"],[111.5,"O que eu quero eu tenho"],[114.9,"O que eu não tenho eu busco correr atrás"],[119.6,"Se tu dá o papo, MC Donão já tá lá"],[123.2,"Com certeza eu só pego as top do baile"],[128.5,"MC Donão tá lá"],[130.3,"E o que eles querem?"],[133.0,"E o que elas querem?"],[136.7,"MC Donão tá lá"],[139.0,"MC Donão tá lá"],[141.3,"MC Donão tá lá"],[143.4,"MC Donão tá lá"],[145.5,"MC Donão tá lá"]]}];
+// ---------- Sportiy: the players' own music, with playlists, artist pages and lyrics that light up ----------
+{
+const BASE = 'musicas/';
+const ARTISTAS = {
+  jack: { n: 'Lil Jackzin', c: ['#7b2ff7', '#2a0a5e'], ico: '🎤', o: 2184300, bio: 'Trap, rap e viagem. Três faixas no Sportiy.' },
+  sinks: { n: 'two.sinks', c: ['#7a0b16', '#120306'], ico: '🖤', o: 4820000, foto: BASE + 'sinks.jpg', bio: 'Banda oficial. Um lugar novo no mapa a cada mês.' },
+  donao: { n: 'MC Donão', c: ['#e5501e', '#4a0d0a'], ico: '🔊', o: 3800000, foto: 'gram/donao_3.jpg', bio: 'Cria do Morro da Esperança. O Baile do Donão é nosso.' },
+  bringel: { n: 'Bringel', c: ['#d9a514', '#3a2503'], ico: '👑', o: 58400000, bio: 'O maior artista de Eurásia.', videos: ['7maFDue06b4', 'o4i_GbP5B2o'] }
+};
+const M = Object.fromEntries(SPT_MUSICAS.map(m => [m.id, m])), TODAS = SPT_MUSICAS.map(m => m.id);
+const ARTE = { lj1: ['💞', '#ff4f87', '#4b1248'], lj2: ['🌑', '#3b3f56', '#07080d'], lj3: ['🍃', '#5ec9b5', '#14405a'], dn1: ['🔊', '#ff6a2b', '#5a0f10'], dn2: ['🗣️', '#2f9e5b', '#08301c'], dn3: ['🔥', '#e0245e', '#2b0636'] };
+const svg = (ico, a, b) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/><text x="50" y="52" font-size="44" text-anchor="middle" dominant-baseline="middle">${ico}</text></svg>`);
+const capa = id => (M[id].a === 'sinks' ? BASE + 'sinks.jpg' : svg(...ARTE[id]));
+const fotoArt = k => ARTISTAS[k].foto || svg(ARTISTAS[k].ico, ...ARTISTAS[k].c);
+const ler = (k, d) => { try { return JSON.parse(ls.get(k)) || d; } catch (e) { return d; } };
+let curtidas = ler('eu_spt_like', []), listas = ler('eu_spt_pl', []), seguindo = ler('eu_spt_seg', []);
+const guarda = () => { ls.set('eu_spt_like', JSON.stringify(curtidas)); ls.set('eu_spt_pl', JSON.stringify(listas)); ls.set('eu_spt_seg', JSON.stringify(seguindo)); };
+const ajuste = ler('eu_spt_sync', {});   // lyric times a player tapped in by hand
+const tempos = id => { const L = M[id].l, a = ajuste[id]; return L.map((l, i) => [a && a.length === L.length ? a[i] : l[0], l[1]]); };
+async function leAjustes() { if (SANDBOX) return; try { const r = await getJ('onu/sportiy/sync'); if (r) for (const [k, v] of Object.entries(r)) if (M[k] && v) ajuste[k] = v; } catch (e) {} }
+
+const css = document.createElement('style');
+css.textContent = `#spt{position:fixed;inset:0;z-index:32;background:#121212;color:#fff;display:none;flex-direction:column;font-family:system-ui,sans-serif}
+#spt button{font-family:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+#spt .corpo{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:16px}
+#spt .topo{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 12px) 16px 8px}
+#spt .topo h1{flex:1;font-size:22px;margin:0;letter-spacing:-.5px}#spt .x{width:36px;height:36px;border-radius:50%;background:#ffffff14}
+#spt .logo{width:34px;height:34px;border-radius:50%;background:#1fe0a4;color:#06231a;display:flex;align-items:center;justify-content:center;font-weight:900}
+#spt h2{font-size:19px;margin:22px 16px 10px;letter-spacing:-.4px}
+#spt .ladr{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px}
+#spt .ladr button{display:flex;align-items:center;gap:8px;background:#ffffff14;border-radius:6px;overflow:hidden;text-align:left;font-weight:700;font-size:12.5px;height:54px}
+#spt .ladr img{width:54px;height:54px;object-fit:cover}
+#spt .fila{display:flex;gap:14px;overflow-x:auto;padding:0 16px}#spt .card{flex:none;width:136px;text-align:left}
+#spt .card img{width:136px;height:136px;object-fit:cover;border-radius:6px;display:block;margin-bottom:8px}#spt .card.r img{border-radius:50%}
+#spt b{font-weight:700}#spt small{display:block;color:#a7a7a7;font-size:12px;margin-top:2px}
+#spt .m{display:flex;align-items:center;gap:12px;padding:7px 16px}
+#spt .m .tx{flex:1;min-width:0;text-align:left;display:flex;align-items:center;gap:12px}#spt .m img{width:48px;height:48px;border-radius:4px;object-fit:cover}
+#spt .m b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#spt .m.on b{color:#1fe0a4}
+#spt .m .ic{font-size:20px;color:#a7a7a7;width:30px}#spt .ic.on,#spt .on>.ic{color:#1fe0a4}
+#spt .heroi{padding:calc(env(safe-area-inset-top) + 58px) 16px 14px;position:relative}
+#spt .heroi .volta{position:absolute;left:12px;top:calc(env(safe-area-inset-top) + 12px);width:36px;height:36px;border-radius:50%;background:#0007;font-size:22px}
+#spt .heroi img{width:170px;height:170px;object-fit:cover;border-radius:8px;box-shadow:0 12px 34px #0009;display:block;margin:0 auto 16px}
+#spt .heroi.art img{border-radius:50%}#spt .heroi h1{font-size:34px;margin:0;letter-spacing:-1.2px}
+#spt .acoes{display:flex;align-items:center;gap:14px;padding:4px 16px 8px}
+#spt .tocar{width:54px;height:54px;border-radius:50%;background:#1fe0a4;color:#06231a!important;font-size:22px;margin-left:auto}
+#spt .pill{border:1px solid #ffffff55!important;border-radius:20px;padding:7px 16px!important;font-weight:700;font-size:13px}
+#spt .sobre{margin:8px 16px;padding:16px;border-radius:10px;background:#ffffff10;line-height:1.5;font-size:14px}
+#spt iframe{display:block;width:calc(100% - 32px);margin:0 16px 8px;aspect-ratio:16/9;border:0;border-radius:10px;background:#000}
+#spt a{color:#1fe0a4;font-size:13px;margin:0 16px 14px;display:block}
+#spt input{width:calc(100% - 32px);margin:0 16px 8px;box-sizing:border-box;border:0;border-radius:6px;padding:12px;font-size:15px;background:#fff;color:#111}
+#sptMini{display:none;align-items:center;gap:10px;margin:0 8px 6px;padding:7px 10px;border-radius:8px;position:relative;background:#3a2a5e}
+#sptMini img{width:40px;height:40px;border-radius:4px;object-fit:cover}#sptMini .tx{flex:1;min-width:0;text-align:left;font-size:13px;white-space:nowrap;overflow:hidden}
+#sptMini button{font-size:20px;min-width:34px}#sptMini i{position:absolute;left:10px;bottom:0;height:2px;background:#fff;border-radius:2px}
+#spt nav{display:flex;justify-content:space-around;padding:6px 0 calc(env(safe-area-inset-bottom) + 8px);background:#000000d9}
+#spt nav button{font-size:11px;color:#a7a7a7;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:80px}#spt nav button span{font-size:20px}#spt nav button.on{color:#fff}
+#sptTela{position:absolute;inset:0;display:none;flex-direction:column;overflow-y:auto;background:#121212}
+#sptTela .cab{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 12px) 18px 8px;font-size:12px;font-weight:700}
+#sptTela .cab button{font-size:24px;width:36px}
+#sptCapa{width:min(78vw,340px);aspect-ratio:1;object-fit:cover;border-radius:10px;margin:12px auto 20px;display:block;box-shadow:0 18px 44px #000a}
+#sptTela .nome{display:flex;align-items:center;padding:0 24px}#sptTela .nome div{flex:1;min-width:0}#sptTela .nome b{font-size:21px;display:block}
+#sptTela .nome button{font-size:26px;min-width:40px}
+#sptSeek{width:calc(100% - 48px);margin:14px 24px 2px;accent-color:#fff}
+#sptTela .t{display:flex;justify-content:space-between;padding:0 26px;font-size:11px;color:#c9c9c9}
+#sptTela .ctl{display:flex;justify-content:space-between;align-items:center;padding:8px 24px}#sptTela .ctl button{font-size:28px;min-width:46px;min-height:46px}
+#sptTela .ctl .play{width:66px;height:66px;border-radius:50%;background:#fff;color:#000;font-size:26px}#sptTela .ctl .on{color:#1fe0a4}
+#sptCartao{margin:14px 16px 24px;border-radius:14px;padding:16px;min-height:250px;text-align:left}
+#sptCartao h3{margin:0 0 10px;font-size:14px;display:flex;justify-content:space-between;align-items:center}#sptCartao h3 button{background:#0004;border-radius:14px;padding:5px 12px;font-size:12px}
+#sptPrev{height:200px;overflow:hidden;position:relative}
+#sptLetra{position:absolute;inset:0;display:none;flex-direction:column}
+#sptLetra .cab{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 12px) 16px 8px}#sptLetra .cab div{flex:1;text-align:center;font-size:13px}
+#sptLetra .rol{flex:1;overflow-y:auto;padding:30px 22px 45vh;position:relative}
+.spl{font-size:23px;font-weight:800;line-height:1.3;margin:0 0 14px;color:#00000080;transition:color .25s;letter-spacing:-.4px}
+.spl.foi{color:#ffffffa8}.spl.ja{color:#fff}#sptPrev .spl{font-size:19px;margin-bottom:10px}
+#sptRod{padding:10px 16px calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:10px;align-items:center;justify-content:center;font-size:12.5px;flex-wrap:wrap;text-align:center}
+#sptRod button{background:#fff!important;color:#111!important;border-radius:22px;padding:11px 18px!important;font-weight:800}
+#sptRod button.sec{background:#0005!important;color:#fff!important}`;
+document.head.appendChild(css);
+const el = document.createElement('div'); el.id = 'spt';
+el.innerHTML = `<div class="corpo" id="sptCorpo"></div><div id="sptMini"></div>
+<nav><button data-aba="inicio"><span>🏠</span>Início</button><button data-aba="busca"><span>🔍</span>Buscar</button><button data-aba="bib"><span>📚</span>Sua biblioteca</button></nav>
+<div id="sptTela"></div><div id="sptLetra"></div>`;
+document.body.appendChild(el);
+for (const ev of ['pointerdown', 'touchstart', 'wheel', 'mousedown']) el.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+const $ = s => el.querySelector(s), corpo = $('#sptCorpo'), tela = $('#sptTela'), letra = $('#sptLetra');
+
+// ---- player ----
+const au = new Audio(); au.preload = 'metadata';
+let fila = TODAS.slice(), pos = 0, atual = null, aleat = false, repete = 0, pag = ['inicio'], marcando = null;
+const fmt = s => (Number.isFinite(s) ? `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}` : '0:00');
+function toca(id, lista) {
+  if (lista) fila = lista.slice();
+  pos = Math.max(0, fila.indexOf(id)); atual = id; marcando = null;
+  au.src = BASE + id + '.mp3'; au.play().catch(() => toast('Toque no play para começar.'));
+  if (navigator.mediaSession) {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: M[id].t, artist: ARTISTAS[M[id].a].n, album: 'Sportiy' });
+    for (const [a, f] of [['play', () => au.play()], ['pause', () => au.pause()], ['nexttrack', () => pula(1)], ['previoustrack', () => pula(-1)]]) try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {}
+  }
+  mini(); if (tela.style.display === 'flex') desenhaTela(); if (letra.style.display === 'flex') desenhaLetra(); desenha();
+}
+function pula(d, fim) {
+  if (!atual) return;
+  if (fim && repete === 2) return toca(atual);
+  if (d < 0 && au.currentTime > 3) { au.currentTime = 0; return; }
+  let n = aleat && d > 0 && fila.length > 1 ? (pos + 1 + Math.floor(Math.random() * (fila.length - 1))) % fila.length : pos + d;
+  if (fim && n >= fila.length && !repete) return;
+  toca(fila[(n + fila.length) % fila.length]);
+}
+const alterna = () => { if (!atual) return toca(fila[0]); au.paused ? au.play() : au.pause(); };
+au.addEventListener('ended', () => pula(1, true));
+for (const ev of ['play', 'pause']) au.addEventListener(ev, () => { mini(); el.querySelectorAll('[data-ac="pp"]').forEach(b => (b.textContent = au.paused ? '▶' : '❚❚')); });
+au.addEventListener('error', () => { if (atual) toast('Não consegui carregar essa música. Confira a internet.'); });
+
+// ---- pages ----
+const linha = (id, lista) => `<div class="m${id === atual ? ' on' : ''}"><button class="tx" data-toca="${id}" data-lista="${lista.join(',')}"><img src="${capa(id)}" alt="" loading="lazy"><span><b>${escH(M[id].t)}</b><small>${ARTISTAS[M[id].a].n}</small></span></button>
+<button class="ic${curtidas.includes(id) ? ' on' : ''}" data-curte="${id}" aria-label="Curtir">${curtidas.includes(id) ? '♥' : '♡'}</button><button class="ic" data-add="${id}" aria-label="Pôr numa playlist">＋</button></div>`;
+const doArtista = k => TODAS.filter(id => M[id].a === k);
+const colecao = chave => {
+  if (chave === 'curtidas') return { n: 'Músicas curtidas', ids: curtidas.filter(i => M[i]), img: svg('♥', '#5b3df5', '#9fd8c8'), d: 'Suas favoritas' };
+  if (chave === 'todas') return { n: 'Sucessos de Eurásia', ids: TODAS, img: svg('🌏', '#1fe0a4', '#0b2a4a'), d: 'Todas as músicas do Sportiy' };
+  const p = listas.find(p => p.id === chave); return p && { n: p.n, ids: p.m.filter(i => M[i]), img: p.m.find(i => M[i]) ? capa(p.m.find(i => M[i])) : svg('🎵', '#444', '#151515'), d: 'Playlist de ' + quem(), minha: true };
+};
+const quem = () => { const c = myCountry(); return c ? { solarius: 'Caramelo', altamar: 'Lúcio', asteria: 'Gersus', zelkovia: 'Marco' }[c] : 'você'; };
+const cardArt = k => `<button class="card r" data-ir="art:${k}"><img src="${fotoArt(k)}" alt=""><b>${ARTISTAS[k].n}</b><small>Artista</small></button>`;
+const cardCol = k => { const c = colecao(k); return `<button class="card" data-ir="col:${k}"><img src="${c.img}" alt=""><b>${escH(c.n)}</b><small>${c.ids.length} música${c.ids.length === 1 ? '' : 's'}</small></button>`; };
+function desenha() {
+  if (el.style.display !== 'flex') return;
+  const [tipo, arg] = pag[pag.length - 1].split(':'), rolou = corpo.scrollTop;
+  el.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.aba === pag[0]));
+  const h = new Date().getHours(), oi = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+  let html = '';
+  if (tipo === 'inicio') {
+    html = `<div class="topo"><div class="logo">▶</div><h1>${oi}</h1><button class="x" data-ac="fecha">✕</button></div>
+    <div class="ladr">${['todas', 'curtidas'].map(k => { const c = colecao(k); return `<button data-ir="col:${k}"><img src="${c.img}" alt="">${c.n}</button>`; }).join('')}${Object.keys(ARTISTAS).map(k => `<button data-ir="art:${k}"><img src="${fotoArt(k)}" alt="">${ARTISTAS[k].n}</button>`).join('')}</div>
+    <h2>Artistas populares</h2><div class="fila">${['bringel', 'sinks', 'donao', 'jack'].map(cardArt).join('')}</div>
+    <h2>As músicas</h2>${TODAS.map(id => linha(id, TODAS)).join('')}
+    ${listas.length ? `<h2>Suas playlists</h2><div class="fila">${listas.map(p => cardCol(p.id)).join('')}</div>` : ''}`;
+  } else if (tipo === 'busca') {
+    html = `<div class="topo"><h1>Buscar</h1><button class="x" data-ac="fecha">✕</button></div><input id="sptQ" placeholder="Música, artista ou pedaço da letra"><div id="sptRes">${TODAS.map(id => linha(id, TODAS)).join('')}</div>`;
+  } else if (tipo === 'bib') {
+    html = `<div class="topo"><div class="logo">▶</div><h1>Sua biblioteca</h1><button class="x" data-ac="fecha">✕</button></div>
+    <div class="acoes"><button class="pill" data-ac="nova">＋ Criar playlist</button></div><div class="ladr">${['curtidas', 'todas', ...listas.map(p => p.id)].map(k => { const c = colecao(k); return `<button data-ir="col:${k}"><img src="${c.img}" alt="">${escH(c.n)}</button>`; }).join('')}</div>
+    <h2>Artistas que você segue</h2>${seguindo.length ? `<div class="fila">${seguindo.filter(k => ARTISTAS[k]).map(cardArt).join('')}</div>` : '<small style="padding:0 16px">Abra um artista e toque em Seguir.</small>'}`;
+  } else if (tipo === 'col') {
+    const c = colecao(arg); if (!c) { pag.pop(); return desenha(); }
+    html = `<div class="heroi" style="background:linear-gradient(#2f6b5a,#121212)"><button class="volta" data-ac="volta">‹</button><img src="${c.img}" alt=""><h1 style="font-size:25px">${escH(c.n)}</h1><small>${escH(c.d)} · ${c.ids.length} música${c.ids.length === 1 ? '' : 's'}</small></div>
+    <div class="acoes">${c.minha ? `<button class="pill" data-apaga="${arg}">Apagar playlist</button>` : ''}<button class="tocar" data-ouve="${c.ids.join(',')}">▶</button></div>
+    ${c.ids.map(id => linha(id, c.ids) + (c.minha ? `<button class="pill" style="margin:0 16px 8px 76px;font-size:11px;padding:3px 10px!important" data-tira="${arg}:${id}">tirar</button>` : '')).join('')}
+    ${c.minha ? `<h2>Adicionar músicas</h2>${TODAS.filter(i => !c.ids.includes(i)).map(id => linha(id, TODAS)).join('')}` : (c.ids.length ? '' : '<small style="padding:0 16px">Toque no ♡ de uma música para ela aparecer aqui.</small>')}`;
+  } else if (tipo === 'art') {
+    const a = ARTISTAS[arg], ids = doArtista(arg), seg = seguindo.includes(arg);
+    html = `<div class="heroi art" style="background:linear-gradient(${a.c[0]},#121212)"><button class="volta" data-ac="volta">‹</button><img src="${fotoArt(arg)}" alt=""><small style="color:#fff">✔️ Artista verificado</small><h1>${a.n}</h1><small>${a.o.toLocaleString('pt-BR')} ouvintes mensais</small></div>
+    <div class="acoes"><button class="pill" data-segue="${arg}">${seg ? 'Seguindo' : 'Seguir'}</button>${ids.length ? `<button class="tocar" data-ouve="${ids.join(',')}">▶</button>` : ''}</div>
+    ${ids.length ? `<h2>Populares</h2>${ids.map(id => linha(id, ids)).join('')}` : ''}
+    ${a.videos ? `<h2>Clipes</h2>${a.videos.map(v => `<iframe src="https://www.youtube-nocookie.com/embed/${v}?playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" title="Clipe de ${a.n}"></iframe><a href="https://youtu.be/${v}" target="_blank" rel="noopener">Abrir no YouTube ↗</a>`).join('')}` : ''}
+    <h2>Sobre</h2><div class="sobre">${a.bio}</div>`;
+  }
+  const mesma = corpo.dataset.pag === pag[pag.length - 1];
+  if (mesma && tipo === 'art' && ARTISTAS[arg].videos) { const b = corpo.querySelector('[data-segue]'); if (b) b.textContent = seguindo.includes(arg) ? 'Seguindo' : 'Seguir'; return; }   // don't reload a playing video
+  if (mesma && tipo === 'busca') { busca(); return; }
+  corpo.innerHTML = html; corpo.dataset.pag = pag[pag.length - 1]; corpo.scrollTop = mesma ? rolou : 0;
+}
+const limpa = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function busca() {
+  const q = limpa(($('#sptQ') || {}).value || ''), r = $('#sptRes'); if (!r) return;
+  const ids = TODAS.filter(id => limpa(M[id].t + ' ' + ARTISTAS[M[id].a].n + ' ' + M[id].l.map(l => l[1]).join(' ')).includes(q));
+  const arts = q ? Object.keys(ARTISTAS).filter(k => limpa(ARTISTAS[k].n).includes(q)) : [];
+  r.innerHTML = (arts.length ? `<div class="fila" style="margin-bottom:10px">${arts.map(cardArt).join('')}</div>` : '') + (ids.map(id => linha(id, ids)).join('') || (arts.length ? '' : '<small style="padding:0 16px">Nada encontrado.</small>'));
+}
+function mini() {
+  const m = $('#sptMini'); if (!atual) { m.style.display = 'none'; return; }
+  m.style.display = 'flex'; m.style.background = M[atual].a === 'jack' ? '#3a2a5e' : M[atual].a === 'sinks' ? '#4a1018' : '#5a2a12';
+  m.innerHTML = `<img src="${capa(atual)}" alt=""><button class="tx" data-ac="abre"><b>${escH(M[atual].t)}</b><small style="color:#ddd">${ARTISTAS[M[atual].a].n}</small></button><button data-curte="${atual}">${curtidas.includes(atual) ? '♥' : '♡'}</button><button data-ac="pp">${au.paused ? '▶' : '❚❚'}</button><i></i>`;
+}
+const corDe = id => ARTISTAS[M[id].a].c[0];
+function desenhaTela() {
+  if (!atual) return; const m = M[atual], L = tempos(atual);
+  tela.style.background = `linear-gradient(${corDe(atual)},#121212 75%)`;
+  tela.innerHTML = `<div class="cab"><button data-ac="baixa">⌄</button><span>TOCANDO NO SPORTIY</span><button data-add="${atual}">＋</button></div><img id="sptCapa" src="${capa(atual)}" alt="">
+  <div class="nome"><div><b>${escH(m.t)}</b><button style="font-size:15px;color:#c9c9c9" data-ir="art:${m.a}">${ARTISTAS[m.a].n}</button></div><button data-curte="${atual}" class="${curtidas.includes(atual) ? 'on' : ''}">${curtidas.includes(atual) ? '♥' : '♡'}</button></div>
+  <input type="range" id="sptSeek" min="0" max="${m.d}" step="0.1" value="${au.currentTime || 0}" aria-label="Posição da música"><div class="t"><span id="sptT">0:00</span><span>${fmt(m.d)}</span></div>
+  <div class="ctl"><button data-ac="aleat" class="${aleat ? 'on' : ''}">⇄</button><button data-ac="ant">⏮</button><button class="play" data-ac="pp">${au.paused ? '▶' : '❚❚'}</button><button data-ac="prox">⏭</button><button data-ac="rep" class="${repete ? 'on' : ''}">${repete === 2 ? '🔂' : '↻'}</button></div>
+  <div id="sptCartao" style="background:${corDe(atual)}"><h3>Letra ${L.length ? '<button data-ac="letra">Ver tudo ⤢</button>' : ''}</h3>${L.length ? `<div id="sptPrev" data-ac="letra">${L.map((l, i) => `<p class="spl" data-i="${i}">${escH(l[1])}</p>`).join('')}</div>` : '<p class="spl">A letra desta música ainda não chegou.</p>'}</div>`;
+  ultima = -2; anda();
+}
+function desenhaLetra() {
+  const L = tempos(atual);
+  if (!L.length) { letra.style.display = 'none'; return; }
+  letra.style.background = corDe(atual);
+  letra.innerHTML = `<div class="cab"><button data-ac="fechaLetra" style="font-size:24px">⌄</button><div><b>${escH(M[atual].t)}</b><br>${ARTISTAS[M[atual].a].n}</div><button data-ac="pp" style="font-size:20px">${au.paused ? '▶' : '❚❚'}</button></div>
+  <div class="rol">${L.map((l, i) => `<p class="spl" data-i="${i}" data-t="${l[0]}">${escH(l[1])}</p>`).join('')}</div>
+  <div id="sptRod">${marcando ? `<span style="width:100%">Toque em MARCAR bem na hora em que ele começar a cantar a linha em branco.</span><button data-ac="marca">MARCAR (${marcando.length + 1}/${L.length})</button><button class="sec" data-ac="cancela">Cancelar</button>` : '<span>O tempo da letra é aproximado.</span><button class="sec" data-ac="ajusta">Ajustar letra</button>'}</div>`;
+  ultima = -2; anda();
+}
+let ultima = -2;
+function anda() {
+  if (!atual) return;
+  const t = au.currentTime, i = marcando ? marcando.length : (() => { const L = tempos(atual); let k = -1; while (k + 1 < L.length && L[k + 1][0] <= t + 0.15) k++; return k; })();
+  const s = $('#sptSeek'), st = $('#sptT'); if (s && !s.dataset.preso) s.value = t; if (st) st.textContent = fmt(t);
+  const bar = $('#sptMini i'); if (bar) bar.style.width = `calc((100% - 20px) * ${Math.min(1, t / M[atual].d)})`;
+  if (i === ultima) return; ultima = i;
+  for (const [box, rol] of [[$('#sptPrev'), $('#sptPrev')], [$('#sptLetra .rol'), $('#sptLetra .rol')]]) {
+    if (!box) continue; const ps = box.querySelectorAll('.spl'); ps.forEach((p, k) => (p.className = 'spl' + (k < i ? ' foi' : k === i ? ' ja' : '')));
+    const p = ps[Math.max(0, i)]; if (p && rol.offsetParent) rol.scrollTo({ top: Math.max(0, p.offsetTop - (rol.id === 'sptPrev' ? p.parentNode.offsetTop + 30 : rol.clientHeight * 0.3)), behavior: 'smooth' });
+  }
+}
+setInterval(() => { if (el.style.display === 'flex' && atual) anda(); }, 150);
+
+function novaPlaylist(com) {
+  const n = (prompt('Nome da playlist:', `Minha playlist nº ${listas.length + 1}`) || '').trim().slice(0, 30); if (!n) return null;
+  const p = { id: 'p' + Date.now(), n, m: com ? [com] : [] }; listas.push(p); guarda(); return p;
+}
+function escolhe(id) {
+  if (!listas.length) { const p = novaPlaylist(id); if (p) toast(`Adicionada em ${p.n}.`); return desenha(); }
+  const n = prompt(`Pôr "${M[id].t}" em qual playlist?\n${listas.map((p, i) => `${i + 1} - ${p.n}`).join('\n')}\n${listas.length + 1} - Nova playlist`, '1'); if (!n) return;
+  const p = +n === listas.length + 1 ? novaPlaylist() : listas[+n - 1]; if (!p) return;
+  if (!p.m.includes(id)) p.m.push(id); guarda(); toast(`Adicionada em ${p.n}.`); desenha();
+}
+const fechaTudo = () => { tela.style.display = 'none'; letra.style.display = 'none'; marcando = null; };
+el.addEventListener('input', e => { if (e.target.id === 'sptQ') busca(); if (e.target.id === 'sptSeek') { e.target.dataset.preso = 1; const st = $('#sptT'); if (st) st.textContent = fmt(+e.target.value); } });
+el.addEventListener('change', e => { if (e.target.id === 'sptSeek') { au.currentTime = +e.target.value; delete e.target.dataset.preso; } });
+el.addEventListener('click', async e => {
+  const b = e.target.closest('[data-ac],[data-toca],[data-ir],[data-curte],[data-add],[data-ouve],[data-segue],[data-apaga],[data-tira],.spl[data-t]'); if (!b) return;
+  const d = b.dataset;
+  if (d.toca) { if (d.toca === atual) { alterna(); } else toca(d.toca, d.lista.split(',')); tela.style.display = 'flex'; desenhaTela(); }
+  else if (d.ouve !== undefined) { const ids = d.ouve.split(',').filter(Boolean); if (ids.length) toca(ids[0], ids); }
+  else if (d.ir) { fechaTudo(); pag.push(d.ir); desenha(); }
+  else if (d.curte) { curtidas = curtidas.includes(d.curte) ? curtidas.filter(i => i !== d.curte) : [...curtidas, d.curte]; guarda(); mini(); if (tela.style.display === 'flex') desenhaTela(); desenha(); }
+  else if (d.add) escolhe(d.add);
+  else if (d.segue) { seguindo = seguindo.includes(d.segue) ? seguindo.filter(i => i !== d.segue) : [...seguindo, d.segue]; guarda(); desenha(); }
+  else if (d.apaga) { if (confirm('Apagar esta playlist?')) { listas = listas.filter(p => p.id !== d.apaga); guarda(); pag.pop(); desenha(); } }
+  else if (d.tira) { const [p, id] = d.tira.split(':'), l = listas.find(q => q.id === p); if (l) { l.m = l.m.filter(i => i !== id); guarda(); desenha(); } }
+  else if (d.t !== undefined && !marcando) { au.currentTime = +d.t; au.play(); ultima = -2; }
+  else if (d.ac === 'fecha') { el.style.display = 'none'; window.__pauseMain = false; markDirty(); }   // the music keeps playing
+  else if (d.ac === 'volta') { pag.pop(); if (!pag.length) pag = ['inicio']; desenha(); }
+  else if (d.ac === 'pp') alterna();
+  else if (d.ac === 'ant') pula(-1);
+  else if (d.ac === 'prox') pula(1);
+  else if (d.ac === 'aleat') { aleat = !aleat; desenhaTela(); }
+  else if (d.ac === 'rep') { repete = (repete + 1) % 3; toast(['Repetição desligada', 'Repetindo a lista', 'Repetindo a música'][repete]); desenhaTela(); }
+  else if (d.ac === 'nova') { const p = novaPlaylist(); if (p) { pag.push('col:' + p.id); desenha(); } }
+  else if (d.ac === 'abre') { tela.style.display = 'flex'; desenhaTela(); }
+  else if (d.ac === 'baixa') { tela.style.display = 'none'; desenha(); }
+  else if (d.ac === 'letra') { letra.style.display = 'flex'; desenhaLetra(); }
+  else if (d.ac === 'fechaLetra') { marcando = null; letra.style.display = 'none'; ultima = -2; }
+  else if (d.ac === 'ajusta') { if (!myCountry()) return toast('Entre com a sua letra no app 👑 para ajustar.'); marcando = []; au.currentTime = 0; au.play(); desenhaLetra(); }
+  else if (d.ac === 'cancela') { marcando = null; desenhaLetra(); }
+  else if (d.ac === 'marca') {
+    marcando.push(Math.round(Math.max(0, au.currentTime - 0.15) * 10) / 10);
+    if (marcando.length < M[atual].l.length) return desenhaLetra();
+    ajuste[atual] = marcando; marcando = null; ls.set('eu_spt_sync', JSON.stringify(ajuste));
+    if (!SANDBOX) await putJ('onu/sportiy/sync/' + atual, ajuste[atual]).catch(() => false);
+    toast('Letra ajustada! 🎤'); desenhaLetra();
+  }
+});
+corpo.addEventListener('input', () => {});
+window.openSportiy = () => { el.style.display = 'flex'; window.__pauseMain = true; delete corpo.dataset.pag; desenha(); mini(); leAjustes(); };
+const bs = document.getElementById('bSpot'); if (bs) bs.onclick = () => window.openSportiy();
+}
 }
 
 // ---------- EURO ADS: adverts posted only by the players, with no reactions (Firebase onu/ads) ----------
@@ -13797,7 +14072,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798241788', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798244224', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -14895,7 +15170,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798241788';
+const BUILD = '1798244224';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
