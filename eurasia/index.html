@@ -2151,7 +2151,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798259946' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798261230' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -6743,7 +6743,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798259946').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798259946', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798261230').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798261230', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8165,8 +8165,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798259946', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798259946', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798261230', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798261230', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10406,7 +10406,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798259946" poster="nv/${escH(P.video)}.jpg?v=1798259946" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798261230" poster="nv/${escH(P.video)}.jpg?v=1798261230" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -10916,7 +10916,7 @@ function mtPuxa(a, chat) {
   return true;
 }
 function dmShow(key) { return gEl.style.display === 'flex' && gView && gView.dm === key; }
-const dmMsgs = c => c.m.map(x => `<div class="dmb ${x.me ? 'me' : ''}">${x.v ? `<video src="${escH(x.v)}" controls playsinline preload="metadata"></video>` : ''}${x.t ? escH(x.t) : ''}</div>`).join('');
+const dmMsgs = c => c.m.map(x => `<div class="dmb ${x.me ? 'me' : ''}">${x.v ? `<video src="${escH(x.v)}" controls playsinline preload="metadata"></video>` : ''}${x.peg && window.__pegHTML ? window.__pegHTML() : ''}${x.t ? escH(x.t) : ''}</div>`).join('');
 function dmPaint(key) {
   const box = document.getElementById('dmList'); if (!box) return;
   const c = dmAll()[key] || { m: [] };
@@ -10960,7 +10960,7 @@ function dmInbox() {
   const row = (key, sub, un) => { const a = dmAcc(key); return a ? `<div class="grow" data-dm="${escH(key)}">${dmAvatar(a)}<div class="t"><b>${escH(a.name)}</b><small>${escH(sub || '@' + a.handle)}</small></div>${un ? `<span class="dmun">${un}</span>` : ''}</div>` : ''; };
   const old = Object.keys(d).sort((x, y) => d[y].ts - d[x].ts);
   const sug = ['o:mc.donao', 'o:luiza', 'o:vanessa', 'o:two.sinks', 'o:executor', 'o:lazarus.k', 'o:news.eurasia', ...FUT_OFF.map(o => 'o:' + o.h), ...OFF.map(o => 'o:' + o.h), ...[...NPCS.keys()].slice(0, 15).map(h => 'n:' + h)].filter(k => !d[k]);
-  return '<button class="gmore" data-back="1">← Voltar</button>' + (old.length ? '<div class="gh">Conversas</div>' + old.map(k => row(k, (d[k].m.at(-1)?.t || '▶ vídeo').slice(0, 40), d[k].un)).join('') : '') + '<div class="gh">Começar conversa</div>' + sug.map(k => row(k)).join('');
+  return '<button class="gmore" data-back="1">← Voltar</button>' + (old.length ? '<div class="gh">Conversas</div>' + old.map(k => row(k, (d[k].m.at(-1)?.t || (d[k].m.at(-1)?.peg ? '📡 imagem' : '▶ vídeo')).slice(0, 40), d[k].un)).join('') : '') + '<div class="gh">Começar conversa</div>' + sug.map(k => row(k)).join('');
 }
 const dmCss = document.createElement('style');
 dmCss.textContent = `.dmh{display:flex;gap:10px;align-items:center;padding:4px 14px 10px}.dmh small{display:block;opacity:.6}
@@ -12403,6 +12403,24 @@ function executorSabe() {
   } catch (e) { return; }
   ls.set('eu_exs_t', String(Date.now())); ls.set('eu_exs_i', String(acai ? i : i + 1)); ls.set('eu_exs_acai', '1'); toast('✉️ EXECUTOR: ' + t);
 }
+// ---- the players' prank: a chat card "intercepted" by the Executor, once on each logged-in phone ----
+const PEG = [['a', 'imagina se tu realmente tivesse comido feijoada', '01:27'], ['r', 'Ele errou ainda', '01:27'], ['r', 'Eu coloquei açaí', '01:27'], ['a', 'KSKSKSKKKKKKKK', '01:27'], ['a', 'na vida real', '01:27'], ['r', 'Seria sinistro', '01:27'], ['a', 'né isso', '01:27'], ['a', 'contexto a mais pro executor', '01:31'], ['a', 'imagina citar o nome do executor no chat do eurogram', '01:32'], ['a', 'e ele reagir com isso', '01:32'], ['v', '😂', '01:32'], ['a', 'haha', '01:32'], ['r', 'KAKAKAAAQAKA', '01:32']];
+const PEGN = { a: ['Apatico', '#4cc2f0'], v: ['Caneco Vitor', '#a98cff'], r: ['Caramelo', '#ffb347'] };
+window.__pegHTML = () => `<div style="background:#000;color:#fff;border-radius:14px;overflow:hidden;text-align:left;font-family:system-ui,sans-serif;width:100%;max-width:380px;margin:0 auto"><div style="padding:12px;text-align:center;background:#1a0000;border-bottom:2px solid #c1121f"><b style="color:#ff3b47;font-size:18px;letter-spacing:1px">📡 INTERCEPTADO</b><div style="opacity:.7;font-size:12.5px">Executor · grupo de vocês</div></div><div style="padding:8px 10px">${PEG.map(([q, t, h], i) => `<div style="max-width:88%;width:fit-content;background:#232626;border-radius:14px;padding:6px 11px;margin:4px 0;font-size:14px">${!i || PEG[i - 1][0] !== q ? `<b style="display:block;font-size:12px;color:${PEGN[q][1]}">${PEGN[q][0]}</b>` : ''}${t}<span style="color:#999;font-size:10px;margin-left:8px">${h}</span></div>`).join('')}</div><div style="text-align:center;color:#ff3b47;font-weight:800;padding:10px;font-size:14px">“açaí, né? agora eu sei.” — EXECUTOR</div></div>`;
+function pegadinha() {
+  if (!myCode || document.hidden || calado() || ls.get('eu_exs_img') || document.getElementById('egPeg')) return;
+  const box = document.createElement('div'); box.id = 'egPeg';
+  box.style.cssText = 'position:fixed;inset:0;z-index:2147482000;background:#000d;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 14px) 12px 30px';
+  box.innerHTML = window.__pegHTML() + '<button style="display:block;margin:14px auto 0;border:0;border-radius:24px;padding:13px 34px;background:#c1121f;color:#fff;font-weight:800;font-size:15px">Fechar</button>';
+  for (const ev of ['pointerdown', 'touchstart', 'wheel', 'mousedown']) box.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+  box.querySelector('button').onclick = () => { box.remove(); ls.set('eu_exs_img', '1'); toast('😂 Pegadinha do jogo! É só o Executor.'); };
+  document.body.appendChild(box);
+  try {
+    const d = JSON.parse(ls.get('eu_dm_' + myCode) || '{}'), k = d['o:executor'] || (d['o:executor'] = { m: [] });
+    if (!k.m.some(m => m.peg)) { k.m.push({ t: '', peg: 1, ts: Date.now() }); k.un = (k.un || 0) + 1; k.ts = Date.now(); ls.set('eu_dm_' + myCode, JSON.stringify(d)); }
+  } catch (e) {}
+}
+setTimeout(pegadinha, 8000); setInterval(pegadinha, 15000);
 setTimeout(executorSabe, 60000); setInterval(executorSabe, 60000);
 // for the phone app: who owns a number
 window.eurgovPuxa = puxa;
@@ -14543,7 +14561,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798259946', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798261230', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -15641,7 +15659,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798259946';
+const BUILD = '1798261230';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
