@@ -2151,7 +2151,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798255038' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798255442' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -6740,7 +6740,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798255038').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798255038', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798255442').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798255442', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8162,8 +8162,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798255038', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798255038', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798255442', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798255442', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10403,7 +10403,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798255038" poster="nv/${escH(P.video)}.jpg?v=1798255038" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798255442" poster="nv/${escH(P.video)}.jpg?v=1798255442" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -12193,6 +12193,21 @@ const CHAVE = ['🌻', '🐬', '⚓', '🦊', '🍊', '🏰', '🌙', '🐢', '�
 const conta = () => { try { return JSON.parse(ls.get('eu_gov_conta_' + myCode)); } catch (e) { return null; } };
 let logado = false, chave = [], abre = { pais: null, uf: null, sec: null, gente: false }, form = null;
 const idConta = () => 'conta_' + myCode;
+// your own picture: shrunk and kept only in this phone, never sent anywhere
+const foto = () => { const f = ls.get('eu_gov_foto_' + myCode) || ''; return f.startsWith('data:image/jpeg;base64,') ? f : ''; };
+const cara = (id, emoji) => id === idConta() && foto() ? `<img class="ft" src="${foto()}" alt="">` : emoji;
+const botaoFoto = () => `<label class="pf">📷 ${foto() ? 'Trocar foto' : 'Escolher foto do celular'}<input type="file" id="egvF" accept="image/*" hidden></label>${foto() ? '<button class="lk" data-v="semfoto">Remover foto</button>' : ''}<small class="sub" style="text-align:center">A foto fica só neste celular. Os amigos veem o emoji.</small>`;
+function usaFoto(arq) {
+  const url = URL.createObjectURL(arq), img = new Image();
+  img.onload = () => {
+    const cv = document.createElement('canvas'), m = Math.min(img.width, img.height); cv.width = cv.height = 320;
+    cv.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, 320, 320);
+    URL.revokeObjectURL(url); ls.set('eu_gov_foto_' + myCode, cv.toDataURL('image/jpeg', 0.82));
+    lerForm(); const y = el.scrollTop; desenha(); el.scrollTop = y; toast(foto() ? 'Foto salva! 📷' : 'Não deu pra guardar a foto.');
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast('Essa imagem não abriu.'); };
+  img.src = url;
+}
 function pessoaConta(id) {
   const d = ed[id]; if (!d || !d.nome || !ESTADOS[d.uf]) return null;
   const e = ESTADOS[d.uf], r = rng(hash(id + d.nome));
@@ -12209,19 +12224,20 @@ const opc = (L, v) => L.map(x => `<option${x === v ? ' selected' : ''}>${x}</opt
 const teclado = () => `<div class="bolas">${[0, 1, 2, 3].map(i => `<span>${chave[i] || ''}</span>`).join('')}</div><div class="tec">${CHAVE.map(x => `<button data-k="${x}">${x}</button>`).join('')}</div>`;
 function porta() {
   const c = conta();
-  if (c) { el.innerHTML = cab() + `<div class="box" style="text-align:center"><div style="font-size:52px">${(ed[idConta()] || c.d).emoji}</div><b style="font-size:19px">Olá, ${escH((ed[idConta()] || c.d).nome)}</b><small class="sub">Toque na sua chave de 4 símbolos</small>${teclado()}<button class="lk" data-v="esqueci">Esqueci minha chave</button></div>`; return; }
+  if (c) { el.innerHTML = cab() + `<div class="box" style="text-align:center"><div class="eu">${cara(idConta(), (ed[idConta()] || c.d).emoji)}</div><b style="font-size:19px">Olá, ${escH((ed[idConta()] || c.d).nome)}</b><small class="sub">Toque na sua chave de 4 símbolos</small>${teclado()}<button class="lk" data-v="esqueci">Esqueci minha chave</button></div>`; return; }
   const f = form || (form = sorteia());
   el.innerHTML = cab() + `<div class="box"><b style="font-size:19px">Criar sua conta EurGov</b><small class="sub">É a conta do seu personagem. Invente os dados, não use os seus de verdade.</small>
     <label>Nome do personagem</label><input id="rNome" maxlength="30" value="${escH(f.nome)}">
     <label>Nascimento do personagem</label><input id="rNasc" maxlength="10" value="${f.nasc}" placeholder="dd/mm/aaaa">
     <label>Estado onde mora</label><select id="rUf">${[0, 2, 3, 4].map(k => `<optgroup label="${PAIS[k]}">${ESTADOS.filter(e => e.k === k).map(e => `<option value="${e.i}"${e.i === f.uf ? ' selected' : ''}>${escH(e.nome)}</option>`).join('')}</optgroup>`).join('')}</select>
-    <label>Foto</label><select id="rEmoji">${opc(EMOJI, f.emoji)}</select><label>Comida favorita</label><select id="rComida">${opc(COMIDA, f.comida)}</select><label>Passatempo</label><select id="rHobby">${opc(HOBBY, f.hobby)}</select>
+    <label>Sua foto</label><div class="eu">${cara(idConta(), f.emoji)}</div>${botaoFoto()}<label>Emoji (o que os amigos veem)</label><select id="rEmoji">${opc(EMOJI, f.emoji)}</select><label>Comida favorita</label><select id="rComida">${opc(COMIDA, f.comida)}</select><label>Passatempo</label><select id="rHobby">${opc(HOBBY, f.hobby)}</select>
     <label>Crie sua chave: 4 símbolos, na ordem</label>${teclado()}<button class="btn2" data-v="criar">✅ Criar minha conta</button></div>`;
 }
 const lerForm = () => { if (!document.getElementById('rNome')) return; const v = i => document.getElementById(i).value; form = { nome: v('rNome'), nasc: v('rNasc'), uf: +v('rUf'), emoji: v('rEmoji'), comida: v('rComida'), hobby: v('rHobby') }; };
 
 const css = document.createElement('style');
 css.textContent = `#egv{position:fixed;inset:0;z-index:32;display:none;flex-direction:column;overflow-y:auto;background:#eef1f6;color:#172033;font-family:system-ui,sans-serif;padding-bottom:calc(env(safe-area-inset-bottom) + 20px)}
+#egv>*{flex-shrink:0}
 #egv button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 #egv .faixa{height:6px;flex:none;background:linear-gradient(90deg,#0b3d91 40%,#f2b705 40% 70%,#0e8a6a 70%)}
 #egv .cab{display:flex;align-items:center;gap:10px;background:#fff;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px}
@@ -12254,7 +12270,10 @@ css.textContent = `#egv{position:fixed;inset:0;z-index:32;display:none;flex-dire
 #egv .dobra{margin:8px 12px;background:#fff;border-radius:14px;box-shadow:0 2px 8px #0b1b3b14;overflow:hidden}
 #egv .tit{display:flex;align-items:center;gap:12px;width:100%;padding:15px 14px;background:none;text-align:left;font-weight:800;font-size:15px}#egv .tit i{margin-left:auto;font-style:normal;color:#8a93a8}
 #egv .uf{border-top:1px solid #e7ebf3}#egv .uf .tit{font-size:14px;padding:11px 14px;font-weight:700}
-#egv .opc{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 12px 12px}#egv .opc button{padding:11px 6px;border-radius:10px;background:#f1f3f8;font-size:12px;font-weight:700}`;
+#egv .opc{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 12px 12px}#egv .opc button{padding:11px 6px;border-radius:10px;background:#f1f3f8;font-size:12px;font-weight:700}
+#egv .ft{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}#egv .eu{width:96px;height:96px;margin:0 auto 8px;border-radius:50%;background:#e7ebf3;display:flex;align-items:center;justify-content:center;font-size:52px;overflow:hidden}
+#egv .gente em .ft,#egv .tit span .ft{width:36px;height:36px;border-radius:50%}
+#egv .pf{display:block;text-align:center;padding:12px;border-radius:26px;background:#0b3d91;color:#fff;font-size:14px}`;
 document.head.appendChild(css);
 const el = document.createElement('div'); el.id = 'egv'; document.body.appendChild(el);
 for (const ev of ['pointerdown', 'touchstart', 'wheel', 'mousedown']) el.addEventListener(ev, e => e.stopPropagation(), { passive: true });
@@ -12263,7 +12282,7 @@ const cab = () => `<div class="faixa"></div><div class="cab">${tela.length ? '<b
 const cor = e => `hsl(${e.hue},62%,36%)`;
 const fundo = e => [`linear-gradient(135deg,${cor(e)},hsl(${(e.hue + 45) % 360},60%,45%))`, `repeating-linear-gradient(45deg,${cor(e)} 0 22px,hsl(${e.hue},62%,32%) 22px 44px)`, `radial-gradient(circle at 85% 15%,hsl(${(e.hue + 60) % 360},75%,55%),${cor(e)} 60%)`][e.estilo];
 const limpa = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const linha = (e, p) => `<button class="gente" data-p="${p.id}" data-e="${e.i}"><em>${p.emoji}</em><div><b>${escH(p.nome)}${p.apelido ? ` “${escH(p.apelido)}”` : ''}</b><small>RPV ${p.rpv} · ${escH(e.nome)}</small></div><span class="viva">${p.prof === 'Presidente' ? '👑 PRESIDENTE' : '● VIVA'}</span></button>`;
+const linha = (e, p) => `<button class="gente" data-p="${p.id}" data-e="${e.i}"><em>${cara(p.id, p.emoji)}</em><div><b>${escH(p.nome)}${p.apelido ? ` “${escH(p.apelido)}”` : ''}</b><small>RPV ${p.rpv} · ${escH(e.nome)}</small></div><span class="viva">${p.prof === 'Presidente' ? '👑 PRESIDENTE' : '● VIVA'}</span></button>`;
 const seta = on => `<i>${on ? '▾' : '▸'}</i>`;
 const opcoes = e => `<div class="opc"><button data-e="${e.i}" style="grid-column:1/3;background:${cor(e)};color:#fff">${e.ico} Abrir ${escH(e.app)}</button><button data-e="${e.i}" data-g="1">👥 Moradores</button><button data-e="${e.i}" data-p="${pessoas(e)[0].id}">${chefe[e.i] ? '👑 Presidente' : '🪪 Um registro'}</button>${e.serv.map(([ic, n]) => `<button data-t="${e.i}" data-n="${n}">${ic} ${n}</button>`).join('')}</div>`;
 const uf = e => `<div class="uf"><button class="tit" data-uf="${e.i}"><span>${e.ico}</span>${escH(e.nome)}${seta(abre.uf === e.i)}</button>${abre.uf === e.i ? opcoes(e) : ''}</div>`;
@@ -12281,7 +12300,7 @@ function desenha() {
   if (!tela.length) {
     const eu = pessoaConta(idConta()) || pessoaConta0(), e = ESTADOS[(ed[idConta()] || conta().d).uf], q = (el.querySelector('#egvQ') || {}).value || '';
     el.innerHTML = cab() + `<button class="aqui" data-e="${e.i}" style="background:${fundo(e)}"><em>${e.ico}</em><span><small>📍 VOCÊ ESTÁ AQUI</small><br><b style="font-size:21px">${escH(e.nome)}</b><br><small>${PAIS[e.k]} · abrir ›</small></span></button>
-    <div class="dobra"><button class="tit" data-e="${e.i}" data-p="${idConta()}"><span>${eu.emoji}</span>Meu documento<i>›</i></button></div>
+    <div class="dobra"><button class="tit" data-e="${e.i}" data-p="${idConta()}"><span>${cara(idConta(), eu.emoji)}</span>Meu documento<i>›</i></button></div>
     <div style="margin:12px"><input id="egvQ" placeholder="🔎 Buscar estado, pessoa ou RPV" value="${escH(q)}"></div><div id="egvR">${acha(limpa(q.trim()))}</div>
     <div class="dobra"><button class="tit" data-sec="pres">👑 Presidentes${seta(abre.sec === 'pres')}</button>${abre.sec === 'pres' ? Object.keys(PLAYERS).map(c => { const x = ESTADOS.find(y => y.k === CID.indexOf(c)); return linha(x, com(pessoas(x)[0])); }).join('') : ''}</div>
     <div class="dobra"><button class="tit" data-sec="seg">🛡️ Segurança e conta${seta(abre.sec === 'seg')}</button>${abre.sec === 'seg' ? `<div class="opc"><button data-v="escudo">${calado() ? 'Executor bloqueado até amanhã' : 'Bloquear o Executor 1 dia'}</button><button data-v="sair">Sair da conta</button></div>` : ''}</div>
@@ -12297,16 +12316,18 @@ function desenha() {
   }
   const p = pessoas(e)[0].id === tela[1] ? com(pessoas(e)[0]) : tela[1].startsWith('conta_') ? pessoaConta(tela[1]) || pessoaConta0() : com(pessoas(e)[+tela[1].split('p')[1]]);
   el.innerHTML = cab() + `<div class="doc"><div class="t" style="background:${fundo(e)}"><span>${e.ico} REGISTRO DE PESSOA VIVA</span><span>${PAIS[e.k].toUpperCase()}</span></div>
-    <div class="q"><em>${p.emoji}</em><div><b style="font-size:19px">${escH(p.nome)}</b>${p.apelido ? `<div>“${escH(p.apelido)}”</div>` : ''}<div class="viva">● PESSOA VIVA${p.prova ? ' · provado em ' + escH(p.prova) : ''}</div></div></div>
+    <div class="q"><em>${cara(p.id, p.emoji)}</em><div><b style="font-size:19px">${escH(p.nome)}</b>${p.apelido ? `<div>“${escH(p.apelido)}”</div>` : ''}<div class="viva">● PESSOA VIVA${p.prova ? ' · provado em ' + escH(p.prova) : ''}</div></div></div>
     <dl><dt>RPV cód</dt><dd class="cod">${p.rpv}</dd><dt>Número de Registro</dt><dd class="cod">${p.reg}</dd><dt>Cartão de Identidade</dt><dd class="cod">${p.cid}</dd><dt>Código de Verificação Humana</dt><dd class="cod">${p.ver}</dd>
     <dt>Estado</dt><dd>${escH(e.nome)}</dd><dt>Data de nascimento</dt><dd>${p.nasc}</dd><dt>Profissão</dt><dd>${escH(p.prof)}</dd><dt>Comida favorita</dt><dd>${escH(p.comida)}</dd><dt>Passatempo</dt><dd>${escH(p.hobby)}</dd>${p.lema ? `<dt>Frase</dt><dd>“${escH(p.lema)}”</dd>` : ''}</dl></div>
     <div class="box" style="font-size:13px;line-height:1.6"><b>Como esse RPV é feito</b><br><b>${CODPAIS[e.k]}</b> país (${PAIS[e.k]})<br><b>${contaData(p.nasc)}</b> data de nascimento: algarismos multiplicados (sem os zeros) e divididos por 6, ficando os 3 últimos dígitos<br><b>${e.cod}</b> estado (${escH(e.nome)})<br><b>${p.rpv.slice(9, 11)}</b> número local<br><b>${p.rpv.slice(-1)}</b> dígito de conferência</div>
+    ${p.id === idConta() ? `<div class="box" style="text-align:center">${botaoFoto()}</div>` : ''}
     <button class="btn" data-v="prova" style="background:#0e8a6a">✅ Fazer prova de vida</button>`;
 }
 async function grava(id, dados) {
   ed[id] = { ...(ed[id] || {}), ...dados }; ls.set('eu_gov_ed', JSON.stringify(ed));
   if (!SANDBOX && myCountry()) await putJ('onu/eurgov/' + id, ed[id]).catch(() => false);
 }
+el.addEventListener('change', e => { if (e.target.id === 'egvF' && e.target.files[0]) usaFoto(e.target.files[0]); });
 el.addEventListener('input', e => { if (e.target.id === 'egvQ') lista2(); });
 el.addEventListener('click', async ev => {
   const b = ev.target.closest('[data-v],[data-e],[data-k],[data-uf],[data-pais],[data-sec],[data-t]'); if (!b) return; const d = b.dataset, y = el.scrollTop, mesmo = () => { desenha(); el.scrollTop = y; };
@@ -12324,6 +12345,7 @@ el.addEventListener('click', async ev => {
     ls.set('eu_gov_conta_' + myCode, JSON.stringify({ chave: chave.join(''), d: dados })); grava(idConta(), dados);
     logado = true; chave = []; form = null; desenha(); el.scrollTop = 0; return toast('Conta criada! 🎉');
   }
+  if (d.v === 'semfoto') { lerForm(); ls.set('eu_gov_foto_' + myCode, ''); return mesmo(); }
   if (d.v === 'esqueci') { ls.set('eu_gov_conta_' + myCode, 'null'); chave = []; form = null; desenha(); return toast('Faça o cadastro de novo.'); }
   if (d.uf !== undefined) { abre.uf = abre.uf === +d.uf ? null : +d.uf; return mesmo(); }
   if (d.pais !== undefined) { abre.pais = abre.pais === +d.pais ? null : +d.pais; abre.uf = null; return mesmo(); }
@@ -14473,7 +14495,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798255038', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798255442', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -15571,7 +15593,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798255038';
+const BUILD = '1798255442';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
