@@ -2150,7 +2150,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798253083' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798253494' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -6739,7 +6739,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798253083').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798253083', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798253494').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798253494', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8161,8 +8161,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798253083', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798253083', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798253494', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798253494', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10402,7 +10402,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798253083" poster="nv/${escH(P.video)}.jpg?v=1798253083" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798253494" poster="nv/${escH(P.video)}.jpg?v=1798253494" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -12168,7 +12168,7 @@ function pessoas(e) {
 const ler = () => { try { return JSON.parse(ls.get('eu_gov_ed')) || {}; } catch (e) { return {}; } };
 let ed = ler();
 async function puxa() { if (SANDBOX) return; try { const r = await getJ('onu/eurgov'); if (r) { ed = { ...ed, ...r }; if (el.style.display === 'flex' && !aberto) desenha(); } } catch (e) {} }
-const com = p => ({ ...p, ...(ed[p.id] || {}) });
+const com = p => ({ ...p, prova: (ed[p.id] || {}).prova });   // records can't be edited, only the proof of life
 
 const css = document.createElement('style');
 css.textContent = `#egv{position:fixed;inset:0;z-index:32;display:none;flex-direction:column;overflow-y:auto;background:#eef1f6;color:#172033;font-family:system-ui,sans-serif;padding-bottom:calc(env(safe-area-inset-bottom) + 20px)}
@@ -12212,11 +12212,10 @@ function acha(q) {
   for (const e of ESTADOS) for (const p of pessoas(e).map(com)) if (limpa(p.nome + ' ' + p.apelido + ' ' + p.rpv).includes(q) && achados.length < 20) achados.push(linha(e, p));
   return grade(q) + (achados.length ? `<h2>Pessoas</h2>${achados.join('')}` : '') || '<h2>Nada encontrado.</h2>';
 }
-const opc = (L, v) => L.map(x => `<option${x === v ? ' selected' : ''}>${x}</option>`).join('');
 function desenha() {
   if (!tela.length) {
     el.innerHTML = cab() + `<div class="hero" style="background:linear-gradient(135deg,#0b3d91,#0e6f8a)"><h1>Registro de Pessoa Viva</h1><small>Portal do cidadão de Eurásia · ${ESTADOS.length} estados · ${ESTADOS.length * 12} pessoas registradas</small></div>
-    <div class="box"><input id="egvQ" placeholder="Buscar estado, nome ou código RPV"><small style="display:block;margin-top:8px;color:#66708a">Documentos de brincadeira do jogo. Todos os números são inventados.</small></div><div id="egvR">${grade('')}</div>`;
+    <div class="box"><input id="egvQ" placeholder="Buscar estado, nome ou código RPV"><small style="display:block;margin-top:8px;color:#66708a">Documentos de brincadeira do jogo. Todos os números são inventados.</small></div><button class="btn" data-v="escudo" style="background:#7a0b16">${calado() ? '🛡️ Executor bloqueado até amanhã' : '🛡️ Bloquear o Executor por 1 dia'}</button><div id="egvR">${grade('')}</div>`;
     return;
   }
   const e = ESTADOS[tela[0]];
@@ -12231,10 +12230,7 @@ function desenha() {
     <div class="q"><em>${p.emoji}</em><div><b style="font-size:19px">${escH(p.nome)}</b>${p.apelido ? `<div>“${escH(p.apelido)}”</div>` : ''}<div class="viva">● PESSOA VIVA${p.prova ? ' · provado em ' + escH(p.prova) : ''}</div></div></div>
     <dl><dt>RPV cód</dt><dd class="cod">${p.rpv}</dd><dt>Número de Registro</dt><dd class="cod">${p.reg}</dd><dt>Cartão de Identidade</dt><dd class="cod">${p.cid}</dd><dt>Código de Verificação Humana</dt><dd class="cod">${p.ver}</dd>
     <dt>Estado</dt><dd>${escH(e.nome)}</dd><dt>Ano de nascimento</dt><dd>${p.nasc}</dd><dt>Profissão</dt><dd>${escH(p.prof)}</dd><dt>Comida favorita</dt><dd>${escH(p.comida)}</dd><dt>Passatempo</dt><dd>${escH(p.hobby)}</dd>${p.lema ? `<dt>Frase</dt><dd>“${escH(p.lema)}”</dd>` : ''}</dl></div>
-    <button class="btn" data-v="prova" style="background:#0e8a6a">✅ Fazer prova de vida</button>
-    ${aberto ? `<div class="box"><b>Editar dados do personagem</b><label>Apelido no jogo</label><input id="egvAp" maxlength="20" value="${escH(p.apelido)}"><label>Frase</label><input id="egvLe" maxlength="40" value="${escH(p.lema)}">
-    <label>Profissão</label><select id="egvPr">${opc(PROF, p.prof)}</select><label>Comida favorita</label><select id="egvCo">${opc(COMIDA, p.comida)}</select><label>Passatempo</label><select id="egvHo">${opc(HOBBY, p.hobby)}</select><label>Figura</label><select id="egvEm">${opc(EMOJI, p.emoji)}</select>
-    <small style="display:block;margin-top:8px;color:#b3261e">Não escreva dado de verdade (nome completo, telefone, CPF, endereço): o jogo é público.</small></div><button class="btn" data-v="salva" style="background:${cor(e)}">💾 Salvar</button>` : `<button class="btn" data-v="edita" style="background:${cor(e)}">✏️ Editar alguns dados</button>`}`;
+    <button class="btn" data-v="prova" style="background:#0e8a6a">✅ Fazer prova de vida</button>`;
 }
 async function grava(id, dados) {
   ed[id] = { ...(ed[id] || {}), ...dados }; ls.set('eu_gov_ed', JSON.stringify(ed));
@@ -12247,15 +12243,36 @@ el.addEventListener('click', async ev => {
   if (d.e !== undefined) { tela = d.p ? [+d.e, d.p] : [+d.e]; aberto = false; desenha(); el.scrollTop = 0; return; }
   if (d.v === 'fecha') { el.style.display = 'none'; window.__pauseMain = false; markDirty(); }
   else if (d.v === 'volta') { tela.pop(); aberto = false; desenha(); el.scrollTop = 0; }
-  else if (d.v === 'edita') { if (!myCountry()) return toast('Entre com a sua letra no app 👑 para editar.'); aberto = true; desenha(); el.querySelector('#egvAp').scrollIntoView(); }
+  else if (d.v === 'escudo') { ls.set('eu_exs_mudo', String(calado() ? 0 : Date.now() + 86400000)); desenha(); toast(calado() ? 'Executor bloqueado por 1 dia.' : 'Proteção desligada…'); }
   else if (d.v === 'prova') { await grava(tela[1], { prova: new Date().toLocaleDateString('pt-BR') }); desenha(); toast('Prova de vida feita. Você continua vivo(a)! 🎉'); }
-  else if (d.v === 'salva') {
-    const v = id => el.querySelector(id).value.trim(), apelido = v('#egvAp'), lema = v('#egvLe');
-    if (/@|\d[\d .\-\/]{3,}/.test(apelido + ' ' + lema)) return toast('Sem números longos nem e-mail: só dados do personagem.');
-    await grava(tela[1], { apelido, lema, prof: v('#egvPr'), comida: v('#egvCo'), hobby: v('#egvHo'), emoji: v('#egvEm') });
-    aberto = false; desenha(); el.scrollTop = 0; toast('Registro atualizado! 🪪');
-  }
+
 });
+// ---- the Executor (the game's hacker) knows what you do IN THE GAME: only character and game data, nothing from the real phone or person ----
+const calado = () => Date.now() < (+ls.get('eu_exs_mudo') || 0);
+const MUSICA = { lj1: '26 laços de amor', lj2: '16 Tons de Escuridão', lj3: 'SoproVento', ts1: 'Me leve embora', ts2: 'Jerk', dn1: 'Baile do Donão', dn2: 'Papo Reto', dn3: 'Senta e Quica', br1: 'Oh Mãe, Compra Bobbie Goods' };
+const lista = k => { try { return JSON.parse(ls.get(k)) || []; } catch (e) { return []; } };
+function frases(c) {
+  const nome = PLAYERS[c], k = CID.indexOf(c), e = ESTADOS.find(x => x.k === k), p = pessoas(e)[0], s = E.sim[c] || {}, n = v => Math.round(v).toLocaleString('pt-BR');
+  const f = [`eu sei que é você, ${nome}.`, `RPV ${p.rpv}. decorei.`, `seu Código de Verificação Humana é ${p.ver}. humano mesmo?`, `presidente de ${PAIS[k]}, morador de ${e.nome}. fácil demais.`, `${p.comida.toLowerCase()} de novo, ${nome}?`];
+  if (s.caixa !== undefined) f.push(`${n(s.caixa)} b no caixa de ${PAIS[k]}. por enquanto.`);
+  if (s.cofre > 0) f.push(`${n(s.cofre)} b no cofrinho. achou que estava escondido?`);
+  if (s.aprov !== undefined) f.push(`sua aprovação está em ${n(s.aprov)}%. eu ouço o que o povo fala.`);
+  const curtida = lista('eu_spt_like').filter(i => MUSICA[i]).pop(); if (curtida) f.push(`você curtiu "${MUSICA[curtida]}". eu também ouvi.`);
+  const pl = lista('eu_spt_pl').pop(); if (pl) f.push(`bonita a playlist "${pl.n}".`);
+  if ((ed[p.id] || {}).prova) f.push(`prova de vida em ${ed[p.id].prova}. vou querer outra.`);
+  f.push('tentei abrir seu registro no EurGov. abri.', 'três números do seu RPV são a senha de um enigma. quais?', 'olha o mapa hoje. eu deixei uma coisa lá… ou não.');
+  return f;
+}
+function executorSabe() {
+  const c = myCountry(); if (!c || !myCode || document.hidden || calado() || Date.now() - (+ls.get('eu_exs_t') || 0) < 15 * 60000) return;
+  const i = +ls.get('eu_exs_i') || 0, f = frases(c), t = f[i % f.length];
+  try {
+    const d = JSON.parse(ls.get('eu_dm_' + myCode) || '{}'), k = d['o:executor'] || (d['o:executor'] = { m: [] });
+    k.m.push({ t, ts: Date.now() }); k.un = (k.un || 0) + 1; k.ts = Date.now(); ls.set('eu_dm_' + myCode, JSON.stringify(d));
+  } catch (e) { return; }
+  ls.set('eu_exs_t', String(Date.now())); ls.set('eu_exs_i', String(i + 1)); toast('✉️ EXECUTOR: ' + t);
+}
+setTimeout(executorSabe, 60000); setInterval(executorSabe, 60000);
 window.openEurGov = () => { el.style.display = 'flex'; window.__pauseMain = true; tela = []; aberto = false; desenha(); el.scrollTop = 0; puxa(); };
 const bg = document.getElementById('bEurGov'); if (bg) bg.onclick = () => window.openEurGov();
 }
@@ -14239,7 +14256,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798253083', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798253494', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -15337,7 +15354,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798253083';
+const BUILD = '1798253494';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
