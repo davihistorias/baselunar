@@ -2151,7 +2151,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798254597' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798255038' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -6740,7 +6740,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798254597').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798254597', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798255038').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798255038', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8162,8 +8162,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798254597', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798254597', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798255038', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798255038', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10403,7 +10403,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798254597" poster="nv/${escH(P.video)}.jpg?v=1798254597" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798255038" poster="nv/${escH(P.video)}.jpg?v=1798255038" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -12180,12 +12180,45 @@ function pessoas(e) {
       rpv: fazRPV(e, data, dd(n + 1)), reg: mascara(r, '+000 00 00000-000 0'), cid: mascara(r, '00 00 0000/00'), ver: mascara(r, '0-00.00^00-0'),
       emoji: dono ? '👑' : pick(r, EMOJI.slice(0, 10)), prof: dono ? 'Presidente' : pick(r, PROF.slice(0, 14)), comida: pick(r, COMIDA), hobby: pick(r, HOBBY), apelido: '', lema: '' });
   }
+  // the president who made an account appears once, with their own numbers
+  if (chefe[e.i]) { const id = Object.keys(ed).find(i => i.startsWith('conta_') && ed[i] && ed[i].uf === e.i && ed[i].nome === out[0].nome); if (id) out[0] = { ...pessoaConta(id), emoji: '👑', prof: 'Presidente' }; }
   return out;
 }
 const ler = () => { try { return JSON.parse(ls.get('eu_gov_ed')) || {}; } catch (e) { return {}; } };
 let ed = ler();
-async function puxa() { if (SANDBOX) return; try { const r = await getJ('onu/eurgov'); if (r) { ed = { ...ed, ...r }; if (el.style.display === 'flex' && !aberto) desenha(); } } catch (e) {} }
+async function puxa() { if (SANDBOX) return; try { const r = await getJ('onu/eurgov'); if (r) { ed = { ...ed, ...r }; if (el.style.display === 'flex' && logado) desenha(); } } catch (e) {} }
 const com = p => ({ ...p, prova: (ed[p.id] || {}).prova });   // records can't be edited, only the proof of life
+// ---- your own account: character data only; the 4-symbol key never leaves this phone ----
+const CHAVE = ['🌻', '🐬', '⚓', '🦊', '🍊', '🏰', '🌙', '🐢', '🎡'];
+const conta = () => { try { return JSON.parse(ls.get('eu_gov_conta_' + myCode)); } catch (e) { return null; } };
+let logado = false, chave = [], abre = { pais: null, uf: null, sec: null, gente: false }, form = null;
+const idConta = () => 'conta_' + myCode;
+function pessoaConta(id) {
+  const d = ed[id]; if (!d || !d.nome || !ESTADOS[d.uf]) return null;
+  const e = ESTADOS[d.uf], r = rng(hash(id + d.nome));
+  return { id, nome: d.nome, nasc: d.nasc, rpv: fazRPV(e, d.nasc, String(13 + (hash(id) % 80))), reg: mascara(r, '+000 00 00000-000 0'), cid: mascara(r, '00 00 0000/00'), ver: mascara(r, '0-00.00^00-0'), emoji: d.emoji, prof: 'Cidadão(ã)', comida: d.comida, hobby: d.hobby, apelido: '', lema: '', prova: d.prova };
+}
+const pessoaConta0 = () => { const c = conta(); if (c && !ed[idConta()]) ed[idConta()] = { ...c.d }; return pessoaConta(idConta()); };
+const daqui = e => Object.keys(ed).filter(i => i.startsWith('conta_') && ed[i] && ed[i].uf === e.i).map(pessoaConta).filter(Boolean);
+const moradores = e => { const P = pessoas(e).map(com); return [...daqui(e).filter(a => !P.some(p => p.id === a.id)), ...P]; };
+function sorteia() {
+  const r = rng(Date.now() >>> 0), c = myCountry(), k = CID.indexOf(c);
+  return { nome: c ? presidente(c) : '', nasc: `${dd(1 + Math.floor(r() * 28))}/${dd(1 + Math.floor(r() * 12))}/${1960 + Math.floor(r() * 45)}`, uf: (ESTADOS.find(e => e.k === k) || ESTADOS[0]).i, emoji: pick(r, EMOJI), comida: pick(r, COMIDA), hobby: pick(r, HOBBY) };
+}
+const opc = (L, v) => L.map(x => `<option${x === v ? ' selected' : ''}>${x}</option>`).join('');
+const teclado = () => `<div class="bolas">${[0, 1, 2, 3].map(i => `<span>${chave[i] || ''}</span>`).join('')}</div><div class="tec">${CHAVE.map(x => `<button data-k="${x}">${x}</button>`).join('')}</div>`;
+function porta() {
+  const c = conta();
+  if (c) { el.innerHTML = cab() + `<div class="box" style="text-align:center"><div style="font-size:52px">${(ed[idConta()] || c.d).emoji}</div><b style="font-size:19px">Olá, ${escH((ed[idConta()] || c.d).nome)}</b><small class="sub">Toque na sua chave de 4 símbolos</small>${teclado()}<button class="lk" data-v="esqueci">Esqueci minha chave</button></div>`; return; }
+  const f = form || (form = sorteia());
+  el.innerHTML = cab() + `<div class="box"><b style="font-size:19px">Criar sua conta EurGov</b><small class="sub">É a conta do seu personagem. Invente os dados, não use os seus de verdade.</small>
+    <label>Nome do personagem</label><input id="rNome" maxlength="30" value="${escH(f.nome)}">
+    <label>Nascimento do personagem</label><input id="rNasc" maxlength="10" value="${f.nasc}" placeholder="dd/mm/aaaa">
+    <label>Estado onde mora</label><select id="rUf">${[0, 2, 3, 4].map(k => `<optgroup label="${PAIS[k]}">${ESTADOS.filter(e => e.k === k).map(e => `<option value="${e.i}"${e.i === f.uf ? ' selected' : ''}>${escH(e.nome)}</option>`).join('')}</optgroup>`).join('')}</select>
+    <label>Foto</label><select id="rEmoji">${opc(EMOJI, f.emoji)}</select><label>Comida favorita</label><select id="rComida">${opc(COMIDA, f.comida)}</select><label>Passatempo</label><select id="rHobby">${opc(HOBBY, f.hobby)}</select>
+    <label>Crie sua chave: 4 símbolos, na ordem</label>${teclado()}<button class="btn2" data-v="criar">✅ Criar minha conta</button></div>`;
+}
+const lerForm = () => { if (!document.getElementById('rNome')) return; const v = i => document.getElementById(i).value; form = { nome: v('rNome'), nasc: v('rNasc'), uf: +v('rUf'), emoji: v('rEmoji'), comida: v('rComida'), hobby: v('rHobby') }; };
 
 const css = document.createElement('style');
 css.textContent = `#egv{position:fixed;inset:0;z-index:32;display:none;flex-direction:column;overflow-y:auto;background:#eef1f6;color:#172033;font-family:system-ui,sans-serif;padding-bottom:calc(env(safe-area-inset-bottom) + 20px)}
@@ -12211,38 +12244,58 @@ css.textContent = `#egv{position:fixed;inset:0;z-index:32;display:none;flex-dire
 #egv dl{margin:0;padding:0 16px 14px}#egv dt{font-size:10.5px;color:#66708a;text-transform:uppercase;margin-top:9px}#egv dd{margin:1px 0 0;font-size:15px;font-weight:700;overflow-wrap:anywhere}
 #egv dd.cod{font-family:monospace;font-size:16px}
 #egv .btn{display:block;width:calc(100% - 24px);margin:8px 12px;padding:13px;border-radius:26px;color:#fff;font-weight:800;font-size:15px}
-#egv label{display:block;font-size:12px;font-weight:700;margin:10px 0 4px}`;
+#egv label{display:block;font-size:12px;font-weight:700;margin:10px 0 4px}
+#egv .sub{display:block;color:#66708a;margin:6px 0 4px;font-size:12.5px}
+#egv .bolas{display:flex;gap:10px;justify-content:center;margin:10px 0}#egv .bolas span{width:42px;height:42px;border-radius:50%;background:#e7ebf3;display:flex;align-items:center;justify-content:center;font-size:22px}
+#egv .tec{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center}#egv .tec button{height:52px;border-radius:12px;background:#f1f3f8;font-size:25px}
+#egv .btn2{display:block;width:100%;margin-top:14px;padding:13px;border-radius:26px;background:#0e8a6a;color:#fff;font-weight:800;font-size:15px}
+#egv .lk{display:block;margin:14px auto 0;background:none;color:#0b3d91;font-weight:700;text-decoration:underline}
+#egv .aqui{display:flex;align-items:center;gap:14px;width:calc(100% - 24px);margin:12px;padding:16px;border-radius:18px;color:#fff;text-align:left}#egv .aqui em{font-style:normal;font-size:40px}#egv .aqui span{color:#fff}
+#egv .dobra{margin:8px 12px;background:#fff;border-radius:14px;box-shadow:0 2px 8px #0b1b3b14;overflow:hidden}
+#egv .tit{display:flex;align-items:center;gap:12px;width:100%;padding:15px 14px;background:none;text-align:left;font-weight:800;font-size:15px}#egv .tit i{margin-left:auto;font-style:normal;color:#8a93a8}
+#egv .uf{border-top:1px solid #e7ebf3}#egv .uf .tit{font-size:14px;padding:11px 14px;font-weight:700}
+#egv .opc{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 12px 12px}#egv .opc button{padding:11px 6px;border-radius:10px;background:#f1f3f8;font-size:12px;font-weight:700}`;
 document.head.appendChild(css);
 const el = document.createElement('div'); el.id = 'egv'; document.body.appendChild(el);
 for (const ev of ['pointerdown', 'touchstart', 'wheel', 'mousedown']) el.addEventListener(ev, e => e.stopPropagation(), { passive: true });
-let tela = [], aberto = false;   // tela: [] home, [state], [state, person]
+let tela = [];   // tela: [] home, [state], [state, person]
 const cab = () => `<div class="faixa"></div><div class="cab">${tela.length ? '<button data-v="volta" aria-label="Voltar">‹</button>' : ''}<b>Eur<i>Gov</i></b><button data-v="fecha" aria-label="Fechar">✕</button></div>`;
 const cor = e => `hsl(${e.hue},62%,36%)`;
 const fundo = e => [`linear-gradient(135deg,${cor(e)},hsl(${(e.hue + 45) % 360},60%,45%))`, `repeating-linear-gradient(45deg,${cor(e)} 0 22px,hsl(${e.hue},62%,32%) 22px 44px)`, `radial-gradient(circle at 85% 15%,hsl(${(e.hue + 60) % 360},75%,55%),${cor(e)} 60%)`][e.estilo];
-const icones = q => ESTADOS.filter(e => limpa(e.nome + ' ' + PAIS[e.k]).includes(q));
 const limpa = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const grade = q => [0, 2, 3, 4].map(k => { const L = icones(q).filter(e => e.k === k); return L.length ? `<h2>${PAIS[k]}</h2><div class="grade">${L.map(e => `<button class="app" data-e="${e.i}"><span style="background:${fundo(e)}">${e.ico}</span>${escH(e.app)}</button>`).join('')}</div>` : ''; }).join('');
 const linha = (e, p) => `<button class="gente" data-p="${p.id}" data-e="${e.i}"><em>${p.emoji}</em><div><b>${escH(p.nome)}${p.apelido ? ` “${escH(p.apelido)}”` : ''}</b><small>RPV ${p.rpv} · ${escH(e.nome)}</small></div><span class="viva">${p.prof === 'Presidente' ? '👑 PRESIDENTE' : '● VIVA'}</span></button>`;
+const seta = on => `<i>${on ? '▾' : '▸'}</i>`;
+const opcoes = e => `<div class="opc"><button data-e="${e.i}" style="grid-column:1/3;background:${cor(e)};color:#fff">${e.ico} Abrir ${escH(e.app)}</button><button data-e="${e.i}" data-g="1">👥 Moradores</button><button data-e="${e.i}" data-p="${pessoas(e)[0].id}">${chefe[e.i] ? '👑 Presidente' : '🪪 Um registro'}</button>${e.serv.map(([ic, n]) => `<button data-t="${e.i}" data-n="${n}">${ic} ${n}</button>`).join('')}</div>`;
+const uf = e => `<div class="uf"><button class="tit" data-uf="${e.i}"><span>${e.ico}</span>${escH(e.nome)}${seta(abre.uf === e.i)}</button>${abre.uf === e.i ? opcoes(e) : ''}</div>`;
+const paises = () => [0, 2, 3, 4].map(k => { const L = ESTADOS.filter(e => e.k === k), on = abre.pais === k; return `<div class="dobra"><button class="tit" data-pais="${k}">🗺️ ${PAIS[k]} <small class="sub" style="margin:0">${L.length} estados</small>${seta(on)}</button>${on ? L.map(uf).join('') : ''}</div>`; }).join('');
 function acha(q) {
-  if (!q) return `<h2>Presidentes</h2>${Object.keys(PLAYERS).map(c => { const e = ESTADOS.find(x => x.k === CID.indexOf(c)); return linha(e, com(pessoas(e)[0])); }).join('')}` + grade('');
-  const achados = [];
-  for (const e of ESTADOS) for (const p of pessoas(e).map(com)) if (limpa(p.nome + ' ' + p.apelido + ' ' + p.rpv).includes(q) && achados.length < 20) achados.push(linha(e, p));
-  return grade(q) + (achados.length ? `<h2>Pessoas</h2>${achados.join('')}` : '') || '<h2>Nada encontrado.</h2>';
+  if (!q) return paises();
+  const est = ESTADOS.filter(e => limpa(e.nome + ' ' + PAIS[e.k]).includes(q)), achados = [];
+  for (const e of ESTADOS) for (const p of moradores(e)) if (limpa(p.nome + ' ' + p.rpv).includes(q) && achados.length < 20) achados.push(linha(e, p));
+  return (est.length ? `<div class="dobra">${est.map(uf).join('')}</div>` : '') + (achados.length ? `<h2>Pessoas</h2>${achados.join('')}` : '') || '<h2>Nada encontrado.</h2>';
 }
+const busca = () => limpa((el.querySelector('#egvQ') || {}).value || '').trim();
+const lista2 = () => { el.querySelector('#egvR').innerHTML = acha(busca()); };
 function desenha() {
+  if (!logado) return porta();
   if (!tela.length) {
-    el.innerHTML = cab() + `<div class="hero" style="background:linear-gradient(135deg,#0b3d91,#0e6f8a)"><h1>Registro de Pessoa Viva</h1><small>Portal do cidadão de Eurásia · ${ESTADOS.length} estados · ${ESTADOS.length * 12} pessoas registradas</small></div>
-    <div class="box"><input id="egvQ" placeholder="Buscar estado, nome ou código RPV"><small style="display:block;margin-top:8px;color:#66708a">Documentos de brincadeira do jogo. Todos os números são inventados.</small></div><button class="btn" data-v="escudo" style="background:#7a0b16">${calado() ? '🛡️ Executor bloqueado até amanhã' : '🛡️ Bloquear o Executor por 1 dia'}</button><div id="egvR"><h2>Presidentes</h2>${Object.keys(PLAYERS).map(c => { const e = ESTADOS.find(x => x.k === CID.indexOf(c)); return linha(e, com(pessoas(e)[0])); }).join('')}${grade('')}</div>`;
+    const eu = pessoaConta(idConta()) || pessoaConta0(), e = ESTADOS[(ed[idConta()] || conta().d).uf], q = (el.querySelector('#egvQ') || {}).value || '';
+    el.innerHTML = cab() + `<button class="aqui" data-e="${e.i}" style="background:${fundo(e)}"><em>${e.ico}</em><span><small>📍 VOCÊ ESTÁ AQUI</small><br><b style="font-size:21px">${escH(e.nome)}</b><br><small>${PAIS[e.k]} · abrir ›</small></span></button>
+    <div class="dobra"><button class="tit" data-e="${e.i}" data-p="${idConta()}"><span>${eu.emoji}</span>Meu documento<i>›</i></button></div>
+    <div style="margin:12px"><input id="egvQ" placeholder="🔎 Buscar estado, pessoa ou RPV" value="${escH(q)}"></div><div id="egvR">${acha(limpa(q.trim()))}</div>
+    <div class="dobra"><button class="tit" data-sec="pres">👑 Presidentes${seta(abre.sec === 'pres')}</button>${abre.sec === 'pres' ? Object.keys(PLAYERS).map(c => { const x = ESTADOS.find(y => y.k === CID.indexOf(c)); return linha(x, com(pessoas(x)[0])); }).join('') : ''}</div>
+    <div class="dobra"><button class="tit" data-sec="seg">🛡️ Segurança e conta${seta(abre.sec === 'seg')}</button>${abre.sec === 'seg' ? `<div class="opc"><button data-v="escudo">${calado() ? 'Executor bloqueado até amanhã' : 'Bloquear o Executor 1 dia'}</button><button data-v="sair">Sair da conta</button></div>` : ''}</div>
+    <small class="sub" style="text-align:center">Documentos de brincadeira. Todos os números são inventados.</small>`;
     return;
   }
   const e = ESTADOS[tela[0]];
   if (tela.length === 1) {
     el.innerHTML = cab() + `<div class="hero" style="background:${fundo(e)}"><div style="font-size:40px">${e.ico}</div><h1>${escH(e.app)}</h1><small>${PAIS[e.k]} · “${e.lema}”</small></div>
-    <div class="serv">${[['🪪', 'Meu registro'], ...e.serv].map(([ic, n], j) => `<button style="border-color:${cor(e)}" data-s="${j}"><div style="font-size:24px">${ic}</div>${n}</button>`).join('')}</div>
-    <h2>Pessoas vivas registradas</h2>${pessoas(e).map(com).map(p => linha(e, p)).join('')}`;
+    <div class="dobra">${e.serv.map(([ic, n]) => `<button class="tit" data-t="${e.i}" data-n="${n}"><span>${ic}</span>${n}<i>›</i></button>`).join('')}</div>
+    <div class="dobra"><button class="tit" data-v="gente"><span>👥</span>Pessoas vivas (${moradores(e).length})${seta(abre.gente)}</button>${abre.gente ? moradores(e).map(p => linha(e, p)).join('') : ''}</div>`;
     return;
   }
-  const p = com(pessoas(e)[+tela[1].split('p')[1]]);
+  const p = pessoas(e)[0].id === tela[1] ? com(pessoas(e)[0]) : tela[1].startsWith('conta_') ? pessoaConta(tela[1]) || pessoaConta0() : com(pessoas(e)[+tela[1].split('p')[1]]);
   el.innerHTML = cab() + `<div class="doc"><div class="t" style="background:${fundo(e)}"><span>${e.ico} REGISTRO DE PESSOA VIVA</span><span>${PAIS[e.k].toUpperCase()}</span></div>
     <div class="q"><em>${p.emoji}</em><div><b style="font-size:19px">${escH(p.nome)}</b>${p.apelido ? `<div>“${escH(p.apelido)}”</div>` : ''}<div class="viva">● PESSOA VIVA${p.prova ? ' · provado em ' + escH(p.prova) : ''}</div></div></div>
     <dl><dt>RPV cód</dt><dd class="cod">${p.rpv}</dd><dt>Número de Registro</dt><dd class="cod">${p.reg}</dd><dt>Cartão de Identidade</dt><dd class="cod">${p.cid}</dd><dt>Código de Verificação Humana</dt><dd class="cod">${p.ver}</dd>
@@ -12254,14 +12307,34 @@ async function grava(id, dados) {
   ed[id] = { ...(ed[id] || {}), ...dados }; ls.set('eu_gov_ed', JSON.stringify(ed));
   if (!SANDBOX && myCountry()) await putJ('onu/eurgov/' + id, ed[id]).catch(() => false);
 }
-el.addEventListener('input', e => { if (e.target.id === 'egvQ') el.querySelector('#egvR').innerHTML = acha(limpa(e.target.value.trim())); });
+el.addEventListener('input', e => { if (e.target.id === 'egvQ') lista2(); });
 el.addEventListener('click', async ev => {
-  const b = ev.target.closest('[data-v],[data-e],[data-s]'); if (!b) return; const d = b.dataset;
-  if (d.s !== undefined) { const e = ESTADOS[tela[0]]; if (+d.s === 0) { const p = pessoas(e)[0]; tela = [e.i, p.id]; aberto = false; desenha(); el.scrollTop = 0; } else toast(`${e.serv[d.s - 1][1]}: pedido registrado em ${e.nome}! 📄`); return; }
-  if (d.e !== undefined) { tela = d.p ? [+d.e, d.p] : [+d.e]; aberto = false; desenha(); el.scrollTop = 0; return; }
+  const b = ev.target.closest('[data-v],[data-e],[data-k],[data-uf],[data-pais],[data-sec],[data-t]'); if (!b) return; const d = b.dataset, y = el.scrollTop, mesmo = () => { desenha(); el.scrollTop = y; };
+  if (d.k !== undefined) {
+    lerForm(); const c = conta(); if (chave.length >= 4) chave = []; chave.push(d.k);
+    if (c && chave.length === 4) { if (chave.join('') === c.chave) { logado = true; chave = []; if (!ed[idConta()]) grava(idConta(), c.d); toast('Acesso liberado ✅'); } else { chave = []; toast('Chave errada.'); } }
+    return mesmo();
+  }
+  if (d.v === 'criar') {
+    lerForm(); const f = form;
+    if (!f.nome.trim()) return toast('Falta o nome.');
+    if (!/^\d\d\/\d\d\/\d{4}$/.test(f.nasc)) return toast('Data no formato dd/mm/aaaa.');
+    if (chave.length < 4) return toast('Escolha os 4 símbolos da chave.');
+    const dados = { nome: f.nome.trim(), nasc: f.nasc, uf: f.uf, emoji: f.emoji, comida: f.comida, hobby: f.hobby };
+    ls.set('eu_gov_conta_' + myCode, JSON.stringify({ chave: chave.join(''), d: dados })); grava(idConta(), dados);
+    logado = true; chave = []; form = null; desenha(); el.scrollTop = 0; return toast('Conta criada! 🎉');
+  }
+  if (d.v === 'esqueci') { ls.set('eu_gov_conta_' + myCode, 'null'); chave = []; form = null; desenha(); return toast('Faça o cadastro de novo.'); }
+  if (d.uf !== undefined) { abre.uf = abre.uf === +d.uf ? null : +d.uf; return mesmo(); }
+  if (d.pais !== undefined) { abre.pais = abre.pais === +d.pais ? null : +d.pais; abre.uf = null; return mesmo(); }
+  if (d.sec !== undefined) { abre.sec = abre.sec === d.sec ? null : d.sec; return mesmo(); }
+  if (d.t !== undefined) return toast(`${d.n}: pedido registrado em ${ESTADOS[+d.t].nome}! 📄`);
+  if (d.v === 'gente') { abre.gente = !abre.gente; return mesmo(); }
+  if (d.e !== undefined) { tela = d.p ? [+d.e, d.p] : [+d.e]; abre.gente = !!d.g; desenha(); el.scrollTop = 0; return; }
+  if (d.v === 'sair') { logado = false; chave = []; tela = []; desenha(); el.scrollTop = 0; return; }
   if (d.v === 'fecha') { el.style.display = 'none'; window.__pauseMain = false; markDirty(); }
-  else if (d.v === 'volta') { tela.pop(); aberto = false; desenha(); el.scrollTop = 0; }
-  else if (d.v === 'escudo') { ls.set('eu_exs_mudo', String(calado() ? 0 : Date.now() + 86400000)); desenha(); toast(calado() ? 'Executor bloqueado por 1 dia.' : 'Proteção desligada…'); }
+  else if (d.v === 'volta') { tela.pop(); desenha(); el.scrollTop = 0; }
+  else if (d.v === 'escudo') { ls.set('eu_exs_mudo', String(calado() ? 0 : Date.now() + 86400000)); desenha(); el.scrollTop = y; toast(calado() ? 'Executor bloqueado por 1 dia.' : 'Proteção desligada…'); }
   else if (d.v === 'prova') { await grava(tela[1], { prova: new Date().toLocaleDateString('pt-BR') }); desenha(); toast('Prova de vida feita. Você continua vivo(a)! 🎉'); }
 
 });
@@ -12291,7 +12364,7 @@ function executorSabe() {
   ls.set('eu_exs_t', String(Date.now())); ls.set('eu_exs_i', String(i + 1)); toast('✉️ EXECUTOR: ' + t);
 }
 setTimeout(executorSabe, 60000); setInterval(executorSabe, 60000);
-window.openEurGov = () => { el.style.display = 'flex'; window.__pauseMain = true; tela = []; aberto = false; desenha(); el.scrollTop = 0; puxa(); };
+window.openEurGov = () => { el.style.display = 'flex'; window.__pauseMain = true; tela = []; chave = []; desenha(); el.scrollTop = 0; puxa(); };
 const bg = document.getElementById('bEurGov'); if (bg) bg.onclick = () => window.openEurGov();
 }
 }
@@ -14400,7 +14473,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798254597', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798255038', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -15498,7 +15571,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798254597';
+const BUILD = '1798255038';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
