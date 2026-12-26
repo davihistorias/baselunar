@@ -2151,7 +2151,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798261660' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798262050' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -6743,7 +6743,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798261660').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798261660', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798262050').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798262050', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8165,8 +8165,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798261660', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798261660', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798262050', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798262050', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -8826,7 +8826,7 @@ const BAND_NOMES = [['fepcoh', 'Fepcoh Dimitri'], ['lyph', 'Lyph'], ['lanka', 'L
 const BAND_SAY = ['MELHOR BANDA DA EURÁSIA', 'essa música não sai da minha cabeça 🔁', 'quando vem pra Altamar??', 'eu estava no show!!', 'quem é quem no desenho?', 'chorei na primeira música 😭', 'meu ingresso, por favor', '🖤🖤🖤'];
 const LAZ_SAY = ['não saio mais de casa 😰', 'isso é na minha rua???', 'parece montagem... né?', 'alguém chama a polícia!', 'meu cachorro latiu a noite toda ontem', 'o nome dele é Lazarus mesmo?', 'tranquei tudo aqui', 'como ninguém prendeu ainda'];
 const HACK_SAY = ['gente, meu Eurogram abriu sozinho de madrugada. Fui hackeada?? 😟', 'alguém tá mexendo na minha conta. Apareceu mensagem que eu não escrevi.', 'minha câmera ligou sozinha. Sério. Não é brincadeira.', 'troquei a senha três vezes e ele continua entrando. Quem tá fazendo isso?'];
-const EXEC_SAY = ['te vi.', 'já estou dentro.', 'não adianta desligar.', '...', 'sua senha era fácil.', 'olha pra trás.'];
+const EXEC_SAY = ['te vi.', 'já estou dentro.', 'não adianta desligar.', '...', 'sua senha era fácil.', 'olha pra trás.', 'o mapa tem um ponto a mais hoje.', 'conta os trens. falta um.', 'a rádio chiou. fui eu.', 'não é bug.', 'seu país dorme. eu não.', 'eu também jogo.', 'um navio parado onde não devia.', 'boa noite não existe aqui.'];
 const EXEC_REACT = ['SAI DO MEU PERFIL 😡', 'gente é o mesmo símbolo que apareceu pra um amigo meu', 'apaga isso!!', 'quem é executor?', 'denunciei', 'não responde ele', 'ontem ela falou que tava sendo hackeada... 😨', 'vou desconectar tudo'];
 const EXEC_SEEN = [['exec_rua', 'Vi essa pessoa atravessando a rua com um notebook debaixo do braço. Capuz preto cobrindo o rosto inteiro.'], ['exec_quarto', 'Vazou uma foto de um quarto cheio de computador velho. Dizem que é de onde o Executor invade as contas.']];
 function loreComments(r, who, ts, pool, n) {
@@ -10406,7 +10406,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798261660" poster="nv/${escH(P.video)}.jpg?v=1798261660" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798262050" poster="nv/${escH(P.video)}.jpg?v=1798262050" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -10688,6 +10688,22 @@ function dmPapo(a, t, text, x, v, um, diz) {
   return null;
 }
 
+const EX_SOLTA = ['te vi.', 'você demorou.', 'eu já sabia que era você.', 'não desliga.', 'continua digitando.', 'a tela acesa te entrega.', 'contei as suas mensagens.', 'você apaga, eu lembro.', 'silêncio também é resposta.', 'o mapa tem um ponto a mais hoje.',
+  'olha o canto do mapa. não, o outro.', 'tem um navio parado onde não devia.', 'a rádio chiou. fui eu.', 'seu país dorme. eu não.', 'as luzes da capital piscaram três vezes.', 'alguém no grupo vai duvidar disso.', 'mostra pros outros. eu espero.', 'essa conversa já tem dono.', 'você lê devagar.', 'quase certo. quase.',
+  'o homem de azul perguntou por você. não respondi.', 'guardei um lugar pra você no arquivo.', 'amanhã você volta.', 'não é bug.', 'fechar o app não fecha a porta.', 'um dos quatro vai rir. anota qual.', 'eu também jogo.', 'a eleição já tem resultado. brincadeira. ou não.', 'conta os trens. falta um.', 'boa noite não existe aqui.'];
+const EX_TEMA = [[/quem|seu nome/, ['você sabe.', 'o que sobra quando você fecha os olhos.', 'um nome no fim da lista.', 'pergunta pro homem de azul.']], [/porque/, ['porque você respondeu.', 'porque ninguém mais estava olhando.', 'porque sim. e você sabe que não é só isso.']], [/onde/, ['atrás da sua tela.', 'entre um estado e outro.', 'na torre que não aparece no mapa.']],
+  [/que horas|quando/, ['agora.', 'daqui a pouco. não olha o relógio.', 'sempre depois das duas.']], [/medo|assust|para com isso|chega|sai|vai embora/, ['você pode me silenciar. por enquanto.', 'pede com mais jeito.', 'eu saio quando o sinal cair.']], [/burr|retardad|idiota|lixo|chato|repet|mesma coisa/, ['repetir? eu estava só carregando.', 'cuidado. eu aprendo.', 'anotei o elogio.', 'agora eu vou caprichar.']],
+  [/kkk|haha|rsrs/, ['ri enquanto dá.', 'essa risada vai pro arquivo.', 'engraçado. ri daqui também.']], [/presidente|governo|eleic|pais/, ['cadeira de presidente esquenta rápido.', 'seu povo fala mais de você do que imagina.', 'aprovação sobe, aprovação cai. eu só assisto.']], [/dinheiro|eura|banco/, ['cofre bonito. fechadura feia.', 'gasta antes que eu conte.']],
+  [/caramelo|lucio|gersus|marco/, ['esse nome eu já tinha.', 'ele também falou de você. no jogo, claro.', 'pergunta pra ele o que apareceu na tela.']], [/oi\b|ola|eai|bom dia|boa noite/, ['demorou.', 'de novo você.', 'eu disse oi antes.']]];
+function exResposta(t, text, chat) {
+  const ditas = new Set(chat.m.filter(m => !m.me).slice(-80).map(m => m.t)), novo = l => l.filter(s => !ditas.has(s));
+  const tema = EX_TEMA.find(e => e[0].test(t) && novo(e[1]).length);
+  if (tema) return PK(Math.random, novo(tema[1]));
+  const eco = text.trim().slice(0, 40), e = eco.length > 4 && Math.random() < .3 ? novo(['"' + eco + '". anotado.', '"' + eco + '"... tem certeza?', 'li "' + eco + '" antes de você enviar.']) : [];
+  const l = e.length ? e : novo(EX_SOLTA);
+  return PK(Math.random, l.length ? l : EX_SOLTA);
+}
+
 // returns a list of messages to send back, and remembers what was being talked about
 function dmReply0(a, text, chat) {
   const t = dmLimpa(text).replace(/^(eu )?(to|estou|tava) (falando|dizendo) que |^eu (disse|falei) que /, ''), r = Math.random, x = chat.ctx || (chat.ctx = {});
@@ -10695,7 +10711,7 @@ function dmReply0(a, text, chat) {
   const um = l => { const f = l.filter(s => !ditas.has(s)); return PK(r, f.length ? f : l); };
   if (DM_RISCO.test(t)) { chat.cuidado = 1; return ['Ei, para um pouco. Isso é sério, e eu sou só um personagem do jogo.', 'Fala agora com um adulto ou alguém de confiança. O CVV atende de graça, 24h, no 188. Se você estiver em perigo agora, ligue 192.']; }
   if (chat.cuidado) return [um(['Espero que você esteja em segurança. Já falou com alguém de confiança?', 'O CVV (188) atende a qualquer hora. Você não precisa passar por isso sem ajuda.'])];
-  if (a.off === 'executor') { const s = /porque/.test(t) ? 'porque você respondeu.' : /quem/.test(t) ? 'você sabe.' : /onde/.test(t) ? 'atrás da sua tela.' : /que horas|quando/.test(t) ? 'agora.' : um(['te vi.', 'você demorou.', 'eu já sabia que era você.', 'não desliga.', 'continua digitando.']); return x.video ? (r() < .3 ? [{ t: s, v: 'executor.mp4' }] : [s]) : (x.video = 1, [{ t: s, v: 'executor.mp4' }]); }
+  if (a.off === 'executor') { const s = exResposta(t, text, chat); return x.video ? (r() < .15 ? [{ t: s, v: 'executor.mp4' }] : [s]) : (x.video = 1, [{ t: s, v: 'executor.mp4' }]); }
   if (a.off === 'lazarus.k') { const s = /porque/.test(t) ? 'porque você abriu a porta.' : /quem/.test(t) ? '...você viu o azul.' : /onde/.test(t) ? 'perto.' : um(['...', 'eu vi sua luz acesa.', 'não devia ter me chamado.', 'ainda acordado?']); return r() < .5 || !x.video ? (x.video = 1, [s, { t: '', v: 'nv/' + PK(r, ['lz_cam', 'lz_rua', 'lz_mata', 'lz_telhado', 'lz_galpao', 'lz_chuva', 'lz_neve', 'lz_estrada']) + '.mp4' }]) : [s]; }
 
   const v = dmVida(a), formal = v.kind === 'gov' || v.kind === 'news', eu = String(profOf(myCode).n || '').split(' ')[0];
@@ -10800,14 +10816,115 @@ function dmGenero(a) {
 const DM_HOMEM = [[/\bobrigada\b/g, 'valeu'], [/\bobrigado\b/g, 'valeu'], [/^(oii+|oi oi|oi, tudo bem\?|oi)(?![a-z])/i, 'eae'], [/^(aaah? |awn, |ahh? )/i, 'pô, '], [/que fofo/gi, 'da hora'], [/que carinho/gi, 'moral'], [/você é um amor/g, 'você é brabo'], [/\bamei\b/gi, 'curti'], [/\badorei\b/g, 'curti demais'], [/ ?[🥹🫂🙈💜✨🥺]/gu, ''], [/que gentil/g, 'valeu a moral']];
 const DM_MULHER = [[/\bobrigado\b/g, 'obrigada'], [/\bcurioso\b/g, 'curiosa'], [/\bsozinho mesmo\b/g, 'sozinha mesmo'], [/fico sem graça/g, 'fico até sem graça'], [/\bjá tô de olho\b/g, 'já tô de olho']];
 function dmReply(a, text, chat) {
-  const out = sbResposta(a, text, chat) || mtResposta(a, text, chat) || (!chat.cuidado && !DM_RISCO.test(dmLimpa(text)) && personaResposta(a, dmLimpa(text), chat)) || dmReply0(a, text, chat), g = dmGenero(a);
+  const certa = sbResposta(a, text, chat) || amResposta(a, text, chat) || rtResposta(a, text, chat);
+  let out = certa || mtResposta(a, text, chat) || (!chat.cuidado && !DM_RISCO.test(dmLimpa(text)) && personaResposta(a, dmLimpa(text), chat)) || dmReply0(a, text, chat), g = dmGenero(a);
   if (chat.cuidado || a.off === 'executor' || a.off === 'lazarus.k') return out;
+  if (!certa && !DM_RISCO.test(dmLimpa(text)) && chat.ctx.topico !== 'recusa') out = rtSemRepetir(a, out, chat);
   if (!g) return mtJeito(a, out);
   const jeito = s => { let t = s; for (const [de, para] of g === 'm' ? DM_HOMEM : DM_MULHER) t = t.replace(de, para); t = t.replace(/ {2,}/g, ' ').trim(); if (g === 'm' && Math.random() < .25 && !/mano|cara|irmão|\?$/.test(t) && t.length < 60) t += Math.random() < .5 ? ', mano' : ', pô'; return t || s; };
   const r = out.map(x => typeof x === 'string' ? jeito(x) : Object.assign({}, x, { t: x.t ? jeito(x.t) : x.t }));
   // after a good long talk, they start to like the player, as a friend
   if (!chat.amigo && chat.m.filter(m => m.me).length >= 8 && chat.ctx && !['recusa', 'convite', 'briga', 'apoio'].includes(chat.ctx.topico)) { chat.amigo = 1; r.push(g === 'm' ? 'na moral, curti trocar ideia contigo. já é meu parça 🤝' : 'sabe que eu tô gostando de conversar com você? já te considero um amigo 😊'); }
   return mtJeito(a, r);
+}
+
+// ---------- each person has a real routine: it depends on who they are, the day and the time of day ----------
+const RT_TRAB = {
+  otimista: [['dando aula de música', 'na escola'], ['ensaiando o coral', 'no salão do bairro']], critico: [['conferindo as contas da prefeitura', 'em casa'], ['lendo o diário oficial', 'na praça']],
+  curioso: [['na aula de geografia', 'na faculdade'], ['desenhando o mapa de uma trilha', 'perto da floresta']], sabio: [['pescando', 'no porto'], ['consertando rede', 'na beira do mar']],
+  engracado: [['fritando pastel', 'na minha barraca'], ['comprando queijo e massa', 'no mercado']], pratico: [['tocando uma obra', 'no centro'], ['consertando um telhado', 'na casa de um vizinho']],
+  sonhador: [['ilustrando um livro', 'no meu ateliê'], ['pintando o céu', 'no mirante']], desconfiado: [['fazendo a ronda', 'no prédio onde trabalho'], ['passando as anotações a limpo', 'em casa']],
+  esportista: [['treinando a escolinha', 'na quadra'], ['correndo', 'na orla']], comunitario: [['no plantão', 'no posto de saúde'], ['organizando o mutirão', 'na associação do bairro']]
+};
+const RT_FAMA = {
+  luiza: [['fazendo um ensaio de fotos', 'no estúdio'], ['provando roupa do desfile', 'no ateliê'], ['gravando vídeo de maquiagem', 'em casa']],
+  vanessa: [['jogando vôlei', 'na praia'], ['gravando uma campanha', 'na orla'], ['editando foto', 'num quiosque']],
+  'mc.donao': [['gravando música nova', 'no estúdio do morro'], ['passando o som do baile', 'na quadra'], ['escrevendo letra', 'na laje']],
+  'two.sinks': [['ensaiando', 'na garagem'], ['gravando uma faixa', 'no estúdio'], ['montando o palco', 'no lugar do próximo show']]
+};
+const RT_CEDO = ['tomando café', 'regando as plantas', 'levando o lixo e acordando de verdade', 'caminhando um pouco', 'procurando a outra meia'];
+const RT_ALMOCO = [['almoçando arroz, feijão e frango', 'em casa'], ['comendo um prato feito', 'perto da praça'], ['esquentando a sobra da ceia', 'em casa'], ['almoçando com a família', 'na casa da minha vó'], ['beliscando um lanche', 'na rua mesmo']];
+const RT_LIVRE = [['na feira', 'na praça'], ['jogando videogame', 'em casa'], ['lendo', 'na biblioteca'], ['andando de bicicleta', 'na orla'], ['visitando um amigo', 'no bairro vizinho'], ['cozinhando uma receita nova', 'em casa'], ['resolvendo coisa no banco', 'no centro'], ['vendo o pôr do sol', 'no mirante'], ['lavando roupa', 'em casa'], ['no cinema', 'no centro'], ['passeando com o cachorro do vizinho', 'na rua']];
+const RT_NOITE = [['jantando', 'em casa'], ['vendo um filme', 'no sofá'], ['jogando dominó', 'na calçada'], ['ouvindo two.sinks', 'no quarto de estudos'], ['organizando as fotos', 'em casa'], ['numa roda de conversa', 'na praça'], ['arrumando as coisas pra amanhã', 'em casa']];
+// the whole day of one person: [start hour, what, where]
+function rtDia(a, d = 0) {
+  const dia = mtDia() + d, h = hashS(a.handle), g = gR(h + dia * 131), pk = l => l[Math.floor(g() * l.length)];
+  const fim = [0, 6].includes(new Date((dia * 86400000) + 43200000).getUTCDay());
+  const trab = (a.off && RT_FAMA[a.off]) || RT_TRAB[personaDe(a.handle).id];
+  const acorda = 6 + h % 3 + (fim ? 2 : 0), dorme = 22 + (h >> 3) % 2;
+  const manha = fim && !a.off ? pk(RT_LIVRE) : pk(trab), tarde = fim || g() < .3 ? pk(RT_LIVRE) : pk(trab);
+  return { acorda, dorme, fim, blocos: [[acorda, pk(RT_CEDO), 'em casa'], [acorda + 1, ...manha], [12, ...pk(RT_ALMOCO)], [14, ...tarde], [18, ...pk(RT_LIVRE)], [20, ...pk(RT_NOITE)]] };
+}
+function rtAgora(a) {
+  const R = rtDia(a), H = new Date().getHours();
+  if (H >= R.dorme || H < R.acorda) return { R, i: -1, faz: 'quase pegando no sono', onde: 'em casa' };
+  let i = 0; R.blocos.forEach((b, n) => { if (H >= b[0]) i = n; });
+  return { R, i, faz: R.blocos[i][1], onde: R.blocos[i][2] };
+}
+const rtConta = b => b[1] + ' (' + b[2] + ')';
+function rtResposta(a, text, chat) {
+  if (!mtPessoa(a) || chat.cuidado) return null;
+  const t = dmLimpa(text), x = chat.ctx || (chat.ctx = {});
+  if (DM_RISCO.test(t) || DM_PROIBIDO.test(t)) return null;
+  const diz = (l, porque) => { x.porque = porque || null; x.explica = null; x.perg = null; x.topico = 'rotina'; return l; };
+  const A = rtAgora(a), R = A.R;
+  if (/rotina|seu dia a dia|um dia (seu|normal)|sua agenda/.test(t)) return diz(['acordo lá pelas ' + R.acorda + 'h' + (R.fim ? ' (fim de semana, né)' : ''), 'de manhã ' + rtConta(R.blocos[1]) + ', depois almoço, e à tarde ' + rtConta(R.blocos[3]), 'de noite ' + rtConta(R.blocos[5]) + ' e durmo umas ' + R.dorme + 'h'], 'porque cada dia tem sua ordem');
+  if (/que horas (voce )?(acorda|levanta)/.test(t)) return diz(['hoje foi ' + R.acorda + 'h. amanhã devo levantar ' + rtDia(a, 1).acorda + 'h'], 'porque o corpo acostuma');
+  if (/que horas (voce )?(dorme|vai dormir|deita)/.test(t)) return diz(['umas ' + R.dorme + 'h, se o celular deixar'], 'porque acordo cedo');
+  if (/(o que|como).{0,20}(vai|vo) .{0,15}amanha|amanha.{0,20}(o que|vai|planos?)|planos? (pra|para) amanha/.test(t)) { const M = rtDia(a, 1); return diz(['amanhã de manhã vou estar ' + rtConta(M.blocos[1]), 'à tarde ' + rtConta(M.blocos[3])], 'porque é o que tá marcado'); }
+  if (/(o que|como).{0,25}(fez|foi).{0,20}(hoje|dia)|como foi (o )?(seu )?dia|seu dia|fez o que/.test(t)) {
+    if (A.i < 1) return diz([A.i < 0 ? 'hoje ainda nem começou pra mim kkk, tô ' + A.faz : 'acabei de levantar, tô ' + A.faz], 'porque olha a hora');
+    const antes = R.blocos.slice(1, A.i); return diz([antes.length ? 'já passei um tempo ' + rtConta(antes[0]) : 'por enquanto só o começo do dia', 'e agora tô ' + A.faz, 'e o seu?'], 'porque o dia foi indo assim');
+  }
+  if (/(o que|oq).{0,20}(ta |esta |anda )?fazendo|fazendo o que|o que faz agora|ta ocupad|ta por onde|onde (voce )?(ta|esta)\b|ta onde\b/.test(t)) return diz(['tô ' + A.faz + (A.faz.includes(A.onde) ? '' : ', ' + A.onde), A.i < 0 ? 'a notificação me acordou' : 'depois ' + (A.i < 5 ? 'vou estar ' + rtConta(R.blocos[A.i + 1]) : 'vou dormir')], 'porque é a minha hora disso');
+  return null;
+}
+// never say the same line again: drop what was already said lately, and bring something new from the day instead
+const RT_NOVO = [['mudando de assunto: hoje eu tava ', '1'], ['ah, lembrei: amanhã vou estar ', 'm'], ['aqui agora eu tô ', 'a'], ['uma coisa: tava pensando ', 'p']];
+const rtChave = s => norm(String(s)).replace(/[^a-z0-9]/g, '').replace(/(.)\1+/g, '$1');
+function rtSemRepetir(a, out, chat) {
+  const ditas = chat.m.filter(m => !m.me && m.t).slice(-60).map(m => rtChave(m.t)), ja = s => { const k = rtChave(s); return k.length > 1 && ditas.some(d => d === k || (k.length > 14 && d.includes(k))); };
+  const fica = out.filter(s => typeof s !== 'string' || !ja(s));
+  if (fica.length || !mtPessoa(a)) return fica.length ? fica : out;
+  const P = mtMente(a, chat), A = rtAgora(a);
+  const novas = [A.i > 1 ? 'hoje mais cedo eu tava ' + rtConta(A.R.blocos[1]) : '', 'amanhã cedo vou estar ' + rtConta(rtDia(a, 1).blocos[1]), 'agora eu tô ' + A.faz, 'tava aqui pensando ' + P.pensa, 'tive uma ideia: ' + P.ideia[0], 'meu plano de ' + P.proj + ' continua: ' + P.passo,
+    'amanhã à tarde vou estar ' + rtConta(rtDia(a, 1).blocos[3]), 'conta uma coisa do seu dia que ainda não contou', 'me faz uma pergunta diferente, sobre o que quiser', 'o que você faria se fosse presidente por um dia?', 'qual foi a melhor coisa da sua semana?', 'se pudesse morar em outro estado, qual seria?'].filter(s => s && !ja(s));
+  return [novas.length ? PK(Math.random, novas) : 'hmm 🤔'];
+}
+
+// ---------- love as a subject: opinions and advice about the player's own life, never romance with a character ----------
+const AM_PRA_MIM = /te amo|amo (voce|vc|tu)\b|(namor|casa|casar|ficar|sair)\w*.{0,15}(comigo|com voce|contigo)|(quer|bora|vamos) (namorar|casar|ficar)|(meu|minha) (amor|namorad\w)$|beij|sensual|pelad|nude|sem roupa|quarto|\bcama\b|sexo|gostos|manda foto|apaixonad\w (por|em) (voce|ti)|gosto de (voce|ti)\b|(voce|tu) (e|eh) (lind|meu|minha)|crush em voce|(voce|tu).{0,20}(namora comigo|me ama|apaixonad\w por mim)/;
+function amResposta(a, text, chat) {
+  if (!mtPessoa(a) || chat.cuidado) return null;
+  const t = dmLimpa(text), x = chat.ctx || (chat.ctx = {});
+  if (DM_RISCO.test(t) || AM_PRA_MIM.test(t)) return null;
+  const ditas = new Set(chat.m.filter(m => !m.me).slice(-20).map(m => m.t));
+  const um = l => { const f = l.filter(s => !ditas.has(s)); return PK(Math.random, f.length ? f : l); };
+  const diz = (l, porque, topico) => { x.porque = porque || null; x.explica = null; x.perg = null; x.topico = topico === undefined ? 'amor' : topico; return l; };
+  const falaDeAmor = /\bamor\b|\bamar\b|amando|apaixon|paixao|namor|\bcrush\b|cas(ar|amento)|ciume|saudade|levei um fora|termin(ou|amos|ei) (comigo|com)|coracao partido|alma gemea|gosto (muito )?(de uma|de um|dele|dela)\b/.test(t);
+  if (!falaDeAmor && x.topico !== 'amor') return null;
+  if (!falaDeAmor && /^(qual|quem|quanto|quando|onde|que dia|o que (voce )?(ta|faz)|como (ganho|viro))|capital|presidente|estados?\b|rotina/.test(t)) { x.topico = null; return null; }
+  // someone much older, a stranger, or a secret: say plainly to tell an adult
+  if (/(mais velh\w|adulto|\b(2|3|4|5)\d anos|conheci (na|pela) internet|pediu (segredo|pra nao contar)|segredo (dos|da|do) (meus pais|minha mae|meu pai))/.test(t)) return diz(['ei, com isso eu me preocupo de verdade', 'conta hoje pra um adulto de confiança, tipo alguém da família. quem gosta de verdade não pede segredo nem pressa'], 'porque sua segurança vem primeiro');
+  if (/levei um fora|me rejeit|nao gosta de mim|nao quis|termin(ou|amos|ei)|coracao partido|me deixou/.test(t)) return diz([um(['poxa, sinto muito. isso dói mesmo 🫂', 'ah não... fora machuca, eu sei']), um(['dá um tempo pra você e fica perto dos amigos, passa devagar mas passa', 'não quer dizer que você vale menos, só não era dessa vez'])], 'porque ninguém é obrigado a gostar de volta, e mesmo assim dói');
+  if (/(como|sera que).{0,25}(saber|sei).{0,25}(gosta|afim|interess)|sera que (ele|ela) gosta|(ele|ela) gosta de mim/.test(t)) return diz(['repara se a pessoa puxa assunto, lembra das coisas que você fala e te trata com carinho', 'mas certeza mesmo só perguntando, adivinhar cansa'], 'porque sinal a gente entende errado fácil');
+  if (/(como (eu )?(conto|falo|digo|chego|me declaro|chamo)|tenho (vergonha|medo) de (falar|contar)|me declarar|o que (eu )?(faco|falo))/.test(t)) return diz(['fala simples, num momento calmo: "gosto de você e queria te conhecer melhor"', 'e se a resposta for não, respeita numa boa. isso também conta ponto'], 'porque texto decorado sempre sai estranho');
+  if (/(to|estou|fiquei|acho que to) .{0,10}apaixonad|gosto (muito )?(de uma|de um|dele|dela)\b|tenho (um |uma )?crush/.test(t)) return diz([um(['aaa que bonitinho 🥹', 'eita, o coração pegou você']), um(['essa pessoa é sua amiga ou vocês quase não se falam?', 'o que mais te chama atenção nela como pessoa?'])], 'porque quero entender antes de dar palpite');
+  if (/ciume/.test(t)) return diz(['um pouquinho todo mundo sente', 'mas se vira controle, tipo vigiar celular ou proibir amizade, aí já não é amor'], 'porque confiança é a base');
+  if (/saudade/.test(t)) return diz(['saudade é o amor lembrando que continua aí', 'dá pra mandar uma mensagem pra essa pessoa?'], 'porque às vezes um oi resolve muito');
+  if (/(minha mae|meu pai|minha vo|meu vo|meu irmao|minha irma|familia)/.test(t)) return diz(['esse é o amor que segura a gente 💛', 'já falou isso pra essa pessoa? parece bobo, mas ela vai guardar'], 'porque a gente quase nunca fala');
+  if (/(cachorro|gato|pet|bichinho)/.test(t)) return diz(['amor de bicho é o mais sincero que tem 🐶', 'como é o nome dele?'], 'porque ele gosta sem pedir nada');
+  if (/o que (e|eh) (o )?amor|define.{0,10}amor|significa amar/.test(t)) return diz([um(['pra mim amor é cuidado que aparece nas coisas pequenas', 'amor é querer o bem da pessoa mesmo quando não é sobre você', 'é poder ser você sem medo perto de alguém']), 'e pra você?'], 'porque é o que eu vejo dar certo');
+  if (/cas(ar|amento)/.test(t)) return diz(['casamento bom parece amizade com compromisso', 'mas isso é coisa pra muito depois, sem pressa nenhuma'], 'porque pressa estraga');
+  if (/namor/.test(t)) return diz([um(['namoro bom tem conversa, respeito e espaço pros amigos', 'pra mim ninguém precisa namorar pra ser feliz, acontece quando acontece']), 'o que você acha?'], 'porque já vi gente se perder por querer namorar a qualquer custo');
+  if (/ja (se )?(apaixonou|amou|namorou|gostou de alguem)|voce (namora|ta apaixonad\w|tem (alguem|namorad\w|crush))/.test(t)) return diz([um(['já gostei de alguém, sim. aprendi mais do que esperava', 'isso eu guardo comigo kkk, mas de amor eu entendo um pouco']), 'e você, gosta de alguém?'], 'porque faz parte da vida');
+  if (/acredita|acha|opiniao/.test(t) && falaDeAmor) return diz([um(['acredito, mas não no de filme. o de verdade dá trabalho', 'acredito sim. amizade, família, tudo isso é amor também']), 'e você?'], 'porque amor é mais atitude que frase bonita');
+  if (falaDeAmor) return diz([um(['amor é assunto bom, hein 💛', 'ih, falando de coração...']), um(['é sobre família, amizade ou alguém que você gosta?', 'quer conselho ou só quer desabafar?'])], 'porque amor tem muito tipo');
+  // still on the subject
+  if (/^(sim|s|e amiga?|somos amig|amiga|amigo)\b/.test(t)) return diz(['então já tem meio caminho: a conversa', 'vai com calma e não força nada'], 'porque amizade é boa base');
+  if (/^(nao|quase nao|nem)\b/.test(t)) return diz(['então começa pela amizade, puxa um assunto leve', 'sem pressa, deixa a pessoa te conhecer'], 'porque ninguém gosta de quem não conhece');
+  if (!/\?/.test(text) && t.length > 8) return diz([um(['entendo. isso mexe com a gente', 'hmm, faz sentido você se sentir assim']), um(['e como você tá com isso?', 'conta mais um pouco'])], 'porque quero entender direito');
+  return null;
 }
 
 // ---------- what every person knows: answers real questions about the game world before any small talk ----------
@@ -14615,7 +14732,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798261660', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798262050', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -15713,7 +15830,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798261660';
+const BUILD = '1798262050';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
