@@ -2151,7 +2151,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798262050' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798292932' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -6743,7 +6743,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798262050').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798262050', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798292932').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798292932', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8165,8 +8165,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798262050', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798262050', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798292932', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798292932', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -9922,6 +9922,19 @@ function vanessaPosts() {
     return P;
   }).filter(P => P.ts <= Date.now());
 }
+// Jamile: the director with the chair and the attitude
+const JAMILE_OFF = { h: 'jamile', n: 'Jamile', ico: '🎬', k: 2, col: '#e8701a', seg: 2400000, pic: 'jamile_av', bio: 'Diretora 🎬 Cadeira própria, megafone e zero paciência pra cena ruim.' };
+const JAMILE_CAP = ['Cheguei no Eurogram. Silêncio no set 🎬', 'Quem sentou na minha cadeira? Perguntando com calma. Por enquanto.', 'Missão de hoje: atravessar a Eurásia sem reclamar. Quero ver 📣', 'Testei quatro presidentes pro meu filme. Nenhum decorou a fala 🙄', 'Preto combina com tudo, inclusive com meu humor de segunda', 'Corta! Refaz essa. E a próxima também.', 'Procuro figurante que não olhe pra câmera. Pago em café ☕'];
+const JAMILE_CM = ['a chefe chegou', 'kkkk que medo', 'contrata eu!', 'aceito o papel', 'essa cadeira é lenda', 'diretora braba 🎬', 'já decorei a fala', 'icônica', 'o Executor não passou no teste kkk', 'quero ver esse filme'];
+function jamilePosts() {
+  return JAMILE_CAP.map((t, i) => {
+    const ts = Date.UTC(2026, 11, 26, 13, 30) - i * 5 * 3600000, r = gR(hashS('jamile' + i)), P = { id: 'jml' + i, ts, a: offAuthor(JAMILE_OFF), t, place: 'Set de filmagem', likes: Math.floor(120000 + r() * 300000), cm: [], kind: i ? 'daily' : 'photo', gen: true };
+    if (!i) P.img = 'jamile_av';
+    const usados = new Set();
+    for (let j = 0; j < 8; j++) { const c = { a: author(r, PK(r, [0, 2, 3, 4])), t: PK(r, JAMILE_CM), ts: ts + (j + 1) * 25000 }; if (c.ts <= Date.now() && !usados.has(c.t)) { usados.add(c.t); P.cm.push(c); } }
+    return P;
+  }).filter(P => P.ts <= Date.now());
+}
 // followers move over time, so the lead between the two can change
 function offSeg(o) {
   const h = Math.max(0, Date.now() - VANESSA_T0) / 36e5;
@@ -9934,7 +9947,7 @@ function disputaHTML(o) {
   const a = offSeg(LUIZA_OFF), b = offSeg(VANESSA_OFF), pa = Math.round(a / (a + b) * 100);
   return `<div style="margin:10px 0;padding:10px 12px;border-radius:12px;background:#ffffff12;text-align:left"><b>🏆 Disputa de seguidores</b><div style="display:flex;justify-content:space-between;margin-top:6px"><span data-prof="o:luiza">🖤 Luiza <b>${fmt(a)}</b></span><span data-prof="o:vanessa"><b>${fmt(b)}</b> Vanessa 🌊</span></div><div style="display:flex;height:8px;border-radius:4px;overflow:hidden;margin:6px 0;background:#c2452d"><i style="width:${pa}%;background:#7a4ab0"></i></div><small>${a >= b ? 'Luiza' : 'Vanessa'} está na frente por ${fmt(Math.abs(a - b))}</small></div>`;
 }
-const offBy = h => h === BRINGEL_OFF.h ? BRINGEL_OFF : h === DONAO_OFF.h ? DONAO_OFF : h === VANESSA_OFF.h ? VANESSA_OFF : h === LUIZA_OFF.h ? LUIZA_OFF : h === RANK_OFF.h ? RANK_OFF : h === NEWS_OFF.h || h === 'alerta.eurasia' ? NEWS_OFF : h === TRAILER_OFF.h ? TRAILER_OFF : OFF.find(o => o.h === h) || FUT_OFF.find(o => o.h === h) || LORE_OFF.find(o => o.h === h);
+const offBy = h => h === JAMILE_OFF.h ? JAMILE_OFF : h === BRINGEL_OFF.h ? BRINGEL_OFF : h === DONAO_OFF.h ? DONAO_OFF : h === VANESSA_OFF.h ? VANESSA_OFF : h === LUIZA_OFF.h ? LUIZA_OFF : h === RANK_OFF.h ? RANK_OFF : h === NEWS_OFF.h || h === 'alerta.eurasia' ? NEWS_OFF : h === TRAILER_OFF.h ? TRAILER_OFF : OFF.find(o => o.h === h) || FUT_OFF.find(o => o.h === h) || LORE_OFF.find(o => o.h === h);
 const offAuthor = o => ({ name: o.n, handle: o.h, k: o.k, off: o.h });
 const GOV_TXT = [
   'Obras de recuperação de ruas começam esta semana em {cidade}. Atenção aos desvios. 🚧', 'Campanha de vagas abertas em {estado}: procure o posto de atendimento mais próximo.', 'Escolas de {cidade} abrem inscrições para atividades no contraturno. 📚', 'Patrulha reforçada nas estradas de {pais} neste fim de semana. Dirija com cuidado. 🚓', 'Coleta de lixo com novo horário em {cidade}. Coloque os sacos para fora à noite.', 'Feira de produtores de {estado} no centro de {cidade}. Prestigie quem planta aqui! 🍎', '{lider} visitou {cidade} hoje e ouviu os moradores de {estado}.', 'Mutirão de atendimento ao cidadão em {cidade}: documentos, orientação e serviços.', 'Turismo em alta! {pais} convida a Eurásia inteira para conhecer {estado}. 🗺️', 'Lembrete: praças e pontos turísticos são de todos. Cuide deles. 💚', 'Nova sinalização nas estradas perto de {cidade}. Fique atento às placas.', 'Canal do cidadão aberto: comente aqui o que precisa melhorar em {cidade}.'];
@@ -9998,6 +10011,7 @@ function profilePosts(h) {
   if (h === BRINGEL_OFF.h) return bringelPosts();
   if (h === LUIZA_OFF.h) return luizaPosts();
   if (h === VANESSA_OFF.h) return vanessaPosts();
+  if (h === JAMILE_OFF.h) return jamilePosts();
   if (h === TRAILER_OFF.h) return [...trailer2Posts(), ...trailerPosts()].filter(p => p.a.off === h);
   if (h === NEWS_OFF.h) return [...trailerPosts().filter(p => p.a.off === h), ...trailer2Posts().filter(p => p.a.off === h), ...palhPosts(), ...newsPosts()];
   if (LORE_OFF.some(o => o.h === h)) return lorePosts(author, 14).filter(p => p.a.off === h);
@@ -10010,7 +10024,7 @@ const seasonSlot = slot => { const m0 = (slot * GSLOT - GAME_START) / MONTH_MS, 
 function profHTML(o) {
   return `<div class="gprof"><button data-back="1">← Voltar ao feed</button><div class="top">${avatar(offAuthor(o))}<div><b>${escH(o.n)}</b><span class="vf">✔</span><small>@${o.h}</small></div></div><p>${escH(o.bio)}</p><small><b>${fmt(offSeg(o))}</b> seguidores · Perfil oficial verificado</small>${disputaHTML(o)}</div>`;
 }
-const stripHTML = () => `<div class="goff">${[BRINGEL_OFF, DONAO_OFF, LUIZA_OFF, VANESSA_OFF, TRAILER_OFF, NEWS_OFF, RANK_OFF, ...FUT_OFF, ...OFF].map(o => `<button data-prof="${o.h}">${avatar(offAuthor(o))}<span>${escH(o.n.replace('Governo de ', 'Gov. ').replace(' da Eurásia', ''))}</span></button>`).join('')}</div>`;
+const stripHTML = () => `<div class="goff">${[BRINGEL_OFF, DONAO_OFF, LUIZA_OFF, VANESSA_OFF, JAMILE_OFF, TRAILER_OFF, NEWS_OFF, RANK_OFF, ...FUT_OFF, ...OFF].map(o => `<button data-prof="${o.h}">${avatar(offAuthor(o))}<span>${escH(o.n.replace('Governo de ', 'Gov. ').replace(' da Eurásia', ''))}</span></button>`).join('')}</div>`;
 // antes e depois das estações, postado pela Meteorologia (fotos tiradas do próprio mapa)
 const CLIMA = [
   ['Hórus', '🌡️ Hórus: verão x inverno. A neve chega até a parte sul da região! ☀️➡️❄️'],
@@ -10344,7 +10358,7 @@ function finish(list) { for (const P of list) { if (!P.player) addPlayerComments
 function feed(slots = 60) {
   const s1 = Math.floor(Date.now() / GSLOT), out = [];
   for (let s = s1; s > s1 - slots; s--) { out.push(...slotPosts(s)); const o = offPost(s); if (o) out.push(o); }
-  out.push(...bringelPosts(), ...futPosts(author, null, 1)); out.push(...lorePosts(author, 3).filter(p => p.a.off !== NEWS_OFF.h)); const jn = newsPosts(), jg = playerPosts(); out.push(...jn, ...jg, ...falaPosts(), ...trailerPosts(), ...trailer2Posts(), ...palhPosts(), ...rankPosts().slice(0, 1), ...luizaPosts(), ...vanessaPosts(), ...donaoPosts()); out.push(...quotePosts(out.filter(p => p.a.off !== LUIZA_OFF.h && p.a.off !== VANESSA_OFF.h))); const L = finish(out); for (const [id, t0] of [['tr_main', TR_T0], ['tr2_main', TR2_T0]]) { const i = L.findIndex(P => P.id === id); if (i > 0 && Date.now() - t0 < 2 * 86400000) L.unshift(...L.splice(i, 1)); } return L;
+  out.push(...bringelPosts(), ...futPosts(author, null, 1)); out.push(...lorePosts(author, 3).filter(p => p.a.off !== NEWS_OFF.h)); const jn = newsPosts(), jg = playerPosts(); out.push(...jn, ...jg, ...falaPosts(), ...trailerPosts(), ...trailer2Posts(), ...palhPosts(), ...rankPosts().slice(0, 1), ...luizaPosts(), ...vanessaPosts(), ...jamilePosts(), ...donaoPosts()); out.push(...quotePosts(out.filter(p => p.a.off !== LUIZA_OFF.h && p.a.off !== VANESSA_OFF.h))); const L = finish(out); for (const [id, t0] of [['tr_main', TR_T0], ['tr2_main', TR2_T0]]) { const i = L.findIndex(P => P.id === id); if (i > 0 && Date.now() - t0 < 2 * 86400000) L.unshift(...L.splice(i, 1)); } return L;
 }
 const likedOf = P => P.player ? P.liked : myLikes.has(P.id);
 // ---------- quoting a post, like on Twitter ----------
@@ -10374,7 +10388,7 @@ function quotePosts(fontes) {
   return out;
 }
 // ---------- tagging accounts with @ ----------
-const allAccs = () => Object.keys(CODES).map(c => playerAuthor(c)).concat(OFF.map(offAuthor), [BRINGEL_OFF, DONAO_OFF, LUIZA_OFF, VANESSA_OFF, NEWS_OFF, RANK_OFF, TRAILER_OFF, ...FUT_OFF].map(offAuthor), LORE_OFF.map(o => loreAcc(o.h)), [...NPCS.values()]).filter(a => a && a.handle);
+const allAccs = () => Object.keys(CODES).map(c => playerAuthor(c)).concat(OFF.map(offAuthor), [BRINGEL_OFF, DONAO_OFF, LUIZA_OFF, VANESSA_OFF, JAMILE_OFF, NEWS_OFF, RANK_OFF, TRAILER_OFF, ...FUT_OFF].map(offAuthor), LORE_OFF.map(o => loreAcc(o.h)), [...NPCS.values()]).filter(a => a && a.handle);
 function marcas(t) {
   t = String(t || ''); if (!t.includes('@')) return escH(t);
   const m = new Map(); for (const a of allAccs()) if (!m.has(a.handle.toLowerCase())) m.set(a.handle.toLowerCase(), a);
@@ -10406,7 +10420,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798262050" poster="nv/${escH(P.video)}.jpg?v=1798262050" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798292932" poster="nv/${escH(P.video)}.jpg?v=1798292932" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -10487,14 +10501,14 @@ function profilePage(key) {
   ${list.length ? gridHTML(list) : `<div class="gh" style="text-align:center;color:#a797c8">${mine ? 'Faça seu primeiro post para ganhar seguidores ✨' : 'Sem posts recentes.'}</div>`}`;
 }
 function peopleRows(q) {
-  const L = Object.keys(CODES).map(c => playerAuthor(c)).concat(OFF.map(offAuthor), [BRINGEL_OFF, DONAO_OFF, LUIZA_OFF, VANESSA_OFF, NEWS_OFF, RANK_OFF, TRAILER_OFF, ...FUT_OFF].map(offAuthor), LORE_OFF.map(o => loreAcc(o.h)), [...NPCS.values()]);
+  const L = Object.keys(CODES).map(c => playerAuthor(c)).concat(OFF.map(offAuthor), [BRINGEL_OFF, DONAO_OFF, LUIZA_OFF, VANESSA_OFF, JAMILE_OFF, NEWS_OFF, RANK_OFF, TRAILER_OFF, ...FUT_OFF].map(offAuthor), LORE_OFF.map(o => loreAcc(o.h)), [...NPCS.values()]);
   // quem aparece na história (vítimas do Executor) também pode ser procurado
   lorePosts(author, 14).forEach(p => { const x = p.a; if (!x.off && !x.player && !L.some(y => y.handle === x.handle)) { NPCS.set(x.handle, x); L.push(x); } });
   const n = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   return L.filter(a => n(a.name + ' ' + a.handle).includes(n(q))).slice(0, 25).map(a => `<div class="grow" data-prof="${escH(profKey(a))}">${avatar(a)}<div class="t"><b>${escH(a.name)}</b><small>@${escH(a.handle)}</small></div></div>`).join('') || '<div class="gh">Ninguém encontrado.</div>';
 }
 function topSeguidores() {
-  const L = [BRINGEL_OFF, DONAO_OFF, LUIZA_OFF, VANESSA_OFF, NEWS_OFF, RANK_OFF, TRAILER_OFF, ...FUT_OFF, ...OFF].map(o => ({ key: 'o:' + o.h, a: offAuthor(o), nome: o.n, n: offSeg(o) + followersSet('o_' + o.h).length }));
+  const L = [BRINGEL_OFF, DONAO_OFF, LUIZA_OFF, VANESSA_OFF, JAMILE_OFF, NEWS_OFF, RANK_OFF, TRAILER_OFF, ...FUT_OFF, ...OFF].map(o => ({ key: 'o:' + o.h, a: offAuthor(o), nome: o.n, n: offSeg(o) + followersSet('o_' + o.h).length }));
   for (const c of Object.keys(CODES)) { const p = profOf(c); L.push({ key: 'p:' + c, a: playerAuthor(c), nome: p.n, n: playerFollowers(c, profilePosts('p:' + c)) }); }
   const vistos = new Set();
   return L.filter(x => !vistos.has(x.key) && vistos.add(x.key)).sort((a, b) => b.n - a.n).slice(0, 3).map((x, i) => `<div class="grow" data-prof="${escH(x.key)}"><b style="font-size:22px">${['🥇', '🥈', '🥉'][i]}</b>${avatar(x.a)}<div class="t"><b>${escH(x.nome)}</b><small>${fmt(x.n)} seguidores</small></div></div>`).join('');
@@ -10808,7 +10822,7 @@ function dmReply0(a, text, chat) {
 // who is speaking: men talk like men, women like women, pages stay neutral
 function dmGenero(a) {
   if (a.off === 'mc.donao') return 'm';
-  if (a.off) return a.off === 'luiza' || a.off === 'vanessa' ? 'f' : null;
+  if (a.off) return a.off === 'luiza' || a.off === 'vanessa' || a.off === 'jamile' ? 'f' : null;
   const n = norm(String(a.name || '').split(/[ ._]/)[0]);
   if (/^(luca|joshua|nikita|sasha)$/.test(n)) return 'm';
   return /a$|^(beatriz|raquel|ester|isabel|iris|ruth|carmen|lis|yasmin|ingrid|mariah?)$/.test(n) ? 'f' : 'm';
@@ -10837,6 +10851,7 @@ const RT_TRAB = {
   esportista: [['treinando a escolinha', 'na quadra'], ['correndo', 'na orla']], comunitario: [['no plantão', 'no posto de saúde'], ['organizando o mutirão', 'na associação do bairro']]
 };
 const RT_FAMA = {
+  jamile: [['dirigindo uma cena', 'no set'], ['revisando o roteiro', 'na minha cadeira'], ['fazendo teste de elenco', 'no estúdio']],
   luiza: [['fazendo um ensaio de fotos', 'no estúdio'], ['provando roupa do desfile', 'no ateliê'], ['gravando vídeo de maquiagem', 'em casa']],
   vanessa: [['jogando vôlei', 'na praia'], ['gravando uma campanha', 'na orla'], ['editando foto', 'num quiosque']],
   'mc.donao': [['gravando música nova', 'no estúdio do morro'], ['passando o som do baile', 'na quadra'], ['escrevendo letra', 'na laje']],
@@ -11002,7 +11017,7 @@ const MT_PENSA = ['se o mar lembra de quem passou nele', 'por que o domingo pass
 const MT_PROJ = [['juntar dinheiro pra uma moto', ['guardei a primeira parte hoje', 'já tô na metade, sem pedir pizza há dias', 'faltou pouco, quase quebrei o cofrinho antes', 'comprei!! agora falta aprender a não deixar morrer 😂']], ['aprender violão', ['meus dedos doem demais', 'já sai um acorde sem chiar', 'toquei uma música quase inteira', 'toquei pra família e ninguém fugiu']], ['reformar meu quintal', ['só tirei mato até agora', 'plantei umas mudas', 'matei uma planta, mas as outras vivem', 'ficou pronto, dá até pra fazer churrasco']], ['abrir uma barraquinha de lanche', ['tô testando receita', 'errei o sal três vezes', 'minha tia aprovou o tempero', 'vendi tudo no primeiro dia']], ['correr sem parar até o fim da orla', ['corri dois minutos e quase morri', 'já vou até o segundo quiosque', 'o joelho reclamou, dei um descanso', 'consegui ir até o fim!!']]];
 const MT_HUMOR = [['animado', 'acordei com energia sobrando', '😄'], ['cansado', 'dormi mal pra caramba', '🥱'], ['tranquilo', 'o dia tá calmo e eu tô aproveitando', '🙂'], ['meio irritado', 'uma obra começou cedo do lado de casa', '😤'], ['pensativo', 'fiquei lembrando de umas coisas antigas', '🤔'], ['feliz', 'recebi uma notícia boa', '✨']];
 const mtDia = () => Math.floor((Date.now() - 3 * 3600000) / 86400000);
-const mtPessoa = a => !a.off || ['mc.donao', 'luiza', 'vanessa', 'two.sinks'].includes(a.off);
+const mtPessoa = a => !a.off || ['mc.donao', 'luiza', 'vanessa', 'jamile', 'two.sinks'].includes(a.off);
 function mtMente(a, chat) {
   const h = hashS(a.handle), m = chat.mente || (chat.mente = { ini: mtDia(), fatos: [], afeto: 0, mudou: {} });
   const visao = k => { const c = MT_CRENCAS.find(x => x[0] === k), v = c[3][hashS(a.handle + k) % c[3].length]; return { c, v, duvida: !!m.mudou[k] }; };
@@ -11130,7 +11145,7 @@ function dmInbox() {
   const d = dmAll();
   const row = (key, sub, un) => { const a = dmAcc(key); return a ? `<div class="grow" data-dm="${escH(key)}">${dmAvatar(a)}<div class="t"><b>${escH(a.name)}</b><small>${escH(sub || '@' + a.handle)}</small></div>${un ? `<span class="dmun">${un}</span>` : ''}</div>` : ''; };
   const old = Object.keys(d).sort((x, y) => d[y].ts - d[x].ts);
-  const sug = ['o:mc.donao', 'o:luiza', 'o:vanessa', 'o:two.sinks', 'o:executor', 'o:lazarus.k', 'o:news.eurasia', ...FUT_OFF.map(o => 'o:' + o.h), ...OFF.map(o => 'o:' + o.h), ...[...NPCS.keys()].slice(0, 15).map(h => 'n:' + h)].filter(k => !d[k]);
+  const sug = ['o:mc.donao', 'o:luiza', 'o:vanessa', 'o:jamile', 'o:two.sinks', 'o:executor', 'o:lazarus.k', 'o:news.eurasia', ...FUT_OFF.map(o => 'o:' + o.h), ...OFF.map(o => 'o:' + o.h), ...[...NPCS.keys()].slice(0, 15).map(h => 'n:' + h)].filter(k => !d[k]);
   return '<button class="gmore" data-back="1">← Voltar</button>' + (old.length ? '<div class="gh">Conversas</div>' + old.map(k => row(k, (d[k].m.at(-1)?.t || (d[k].m.at(-1)?.peg ? '📡 imagem' : '▶ vídeo')).slice(0, 40), d[k].un)).join('') : '') + '<div class="gh">Começar conversa</div>' + sug.map(k => row(k)).join('');
 }
 const dmCss = document.createElement('style');
@@ -14732,7 +14747,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798262050', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798292932', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -15830,7 +15845,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798262050';
+const BUILD = '1798292932';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
