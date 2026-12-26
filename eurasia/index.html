@@ -2151,7 +2151,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798257124' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798258204' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -6743,7 +6743,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798257124').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798257124', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798258204').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798258204', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8165,8 +8165,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798257124', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798257124', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798258204', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798258204', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10406,7 +10406,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798257124" poster="nv/${escH(P.video)}.jpg?v=1798257124" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798258204" poster="nv/${escH(P.video)}.jpg?v=1798258204" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -12168,6 +12168,11 @@ for (const k of [0, 2, 3, 4]) {
   L.sort((a, b) => ordem(a) - ordem(b)).forEach((e, i) => (e.cod = String(i + 1).padStart(2, '0')));
 }
 const dd = n => String(n).padStart(2, '0');
+// registry number, which is also the phone number: +country state five-random-digits - last 3 of (those × 6) · one random digit
+const DDI = { 0: '110', 2: '130', 3: '120', 4: '140' };
+const DDD_AST = { Morgado: 20, Estelar: 21, Resilhas: 22, Wondur: 23, 'Cana Velha': 24, 'Nova Esperança': 25, Serventina: 26, 'Asterilândia': 27, Dimitri: 28, 'Dimitri do Sul': 29, 'São Pedro': 30, 'Zinco Leste': 31, Serpenal: 32, 'Prodígio': 33 };
+for (const k of [0, 2, 3, 4]) ESTADOS.filter(e => e.k === k).forEach((e, i) => (e.ddd = String((k === 3 && DDD_AST[e.nome]) || 20 + i)));
+function fazReg(e, r) { const n = mascara(r, '00000'); return `+${DDI[e.k]} ${e.ddd} ${n}-${String(+n * 6 % 1000).padStart(3, '0')} ${mascara(r, '0')}`; }
 const contaData = data => String(Math.floor([...data].filter(c => c >= '1' && c <= '9').reduce((t, c) => t * +c, 1) / 6) % 1000).padStart(3, '0');
 function fazRPV(e, data, local) {
   const base = `${CODPAIS[e.k]}${contaData(data)}${e.cod}${local}`, dv = [...base].reduce((t, c, i) => t + +c * (i + 2), 0) % 10;
@@ -12181,7 +12186,7 @@ function pessoas(e) {
     const id = `e${e.i}p${n}`, r = rng(hash(id + e.nome)), dono = n === 0 && chefe[e.i];
     const data = `${dd(1 + Math.floor(r() * 28))}/${dd(1 + Math.floor(r() * 12))}/${1950 + Math.floor(r() * 58)}`;
     out.push({ id, nome: dono ? presidente(dono[0]) : `${pick(r, NOMES)} ${pick(r, SOBRE)}`, nasc: data,
-      rpv: fazRPV(e, data, dd(n + 1)), reg: mascara(r, '+000 00 00000-000 0'), cid: mascara(r, '00 00 0000/00'), ver: mascara(r, '0-00.00^00-0'),
+      rpv: fazRPV(e, data, dd(n + 1)), reg: fazReg(e, rng(hash(id + 'tel'))), cid: mascara(r, '00 00 0000/00'), ver: mascara(r, '0-00.00^00-0'),
       emoji: dono ? '👑' : pick(r, EMOJI.slice(0, 10)), prof: dono ? 'Presidente' : pick(r, PROF.slice(0, 14)), comida: pick(r, COMIDA), hobby: pick(r, HOBBY), apelido: '', lema: '' });
   }
   // the president who made an account appears once, with their own numbers
@@ -12215,7 +12220,7 @@ function usaFoto(arq) {
 function pessoaConta(id) {
   const d = ed[id]; if (!d || !d.nome || !ESTADOS[d.uf]) return null;
   const e = ESTADOS[d.uf], r = rng(hash(id + d.nome));
-  return { id, nome: d.nome, nasc: d.nasc, rpv: fazRPV(e, d.nasc, String(13 + (hash(id) % 80))), reg: mascara(r, '+000 00 00000-000 0'), cid: mascara(r, '00 00 0000/00'), ver: mascara(r, '0-00.00^00-0'), emoji: d.emoji, prof: 'Cidadão(ã)', comida: d.comida, hobby: d.hobby, apelido: '', lema: '', prova: d.prova };
+  return { id, nome: d.nome, nasc: d.nasc, rpv: fazRPV(e, d.nasc, String(13 + (hash(id) % 80))), reg: fazReg(e, r), cid: mascara(r, '00 00 0000/00'), ver: mascara(r, '0-00.00^00-0'), emoji: d.emoji, prof: 'Cidadão(ã)', comida: d.comida, hobby: d.hobby, apelido: '', lema: '', prova: d.prova };
 }
 const pessoaConta0 = () => { const c = conta(); if (c && !ed[idConta()]) ed[idConta()] = { ...c.d }; return pessoaConta(idConta()); };
 const daqui = e => Object.keys(ed).filter(i => i.startsWith('conta_') && ed[i] && ed[i].uf === e.i).map(pessoaConta).filter(Boolean);
@@ -12321,9 +12326,9 @@ function desenha() {
   const p = pessoas(e)[0].id === tela[1] ? com(pessoas(e)[0]) : tela[1].startsWith('conta_') ? pessoaConta(tela[1]) || pessoaConta0() : com(pessoas(e)[+tela[1].split('p')[1]]);
   el.innerHTML = cab() + `<div class="doc"><div class="t" style="background:${fundo(e)}"><span>${e.ico} REGISTRO DE PESSOA VIVA</span><span>${PAIS[e.k].toUpperCase()}</span></div>
     <div class="q"><em>${cara(p.id, p.emoji)}</em><div><b style="font-size:19px">${escH(p.nome)}</b>${p.apelido ? `<div>“${escH(p.apelido)}”</div>` : ''}<div class="viva">● PESSOA VIVA${p.prova ? ' · provado em ' + escH(p.prova) : ''}</div></div></div>
-    <dl><dt>RPV cód</dt><dd class="cod">${p.rpv}</dd><dt>Número de Registro</dt><dd class="cod">${p.reg}</dd><dt>Cartão de Identidade</dt><dd class="cod">${p.cid}</dd><dt>Código de Verificação Humana</dt><dd class="cod">${p.ver}</dd>
+    <dl><dt>RPV cód</dt><dd class="cod">${p.rpv}</dd><dt>📞 Número de Registro (telefone)</dt><dd class="cod">${p.reg}</dd><dt>Cartão de Identidade</dt><dd class="cod">${p.cid}</dd><dt>Código de Verificação Humana</dt><dd class="cod">${p.ver}</dd>
     <dt>Estado</dt><dd>${escH(e.nome)}</dd><dt>Data de nascimento</dt><dd>${p.nasc}</dd><dt>Profissão</dt><dd>${escH(p.prof)}</dd><dt>Comida favorita</dt><dd>${escH(p.comida)}</dd><dt>Passatempo</dt><dd>${escH(p.hobby)}</dd>${p.lema ? `<dt>Frase</dt><dd>“${escH(p.lema)}”</dd>` : ''}</dl></div>
-    <div class="box" style="font-size:13px;line-height:1.6"><b>Como esse RPV é feito</b><br><b>${CODPAIS[e.k]}</b> país (${PAIS[e.k]})<br><b>${contaData(p.nasc)}</b> data de nascimento: algarismos multiplicados (sem os zeros) e divididos por 6, ficando os 3 últimos dígitos<br><b>${e.cod}</b> estado (${escH(e.nome)})<br><b>${p.rpv.slice(9, 11)}</b> número local<br><b>${p.rpv.slice(-1)}</b> dígito de conferência</div>
+    <div class="box" style="font-size:13px;line-height:1.6"><b>Como esse RPV é feito</b><br><b>${CODPAIS[e.k]}</b> país (${PAIS[e.k]})<br><b>${contaData(p.nasc)}</b> data de nascimento: algarismos multiplicados (sem os zeros) e divididos por 6, ficando os 3 últimos dígitos<br><b>${e.cod}</b> estado (${escH(e.nome)})<br><b>${p.rpv.slice(9, 11)}</b> número local<br><b>${p.rpv.slice(-1)}</b> dígito de conferência<br><br><b>Como o telefone é feito</b><br><b>+${DDI[e.k]}</b> país · <b>${e.ddd}</b> estado · 5 algarismos sorteados · os 3 últimos dígitos desses 5 vezes 6 · 1 algarismo sorteado</div>
     ${p.id === idConta() ? `<div class="box" style="text-align:center">${botaoFoto()}</div>` : ''}
     <button class="btn" data-v="prova" style="background:#0e8a6a">✅ Fazer prova de vida</button>`;
 }
@@ -12390,6 +12395,13 @@ function executorSabe() {
   ls.set('eu_exs_t', String(Date.now())); ls.set('eu_exs_i', String(i + 1)); toast('✉️ EXECUTOR: ' + t);
 }
 setTimeout(executorSabe, 60000); setInterval(executorSabe, 60000);
+// for the phone app: who owns a number
+window.eurgovPuxa = puxa;
+window.eurgovNumero = t => {
+  const q = t.replace(/\D/g, ''); if (q.length < 14) return null;
+  for (const e of ESTADOS) for (const p of moradores(e)) if (p.reg.replace(/\D/g, '') === q) return { p, estado: e.nome, jogador: p.id.startsWith('conta_') || p.prof === 'Presidente' };
+  return null;
+};
 window.openEurGov = () => { el.style.display = 'flex'; window.__pauseMain = true; tela = []; chave = []; desenha(); el.scrollTop = 0; puxa(); };
 const bg = document.getElementById('bEurGov'); if (bg) bg.onclick = () => window.openEurGov();
 }
@@ -14227,9 +14239,19 @@ const call = mk('xcall');
 function callDraw() {
   call.innerHTML = xHead('Telefone', 'O povo, o governo e uns estranhos') + `<div class="scroll"><div class="xc"><h3>📞 Ligações</h3><small>Elas chegam do nada enquanto você joga: até ${LIG_MAX} por mês do jogo. Sua resposta muda a aprovação e o cofre.</small>
   <button class="go" data-pede="1" ${lResta() ? '' : 'disabled'}>${lResta() ? 'Ver se alguém quer falar comigo' : 'Ninguém mais liga este mês'}</button></div>
+  <div class="xc"><h3>🔢 Ligar para um número</h3><small>É o Número de Registro que aparece no EurGov.</small><input id="lNum" inputmode="tel" placeholder="+120 30 00000-000 0" style="box-sizing:border-box;width:100%;padding:11px;margin:8px 0;border-radius:10px;border:0;font-size:16px"><button class="go" data-num="1">📞 Ligar</button><div id="lResp" style="margin-top:8px"></div></div>
   <div class="xc"><h3>Recentes</h3>${lHist().map(h => `<div class="xl"><span>${escH(h.quem)}</span><small>${escH(h.fim)}</small></div>`).join('') || '<small>Nenhuma ligação ainda.</small>'}</div></div>`;
 }
-call.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) closeApp(call); else if (b.dataset.pede) ligar(); });
+call.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) closeApp(call); else if (b.dataset.pede) ligar(); else if (b.dataset.num) discar(); });
+async function discar() {
+  const out = call.querySelector('#lResp'), num = call.querySelector('#lNum').value;
+  if (!SANDBOX) { try { await window.eurgovPuxa(); } catch (e) {} }
+  const a = window.eurgovNumero && window.eurgovNumero(num);
+  out.textContent = '📞 Chamando…';
+  setTimeout(() => {
+    out.innerHTML = !a ? 'Esse número não existe. Confira no EurGov.' : a.jogador ? `${a.p.emoji} É o número de <b>${escH(a.p.nome)}</b>. Deu caixa postal: mande mensagem pelo EuroZap.` : `${a.p.emoji} <b>${escH(a.p.nome)}</b>, de ${escH(a.estado)}:<br>“Alô! Aqui é ${escH(a.p.nome.split(' ')[0])}. ${escH(['Tô ocupado com ' + a.p.hobby.toLowerCase() + ', liga depois!', 'Tá com fome? Aqui tem ' + a.p.comida.toLowerCase() + '.', 'Como achou meu número? Foi no EurGov, né?'][a.p.reg.charCodeAt(a.p.reg.length - 1) % 3])}”`;
+  }, 1500);
+}
 $a('bCall').onclick = async () => { if (needCode()) return; openApp(call); callDraw(); if (!SANDBOX) { await refreshEcon(); if (call.style.display === 'flex') callDraw(); } };
 const lLivre = () => !window.__pauseMain && !document.hidden && !document.body.classList.contains('camera') && ![...document.querySelectorAll('.app-full')].some(x => x.style.display === 'flex' || x.style.display === 'block') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '');
 let lTenta = Date.now() + 45000 + Math.random() * 90000;
@@ -14499,7 +14521,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798257124', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798258204', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -15597,7 +15619,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798257124';
+const BUILD = '1798258204';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
