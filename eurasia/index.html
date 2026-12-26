@@ -2151,7 +2151,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798261230' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798261660' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -6743,7 +6743,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798261230').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798261230', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798261660').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798261660', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8165,8 +8165,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798261230', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798261230', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798261660', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798261660', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10406,7 +10406,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798261230" poster="nv/${escH(P.video)}.jpg?v=1798261230" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798261660" poster="nv/${escH(P.video)}.jpg?v=1798261660" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -10613,7 +10613,7 @@ const dmParece = (a, b) => { let n = 0; for (const g of a) if (b.has(g)) n++; re
 let dmIdx = null;
 function dmAcha(t) {
   dmIdx = dmIdx || DM_BANCO.flatMap(([q, a]) => q.split('|').map(s => [dmTri(s), a.split('|')]));
-  const g = dmTri(t); let best = null, sc = 0.58;
+  const g = dmTri(t); let best = null, sc = 0.68;
   for (const [h, a] of dmIdx) { const v = dmParece(g, h); if (v > sc) { sc = v; best = a; } }
   return best;
 }
@@ -10784,7 +10784,7 @@ function dmReply0(a, text, chat) {
   if ((x.topico === 'voce' || x.topico === 'gosto') && !/\?/.test(text)) { x.topico = null; return diz(um(['que massa', 'ah, legal', 'entendi, faz sentido', 'gostei de saber']) + fim(), 'porque achei legal mesmo', 'quis dizer que achei legal o que você contou', r() < .5 ? um(['e o que mais?', 'conta outra']) : null); }
   if (/\?/.test(text) || /^(sera|voce|qual|quem|como|quando|onde|o que|tem|ja)\b/.test(t)) {
     if (/^voce (ja|viu|tem|vai|consegue|pode)/.test(t)) { const sim = hashS(a.handle + t) % 2; return diz(sim ? um(['já sim!', 'opa, sim', 'aham, por quê?']) : um(['ainda não, acredita?', 'não, nunca', 'não muito']), sim ? 'porque já passei por isso' : 'porque nunca surgiu a chance', sim ? 'quis dizer que sim' : 'quis dizer que não', 'e você?'); }
-    x.topico = 'voce'; return diz(um(['boa pergunta, nunca parei pra pensar', 'hmm, essa me pegou 🤔', 'sinceramente não sei te dizer']), 'porque nunca precisei saber isso', 'quis dizer que não sei essa', um(['o que você acha?', 'você sabe?']));
+    x.topico = 'voce'; return diz(um(['essa eu não sei, de verdade 😅', 'hmm, essa eu não sei te dizer']), 'porque nunca precisei saber isso', 'quis dizer que não sei essa', um(['se quiser, pergunta de capital, presidente, estado, conta ou o que eu ando fazendo', 'você sabe? me conta']));
   }
   return diz(um(['hmm, entendi', 'saquei', 'ah, é?', 'interessante isso', 'nossa', 'tô ligado']) + fim(), 'porque tava prestando atenção no que você disse', 'só tava concordando, continua', um(['como assim, me explica melhor', 'e aí, o que aconteceu depois?', 'e você acha isso bom ou ruim?']));
 }
@@ -10800,7 +10800,7 @@ function dmGenero(a) {
 const DM_HOMEM = [[/\bobrigada\b/g, 'valeu'], [/\bobrigado\b/g, 'valeu'], [/^(oii+|oi oi|oi, tudo bem\?|oi)(?![a-z])/i, 'eae'], [/^(aaah? |awn, |ahh? )/i, 'pô, '], [/que fofo/gi, 'da hora'], [/que carinho/gi, 'moral'], [/você é um amor/g, 'você é brabo'], [/\bamei\b/gi, 'curti'], [/\badorei\b/g, 'curti demais'], [/ ?[🥹🫂🙈💜✨🥺]/gu, ''], [/que gentil/g, 'valeu a moral']];
 const DM_MULHER = [[/\bobrigado\b/g, 'obrigada'], [/\bcurioso\b/g, 'curiosa'], [/\bsozinho mesmo\b/g, 'sozinha mesmo'], [/fico sem graça/g, 'fico até sem graça'], [/\bjá tô de olho\b/g, 'já tô de olho']];
 function dmReply(a, text, chat) {
-  const out = mtResposta(a, text, chat) || (!chat.cuidado && !DM_RISCO.test(dmLimpa(text)) && personaResposta(a, dmLimpa(text), chat)) || dmReply0(a, text, chat), g = dmGenero(a);
+  const out = sbResposta(a, text, chat) || mtResposta(a, text, chat) || (!chat.cuidado && !DM_RISCO.test(dmLimpa(text)) && personaResposta(a, dmLimpa(text), chat)) || dmReply0(a, text, chat), g = dmGenero(a);
   if (chat.cuidado || a.off === 'executor' || a.off === 'lazarus.k') return out;
   if (!g) return mtJeito(a, out);
   const jeito = s => { let t = s; for (const [de, para] of g === 'm' ? DM_HOMEM : DM_MULHER) t = t.replace(de, para); t = t.replace(/ {2,}/g, ' ').trim(); if (g === 'm' && Math.random() < .25 && !/mano|cara|irmão|\?$/.test(t) && t.length < 60) t += Math.random() < .5 ? ', mano' : ', pô'; return t || s; };
@@ -10808,6 +10808,60 @@ function dmReply(a, text, chat) {
   // after a good long talk, they start to like the player, as a friend
   if (!chat.amigo && chat.m.filter(m => m.me).length >= 8 && chat.ctx && !['recusa', 'convite', 'briga', 'apoio'].includes(chat.ctx.topico)) { chat.amigo = 1; r.push(g === 'm' ? 'na moral, curti trocar ideia contigo. já é meu parça 🤝' : 'sabe que eu tô gostando de conversar com você? já te considero um amigo 😊'); }
   return mtJeito(a, r);
+}
+
+// ---------- what every person knows: answers real questions about the game world before any small talk ----------
+const SB_PAISES = { altamar: 0, solarius: 2, asteria: 3, zelkovia: 4 };
+const SB_PRES = { 0: 'o Lúcio', 2: 'o Caramelo', 3: 'o Gersus', 4: 'o Marco' };
+const SB_GENTE = { lucio: 0, caramelo: 2, gersus: 3, marco: 4 };
+const sbLista = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l.at(-1) : l[0] || '';
+function sbResposta(a, text, chat) {
+  if (a.off === 'executor' || a.off === 'lazarus.k' || chat.cuidado) return null;
+  const t = dmLimpa(text), cru = norm(text), x = chat.ctx || (chat.ctx = {});
+  if (DM_RISCO.test(t) || DM_PROIBIDO.test(t)) return null;
+  const um = l => PK(Math.random, l);
+  const diz = (l, porque, topico) => { x.porque = porque || null; x.explica = null; x.perg = null; x.topico = topico || null; return l; };
+  const acha = cru.match(/altamar|solarius|asteria|zelkovia|floresta/);
+  const pais = acha ? (acha[0] === 'floresta' ? 1 : SB_PAISES[acha[0]]) : null;
+  // the last country talked about, for "e de zelkovia?"
+  const k = pais != null ? pais : /\b(la|desse pais|dele)\b/.test(t) && x.sbPais != null ? x.sbPais : null;
+  if (pais != null) x.sbPais = pais;
+  const seg = x.sbPerg && /^(e )?(a |o |em |de |do |da )*(altamar|solarius|asteria|zelkovia)\??$/.test(t) ? x.sbPerg : null;
+
+  if (/(qual|como) .{0,6}(o )?seu nome|como voce (se )?chama|seu nome e\b/.test(t)) return diz(['me chamo ' + a.name + ' 🙂', 'e você eu já conheço aqui do Eurogram']);
+  const conta = cru.replace(/,/g, '.').match(/(-?\d+(?:\.\d+)?)\s*(\+|-|\*|x|\/|mais|menos|vezes|dividido por)\s*(\d+(?:\.\d+)?)/);
+  if (conta) {
+    const n = +conta[1], m = +conta[3], o = conta[2];
+    const r = o === '+' || o === 'mais' ? n + m : o === '-' || o === 'menos' ? n - m : o === '/' || o === 'dividido por' ? (m ? n / m : null) : n * m;
+    return diz([r == null ? 'dividir por zero não dá, nem vem kkk' : um(['dá ', 'é ', 'fácil: ']) + (Math.round(r * 1000) / 1000).toLocaleString('pt-BR')]);
+  }
+  if (/que dia (e|eh) hoje|qual a data|data de hoje|que dia e\b/.test(t)) return diz(['hoje é ' + new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })]);
+
+  if (/como .{0,20}(ganh\w*|consig\w*|fa(z|co)) .{0,10}(dinheiro|grana|eura)/.test(t)) return diz(['dá pra cuidar da economia no app Governo e olhar o banco pra ver o saldo 💰', 'imposto alto demais derruba a aprovação, cuidado']);
+  if (/como .{0,25}(presidente|eleicao|votar|me eleger)|quando .{0,10}eleicao/.test(t)) return diz(['abre o app Governo e vai na aba Eleições 🗳️', 'lá escolhe de quanto em quanto tempo tem, faz campanha e vê a apuração']);
+  const q = /capital/.test(t) ? 'capital' : /(popula|quantas pessoas|quantos habitantes|quanta gente)/.test(t) ? 'povo' : /(presidente|quem (manda|governa|lidera))/.test(t) ? 'pres' : /\bestados?\b/.test(t) && /(quais|quantos|tem|fala)/.test(t) ? 'estados' : seg;
+  if (q) {
+    x.sbPerg = q; const c = k != null ? k : a.k;
+    if (c === 1) return diz(['a Floresta Eurasiana é território neutro, não tem ' + (q === 'pres' ? 'presidente' : q === 'capital' ? 'capital' : 'isso') + ' 🌳']);
+    const nome = kName(c);
+    if (q === 'capital') return diz(['a capital de ' + nome + ' é ' + capName(c) + (c === a.k ? ', aqui onde eu moro' : '')]);
+    if (q === 'povo') return diz([nome + ' tem na faixa de ' + POP_BASE[CID[c]] + ' milhões de pessoas', 'é gente demais kkk'], 'porque o país é grande');
+    if (q === 'pres') return diz(['quem manda em ' + nome + ' é ' + SB_PRES[c] + ' 👑', 'mas se perder a eleição, muda']);
+    const l = STATES.filter(s => s[3] === c).map(s => s[2]);
+    return diz([nome + ' tem ' + l.length + ' estados', sbLista(l)]);
+  }
+  if (/quantos paises/.test(t)) return diz(['são 4 países: Altamar, Solarius, Astéria e Zelkovia', 'e tem a Floresta Eurasiana no meio, que é neutra']);
+
+  const g = cru.match(/\b(lucio|caramelo|gersus|marco)\b/);
+  if (g && /(acha|conhece|quem (e|eh)|sabe (do|de|quem)|fala (do|sobre)|gosta d)/.test(t)) {
+    const c = SB_GENTE[g[1]], n = g[1] === 'lucio' ? 'Lúcio' : g[1][0].toUpperCase() + g[1].slice(1);
+    const eu = norm(String(profOf(myCode).n || '')).startsWith(g[1]);
+    if (eu) return diz(['ué, o ' + n + ' é você kkk', um(['pra mim tá mandando bem em ' + kName(c), 'quero ver o que vai aprontar em ' + kName(c)])]);
+    return diz([um(['o ' + n + '? manda em ' + kName(c), 'conheço sim, o ' + n + ' é o de ' + kName(c)]), um(['gente boa, mas fico de olho nas decisões dele 👀', 'o povo lá fala bastante dele', 'por enquanto não tenho do que reclamar'])]);
+  }
+  if (/(ta|voce (ta|e)) (doid|louc|maluc|viajando)|viajou|nada a ver|que isso\b|nao faz sentido|respondeu errado|nao foi isso/.test(t)) return diz([um(['viajei mesmo, foi mal 😅', 'kkk me perdi']), 'fala de novo o que você queria saber']);
+  if (/(comi|comendo|comer|almocei|jantei) .*feijoada|feijoada .*(hoje|agora)/.test(t)) return diz(['feijoada é respeito 😋', 'e depois bate aquele sono, né?'], null, 'comida');
+  return null;
 }
 
 // ---------- the mind of each person: beliefs, ideas, thoughts, mood, memory, own life and way of writing ----------
@@ -14561,7 +14615,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798261230', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798261660', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -15659,7 +15713,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798261230';
+const BUILD = '1798261660';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
