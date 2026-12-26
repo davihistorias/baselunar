@@ -2151,7 +2151,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798259151' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798259603' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -6743,7 +6743,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798259151').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798259151', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798259603').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798259603', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8165,8 +8165,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798259151', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798259151', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798259603', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798259603', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10406,7 +10406,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798259151" poster="nv/${escH(P.video)}.jpg?v=1798259151" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798259603" poster="nv/${escH(P.video)}.jpg?v=1798259603" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -14274,12 +14274,25 @@ const xTela = (x, z) => { xV.set(x, 2, z).project(camera); return xV.z < 1 && Ma
 // ---------- Ranking do mês ----------
 const rank = mk('xrank');
 // todos os rankings do jogo ficam aqui (antes os cinco primeiros ficavam no Painel)
+let rkAba = 'nos';   // 'nos' = only the four players, 'mundo' = the players among the real countries
+// real countries: name, flag, GDP (US$ bi), people (millions), area (millions of km²). Rounded, GDP by the IMF for 2026
+const MUNDO_RK = [['Estados Unidos', '🇺🇸', 32384, 342, 9.8], ['China', '🇨🇳', 20852, 1405, 9.6], ['Alemanha', '🇩🇪', 5453, 83, 0.36], ['Japão', '🇯🇵', 4379, 123, 0.38], ['Reino Unido', '🇬🇧', 4265, 69, 0.24], ['Índia', '🇮🇳', 4153, 1429, 3.3], ['França', '🇫🇷', 3596, 69, 0.55], ['Itália', '🇮🇹', 2738, 59, 0.3], ['Rússia', '🇷🇺', 2656, 146, 17.1], ['Brasil', '🇧🇷', 2636, 214, 8.5], ['Canadá', '🇨🇦', 2507, 41, 10], ['Austrália', '🇦🇺', 2124, 27, 7.7], ['México', '🇲🇽', 2121, 131, 2], ['Espanha', '🇪🇸', 2091, 50, 0.51], ['Coreia do Sul', '🇰🇷', 1931, 51, 0.1], ['Turquia', '🇹🇷', 1640, 86, 0.78], ['Indonésia', '🇮🇩', 1540, 288, 1.9], ['Arábia Saudita', '🇸🇦', 1389, 35, 2.15], ['Argentina', '🇦🇷', 688, 46, 2.8], ['Bangladesh', '🇧🇩', 480, 170, 0.15], ['Paquistão', '🇵🇰', 410, 241, 0.88], ['Nigéria', '🇳🇬', 330, 224, 0.92]];
+function rankMundo() {
+  if (RP_C.some(c => !E.sim[c])) return '<div class="znote">Carregando…</div>';
+  const todos = [...MUNDO_RK.map(([n, f, pib, pop, area]) => ({ n, f: `<span style="font-size:18px">${f}</span>`, pib, pop, area })), ...RP_C.map(c => ({ n: rpNome(c), f: `<img src="${FLAG_URI[kOf(c)]}" alt="">`, pib: E.sim[c].pib, pop: E.sim[c].pop, area: NATIONS[kOf(c)].area / 1e6, nosso: NCOL[kOf(c)] }))];
+  const dec = v => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  const cats = [['💰 Maiores economias', p => p.pib, v => `$ ${fmt(v)} bi`], ['👤 Riqueza por pessoa', p => p.pib * 1000 / p.pop, v => `$ ${Math.round(v).toLocaleString('pt-BR')}`], ['👥 Mais população', p => p.pop, v => `${dec(v)} mi`], ['🗺️ Maior território', p => p.area, v => `${dec(v)} mi km²`]];
+  return `<div class="rkP"><div class="rkTopo"><div class="t">🌍 Ranking Global</div><small>A Eurásia entre os países de verdade</small></div>${cats.map(([t, f, txt]) => {
+    const ord = [...todos].sort((x, y) => f(y) - f(x)), max = f(ord[0]) || 1;
+    return `<div class="rkC"><h3>${t}</h3>${ord.map((p, i) => i < 8 || p.nosso ? `<div class="rkL" style="${p.nosso ? 'background:#ffffff1a;border-radius:8px;padding:4px' : ''}"><span>${i + 1}º</span>${p.f}<div>${escH(p.n)}<i style="width:${Math.max(4, f(p) / max * 100)}%;background:${p.nosso || '#8a93a8'}"></i></div><b>${txt(f(p))}</b></div>` : '').join('')}</div>`; }).join('')}
+    <div class="rkC rkN">Aparecem os 8 primeiros e os nossos 4 países. A comparação usa ${MUNDO_RK.length} países reais, com números aproximados.</div></div>`;
+}
 function rankDraw() {
   const y = (rank.querySelector('.scroll') || {}).scrollTop || 0;
-  rank.innerHTML = xHead('Ranking', 'A Eurásia em números') + `<div class="scroll" style="padding-left:0;padding-right:0">${E.loaded && window.__rankHTML ? window.__rankHTML(true) : `<div class="znote">${SANDBOX ? 'Abra pelo jogo para ver.' : 'Carregando…'}</div>`}</div>`;
+  rank.innerHTML = xHead('Ranking', 'A Eurásia em números') + `<div style="display:flex;gap:8px;padding:8px 12px">${[['nos', '👥 Só a gente'], ['mundo', '🌍 Global']].map(([id, t]) => `<button data-rk="${id}" style="flex:1;border:0;border-radius:20px;padding:11px;font-weight:800;font-size:14px;background:${rkAba === id ? '#f6c445' : '#ffffff1f'};color:${rkAba === id ? '#231800' : '#fff'}">${t}</button>`).join('')}</div><div class="scroll" style="padding-left:0;padding-right:0">${E.loaded && window.__rankHTML ? (rkAba === 'mundo' ? rankMundo() : window.__rankHTML(true)) : `<div class="znote">${SANDBOX ? 'Abra pelo jogo para ver.' : 'Carregando…'}</div>`}</div>`;
   rank.querySelector('.scroll').scrollTop = y;
 }
-rank.addEventListener('click', e => { if (e.target.closest('button[data-x]')) closeApp(rank); });
+rank.addEventListener('click', e => { const aba = e.target.closest('button[data-rk]'); if (aba) { rkAba = aba.dataset.rk; rankDraw(); rank.querySelector('.scroll').scrollTop = 0; return; } if (e.target.closest('button[data-x]')) closeApp(rank); });
 $a('bRank').onclick = async () => { openApp(rank); rankDraw(); if (!SANDBOX) { await window.__rankLe(); if (rank.style.display === 'flex') rankDraw(); } };
 const trofeu = document.createElement('div'); trofeu.id = 'trofeu'; document.body.appendChild(trofeu);
 setInterval(() => {
@@ -14529,7 +14542,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798259151', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798259603', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -15627,7 +15640,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798259151';
+const BUILD = '1798259603';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
