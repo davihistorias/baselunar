@@ -84,7 +84,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 </div>
 
 <script src="three160.js"></script>
-<script src="eu.js"></script><script src="ponte.js?v=4"></script>
+<script src="gltf.js"></script><script src="jamile.js"></script><script src="eu.js"></script><script src="ponte.js?v=4"></script>
 <script src="praca_npcs.js"></script>
 <script>
 /* ===== GLSL compartilhado: céu, luz, sombra, névoa e tom ===== */
@@ -709,7 +709,8 @@ function edgeTick(dt){if(!inMap)return;const mv=P.v>.5&&!P.boat,fx=-Math.sin(P.y
 build().then(()=>{size();P.y=floor(P.x,P.z);frame(.001);$('play').disabled=false;$('play').textContent='Começar o passeio';requestAnimationFrame(loop);if(inMap)setTimeout(()=>{$('play').onclick();CITYNET.ready()},60);people().then(()=>window.__n=npcs).catch(e=>console.error('pessoas',e));
  const D={get s(){return{x:P.x,z:P.z,yaw:P.yaw,pitch:P.pitch,sp:SP.map(s=>s.img),extra}}};
  const h=window.claude?.hot;h?.snapshot?.(()=>$('hud').hidden?{}:D.s);const go=d=>{if(d&&d.sp){SP.forEach((s,i)=>s.img=d.sp[i]);extra=d.extra||[];$('count').textContent=SP.filter(s=>s.img).length+'/6';if(free(d.x,d.z)){P.x=d.x;P.z=d.z;P.y=floor(P.x,P.z)}lod(true)}};h?.ready?h.ready(go):go(h?.data);
- window.__g={AIR,ares,swings,BENCH,TW,SLD,FP,get dog(){return dog},free,npcs,npcTick,cam,NG:()=>NG,trail:()=>trail,solids,U,P,frame,lod,SP,floor,ground,move,K,acts,photo,size,ren,setQ:v=>{q=v;size()},get act(){return act},doAct}
+ window.Jamile&&Jamile(scene,floor,cam);
+window.__g={AIR,ares,swings,BENCH,TW,SLD,FP,get dog(){return dog},free,npcs,npcTick,cam,NG:()=>NG,trail:()=>trail,solids,U,P,frame,lod,SP,floor,ground,move,K,acts,photo,size,ren,setQ:v=>{q=v;size()},get act(){return act},doAct}
 }).catch(e=>{$('play').textContent='Seu navegador não conseguiu abrir o 3D';console.error(e)});
 }
 </script>

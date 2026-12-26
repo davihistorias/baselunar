@@ -243,7 +243,7 @@
 </div>
 <button id="rotateBtn" class="plate" aria-label="Virar pra horizontal" aria-pressed="false" title="Virar pra horizontal"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="2.2"/><path d="M18.5 12.5h.01"/></svg></button>
 
-<script src="three.js"></script><script src="gltf.js"></script><script src="banhista.js"></script>
+<script src="three.js"></script><script src="gltf.js"></script><script src="banhista.js"></script><script src="jamile.js"></script>
 <script src="eu.js"></script><script src="ponte.js?v=4"></script>
 <script src="aurora_npcs.js"></script>
 <script src="realpeople.js"></script>
@@ -5279,6 +5279,7 @@ AUR.hide.push(VISUAL.sky,window.__sea);AUR.convert(scene);
 drawMinimap();
 updateHUD();
 window.Banhista&&Banhista(scene,groundH,[446,shoreZ(446)-1.4],[458,shoreZ(458)-1.4],{luzPropria:true});
+window.Jamile&&Jamile(scene,typeof groundAt==='function'?groundAt:groundH,typeof cam!=='undefined'?cam:camera,{luzPropria:true,em:[2.2,41],olha:[0,48]});
 requestAnimationFrame(frame);
 
 /* ---------- modo horizontal ----------

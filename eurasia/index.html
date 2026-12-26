@@ -2151,7 +2151,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798292932' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798295613' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -6743,7 +6743,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798292932').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798292932', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798295613').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798295613', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8165,8 +8165,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798292932', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798292932', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798295613', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798295613', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -9924,12 +9924,12 @@ function vanessaPosts() {
 }
 // Jamile: the director with the chair and the attitude
 const JAMILE_OFF = { h: 'jamile', n: 'Jamile', ico: '🎬', k: 2, col: '#e8701a', seg: 2400000, pic: 'jamile_av', bio: 'Diretora 🎬 Cadeira própria, megafone e zero paciência pra cena ruim.' };
-const JAMILE_CAP = ['Cheguei no Eurogram. Silêncio no set 🎬', 'Quem sentou na minha cadeira? Perguntando com calma. Por enquanto.', 'Missão de hoje: atravessar a Eurásia sem reclamar. Quero ver 📣', 'Testei quatro presidentes pro meu filme. Nenhum decorou a fala 🙄', 'Preto combina com tudo, inclusive com meu humor de segunda', 'Corta! Refaz essa. E a próxima também.', 'Procuro figurante que não olhe pra câmera. Pago em café ☕'];
+const JAMILE_CAP = ['Cheguei no Eurogram. Silêncio no set 🎬', 'Minha cadeira. Minhas regras 🎬', 'Figurino do dia aprovado', 'ATENÇÃO, ELENCO! Todo mundo no lugar 📣', 'Gravação encerrada. Sobrevivemos ✌️', 'Minha cara lendo o roteiro que me mandaram', 'Pensando se aprovo essa cena. Não aprovei.', 'Quem sentou na minha cadeira? Perguntando com calma. Por enquanto.', 'Missão de hoje: atravessar a Eurásia sem reclamar. Quero ver 📣', 'Testei quatro presidentes pro meu filme. Nenhum decorou a fala 🙄', 'Preto combina com tudo, inclusive com meu humor de segunda', 'Corta! Refaz essa. E a próxima também.', 'Procuro figurante que não olhe pra câmera. Pago em café ☕'];
 const JAMILE_CM = ['a chefe chegou', 'kkkk que medo', 'contrata eu!', 'aceito o papel', 'essa cadeira é lenda', 'diretora braba 🎬', 'já decorei a fala', 'icônica', 'o Executor não passou no teste kkk', 'quero ver esse filme'];
 function jamilePosts() {
   return JAMILE_CAP.map((t, i) => {
-    const ts = Date.UTC(2026, 11, 26, 13, 30) - i * 5 * 3600000, r = gR(hashS('jamile' + i)), P = { id: 'jml' + i, ts, a: offAuthor(JAMILE_OFF), t, place: 'Set de filmagem', likes: Math.floor(120000 + r() * 300000), cm: [], kind: i ? 'daily' : 'photo', gen: true };
-    if (!i) P.img = 'jamile_av';
+    const ts = Date.UTC(2026, 11, 26, 14, 0) - i * 3 * 3600000, r = gR(hashS('jamile' + i)), P = { id: 'jml' + i, ts, a: offAuthor(JAMILE_OFF), t, place: 'Set de filmagem', likes: Math.floor(120000 + r() * 300000), cm: [], kind: 'daily', gen: true };
+    if (i < 7) { P.img = ['jamile_av', 'jamile_5', 'jamile_6', 'jamile_1', 'jamile_2', 'jamile_3', 'jamile_4'][i]; P.kind = 'photo'; }
     const usados = new Set();
     for (let j = 0; j < 8; j++) { const c = { a: author(r, PK(r, [0, 2, 3, 4])), t: PK(r, JAMILE_CM), ts: ts + (j + 1) * 25000 }; if (c.ts <= Date.now() && !usados.has(c.t)) { usados.add(c.t); P.cm.push(c); } }
     return P;
@@ -10420,7 +10420,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798292932" poster="nv/${escH(P.video)}.jpg?v=1798292932" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798295613" poster="nv/${escH(P.video)}.jpg?v=1798295613" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -14747,7 +14747,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798292932', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798295613', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -15845,7 +15845,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798292932';
+const BUILD = '1798295613';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
