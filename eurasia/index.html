@@ -108,7 +108,8 @@
     <button id="bTop">Vista de cima</button>
     <button id="bPlay" style="background:#b8860b;border-color:#e0b040">👑 Escolher país</button>
     <button id="bEcon" style="background:#1f5f8b;border-color:#4fa0d8">🏛️ Painel</button>
-    <button id="bBuild" style="background:#7a4a12;border-color:#d08a30">🏗️ Construir</button>
+    <button id="bDesf">🎉 Desfile</button>
+    <button id="bBuild" style="display:none;background:#7a4a12;border-color:#d08a30">🏗️ Construir</button>
     <button id="bTele" style="background:#4b2a7a;border-color:#9a6be0">🌀 Teleporte</button>
     <button id="bWalk" style="background:#2a7d4f;border-color:#5fd38a">🚶 Andar</button>
     <button id="bOnu" style="background:#26346e;border-color:#6f84d8">🕊️ OPCE</button>
@@ -1160,7 +1161,7 @@ let CLEARS = [];
 const AIRZ = [];
 let ROADQ = null; const STOPS = [];   // roads (and their gas stations and tolls) keep the automatic trees and houses away
 const inAirz = (x, z) => { for (const a of AIRZ) { const dx = x - a.cx, dz = z - a.cz, lx = dx * a.c - dz * a.s, lz = dx * a.s + dz * a.c; if (Math.abs(lx) < a.hx && lz > a.z0 && lz < a.z1) return true; } return false; };
-const cleared = (x, z) => { { const px = Math.round((x / WW + 0.5) * HW), pz = Math.round((z / WH + 0.5) * HH); if (px >= 0 && pz >= 0 && px < HW && pz < HH && (RIVM[pz * HW + px] || RIVM[pz * HW + Math.min(HW - 1, px + 1)] || RIVM[Math.min(HH - 1, pz + 1) * HW + px])) return true; } if (AIRZ.length && inAirz(x, z)) return true; if (ROADQ && ROADQ(x, z)) return true; if (window.__inCity) { const ic = window.__inCity(x, z, 0.3); if (ic) return true; } for (const s of STOPS) if ((x - s[0]) ** 2 + (z - s[1]) ** 2 < s[2] * s[2]) return true; if (!CLEARS.length) return false; const [px, py] = w2px(x, z); for (const c of CLEARS) if ((px - c[0]) ** 2 + (py - c[1]) ** 2 < c[2] * c[2]) return true; return false; };
+const cleared = (x, z) => { for (const q of window.__keep || []) if ((x - q[0]) ** 2 + (z - q[1]) ** 2 < q[2] * q[2]) return true; { const px = Math.round((x / WW + 0.5) * HW), pz = Math.round((z / WH + 0.5) * HH); if (px >= 0 && pz >= 0 && px < HW && pz < HH && (RIVM[pz * HW + px] || RIVM[pz * HW + Math.min(HW - 1, px + 1)] || RIVM[Math.min(HH - 1, pz + 1) * HW + px])) return true; } if (AIRZ.length && inAirz(x, z)) return true; if (ROADQ && ROADQ(x, z)) return true; if (window.__inCity) { const ic = window.__inCity(x, z, 0.3); if (ic) return true; } for (const s of STOPS) if ((x - s[0]) ** 2 + (z - s[1]) ** 2 < s[2] * s[2]) return true; if (!CLEARS.length) return false; const [px, py] = w2px(x, z); for (const c of CLEARS) if ((px - c[0]) ** 2 + (py - c[1]) ** 2 < c[2] * c[2]) return true; return false; };
 const townW = TOWNS.map(t => { const [x, z] = px2w(t[0], t[1]); return [x, z, (5 + t[3] * 1.05) * PXW * 1.1]; });
 const DENS = LITE ? 0.1 : (MOBILE ? 0.45 : 0.85);
 // a city at every state name: small towns, and a big city with skyscrapers at each capital
@@ -1168,9 +1169,12 @@ let SEEDS = [], seedSig = '';
 const bio3Cv = document.createElement('canvas'); bio3Cv.width = HW; bio3Cv.height = HH;
 const b3ctx = bio3Cv.getContext('2d', { willReadFrequently: true }); b3ctx.drawImage(bio3Img, 0, 0, HW, HH);
 const bio3Orig = b3ctx.getImageData(0, 0, HW, HH);
+// as cidades crescem sozinhas com o tempo; povo satisfeito faz crescer mais rápido
+function E_CRESCE(k) { const m = Math.max(0, (Date.now() - Date.UTC(2026, 11, 26)) / (7 * 864e5 / 12)); let a = 50; try { const c = CID[k]; if (c && E.sim[c]) a = E.sim[c].aprov; } catch (e) {} return 1.08 + Math.min(0.6, m * 0.012 * (0.5 + a / 100)); }
+setInterval(() => { try { rebuildSeeds(); } catch (e) {} }, 600000);
 function rebuildSeeds() {
-  const list = STATES.map(([px, py, name, k]) => { const cap = k !== 1 && capName(k) === name.replace(' ★', ''); const [x, z] = px2w(px, py); return { x, z, r: cap ? 16 : 5, g: cap ? 0.95 : 0.12, cap }; });
-  const sig = JSON.stringify(list.map(q => [q.x.toFixed(1), q.cap])); if (sig === seedSig) return; seedSig = sig; SEEDS = list;
+  const list = STATES.map(([px, py, name, k]) => { const cap = k !== 1 && capName(k) === name.replace(' ★', ''); const [x, z] = px2w(px, py); const ck = E_CRESCE(k); return { x, z, r: (cap ? 16 : 5) * ck, g: cap ? 0.95 : 0.12, cap }; });
+  const sig = JSON.stringify(list.map(q => [q.x.toFixed(1), q.cap, q.r.toFixed(2)])); if (sig === seedSig) return; seedSig = sig; SEEDS = list;
   // city ground under the new towns (streets and blocks in the terrain shader)
   const img = new ImageData(new Uint8ClampedArray(bio3Orig.data), HW, HH), p = img.data;
   for (const q of SEEDS) {
@@ -1235,6 +1239,7 @@ function genObjTile(ti, tj) {
   const hz0 = Math.max(0, Math.floor((z0 / WH + 0.5) * HH)), hz1 = Math.min(HH, Math.ceil(((z0 + TILE) / WH + 0.5) * HH));
   if (!CITYC.length || CITYC.sig !== seedSig) { CITYC = cityCenters(); CITYC.sig = seedSig; }
   const bld = [], roofs = [], ground = [], pines = [], rounds = [];
+  const usado = new Map(), ocupa = (x, z) => { const i = Math.floor(x / LOT), j = Math.floor(z / LOT); for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) for (const q of usado.get(a + ',' + b) || []) if ((q[0] - x) ** 2 + (q[1] - z) ** 2 < (LOT * 0.86) ** 2) return true; const k = i + ',' + j; (usado.get(k) || usado.set(k, []).get(k)).push([x, z]); return false; };
   const inTile = (wx, wz) => wx >= x0 && wx < x0 + TILE && wz >= z0 && wz < z0 + TILE;
   for (let y = hz0; y < hz1; y++) for (let x = hx0; x < hx1; x++) {
     const i = (y * HW + x), i4 = i * 4, [u, g, cls] = urbanHere(i, x, y), R = rng(i * 7919 + 17);
@@ -1261,6 +1266,7 @@ function genObjTile(ti, tj) {
           continue;
         }
         if (hl > u * 1.15 + 0.05) { if (hl2 < 0.25) rounds.push({ x: wx, z: wz, s: 0.7 + hl2, c: [0.14, 0.3, 0.1] }); continue; }   // empty lot / garden
+        if (ocupa(wx, wz)) continue;
         const core = C.cap ? 1 - dist / 16 : 0;    // 1 in the middle of a capital
         const tall = g > 0.2 && hl2 < (C.cap ? THREE.MathUtils.clamp(core * 1.5, 0, 0.95) : 0.12 + g * 0.5) * (0.4 + g * 0.6);
         if (tall) {
@@ -2164,7 +2170,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798308106' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798410259' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -3021,6 +3027,13 @@ function placeBuilds() {
   CONC = new Map(); const tiles = [];
   for (const it of by.concreto) for (const [i, j] of concCells(it)) { const k = i + ',' + j; if (CONC.has(k)) continue; const [x, z] = px2w((i + 0.5) * CPX, (j + 0.5) * CPX); const g = Math.max(0, hMeshW(x, z)); if (g < 0.004) continue; const y = yOf(g); CONC.set(k, y + 0.0072 * OBJ); tiles.push([x, y, z]); }
   by.concreto = tiles;
+  // organiza: afasta construções que ficariam uma dentro da outra ou no meio da rua
+  const feitos = [], keep = [];
+  for (const T of BTYPES) { if (T.chao || T.id === 'arvore') continue; const g = bGeo[T.id]; if (!g.boundingBox) g.computeBoundingBox(); const bb = g.boundingBox, r = Math.min(0.5, Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2) * OBJ * 0.85;
+    by[T.id] = by[T.id].map(it => { const [x0, z0] = px2w(it.x, it.y); let x = x0, z = z0;
+      for (let n = 0; n < 60; n++) { const rua = ROADQ && ROADQ(x, z); if (!rua && !feitos.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < (q[2] + r) ** 2)) break; const a = n * 2.4, d = r * 0.5 * Math.sqrt(n + 1); x = x0 + Math.cos(a) * d; z = z0 + Math.sin(a) * d; }
+      feitos.push([x, z, r]); keep.push([x, z, r + 0.1]); return Object.assign({}, it, { wx: x, wz: z }); }); }
+  if (JSON.stringify(keep) !== window.__keepSig) { window.__keepSig = JSON.stringify(keep); window.__keep = keep.concat(window.__keepFixo || []); refreshObjects(); }
   for (const T of BTYPES) {
     const arr = by[T.id]; let m = bMesh[T.id];
     if (!m || m.userData.cap < arr.length) {
@@ -3031,7 +3044,7 @@ function placeBuilds() {
     }
     if (T.chao) arr.forEach(([x, y, z], i) => { _m.compose(_p.set(x, y, z), _q.identity(), _s.set(OBJ, OBJ, OBJ)); m.setMatrixAt(i, _m); });
     else arr.forEach((it, i) => {
-      const [x, z] = px2w(it.x, it.y);
+      const [x, z] = it.wx !== undefined ? [it.wx, it.wz] : px2w(it.x, it.y);
       const top = CONC.get(Math.floor(it.x / CPX) + ',' + Math.floor(it.y / CPX));
       _q.setFromAxisAngle(_up, (it.r || 0) * Math.PI / 4);
       _m.compose(_p.set(x, top !== undefined ? top : yOf(Math.max(0, hMeshW(x, z))) - 0.01, z), _q, _s.set(OBJ, OBJ, OBJ));
@@ -6757,7 +6770,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798308106').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798308106', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798410259').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798410259', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -6970,7 +6983,7 @@ function personGeo(shirt) {
   const armL = limb(-0.31, 1.44), armR = limb(0.31, 1.44);
   mk(new THREE.BoxGeometry(0.12, 0.6, 0.13), 0xe0ac69, 0, -0.29, 0, armL); mk(new THREE.BoxGeometry(0.12, 0.6, 0.13), 0xe0ac69, 0, -0.29, 0, armR);
   mk(new THREE.SphereGeometry(0.15, 12, 9), 0xe0ac69, 0, 1.7, 0); mk(new THREE.SphereGeometry(0.155, 12, 7), 0x2b1d14, 0, 1.76, -0.02);
-  g.scale.setScalar(PH / 1.85);
+  const larg = 0.85 + Math.random() * 0.32; g.scale.set(larg, 0.9 + Math.random() * 0.18, larg).multiplyScalar(PH / 1.85);
   return { g, legL, legR, armL, armR };
 }
 function carGeo(col) {
@@ -7338,6 +7351,7 @@ function residents(dt, t) {
     if (pd < 0.09) { f.x = w.x + px / pd * 0.09; f.z = w.z + pz / pd * 0.09; }
     f.ph += dt * (v ? 9 * p.v : 2);
     Q.setFromAxisAngle(UP, f.a); P0.set(f.x, groundY(f.x, f.z).y + 0.004 + Math.abs(Math.sin(f.ph)) * (v ? 0.004 : 0.001), f.z);
+    const alt = 0.86 + (i * 37 % 29) / 100, larg = 0.82 + (i * 53 % 41) / 100; S1.set(larg, alt, larg);
     M.compose(P0, Q, S1); body.setMatrixAt(i, M); head.setMatrixAt(i, M);
   }
   body.count = head.count = folk.length; body.instanceMatrix.needsUpdate = head.instanceMatrix.needsUpdate = true;
@@ -8179,8 +8193,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798308106', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798308106', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798410259', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798410259', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -9102,6 +9116,7 @@ window.__band = BAND; window.__sinks = { spotAt, spots, enterShow };
     for (const k of PAIS) {
       if (EST[k] || tentou.has(k)) continue; tentou.add(k); const cap = capName(k), t = STATES.find(x => x[3] === k && x[2].replace(' ★', '') === cap); if (!t) continue; const [px, pz] = px2w(t[0], t[1]);
       const q = lote(px, pz, 18, k * 1.7); if (!q) continue; const fx = lote(q[0], q[1], 4.5, k * 2.9, [px, pz]); if (!fx) continue;
+      (window.__keepFixo = window.__keepFixo || []).push([q[0], q[1], 1.6]); window.__keep = (window.__keep || []).concat([[q[0], q[1], 1.6]]); refreshObjects();
       const S = new THREE.Group(); S.position.set(q[0], chao(q[0], q[1]), q[1]); G.add(S);   // the station
       cx(S, 2.2, .06, 1.8, M.preto, 0, -.02, .2); cx(S, 1.5, .62, .8, M.verm, -.15, .04, -.25); cx(S, 1.56, .08, .86, M.branco, -.15, .66, -.25); for (const x of [-.6, -.1]) cx(S, .42, .4, .03, M.branco, x, .04, .16);
       cx(S, .42, 1.25, .42, M.bege, .82, .04, -.3); cx(S, .46, .3, .46, M.verm, .82, 1.29, -.3); cx(S, .5, .08, .5, M.branco, .82, 1.59, -.3); cx(S, .5, .2, .02, M.branco, -.15, .46, .165);
@@ -10434,7 +10449,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798308106" poster="nv/${escH(P.video)}.jpg?v=1798308106" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798410259" poster="nv/${escH(P.video)}.jpg?v=1798410259" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -11888,10 +11903,10 @@ const APPS = {   // id: [icon, label, colour 1, colour 2]
   bEurGov: ['🪪', 'EurGov', '#0b3d91', '#0e6f8a'],
   bMoe: ['💱', 'Moedas', '#3fbf8a', '#0b4f3a'],
   bReset: ['🧭', 'Início', '#5b6b82', '#232c3b'], bTop: ['🛰️', 'Vista de cima', '#3b4a63', '#0d1524'], bPlay: ['👑', null, '#f6c445', '#a86f05'], bEcon: ['🏛️', 'Painel', '#49a3e8', '#17527e'],
-  bBuild: ['🏗️', 'Construir', '#f09a35', '#7d430a'], bTele: ['🌀', 'Teleporte', '#a873ff', '#431f86'], bProt: ['🚨', 'Crises', '#f0665a', '#801d14'], bMundo: ['🌍', 'Mundo', '#35c3d6', '#0b4c63'], bMore: ['⚙️', 'Ajustes', '#a9b2bf', '#49525f'],
+  bBuild: ['🏗️', 'Construir', '#f09a35', '#7d430a'], bDesf: ['🎉', 'Desfile', '#ffb02e', '#8a4b00'], bTele: ['🌀', 'Teleporte', '#a873ff', '#431f86'], bProt: ['🚨', 'Crises', '#f0665a', '#801d14'], bMundo: ['🌍', 'Mundo', '#35c3d6', '#0b4c63'], bMore: ['⚙️', 'Ajustes', '#a9b2bf', '#49525f'],
   bMelhor: ['📈', 'Melhorar', '#1fa06a', '#0c4a37'], bGov: ['🧠', 'Governo', '#6a4dff', '#27176b'], bData: ['🎉', 'Datas', '#e8663c', '#6a2410'], bVoz: ['🗣️', 'Voz do povo', '#2f9e8f', '#0d3f39'], bManual: ['📖', 'Manual', '#8a7a5c', '#3a3022'], bFest: ['🎪', 'Diversões', '#d93a8c', '#4a1650'], bBtc: ['₿', 'Bitcoin', '#f7931a', '#7a4200'], bAmigo: ['🎁', 'Amigo Secreto', '#c81e34', '#0d5c33'], bAds: ['📢', 'EuroAds', '#ff9000', '#000000'], bGram: [null, 'Eurogram', '#8a2bff', '#ff2fd0'], bZap: ['💬', 'EuroZap', '#3be37a', '#0b7d55'], bBank: ['🏦', 'Eurabank', '#9a4dff', '#35107f'], bTig: ['🦁', 'Leãozinho', '#ff9a1f', '#d94f00'], bTrade: ['🤝', 'Comércio', '#23b08a', '#0c5a46'], bCall: ['📞', 'Telefone', '#4fd865', '#15803d'], bRank: ['🏆', 'Ranking', '#ffd34d', '#b7791f'], bLug: ['🏙️', 'Lugares', '#ff7a59', '#9c2f6a'], bNY: ['🎉', 'Festas', '#5b4bd6', '#1a1145'], bCam: ['📷', 'Câmera', '#8b93a1', '#1d2129'], bFut: ['⚽', 'EuroScore', '#25b063', '#0b5a2e'], bNews: ['📰', 'Jornal', '#d9cfb6', '#7a6f55'], bOnu: ['🕊️', 'OPCE', '#6f8cf0', '#22307a'], bMapas: ['🗺️', 'Mapas', '#48d29c', '#125c46'], bWalk: ['🚶', 'Andar', '#5fd36f', '#1c6b35']
 };
-const GRID = ['bPlay', 'bSpot', 'bEurGov', 'bMundo', 'bEcon', 'bGov', 'bMelhor', 'bMoe', 'bFest', 'bData', 'bVoz', 'bManual', 'bBtc', 'bOnu', 'bFut', 'bNews', 'bTig', 'bTrade', 'bCall', 'bRank', 'bNY', 'bLug', 'bProt', 'bMapas', 'bAmigo', 'bAds', 'bBuild', 'bWalk', 'bMore'], DOCK = ['bGram', 'bZap', 'bCam', 'bBank'];
+const GRID = ['bPlay', 'bDesf', 'bSpot', 'bEurGov', 'bMundo', 'bEcon', 'bGov', 'bMelhor', 'bMoe', 'bFest', 'bData', 'bVoz', 'bManual', 'bBtc', 'bOnu', 'bFut', 'bNews', 'bTig', 'bTrade', 'bCall', 'bRank', 'bNY', 'bLug', 'bProt', 'bMapas', 'bAmigo', 'bAds', 'bWalk', 'bMore'], DOCK = ['bGram', 'bZap', 'bCam', 'bBank'];
 
 const css = document.createElement('style');
 css.textContent = `
@@ -14847,7 +14862,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798308106', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798410259', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -15416,7 +15431,7 @@ const rkDados = () => {
     ['🪖 Poder militar', c => S(c).mil * Math.sqrt(S(c).pib), v => fmt(v)],
     ['💱 Moeda mais forte', c => moeCalc(c, Date.now()), v => moeFmt(v)],
   ];
-  const geral = RP_C.map(c => ({ c, n: Math.round(cats.reduce((t, [, f]) => t + Math.max(0, f(c)) / (Math.max(...RP_C.map(f)) || 1), 0) / cats.length * 100) })).sort((a, b) => b.n - a.n);
+  const geral = RP_C.map(c => ({ c, n: Math.round(cats.reduce((t, [, f]) => t + Math.max(0, f(c)) / (Math.max(...RP_C.map(f)) || 1), 0) / cats.length * 200) })).sort((a, b) => b.n - a.n);
   return { cats, geral };
 };
 window.__rankHTML = app => {
@@ -15427,7 +15442,7 @@ window.__rankHTML = app => {
     <small style="margin-top:10px">4º ${rpNome(geral[3].c)} · ${geral[3].n} pontos</small></div>
     ${cats.map(([t, f, txt]) => { const ord = [...RP_C].sort((a, b) => f(b) - f(a)), max = f(ord[0]) || 1; return `<div class="rkC"><h3>${t}</h3>${ord.map((c, i) => `<div class="rkL"><span>${med[i]}</span>${band(c)}<div>${rpNome(c)}<i style="width:${Math.max(4, f(c) / max * 100)}%;background:${NCOL[kOf(c)]}"></i></div><b>${txt(f(c))}</b></div>`).join('')}</div>`; }).join('')}
     ${app ? rkExtra() : ''}
-    <div class="rkC rkN">A nota geral (0 a 100) junta as sete categorias com o mesmo peso.</div></div>`;
+    <div class="rkC rkN">A nota geral (0 a 200) junta as sete categorias com o mesmo peso. 🏅 Prêmio Nobel: fazer 200 pontos e manter por 1 mês do jogo. ${RP_C.filter(c => infoOf(c).nobel).map(c => `<br><b>🏅 ${rpNome(c)} tem o Nobel!</b>`).join("")}</div></div>`;
 };
 window.__rankLe = async () => { if (!SANDBOX) { await refreshEcon(); await rpLe(); } };
 window.__rankResumo = () => { if (!E.loaded || RP_C.some(c => !E.sim[c])) return ''; const g = rkDados().geral; return `🏆 Ranking de hoje\n\n${g.map((x, i) => `${['🥇', '🥈', '🥉', '4º'][i]} ${rpNome(x.c)} · ${x.n} pontos`).join('\n')}\n\nVeja todas as categorias no perfil.`; };
@@ -15463,6 +15478,74 @@ window.__rankCartas = () => {
   }) };
   return rkFotos.L;
 };
+// ---------- desfile presidencial, Prêmio Nobel ----------
+{ const st = document.createElement('style'); st.textContent = `#dsf{position:fixed;inset:0;z-index:9000;background:#0b1220;color:#fff;font:15px system-ui,sans-serif;display:flex;flex-direction:column}
+#dsf .h{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 12px) 14px 10px;font-weight:800}#dsf button{border:0;border-radius:12px;padding:10px 12px;font:700 14px system-ui,sans-serif;background:#1d2a44;color:#fff}
+#dsf .l{overflow:auto;padding:0 14px 30px}#dsf .r{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:8px;background:#ffffff10;border-radius:14px;padding:10px}#dsf canvas{flex:1;min-height:0;width:100%}`; document.head.appendChild(st);
+  const hs = t => [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const apoio = (c, nome) => Math.max(0, Math.min(100, Math.round(E.sim[c].aprov + (hs(nome + Math.floor((Date.now() - Date.UTC(2026, 11, 20, 16)) / (7 * 864e5 / 12))) % 37) - 18)));
+  const BOM = ['Viva o presidente!', 'Melhor governo!', 'Te amamos!', 'Orgulho do país!', 'Fica mais 10 anos!', 'Obrigado por tudo!', 'Que presidente!'];
+  const RUIM = ['Uuuuuh!', 'Fora!', 'Devolve meu voto!', 'Cadê as promessas?', 'Pior governo!', 'Vai trabalhar!', 'Tá tudo caro!', 'Renuncia!'];
+  let raf = 0;
+  const fecha = () => { cancelAnimationFrame(raf); const d = document.getElementById('dsf'); d && d.remove(); };
+  async function abre() {
+    fecha(); const c = myCountry(); if (!c) return toast('Entre com a letra do seu país primeiro.');
+    if (!E.sim[c]) await refreshEcon(); if (!E.sim[c]) return toast('Sem conexão agora.');
+    const d = document.createElement('div'); d.id = 'dsf';
+    const L = STATES.filter(x => x[3] === kOf(c)).map(x => x[2].replace(' ★', ''));
+    d.innerHTML = `<div class="h"><span>🎉 Desfile e visita presidencial</span><button data-x>✕</button></div><div class="l">${L.map(n => `<div class="r"><div><b>${escH(n)}</b><br><small>${apoio(c, n)}% de aprovação</small></div><div><button data-v="${escH(n)}">🤝 Visita</button> <button data-d="${escH(n)}">🚘 Desfile</button></div></div>`).join('')}</div>`;
+    document.body.appendChild(d);
+    d.onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('x' in b.dataset) return fecha(); cena(d, c, b.dataset.d || b.dataset.v, !!b.dataset.d); };
+  }
+  function cena(d, c, nome, carro) {
+    const p = apoio(c, nome), nomeP = (infoOf(c).titulo || 'Presidente');
+    d.innerHTML = `<div class="h"><span>${carro ? '🚘 Desfile' : '🤝 Visita'} em ${escH(nome)} · ${p}%</span><button data-x>✕</button></div><canvas></canvas>`;
+    const cv = d.querySelector('canvas'), x = cv.getContext('2d'), W = cv.width = cv.clientWidth * 1.5, H = cv.height = cv.clientHeight * 1.5, R = Math.random;
+    const gente = [...Array(70)].map((_, i) => ({ x: (i % 2 ? .02 + R() * .26 : .72 + R() * .26) * W, y: .34 * H + (i / 70) * .64 * H, cor: `hsl(${R() * 360},60%,${40 + R() * 25}%)`, gosta: R() * 100 < p, f: R() * 6 })).sort((a, b) => a.y - b.y);
+    const voa = [...Array(60)].map(() => ({ x: R() * W, y: R() * H, v: 1 + R() * 3, bom: R() * 100 < p, cor: `hsl(${R() * 360},90%,60%)` }));
+    let falas = [], t0 = 0;
+    const bola = (px, py, r, cor) => { x.fillStyle = cor; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); };
+    const desenha = t => {
+      if (!cv.isConnected) return; raf = requestAnimationFrame(desenha);
+      x.fillStyle = '#8fd0ff'; x.fillRect(0, 0, W, H * .3); x.fillStyle = '#6a7280'; x.fillRect(0, H * .3, W, H * .7);
+      for (let i = 0; i < 7; i++) { x.fillStyle = i % 2 ? '#c9b8a0' : '#a8b6c8'; x.fillRect(i * W / 7, H * (.16 + (i % 3) * .03), W / 7 - 6, H * .16); }
+      x.fillStyle = '#343a46'; x.fillRect(W * .3, H * .3, W * .4, H * .7); x.fillStyle = '#ffd166'; for (let y = (t / 6) % 90; y < H * .7; y += 90) x.fillRect(W * .5 - 4, H * .3 + y, 8, 40);
+      const s = W / 700;
+      for (const g of gente) { const pulo = g.gosta ? Math.abs(Math.sin(t / 180 + g.f)) * 16 * s : 0, y = g.y - pulo; x.fillStyle = g.cor; x.fillRect(g.x - 11 * s, y - 34 * s, 22 * s, 34 * s); bola(g.x, y - 47 * s, 12 * s, '#e0ac69');
+        x.strokeStyle = '#e0ac69'; x.lineWidth = 5 * s; x.beginPath(); x.moveTo(g.x - 10 * s, y - 28 * s); x.lineTo(g.x - 22 * s, y - (g.gosta ? 54 : 14) * s); x.moveTo(g.x + 10 * s, y - 28 * s); x.lineTo(g.x + 22 * s, y - (g.gosta || g.f > 3 ? 54 : 14) * s); x.stroke(); }
+      const cx = W * .5, cy = H * .68 + Math.sin(t / 300) * 6;
+      if (carro) { x.fillStyle = '#111'; x.fillRect(cx - 62 * s, cy - 20 * s, 124 * s, 130 * s); bola(cx - 56 * s, cy + 110 * s, 17 * s, '#000'); bola(cx + 56 * s, cy + 110 * s, 17 * s, '#000'); x.fillStyle = '#d33'; x.fillRect(cx - 50 * s, cy + 92 * s, 24 * s, 10 * s); x.fillRect(cx + 26 * s, cy + 92 * s, 24 * s, 10 * s); }
+      else { x.fillStyle = '#111'; x.fillRect(cx - 18 * s, cy + 24 * s, 13 * s, 56 * s); x.fillRect(cx + 5 * s, cy + 24 * s, 13 * s, 56 * s); }
+      x.fillStyle = '#1b2a4a'; x.fillRect(cx - 24 * s, cy - 42 * s, 48 * s, 68 * s); x.fillStyle = '#2aa84a'; x.fillRect(cx - 5 * s, cy - 42 * s, 10 * s, 68 * s); bola(cx, cy - 63 * s, 23 * s, '#d9a37a');
+      x.strokeStyle = '#1b2a4a'; x.lineWidth = 12 * s; x.beginPath(); x.moveTo(cx + 22 * s, cy - 30 * s); x.lineTo(cx + (52 + Math.sin(t / 150) * 14) * s, cy - 80 * s); x.stroke();
+      x.textAlign = 'center'; x.font = `800 ${24 * s}px system-ui`; x.fillStyle = '#fff'; x.fillText(nomeP, cx, cy - 100 * s);
+      for (const v of voa) { v.y += v.v * 2; if (v.y > H) v.y = 0; if (v.bom) { x.fillStyle = v.cor; x.fillRect(v.x, v.y, 7 * s, 12 * s); } else if (p < 45 && v.v > 2) bola(v.x + (cx - v.x) * (v.y / H) * .7, v.y, 9 * s, '#c0392b'); }
+      if (t - t0 > 550) { t0 = t; const g = gente[R() * gente.length | 0]; falas.push({ x: Math.max(130 * s, Math.min(W - 130 * s, g.x)), y: g.y - 80 * s, t: (g.gosta ? BOM : RUIM)[R() * (g.gosta ? BOM : RUIM).length | 0], bom: g.gosta, ini: t }); }
+      falas = falas.filter(f => t - f.ini < 2200); x.font = `700 ${22 * s}px system-ui`;
+      for (const f of falas) { const w = x.measureText(f.t).width + 20 * s; x.fillStyle = f.bom ? '#1f9d55' : '#b3261e'; x.fillRect(f.x - w / 2, f.y - 26 * s, w, 36 * s); x.fillStyle = '#fff'; x.fillText(f.t, f.x, f.y); }
+      x.fillStyle = '#000b'; x.fillRect(0, 0, W, 56 * s); x.fillStyle = '#fff'; x.font = `800 ${25 * s}px system-ui`;
+      x.fillText(p >= 75 ? '👏 Ovacionado pela multidão!' : p >= 50 ? '🙂 Bem recebido' : p >= 30 ? '😒 Vaias na rua' : '🍅 Ridicularizado e humilhado!', W / 2, 36 * s);
+    };
+    raf = requestAnimationFrame(desenha);
+  }
+  const b = document.getElementById('bDesf'); if (b) b.onclick = abre;
+  window.__desfile = abre;
+
+  // Prêmio Nobel: 200 pontos no ranking, mantidos por 1 mês do jogo
+  const NOBEL = 200, MES = 7 * 864e5 / 12;
+  let ocupado = false;
+  setInterval(async () => {
+    if (ocupado || SANDBOX || !myCountry() || !E.loaded || RP_C.some(c => !E.sim[c])) return; ocupado = true;
+    try { for (const { c, n } of rkDados().geral) {
+      const i = infoOf(c);
+      if (n < NOBEL) { if (i.nobelDesde) { await patchJ(`econ/${c}/info`, { nobelDesde: null }); delete i.nobelDesde; } continue; }
+      if (i.nobel) continue;
+      if (!i.nobelDesde) { i.nobelDesde = Date.now(); await patchJ(`econ/${c}/info`, { nobelDesde: i.nobelDesde }); }
+      else if (Date.now() - i.nobelDesde >= MES) { i.nobel = Date.now(); await patchJ(`econ/${c}/info`, { nobel: i.nobel }); toast(`🏅 ${rpNome(c)} ganhou o Prêmio Nobel!`); }
+    } } catch (e) {}
+    ocupado = false;
+  }, 60000);
+}
 }
 
 // ---------- every screen opened from the phone looks like an app of the phone: status bar, coloured header, round cards and a home bar ----------
@@ -15945,7 +16028,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798308106';
+const BUILD = '1798410259';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {

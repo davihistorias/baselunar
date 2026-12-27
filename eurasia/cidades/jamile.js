@@ -8,6 +8,10 @@ window.Jamile=function(scene,chao,cam,o){o=o||{};const T=window.THREE;if(!T||!wi
    c.material=Array.isArray(c.material)?c.material.map(conv):conv(c.material)});
   /* a banhista já acende luzes próprias; sem ela, acende aqui */
   if(!o.luzPropria&&!window.BANHISTA_GLB){scene.add(new T.HemisphereLight(0xfff8ee,0xc4ab8a,2.9));const d=new T.DirectionalLight(0xfff0d8,1.3);d.position.set(.4,1,.3);scene.add(d)}
+  /* quadril e coxas mais finos: mesmas medidas para todas as partes do modelo (1,87 de altura) */
+  m.traverse(c=>{if(!c.isMesh)return;const p=c.geometry.attributes.position;
+   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),w=Math.exp(-Math.pow((y-.93)/.22,4));if(w<.02||Math.abs(x)>.27)continue;
+    p.setXYZ(i,x*(1-.2*w),y,z*(1-(z<0?.42:.15)*w))}p.needsUpdate=true});
   const mix=new T.AnimationMixer(m),acao=n=>mix.clipAction(g.animations.find(a=>a.name===n)),anda=acao('Andando'),parada=acao('Parada');
   anda.play();
   const sombra=()=>{const s=new T.Mesh(new T.CircleGeometry(.4,20),new T.MeshBasicMaterial({color:0,transparent:true,opacity:.28,depthWrite:false}));s.rotation.x=-Math.PI/2;s.position.y=.025;return s};
