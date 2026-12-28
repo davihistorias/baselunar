@@ -184,6 +184,48 @@ const HW0 = 833, HH0 = 472;
 const WS = 6 * Math.sqrt(5);              // world scale: 5x the area of the old map (about 2 minutes to cross at ground level)
 const OBJ = 1.6;                          // size of buildings, trees, ports and ships
 const WW = 100 * WS, WH = WW * IMG_H / IMG_W;   // world size
+// ---------- the world is a huge ball: the flat game world is wrapped on a sphere when drawn (360° of longitude = one turn) ----------
+const EK = WW / 64.1, ER = EK * 180 / Math.PI, EC = 360 * EK, E22 = 22 * Math.PI / 180;
+const ESF = new Float32Array(4);   // focus x, focus z, on (only while the main scene is drawn)
+const ESF_GLSL = `uniform vec4 uEsf;
+vec3 esf(vec3 p){ const float R = ${ER.toFixed(4)}, A = ${E22.toFixed(7)};
+  float dl = (p.x - uEsf.x) / R, f = clamp(-p.z / R - A, -1.5707, 1.5707), f0 = clamp(-uEsf.y / R - A, -1.5707, 1.5707), h = R + p.y;
+  return vec3(uEsf.x + h * cos(f) * sin(dl), h * (cos(f) * cos(dl) * cos(f0) + sin(f) * sin(f0)) - R, uEsf.y - h * (sin(f) * cos(f0) - cos(f) * sin(f0) * cos(dl))); }
+`;
+THREE.ShaderChunk.common += '\n' + ESF_GLSL;
+THREE.ShaderChunk.project_vertex = THREE.ShaderChunk.project_vertex.replace('mvPosition = modelViewMatrix * mvPosition;', 'mvPosition = modelMatrix * mvPosition;\nif (uEsf.z > .5 && !isOrthographic) mvPosition.xyz = esf(mvPosition.xyz);\nmvPosition = viewMatrix * mvPosition;');
+THREE.ShaderLib.sprite.vertexShader = THREE.ShaderLib.sprite.vertexShader.replace(/vec4 mvPosition = modelViewMatrix(\[ 3 \]| \* vec4\( 0\.0, 0\.0, 0\.0, 1\.0 \));/, 'vec4 mvPosition = modelMatrix[ 3 ];\nif (uEsf.z > .5 && !isOrthographic) mvPosition.xyz = esf(mvPosition.xyz);\nmvPosition = viewMatrix * mvPosition;');
+for (const k in THREE.ShaderLib) THREE.ShaderLib[k].uniforms.uEsf = { value: ESF };
+// the same bend for the labels (screen positions) and for taps (screen → world)
+function esfDobra(v, f) {
+  const dl = (v.x - f.x) / ER, a = THREE.MathUtils.clamp(-v.z / ER - E22, -1.5707, 1.5707), a0 = THREE.MathUtils.clamp(-f.z / ER - E22, -1.5707, 1.5707), h = ER + v.y;
+  return v.set(f.x + h * Math.cos(a) * Math.sin(dl), h * (Math.cos(a) * Math.cos(dl) * Math.cos(a0) + Math.sin(a) * Math.sin(a0)) - ER, f.z - h * (Math.sin(a) * Math.cos(a0) - Math.cos(a) * Math.sin(a0) * Math.cos(dl)));
+}
+function esfLiga(scene, camera, controls) {
+  const proj = THREE.Vector3.prototype.project, raio = THREE.Raycaster.prototype.setFromCamera, c = new THREE.Vector3(), n = new THREE.Vector3();
+  scene.onBeforeRender = (r, s, cam) => { if (cam !== camera) return; ESF[0] = controls.target.x; ESF[1] = controls.target.z; ESF[2] = 1; };
+  scene.onAfterRender = () => { ESF[2] = 0; };
+  THREE.Vector3.prototype.project = function (cam) {
+    if (cam !== camera) return proj.call(this, cam);
+    esfDobra(this, controls.target); c.set(controls.target.x, -ER, controls.target.z); n.copy(this).sub(c).normalize();
+    const atras = n.dot(c.copy(cam.position).sub(this)) < 0; proj.call(this, cam); if (atras) this.z = 2; return this;
+  };
+  THREE.Raycaster.prototype.setFromCamera = function (p, cam) {
+    raio.call(this, p, cam); if (cam !== camera) return;
+    const f = controls.target, o = this.ray.origin, d = this.ray.direction, a0 = -f.z / ER - E22;
+    const ox = o.x - f.x, oy = o.y + ER, oz = o.z - f.z, bq = ox * d.x + oy * d.y + oz * d.z;
+    let h = Math.max(0, f.y), x = 0, z = 0;
+    for (let i = 0; i < 4; i++) {   // meet the ball at the height of the ground that is really there
+      const r = ER + h, q = bq * bq - (ox * ox + oy * oy + oz * oz - r * r); if (q < 0) return; const t = -bq - Math.sqrt(q); if (t < 0) return;
+      const e = (ox + d.x * t) / r, u = (oy + d.y * t) / r, no = -(oz + d.z * t) / r;
+      const lat = Math.asin(THREE.MathUtils.clamp(u * Math.sin(a0) + no * Math.cos(a0), -1, 1)), dl = Math.atan2(e, u * Math.cos(a0) - no * Math.sin(a0));
+      x = f.x + dl * ER; z = -(lat + E22) * ER;
+      h = Math.abs(x) < WW / 2 && Math.abs(z) < WH / 2 ? Math.max(0, yOf(hAtW(x, z))) : 0;
+    }
+    o.set(x, 3000, z); d.set(0, -1, 0);
+  };
+}
+
 const HS = 3.2 * WS * 0.7;                            // height scale (world units per height unit)
 const METERS = 2795;
 const KMU = 65.98 / WS;                     // km per world unit                       // meters per height unit
@@ -662,6 +704,7 @@ controls.enableDamping = true; controls.dampingFactor = 0.08;
 controls.screenSpacePanning = false;
 controls.minDistance = 0.6; controls.maxDistance = 150 * WS;
 controls.maxPolarAngle = 1.48;
+esfLiga(scene, camera, controls);
 controls.rotateSpeed = 0.6; controls.zoomSpeed = 1.1; controls.panSpeed = 0.8;
 controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
 controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
@@ -947,9 +990,9 @@ const waterMat = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false,
   uniforms: {
     uTime: { value: 0 }, uDepth: { value: depthTex }, uSun: { value: new THREE.Vector3() },
-    uSize: { value: new THREE.Vector2(WW, WH) }, uWall: { value: new THREE.Vector2(92 * WS, 66 * WS) }, uFog: { value: fogColor }, uFogN: { value: FOG_N }, uFogF: { value: FOG_F }
+    uEsf: { value: ESF }, uSize: { value: new THREE.Vector2(WW, WH) }, uWall: { value: new THREE.Vector2(92 * WS, 66 * WS) }, uFog: { value: fogColor }, uFogN: { value: FOG_N }, uFogF: { value: FOG_F }
   },
-  vertexShader: `varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+  vertexShader: ESF_GLSL + `varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; if (uEsf.z > .5) w.xyz = esf(w.xyz); gl_Position=projectionMatrix*viewMatrix*w; }`,
   fragmentShader: `
 uniform float uTime, uFogN, uFogF; uniform vec2 uWall; uniform sampler2D uDepth; uniform vec3 uSun, uFog; uniform vec2 uSize;
 varying vec3 vW;
@@ -988,13 +1031,15 @@ void main(){
   float fd=length(vW-cameraPosition); float ff=smoothstep(uFogN,uFogF,fd);
   float er=length(vW.xz/uWall); ff=max(ff,smoothstep(.55,.98,er));
   col=mix(col,uFog,ff); a=mix(a,1.,ff);
+  float la=-vW.z/${EK.toFixed(4)}-22.; float gelo=max(smoothstep(74.,77.,la+noise(xz*.02)*5.), smoothstep(60.,63.,-la+noise(xz*.015)*6.)); col=mix(col,vec3(.72,.8,.86),gelo); a=max(a,gelo);
   gl_FragColor=vec4(col,a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`
 });
-const water = new THREE.Mesh(new THREE.PlaneGeometry(1600 * WS, 1600 * WS, 1, 1).rotateX(-Math.PI / 2), waterMat);
-water.position.y = 0; water.renderOrder = 2;
+// the ocean covers the whole ball, pole to pole, in small pieces so that it can curve
+const water = new THREE.Mesh(new THREE.PlaneGeometry(EC, 180 * EK, 240, 120).rotateX(-Math.PI / 2).translate((152 - 225) * EK, 0, -22 * EK), waterMat);
+water.frustumCulled = false; water.position.y = 0; water.renderOrder = 2;
 scene.add(water);
 setSun(215);
 
@@ -1612,7 +1657,8 @@ function depart(s) {
   const ida = s.abroad && window.__rotaMundo && window.__rotaMundo(s);
   if (ida) {                                                                                   // the same ship, to another country and back
     const v = ida.map(([x, z]) => new THREE.Vector3(x, 0, z)), casa = berth(P, s.slot);
-    s.nextSlot = s.slot; s.dest = P.id; startTrip(s, [casa, ...v, ...v.slice(0, -1).reverse(), casa.clone()]); s.curve.arcLengthDivisions = 1500; s.len = s.curve.getLength(); return;
+    s.nextSlot = s.slot; s.dest = P.id;
+    if (ida.volta) { const fim = casa.clone(); fim.x += Math.round((v[v.length - 1].x - casa.x) / EC) * EC; startTrip(s, [casa, ...v, fim]); } else startTrip(s, [casa, ...v, ...v.slice(0, -1).reverse(), casa.clone()]); s.curve.arcLengthDivisions = 1500; s.len = s.curve.getLength(); return;
   }
   const dests = fishing ? [] : PORTS.filter(q => q.id !== P.id && pathPts(P.id + '>' + q.id));
   let pts, dest;
@@ -1661,7 +1707,7 @@ function updateShips(dt, t) {
     if (s.state === 'dock') { s.timer -= dt; s.g.position.y = Math.sin(t * 1.3 + s.ph) * 0.004; if (s.timer <= 0) depart(s); continue; }
     if (s.state === 'gone') { s.timer -= dt; if (s.timer <= 0) comeBack(s); continue; }
     const near = Math.min(s.u * s.len, (1 - s.u) * s.len), slow = THREE.MathUtils.clamp(near / 1.2, 0.25, 1);
-    s.u += s.speed * 3.2 * slow * (Math.abs(s.g.position.x) > WW / 2 || Math.abs(s.g.position.z) > WH / 2 ? 5 : 1) * dt / s.len;
+    s.u += s.speed * 3.2 * slow * (Math.abs(s.g.position.x) > WW / 2 || Math.abs(s.g.position.z) > WH / 2 ? 9 : 1) * dt / s.len;
     if (s.u >= 1) {
       if (s.dest) { s.port = s.dest; s.slot = s.nextSlot; s.state = 'dock'; s.timer = (s.type === 'cruise' ? 40 : s.type === 'cargo' ? 30 : 15) + Math.random() * 30; placeDocked(s); }
       else { s.state = 'gone'; s.g.visible = false; s.timer = 20 + Math.random() * 60; }
@@ -2215,7 +2261,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798482167' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798483062' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -6679,7 +6725,7 @@ window.__air = AIR; window.__planes = planes;
   const route = (c, from) => {
     const pool = majors.filter(A => A !== from), casa = pool[Math.floor(Math.random() * pool.length)];
     const to = c.abroad && !from.fora ? FORA[Math.floor(Math.random() * FORA.length)] : casa;
-    c.from = from; c.to = to; c.a = end(from, 1); c.b = end(to, -1); c.L = Math.max(1, Math.hypot(c.b.x - c.a.x, c.b.z - c.a.z)); c.d = 0;
+    c.from = from; c.to = to; c.a = end(from, 1); c.b = end(to, -1); c.b.x -= Math.round((c.b.x - c.a.x) / EC) * EC;   // the short way round the ball c.L = Math.max(1, Math.hypot(c.b.x - c.a.x, c.b.z - c.a.z)); c.d = 0;
     c.H = 24 + Math.random() * 12;
   };
   const crafts = [];
@@ -6992,7 +7038,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (!window.__TUR || C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798482167').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798482167', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798483062').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798483062', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8417,8 +8463,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798482167', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798482167', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798483062', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798483062', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10675,7 +10721,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798482167" poster="nv/${escH(P.video)}.jpg?v=1798482167" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798483062" poster="nv/${escH(P.video)}.jpg?v=1798483062" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -15091,7 +15137,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798482167', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798483062', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -15845,7 +15891,7 @@ window.__rankCartas = () => {
   setInterval(() => { const c = myCountry(); if (SANDBOX || !c || !E.loaded) return; const dn = le(c).dn || 0; if (Date.now() >= dn && avisou !== dn + 1) { avisou = dn + 1; toast('⚠️ Decisão urgente esperando no app Presidência'); } }, 90000);
 }
 // ---------- app Atualizações: cada etapa é uma atualização grande, com as pequenas dentro ----------
-{ const ETAPAS = [["Fundação", "🌍", "#2f7de1", "19–20/12", ["Escolha de país ao vivo", "Mapa novo, fronteiras e bandeiras", "Cidades com prédios e portos", "Palácio do Governo: leis, obras e Banco Central", "OPCE, a organização de paz"]], ["Terra Viva", "🏞️", "#2e9e5b", "21/12", ["Zelkovia entra no jogo", "Estradas, pontes e rios", "Aeroportos e investigação de crimes", "Cidades turísticas em 1ª pessoa", "Editor de terreno", "Eurogram e mapas 2D"]], ["Estações e Celular", "📱", "#7a55e0", "22/12", ["O painel virou um celular", "EuroZap, Banco e Câmera", "Estações do ano, dia e noite", "Comércio, tropas e protestos", "Copa e ligas de futebol", "Lazarus e o Executor"]], ["Cultura", "🎸", "#d6457a", "23/12", ["Banda two.sinks e rádio", "Praia da Baleia e Castelo do Gelo", "Eurásia Notícias", "Festas do calendário", "Palácio, museu, tribunal e trem-bala", "Copa do Mundo"]], ["Aventura", "⚽", "#e07b25", "24/12", ["Morro dos Palhaxotas", "Operação no Morro e monstro do mar", "EuroScore com lances ao vivo", "Mensagens privadas no Eurogram", "Bombeiros e moedas", "App Governo"]], ["Natal", "🎄", "#c0392b", "25/12", ["Amigo Secreto", "MC Donão e Sportiy", "Bitcoin e ranking", "Mundo real no globo", "Guerras, alianças e unificação", "EurGov"]], ["Identidade", "🪪", "#138f8a", "26/12", ["Eleições", "Telefones com DDD", "População nova", "Jamile nos pontos turísticos", "Banda Os Gamers", "80 regimes e golpe de Estado"]], ["Poder e Povo", "🏅", "#c9971c", "27/12", ["Desfile e visita presidencial", "Prêmio Nobel", "Cidades que crescem sozinhas", "Prédios organizados", "Moradores com corpos variados", "Fim do botão Construir e das construções dos jogadores", "Este app de Atualizações"]], ["Presidência", "👔", "#2f4fa8", "28/12", ["Promessas de campanha", "Ministros com personalidade", "Orçamento anual", "Votação no Congresso", "Coletiva de imprensa", "Decisões urgentes", "Boletim do mandato", "Números em cada atualização", "Animação própria em cada etapa"]], ["Arvênia", "⭐", "#1d3478", "28/12", ["Novo país no sudeste da Eurásia", "Cinco estados, capital Norvéria", "Bandeira e presidente próprios", "Começa com tudo em 50%", "Estradas e carros", "Aeroportos, portos e navios", "Museu e trem-bala", "Cadeira na OPCE e Liga de Arvênia", "Estados comprados ganharam nome e estrada", "Estado de fábrica vira uma fábrica gigante com fumaça e vapor", "Estado de mineração cheio de minas e buracos", "Cidades dos novos estados com os mesmos prédios das outras, e dá pra expandir", "Estradas dos estados pintadas no chão igual às outras, com carros", "Barcos e aviões viajando o mundo todo", "App Mapa com os estados novos e as rotas do mundo", "Fábricas com produção automática", "Escolha a % que vai pra população", "Gabinete mostra os ministros do app Presidência", "Passeata nova em 3D: aplauso ou vaia em cada país", "Raramente alguém estranho aparece na multidão…"]], ["Mundo Aberto", "🌎", "#3a5bd9", "28/12", ["Sem neblina no mundo", "Alguns dos mesmos barcos e aviões vão pra outros países"]]];   // etapa nova: acrescentar no fim de ETAPAS
+{ const ETAPAS = [["Fundação", "🌍", "#2f7de1", "19–20/12", ["Escolha de país ao vivo", "Mapa novo, fronteiras e bandeiras", "Cidades com prédios e portos", "Palácio do Governo: leis, obras e Banco Central", "OPCE, a organização de paz"]], ["Terra Viva", "🏞️", "#2e9e5b", "21/12", ["Zelkovia entra no jogo", "Estradas, pontes e rios", "Aeroportos e investigação de crimes", "Cidades turísticas em 1ª pessoa", "Editor de terreno", "Eurogram e mapas 2D"]], ["Estações e Celular", "📱", "#7a55e0", "22/12", ["O painel virou um celular", "EuroZap, Banco e Câmera", "Estações do ano, dia e noite", "Comércio, tropas e protestos", "Copa e ligas de futebol", "Lazarus e o Executor"]], ["Cultura", "🎸", "#d6457a", "23/12", ["Banda two.sinks e rádio", "Praia da Baleia e Castelo do Gelo", "Eurásia Notícias", "Festas do calendário", "Palácio, museu, tribunal e trem-bala", "Copa do Mundo"]], ["Aventura", "⚽", "#e07b25", "24/12", ["Morro dos Palhaxotas", "Operação no Morro e monstro do mar", "EuroScore com lances ao vivo", "Mensagens privadas no Eurogram", "Bombeiros e moedas", "App Governo"]], ["Natal", "🎄", "#c0392b", "25/12", ["Amigo Secreto", "MC Donão e Sportiy", "Bitcoin e ranking", "Mundo real no globo", "Guerras, alianças e unificação", "EurGov"]], ["Identidade", "🪪", "#138f8a", "26/12", ["Eleições", "Telefones com DDD", "População nova", "Jamile nos pontos turísticos", "Banda Os Gamers", "80 regimes e golpe de Estado"]], ["Poder e Povo", "🏅", "#c9971c", "27/12", ["Desfile e visita presidencial", "Prêmio Nobel", "Cidades que crescem sozinhas", "Prédios organizados", "Moradores com corpos variados", "Fim do botão Construir e das construções dos jogadores", "Este app de Atualizações"]], ["Presidência", "👔", "#2f4fa8", "28/12", ["Promessas de campanha", "Ministros com personalidade", "Orçamento anual", "Votação no Congresso", "Coletiva de imprensa", "Decisões urgentes", "Boletim do mandato", "Números em cada atualização", "Animação própria em cada etapa"]], ["Arvênia", "⭐", "#1d3478", "28/12", ["Novo país no sudeste da Eurásia", "Cinco estados, capital Norvéria", "Bandeira e presidente próprios", "Começa com tudo em 50%", "Estradas e carros", "Aeroportos, portos e navios", "Museu e trem-bala", "Cadeira na OPCE e Liga de Arvênia", "Estados comprados ganharam nome e estrada", "Estado de fábrica vira uma fábrica gigante com fumaça e vapor", "Estado de mineração cheio de minas e buracos", "Cidades dos novos estados com os mesmos prédios das outras, e dá pra expandir", "Estradas dos estados pintadas no chão igual às outras, com carros", "Barcos e aviões viajando o mundo todo", "App Mapa com os estados novos e as rotas do mundo", "Fábricas com produção automática", "Escolha a % que vai pra população", "Gabinete mostra os ministros do app Presidência", "Passeata nova em 3D: aplauso ou vaia em cada país", "Raramente alguém estranho aparece na multidão…"]], ["Mundo Redondo", "🌎", "#3a5bd9", "28/12", ["O mundo agora é uma esfera enorme de verdade, no mesmo gráfico: afaste pra ver o planeta", "Arraste pro lado e dê a volta ao mundo", "Um navio cargueiro dando a volta ao mundo", "Gelo nos polos e espaço escuro lá fora", "Sem neblina no mundo", "Alguns dos mesmos barcos e aviões vão pra outros países"]]];   // etapa nova: acrescentar no fim de ETAPAS
   const st = document.createElement('style'); st.textContent = `#upd{position:fixed;inset:0;z-index:9000;background:#0a0f1a;color:#fff;font:15px system-ui,sans-serif;overflow:auto;padding:0 14px 40px}
 #upd .h{position:sticky;top:0;background:#0a0f1a;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 14px) 0 12px;font:900 21px system-ui,sans-serif}#upd .h button{border:0;border-radius:12px;padding:8px 13px;background:#1d2a44;color:#fff;font-size:16px}
 #upd h4{margin:18px 2px 4px;color:#8c97ab;font:700 12px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em}
@@ -15983,9 +16029,9 @@ patch(waterMat, 'gl_FragColor.rgb *= mix(vec3(1.), vec3(.26,.32,.5), uNight);');
 // ---- soft lights: one draw call for each kind ----
 const lightMat = (scale, minPx, maxPx, strength) => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  uniforms: { uNight, uPx: { value: 1 } },
-  vertexShader: `attribute float aSize; attribute vec3 aCol; uniform float uPx; varying vec3 vC; varying float vF;
-    void main(){ vC=aCol; vec4 mv=modelViewMatrix*vec4(position,1.); float px=aSize*${scale.toFixed(2)}*uPx/-mv.z;
+  uniforms: { uEsf: { value: ESF }, uNight, uPx: { value: 1 } },
+  vertexShader: ESF_GLSL + `attribute float aSize; attribute vec3 aCol; uniform float uPx; varying vec3 vC; varying float vF;
+    void main(){ vC=aCol; vec4 we=modelMatrix*vec4(position,1.); if(uEsf.z>.5) we.xyz=esf(we.xyz); vec4 mv=viewMatrix*we; float px=aSize*${scale.toFixed(2)}*uPx/-mv.z;
       mv.xyz*=max(.5,1.-min(aSize*.8+.12,1.4)/max(length(mv.xyz),.01)); gl_Position=projectionMatrix*mv; gl_PointSize=clamp(px,${minPx.toFixed(1)},${maxPx.toFixed(1)}); vF=clamp(px/${minPx.toFixed(1)},.75,1.)*(1.-smoothstep(260.,620.,-mv.z)*.6); }`,
   fragmentShader: `uniform float uNight; varying vec3 vC; varying float vF;
     void main(){ float d=length(gl_PointCoord-.5)*2.; if(d>1.) discard; float a=pow(1.-d,1.6); gl_FragColor=vec4(vC, a*uNight*vF*${strength.toFixed(2)}); }` });
@@ -16381,7 +16427,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798482167';
+const BUILD = '1798483062';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
@@ -16465,7 +16511,7 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
   const feitos = new Set();
   const viu = v => { const k = v[0] + ',' + v[1]; if (!feitos.has(k)) { feitos.add(k); trilha(rota(v[0], v[1], v[2]), 0, 1e9); revela(v[0], v[1], 8); } };
   // the ship uncovers everything it sails past, from distance `de` to `ate` along its route
-  const trilha = (pts, de, ate) => { const fim = Math.min(ate, compr(pts)); for (let d = de; d < fim; d += 1.2 * K) { const q = ponto(pts, d); revela(lonOf(q[0]), latOf(q[1]), 4); } };
+  const trilha = (pts, de, ate) => { const fim = Math.min(ate, compr(pts)); for (let d = de; d < fim; d += 1.2 * K) { const q = ponto(pts, d); revela(envolve(lonOf(q[0])), latOf(q[1]), 4); } };
   const rastro = {};
   const corDe = c => NCOL[CID.indexOf(c)] || '#3c78ff';
   const nomeDe = c => { const n = NATIONS[CID.indexOf(c)]; return n ? n.name.replace('República de ', '') : c; };
@@ -16573,17 +16619,17 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
     return meus.flatMap(P => Object.keys(ROUTES.paths).filter(n => n.startsWith(P.id + '>x')).map(n => { const via = ROUTES.paths[n].map(q => px2w(...q)), [x, z] = via[via.length - 1];
       const fora = Math.abs(x) / WW > Math.abs(z) / WH ? [Math.sign(x) * (WW / 2 + 30), z] : [x, Math.sign(z) * (WH / 2 + 30)];
       return { via, fora }; })); };
-  function rota(lon, lat, quem) {   // breadth-first over water, so it never crosses land
+  function rota(lon, lat, quem, de0) {   // breadth-first over water, so it never crosses land; de0 = start at another point of the sea
     const q = quem || myCountry() || 'solarius', tx = wx(lon), tz = wz(lat);
-    const custo = s => compr(s.via) + Math.hypot(s.fora[0] - tx, s.fora[1] - tz);
-    const { via, fora } = saidas(q).reduce((a, b) => (custo(b) < custo(a) ? b : a));
+    const custo = s => compr(s.via) + Math.hypot(Math.min(Math.abs(s.fora[0] - tx), EC - Math.abs(s.fora[0] - tx)), s.fora[1] - tz);
+    const { via, fora } = de0 ? { via: [], fora: de0 } : saidas(q).reduce((a, b) => (custo(b) < custo(a) ? b : a));
     const cel = (a, b) => Math.max(0, Math.min(GH - 1, Math.floor((A0 - b) * GS))) * GW + Math.max(0, Math.min(GW - 1, Math.floor((a - L0) * GS)));
     const ini = cel(lonOf(fora[0]), latOf(fora[1])), de = new Int32Array(GW * GH).fill(-1), fila = [ini]; de[ini] = ini;
     const alvo = cel(lon, lat), ax = alvo % GW, ay = alvo / GW | 0; let melhor = ini, md = 1e9;
-    for (let i = 0; i < fila.length; i++) { const u = fila[i], x = u % GW, y = u / GW | 0, d = Math.hypot(x - ax, y - ay); if (d < md) { md = d; melhor = u; if (d < 1) break; }
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const nx = x + dx, ny = y + dy, v = ny * GW + nx; if (nx >= 0 && ny >= 0 && nx < GW && ny < GH && de[v] < 0 && mar[v]) { de[v] = u; fila.push(v); } } }
+    for (let i = 0; i < fila.length; i++) { const u = fila[i], x = u % GW, y = u / GW | 0, d = Math.hypot(Math.min(Math.abs(x - ax), GW - Math.abs(x - ax)), y - ay); if (d < md) { md = d; melhor = u; if (d < 1) break; }
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const nx = (x + dx + GW) % GW, ny = y + dy, v = ny * GW + nx; if (nx >= 0 && ny >= 0 && nx < GW && ny < GH && de[v] < 0 && mar[v]) { de[v] = u; fila.push(v); } } }
     const c = []; for (let v = melhor; v !== ini; v = de[v]) c.push(v); c.push(ini); c.reverse();
-    const pts = c.filter((_, i) => i % 3 === 0 || i === c.length - 1).map(v => [wx(L0 + (v % GW + .5) / GS), wz(A0 - ((v / GW | 0) + .5) / GS)]);
+    let ant = fora[0]; const pts = c.filter((_, i) => i % 3 === 0 || i === c.length - 1).map(v => { let x = wx(L0 + (v % GW + .5) / GS); x += Math.round((ant - x) / EC) * EC; ant = x; return [x, wz(A0 - ((v / GW | 0) + .5) / GS)]; });
     return [...via, fora, ...pts];
   }
   const compr = pts => pts.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]), 0);
@@ -16942,16 +16988,20 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
     const hit = ray.intersectObjects(terras)[0], q = hit ? hit.point : ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
     if (q && !aberto && !window.__planetaOn && !window.__walkOn && !window.__phoneOpen && (Math.abs(q.x) > WW / 2 + 20 || Math.abs(q.z) > WH / 2 + 20)) { toque(lonOf(q.x), latOf(q.z)); mostra(); } });
 
-  let quadro = 0;
+  let quadro = 0, voltaC = 0, eraLonge = false;
   const antes = updateShips;
   updateShips = function (dt, t) {
     antes(dt, t); mist.visible = mist2.visible = false; waterMat.uniforms.uWall.value.set(1e6, 1e6);
-    if (controls.maxDistance < 14000) { controls.maxDistance = 14000; camera.far = 40000; camera.updateProjectionMatrix(); }
+    if (controls.maxDistance !== 4500) { controls.maxDistance = 4500; camera.far = 40000; }
+    { const d = camera.position.distanceTo(controls.target), perto = Math.max(0.06, (d - 60) * 0.02); if (Math.abs(camera.near - perto) > perto * 0.1) { camera.near = perto; camera.updateProjectionMatrix(); }
+      controls.maxPolarAngle = THREE.MathUtils.lerp(1.48, 0.35, THREE.MathUtils.smoothstep(d, 350, 2200));
+      sky.visible = d < 500; sky.position.set(camera.position.x, 0, camera.position.z);   // out in space the sky gives way to black
+      const longe = d > 60; if ((voltaC = (voltaC + 1) % 45) === 0 || longe !== eraLonge) { eraLonge = longe; scene.traverse(o => { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) { if (o.userData.fc === undefined) o.userData.fc = o.frustumCulled; o.frustumCulled = longe ? false : o.userData.fc; } }); } }
     const dist = camera.position.distanceTo(controls.target), c0 = controls.target;
     const sobe = Math.max(0, dist - 500) * 0.0012; terras.forEach(m => m.position.y = sobe); veu.position.y = sobe * 1.4; donos.position.y = sobe * 1.2;
     const ocupados = [], v3 = new THREE.Vector3();
-    if ((quadro = (quadro + 1) % 6) === 0) for (const s of nomes) { const r = s.userData.rank, perto = Math.hypot(s.position.x - c0.x, s.position.z - c0.z); s.visible = dist > 120 && visto(s.userData.lon, s.userData.lat) && !marcas[s.userData.n] && (dist > 6000 ? r <= 2 : dist > 2500 ? r <= 3 && perto < dist : perto < dist * .8);
-      if (s.visible) { v3.copy(s.position).project(camera); const x = v3.x * innerWidth / 2, y = v3.y * innerHeight / 2, w = s.scale.x * innerHeight * 0.62, h = 20;
+    if ((quadro = (quadro + 1) % 6) === 0) for (const s of nomes) { const r = s.userData.rank, perto = Math.hypot(s.position.x - c0.x, s.position.z - c0.z); s.visible = dist > 120 && !marcas[s.userData.n] && (dist > 6000 ? r <= 2 : dist > 2500 ? r <= 3 && perto < dist : perto < dist * .8);
+      if (s.visible) { v3.copy(s.position).project(camera); if (v3.z > 1) s.visible = false; const x = v3.x * innerWidth / 2, y = v3.y * innerHeight / 2, w = s.scale.x * innerHeight * 0.62, h = 20;
         if (ocupados.some(o => Math.abs(o[0] - x) < (o[2] + w) / 2 && Math.abs(o[1] - y) < h)) s.visible = false; else ocupados.push([x, y, w]); } }
     for (const c in navios) if (!G.barcos[c]) navios[c].n.visible = navios[c].r.visible = false;
     for (const c in G.barcos) {
@@ -16960,7 +17010,7 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
       v.n.visible = v.r.visible = true; v.n.position.set(q[0], Math.sin(t * 1.4) * 0.006, q[1]); v.n.rotation.y = Math.atan2(-q[3], q[2]);
       v.r.rotation.y = v.n.rotation.y; v.r.scale.set(CARGO.L * 1.4 * OBJ, 1, CARGO.L * 0.35 * OBJ); v.r.position.set(q[0], 0.01, q[1]);
       const R = rastro[c] && rastro[c].t === B.t ? rastro[c] : (rastro[c] = { t: B.t, d: 0 });
-      if (Math.min(d, L) - R.d > 1.2 * K || (d >= L && R.d < L)) { trilha(B.pts, R.d, Math.min(d, L) + 0.01); revela(lonOf(q[0]), latOf(q[1]), 4); R.d = Math.min(d, L); }
+      if (Math.min(d, L) - R.d > 1.2 * K || (d >= L && R.d < L)) { trilha(B.pts, R.d, Math.min(d, L) + 0.01); revela(envolve(lonOf(q[0])), latOf(q[1]), 4); R.d = Math.min(d, L); }
       if (d >= L) { viu([B.lon, B.lat]); if (c === myCountry()) { grava('vistos', 'v' + Math.round(B.t), [B.lon, B.lat, c]); grava('barcos', c, null); if (icone()) icone().dataset.n = '1'; if (aberto) casa('<p>🗺️ Seu navio chegou!</p>'); } }
     }
     for (const p in marcas) marcas[p].luzes.material.opacity = NIGHTU.value;
@@ -16968,7 +17018,8 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
   };
   clampTarget = function () {
     const c = controls.target;
-    c.x = THREE.MathUtils.clamp(c.x, wx(L0), wx(L1)); c.z = THREE.MathUtils.clamp(c.z, wz(A0), wz(A1));
+    if (c.x > wx(L1)) { c.x -= EC; camera.position.x -= EC; } else if (c.x < wx(L0)) { c.x += EC; camera.position.x += EC; }
+    c.z = THREE.MathUtils.clamp(c.z, wz(A0), wz(A1));
     const eu = (x, z) => Math.abs(x) < WW / 2 && Math.abs(z) < WH / 2, gy = eu(c.x, c.z) ? Math.max(0, yOf(hAtW(c.x, c.z))) : chao(c.x, c.z);
     c.y += (gy - c.y) * 0.08;
     const cg2 = eu(camera.position.x, camera.position.z) ? Math.max(0, yOf(hAtW(camera.position.x, camera.position.z))) : chao(camera.position.x, camera.position.z);
@@ -17034,7 +17085,10 @@ const px = (i, w = i.width, h = i.height) => { const c = document.createElement(
   // ---- some of the same ships sail on to other countries (same models, same size) ----
   const PORTOS_MUNDO = [['Santos', -46.3, -24.2], ['Los Angeles', -118.5, 33.6], ['Tóquio', 140.1, 35.2], ['Sydney', 151.4, -33.9], ['Buenos Aires', -57.6, -35.2], ['Xangai', 122.4, 31.1], ['Cidade do Cabo', 18.2, -34.1], ['Lisboa', -9.6, 38.6], ['Nova York', -73.5, 40.3], ['Mumbai', 72.6, 18.9]];
   setTimeout(() => {
-    window.__rotaMundo = s => { const c = PORTOS_MUNDO[(s.id + (s.viagens = (s.viagens || 0) + 1)) % PORTOS_MUNDO.length], q = { alt: 'altamar', ast1: 'asteria', ast2: 'asteria', sol: 'solarius', sol2: 'solarius', arv1: 'arvenia' }[s.port] || 'zelkovia';
+    // one cargo ship goes all the way round the world, heading east through the southern seas
+    const volta = q => { let pts = rota(-75, -57, q); for (const [lo, la] of [[0, -45], [90, -45], [175, -50], [-135, -40]]) { const fim = pts[pts.length - 1]; pts = pts.concat(rota(lo, la, q, fim).slice(1)); } return pts; };
+    window.__rotaMundo = s => {
+      if (s.id === ships.find(o => o.abroad && o.type === 'cargo').id) { try { const r = volta({ alt: 'altamar', ast1: 'asteria', ast2: 'asteria', sol: 'solarius', sol2: 'solarius', arv1: 'arvenia' }[s.port] || 'zelkovia'); r.volta = true; return r; } catch (e) { console.error(e); } } const c = PORTOS_MUNDO[(s.id + (s.viagens = (s.viagens || 0) + 1)) % PORTOS_MUNDO.length], q = { alt: 'altamar', ast1: 'asteria', ast2: 'asteria', sol: 'solarius', sol2: 'solarius', arv1: 'arvenia' }[s.port] || 'zelkovia';
       try { const r = rota(c[1], c[2], q); return r.length > 2 ? r : null; } catch (e) { console.error(e); return null; } };
     const fila = ships.filter(s => s.abroad); const proximo = () => { const s = fila.shift(); if (!s) return; if (window.__rotaMundo) { depart(s); s.u = 0.05 + Math.random() * 0.4; } setTimeout(proximo, 300); }; proximo();
   }, 4000);
