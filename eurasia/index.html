@@ -1169,7 +1169,7 @@ let CLEARS = [];
 const AIRZ = [];
 let ROADQ = null; const STOPS = [];   // roads (and their gas stations and tolls) keep the automatic trees and houses away
 const inAirz = (x, z) => { for (const a of AIRZ) { const dx = x - a.cx, dz = z - a.cz, lx = dx * a.c - dz * a.s, lz = dx * a.s + dz * a.c; if (Math.abs(lx) < a.hx && lz > a.z0 && lz < a.z1) return true; } return false; };
-const cleared = (x, z) => { for (const q of window.__keep || []) if ((x - q[0]) ** 2 + (z - q[1]) ** 2 < q[2] * q[2]) return true; { const px = Math.round((x / WW + 0.5) * HW), pz = Math.round((z / WH + 0.5) * HH); if (px >= 0 && pz >= 0 && px < HW && pz < HH && (RIVM[pz * HW + px] || RIVM[pz * HW + Math.min(HW - 1, px + 1)] || RIVM[Math.min(HH - 1, pz + 1) * HW + px])) return true; } if (AIRZ.length && inAirz(x, z)) return true; if (ROADQ && ROADQ(x, z)) return true; if (window.__inCity) { const ic = window.__inCity(x, z, 0.3); if (ic) return true; } for (const s of STOPS) if ((x - s[0]) ** 2 + (z - s[1]) ** 2 < s[2] * s[2]) return true; if (!CLEARS.length) return false; const [px, py] = w2px(x, z); for (const c of CLEARS) if ((px - c[0]) ** 2 + (py - c[1]) ** 2 < c[2] * c[2]) return true; return false; };
+const cleared = (x, z) => { if (window.__estClear && window.__estClear.has(Math.round(x * 2) + ',' + Math.round(z * 2))) return true; for (const q of window.__keep || []) if ((x - q[0]) ** 2 + (z - q[1]) ** 2 < q[2] * q[2]) return true; { const px = Math.round((x / WW + 0.5) * HW), pz = Math.round((z / WH + 0.5) * HH); if (px >= 0 && pz >= 0 && px < HW && pz < HH && (RIVM[pz * HW + px] || RIVM[pz * HW + Math.min(HW - 1, px + 1)] || RIVM[Math.min(HH - 1, pz + 1) * HW + px])) return true; } if (AIRZ.length && inAirz(x, z)) return true; if (ROADQ && ROADQ(x, z)) return true; if (window.__inCity) { const ic = window.__inCity(x, z, 0.3); if (ic) return true; } for (const s of STOPS) if ((x - s[0]) ** 2 + (z - s[1]) ** 2 < s[2] * s[2]) return true; if (!CLEARS.length) return false; const [px, py] = w2px(x, z); for (const c of CLEARS) if ((px - c[0]) ** 2 + (py - c[1]) ** 2 < c[2] * c[2]) return true; return false; };
 const townW = TOWNS.map(t => { const [x, z] = px2w(t[0], t[1]); return [x, z, (5 + t[3] * 1.05) * PXW * 1.1]; });
 const DENS = LITE ? 0.1 : (MOBILE ? 0.45 : 0.85);
 // a city at every state name: small towns, and a big city with skyscrapers at each capital
@@ -2180,7 +2180,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798472571' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798479851' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -4994,22 +4994,178 @@ async function usoRenda() {
   } finally { usando = false; }
 }
 setTimeout(usoRenda, 30000); setInterval(usoRenda, 240000);
-// little buildings on the map show what each region became
+// little by little the bought regions become real states: a name, a road, and what the owner chose to build
+const EST_NOMES = ['Alvorada', 'Bela Serra', 'Porto Esperança', 'Monte Aurora', 'Pedra Branca', 'Vale Dourado', 'Santa Clara', 'Rio Claro', 'Ferro Velho', 'Campo Alegre', 'Nova Fronteira', 'Três Picos', 'Boa Vista', 'Serra Azul', 'Cristalina', 'Ouro Fino', 'Vila Rica', 'Grão Pará', 'Lagoa Funda', 'Horizonte', 'Carvalhal', 'Montes Claros', 'Nascente', 'Jacarandá', 'Encruzilhada', 'Safira', 'Pinhal', 'Cachoeira', 'Araucária', 'Bom Retiro'];
+PARCELS.forEach(P => { P.geo = P.name; });
+const estNome = P => (ownerOf(P.id) && !ARV_LOTS.includes(P.id) ? EST_NOMES[P.id % EST_NOMES.length] : P.geo);
 const usoG = new THREE.Group(); scene.add(usoG); let usoKey = '';
-function usoMapa() {
-  const key = PARCELS.map(P => G.terr[P.id]?.uso || '').join() + exag; if (key === usoKey) return; usoKey = key;
-  usoG.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } }); usoG.clear();
-  const caixa = (x, z, w, h, d, cor) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: cor })); m.position.set(x, yOf(Math.max(0, hAtW(x, z))) + h / 2, z); usoG.add(m); };
-  for (const P of PARCELS) {
-    const u = G.terr[P.id]?.uso; if (!u) continue; const [x, z] = px2w(P.px, P.py), r = rng(hashS('uso' + P.id));
-    for (let i = 0; i < (u === 'cidade' ? 26 : u === 'fabrica' ? 6 : 8); i++) {
-      const a = x + (r() - 0.5) * 3.2, b = z + (r() - 0.5) * 3.2; if (hAtW(a, b) < 0.003) continue;
-      if (u === 'cidade') caixa(a, b, 0.24, 0.2 + r() * 0.8, 0.24, [0xe8e2d4, 0xc9d6e4, 0xd9a58a][i % 3]);
-      else if (u === 'fabrica') { caixa(a, b, 0.7, 0.3, 0.45, 0x9aa0a8); caixa(a + 0.25, b - 0.1, 0.1, 0.85, 0.1, 0x7a3b30); }
-      else { caixa(a, b, 0.35, 0.14, 0.35, 0x6b4a2f); if (i % 3 === 0) caixa(a, b, 0.08, 0.9, 0.08, 0xf2b01e); }
-    }
+const estLabels = {}, estFumaca = [], estMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+const estAcende = m => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * 0.3;'); }; return m; };   // still readable at night
+estAcende(estMat);
+const estY = (x, z) => yOf(Math.max(0.004, hAtW(x, z)));
+const estRoadMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+estAcende(estRoadMat);
+// everything of one state goes into a single mesh: one draw call
+function estMalha() {
+  const pos = [], nor = [], col = [], c = new THREE.Color(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1);
+  const add = (geo, cor, x, y, z, ry = 0, rx = 0, rz = 0) => {
+    const g = geo.index ? geo.toNonIndexed() : geo; q.setFromEuler(e.set(rx, ry, rz, 'YXZ')); g.applyMatrix4(m4.compose(v.set(x, y, z), q, s));
+    const p = g.attributes.position.array, n = g.attributes.normal.array; c.set(cor);
+    for (let i = 0; i < p.length; i += 3) { pos.push(p[i], p[i + 1], p[i + 2]); nor.push(n[i], n[i + 1], n[i + 2]); col.push(c.r, c.g, c.b); }
+    geo.dispose(); if (g !== geo) g.dispose();
+  };
+  const box = (x, y, z, w, h, d, cor, ry, rx, rz) => add(new THREE.BoxGeometry(w, h, d), cor, x, y + h / 2, z, ry, rx, rz);
+  const cyl = (x, y, z, r1, r2, h, cor, n = 12) => add(new THREE.CylinderGeometry(r1, r2, h, n), cor, x, y + h / 2, z);
+  const mesh = mat => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const m = new THREE.Mesh(g, mat || estMat); usoG.add(m); return m; };
+  return { add, box, cyl, mesh, pos };
+}
+const estLimpa = (x, z, r) => { for (let i = Math.round((x - r) * 2); i <= Math.round((x + r) * 2); i++) for (let j = Math.round((z - r) * 2); j <= Math.round((z + r) * 2); j++) if ((i / 2 - x) ** 2 + (j / 2 - z) ** 2 <= r * r) window.__estClear.add(i + ',' + j); };
+// the flattest dry spot near the middle of the region
+function estSitio(P) {
+  const [cx, cz] = px2w(P.px, P.py); let best = null;
+  for (let dx = -9; dx <= 9; dx += 1.5) for (let dz = -9; dz <= 9; dz += 1.5) {
+    const x = cx + dx, z = cz + dz; if (pidAt((x / WW + 0.5) * IMG_W, (z / WH + 0.5) * IMG_H) !== P.id) continue;
+    let lo = 1e9, hi = -1e9, wet = 0;
+    for (let a = -3; a <= 3; a += 1.5) for (let b = -3; b <= 3; b += 1.5) { const h = hAtW(x + a, z + b); if (h < 0.004) wet++; lo = Math.min(lo, yOf(h)); hi = Math.max(hi, yOf(h)); }
+    const sc = hi - lo + wet * 2 + Math.hypot(dx, dz) * 0.03; if (!best || sc < best.sc) best = { x, z, sc };
+  }
+  return best || { x: cx, z: cz };
+}
+// a flat yard: its top sits on the highest ground under it, with walls down to the lowest
+function estPatio(M, x, z, w, d, cor) {
+  let lo = 1e9, hi = -1e9; for (let a = -w / 2; a <= w / 2; a += 0.4) for (let b = -d / 2; b <= d / 2; b += 0.4) { const y = estY(x + a, z + b); lo = Math.min(lo, y); hi = Math.max(hi, y); }
+  M.box(x, lo - 0.2, z, w, hi - lo + 0.25, d, cor); return hi + 0.05;
+}
+function estFabrica(M, x, z, r) {
+  const y = estPatio(M, x, z, 6.4, 5, 0x8d8a86);
+  // long halls with saw-tooth roofs
+  for (let k = 0; k < 3; k++) { const hz = z - 1.6 + k * 1.05; M.box(x - 1.2, y, hz, 3.2, 0.6, 0.8, [0xb9bec4, 0xa5654f, 0x9aa7b4][k]);
+    for (let j = 0; j < 6; j++) { const sh = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(0.52, 0), new THREE.Vector2(0, 0.3)]); M.add(new THREE.ExtrudeGeometry(sh, { depth: 0.8, bevelEnabled: false }), 0x4d565f, x - 2.8 + j * 0.534, y + 0.6, hz - 0.4); }
+    for (let j = 0; j < 7; j++) M.box(x - 2.6 + j * 0.47, y + 0.22, hz + 0.405, 0.22, 0.2, 0.02, 0xffd98a); }
+  M.box(x - 1.3, y, z + 1.65, 2.4, 1.15, 1.2, 0x7d8894); M.box(x - 1.3, y + 1.15, z + 1.65, 2.5, 0.1, 1.3, 0x3d444c); M.box(x - 1.3, y, z + 2.27, 0.6, 0.55, 0.03, 0x2b2f35);
+  // chimneys, red and white
+  [[0.85, -1.7, 3.6], [1.45, -1.7, 3.0], [0.85, -1.05, 2.7], [1.45, -1.05, 3.3], [-2.9, 1.7, 2.8]].forEach(([a, b, h]) => {
+    for (let j = 0; j < 7; j++) M.cyl(x + a, y + j * h / 7, z + b, 0.17 - (j + 1) * 0.007, 0.17 - j * 0.007, h / 7, j % 2 ? 0xe8e4dc : 0xc0392b, 10);
+    estFumaca.push({ x: x + a, y: y + h, z: z + b, cor: 0x8f9296, s: 0.7 });
+  });
+  // two cooling towers letting off steam
+  for (const [a, b] of [[2.45, -0.1], [2.45, 1.55]]) {
+    M.add(new THREE.LatheGeometry([[0.72, 0], [0.55, 0.45], [0.43, 1], [0.42, 1.35], [0.5, 1.75]].map(p => new THREE.Vector2(p[0], p[1])), 18), 0xcfc9bd, x + a, y, z + b);
+    estFumaca.push({ x: x + a, y: y + 1.75, z: z + b, cor: 0xffffff, s: 1.25 });
+  }
+  // tanks, pipes, containers and trucks
+  for (const [a, b] of [[0.6, 0.35], [1.35, 0.35]]) { M.cyl(x + a, y, z + b, 0.32, 0.32, 0.6, 0xdfe3e6, 14); M.add(new THREE.SphereGeometry(0.32, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0xc4cbd1, x + a, y + 0.6, z + b); }
+  M.box(x + 0.2, y + 0.5, z - 0.55, 2.4, 0.07, 0.07, 0xd9a520); M.box(x + 1.4, y + 0.5, z - 0.95, 0.07, 0.07, 0.85, 0xd9a520); for (let j = 0; j < 4; j++) M.box(x - 0.9 + j * 0.75, y, z - 0.55, 0.05, 0.52, 0.05, 0x555a60);
+  for (let j = 0; j < 9; j++) M.box(x + 0.35 + (j % 3) * 0.55, y + (j > 5 ? 0.22 : 0), z + 1.15 + (j % 6 > 2 ? 0.3 : 0), 0.48, 0.22, 0.24, [0x2f6db5, 0xb5412f, 0x2f8f5b][(j * 2) % 3]);
+  for (let j = 0; j < 3; j++) { M.box(x + 0.4 + j * 0.7, y + 0.05, z + 2.15, 0.36, 0.22, 0.22, 0xe8e2d4); M.box(x + 0.64 + j * 0.7, y + 0.05, z + 2.15, 0.14, 0.18, 0.22, 0xc0392b); }
+  for (let a = -3.15; a <= 3.15; a += 0.45) for (const b of [-2.45, 2.45]) if (Math.abs(a) > 0.5) M.box(x + a, y, z + b, 0.04, 0.18, 0.04, 0x55585c);
+}
+const EST_MINERIO = { ouro: 0xf2c230, ferro: 0x9c4a2a, carvao: 0x1c1c1e, diamante: 0x9be7ff, uranio: 0x7ed321, litio: 0xd8e2ea, petroleo: 0x101014, agua: 0x3b9fd8, ferteis: 0xc9a44a, pesca: 0x8fb8c8, madeira: 0x8b5a2b };
+function estCava(M, x, z, R) {   // an open pit that hugs the ground: a low lip of loose earth, then terraces going darker to a black centre
+  const N = 28, ang = i => i / N * Math.PI * 2;
+  const aneis = [[1.28, 0.02, 0x8f6d4c], [1.08, 0.24, 0xb08a60], [0.98, 0.2, 0x3c2a1c], [0.94, 0.1, 0x9a7650], [0.76, 0.1, 0x35251a], [0.72, 0.08, 0x7c5b3d], [0.54, 0.08, 0x2a1d14], [0.5, 0.07, 0x5a402c], [0.33, 0.07, 0x1c130d], [0.29, 0.065, 0x0d0907], [0, 0.065, 0x050403]];
+  const p = (k, i) => { const [f, sobe] = aneis[k], u = x + Math.cos(ang(i)) * R * f, v = z + Math.sin(ang(i)) * R * f; return new THREE.Vector3(u, estY(u, v) + sobe, v); };
+  for (let k = 0; k < aneis.length - 1; k++) {
+    const pts = []; for (let i = 0; i < N; i++) pts.push(p(k, i), p(k, i + 1), p(k + 1, i), p(k + 1, i), p(k, i + 1), p(k + 1, i + 1));
+    const g = new THREE.BufferGeometry().setFromPoints(pts); g.computeVertexNormals(); M.add(g, aneis[k + 1][2], 0, 0, 0);
   }
 }
+function estMina(M, P, x, z, r) {
+  const res = P.res.filter(k => k !== 'madeira'), cor = k => EST_MINERIO[res.length ? res[k % res.length] : 'ferro'];
+  estCava(M, x, z, 2.1); estLimpa(x, z, 2.4);
+  const spots = [];
+  for (let k = 0, t = 0; spots.length < 5 && t < 80; t++) {
+    const a = r() * 6.28, d = 2.9 + r() * 3.2, qx = x + Math.cos(a) * d, qz = z + Math.sin(a) * d;
+    if (hAtW(qx, qz) < 0.006 || spots.some(([u, v]) => (u - qx) ** 2 + (v - qz) ** 2 < 4)) continue; spots.push([qx, qz]);
+  }
+  spots.forEach(([qx, qz], k) => {
+    estLimpa(qx, qz, 1.3);
+    if (k < 2) estCava(M, qx, qz, 0.75);
+    else {   // a mine mouth in a mound of earth, with its winding tower
+      const y = estY(qx, qz) - 0.05;
+      M.add(new THREE.ConeGeometry(0.75, 0.75, 8), 0x7a5c40, qx, y + 0.37, qz);
+      M.box(qx, y, qz + 0.55, 0.36, 0.34, 0.22, 0x120c08); M.box(qx - 0.2, y, qz + 0.67, 0.06, 0.4, 0.06, 0x8b5a2b); M.box(qx + 0.2, y, qz + 0.67, 0.06, 0.4, 0.06, 0x8b5a2b); M.box(qx, y + 0.4, qz + 0.67, 0.5, 0.06, 0.06, 0x8b5a2b);
+      for (const s of [-1, 1]) M.box(qx + 0.75 + s * 0.14, y, qz, 0.06, 1.15, 0.06, 0xf2b01e, 0, 0, s * 0.22);
+      M.add(new THREE.TorusGeometry(0.17, 0.035, 6, 14), 0x333338, qx + 0.75, y + 1.18, qz);
+    }
+    const ox = qx - 0.85, oz = qz + 0.7; M.add(new THREE.ConeGeometry(0.38, 0.4, 9), cor(k), ox, estY(ox, oz) + 0.18, oz);
+  });
+  // ore piles, sheds, diggers
+  for (let k = 0; k < 4; k++) { const a = k * 1.7 + 0.5, ox = x + Math.cos(a) * 2.3, oz = z + Math.sin(a) * 2.3, y = estY(ox, oz) - 0.04;
+    M.add(new THREE.ConeGeometry(0.42, 0.45, 9), cor(k), ox, y + 0.22, oz);
+    M.box(ox + 0.6, y, oz, 0.34, 0.2, 0.26, 0xf2b01e, a); M.box(ox + 0.6, y + 0.2, oz, 0.18, 0.14, 0.18, 0x2b2f35, a); M.box(ox + 0.85, y + 0.14, oz, 0.34, 0.05, 0.05, 0xf2b01e, 0, 0, 0.5); }
+}
+function estCidade(M, x, z, r) {
+  const y = estPatio(M, x, z, 5, 5, 0x9d9a93);
+  M.box(x, y, z, 5, 0.012, 0.5, 0x3a3d42); M.box(x, y, z, 0.5, 0.013, 5, 0x3a3d42);
+  for (let a = -2.05; a <= 2.06; a += 0.59) for (let b = -2.05; b <= 2.06; b += 0.59) {
+    if (Math.abs(a) < 0.45 || Math.abs(b) < 0.45) continue;
+    const alto = Math.hypot(a, b) < 1.5, h = (alto ? 0.6 : 0.22) + r() * (alto ? 0.9 : 0.3), cor = [0xe8e2d4, 0xc9d6e4, 0xd9a58a, 0xf1d9a0, 0xb8cbb0][Math.floor(r() * 5)];
+    M.box(x + a, y, z + b, 0.38, h, 0.38, cor); M.box(x + a, y + h, z + b, 0.42, 0.06, 0.42, alto ? 0x4d565f : 0xa84a35);
+  }
+}
+// roads: each state is linked to the closest road there is (or to the road of another new state)
+function estEstradas(sitios) {
+  const rede = [];
+  for (const R of window.__roads || []) if (!R.dead) for (let k = 0; k < R.px.length; k += 2) rede.push(px2w(R.px[k], R.py[k]));
+  if (!rede.length) return;
+  const perto = (x, z) => { let b = null, bd = 1e9; for (const q of rede) { const d = (q[0] - x) ** 2 + (q[1] - z) ** 2; if (d < bd) { bd = d; b = q; } } return [b, Math.sqrt(bd)]; };
+  const falta = sitios.slice(), M = estMalha();
+  const faixa = (pts, larg, sobe, cor) => {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / L * larg / 2, nz = (bx - ax) / L * larg / 2;
+      const P = [[ax + nx, az + nz], [ax - nx, az - nz], [bx + nx, bz + nz], [bx - nx, bz - nz]].map(([u, v]) => new THREE.Vector3(u, estY(u, v) + sobe, v));
+      const g = new THREE.BufferGeometry().setFromPoints([P[0], P[1], P[2], P[2], P[1], P[3]]); g.computeVertexNormals(); M.add(g, cor, 0, 0, 0);
+    }
+  };
+  while (falta.length) {
+    let k = 0, bd = 1e9, alvo = null; falta.forEach((s, i) => { const [q, d] = perto(s.x, s.z); if (d < bd) { bd = d; k = i; alvo = q; } });
+    const s = falta.splice(k, 1)[0], dx = s.x - alvo[0], dz = s.z - alvo[1], L = Math.hypot(dx, dz); if (L < 1) continue;
+    const fim = Math.max(0.2, 1 - (s.raio || 0) / L), n = Math.max(2, Math.ceil(L * fim / 0.3)), pts = [], curva = Math.min(3, L * 0.09) * (s.id % 2 ? 1 : -1);
+    for (let i = 0; i <= n; i++) { const t = i / n * fim, o = Math.sin(t / fim * Math.PI) * curva; pts.push([alvo[0] + dx * t - dz / L * o, alvo[1] + dz * t + dx / L * o]); }
+    faixa(pts, 0.62, 0.07, 0x34373c);
+    for (let i = 1; i < pts.length - 1; i += 2) faixa([pts[i], pts[i + 1]], 0.06, 0.085, 0xf2c230);
+    pts.forEach(p => { estLimpa(p[0], p[1], 0.8); rede.push(p); });
+  }
+  if (M.pos.length) M.mesh(estRoadMat);
+}
+function usoMapa() {
+  const dono = PARCELS.filter(P => ownerOf(P.id) && !ARV_LOTS.includes(P.id));
+  const key = dono.map(P => P.id + (ownerOf(P.id)) + (G.terr[P.id]?.uso || '')).join() + exag + !!window.__roads; if (key === usoKey) return; usoKey = key;
+  usoG.traverse(o => { if (o.geometry) o.geometry.dispose(); }); usoG.clear(); estFumaca.length = 0; window.__estClear = new Set();
+  for (const P of PARCELS) { P.name = estNome(P); const L = estLabels[P.id]; if (L) { L.el.remove(); const i = labels.indexOf(L); if (i >= 0) labels.splice(i, 1); delete estLabels[P.id]; } }
+  const sitios = [];
+  for (const P of dono) {
+    const u = G.terr[P.id]?.uso, o = ownerOf(P.id), { x, z } = estSitio(P), r = rng(hashS('uso' + P.id));
+    if (u) { const M = estMalha(); if (u === 'cidade') { estLimpa(x, z, 3.8); estCidade(M, x, z, r); } else if (u === 'fabrica') { estLimpa(x, z, 4.4); estFabrica(M, x, z, r); } else estMina(M, P, x, z, r); M.mesh(); }
+    sitios.push({ id: P.id, x, z, raio: u === 'cidade' ? 2.3 : u === 'fabrica' ? 2.8 : u ? 1.9 : 0 });
+    const tipo = u ? USOS[u][0] : '🚩';
+    const L = estLabels[P.id] = addLabel(`${tipo} ${P.name}`, 'state', x, z, u === 'fabrica' ? 4 : 1.6, () => { flyTo(x, z, 14); showInfo(`<b>${escH(P.name)}</b><br><span style="color:${NCOL[kOf(o)]}">Estado de ${escH(cShort(o))}</span><br>${u ? USOS[u][1] : 'Ainda sem uso escolhido'} · ${P.res.map(k => RES[k].e).join(' ')}`); });
+    L.el.style.borderColor = NCOL[kOf(o)];
+  }
+  estEstradas(sitios);
+  estVapor();
+  if (typeof refreshObjects === 'function') refreshObjects();
+  if (typeof markDirty === 'function') markDirty(true);
+}
+// the steam and smoke, always rising
+let estTex = null; const estPuffs = [];
+function estVapor() {
+  if (!estTex) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(0.6, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); estTex = new THREE.CanvasTexture(c); estTex.colorSpace = THREE.SRGBColorSpace; }
+  estPuffs.forEach(p => p.sp.material.dispose()); estPuffs.length = 0;
+  estFumaca.forEach((f, i) => { for (let k = 0; k < 6; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: estTex, color: f.cor, transparent: true, depthWrite: false })); usoG.add(sp); estPuffs.push({ sp, f, fase: k / 6 + i * 0.13 }); } });
+  estAnima(false);
+}
+function estAnima(pede) {
+  if (!estPuffs.length || document.hidden || window.__pauseMain) return;
+  const t = performance.now() / 4200; let perto = false;
+  for (const { sp, f, fase } of estPuffs) {
+    const a = (t + fase) % 1; sp.position.set(f.x + a * a * 1.3, f.y + a * 2.2 * f.s, f.z + a * 0.35); sp.scale.setScalar((0.3 + a * 1.2) * f.s); sp.material.opacity = 0.8 * (1 - a) * Math.min(1, a * 6 + 0.2);
+    if (!perto && camera.position.distanceToSquared(sp.position) < 900) perto = true;
+  }
+  if (pede && perto && typeof markDirty === 'function') markDirty();
+}
+setInterval(() => estAnima(true), 80);
 setInterval(usoMapa, 5000);
 let selP = -1;
 
@@ -5024,8 +5180,8 @@ async function buyParcel(id) {
   await gw('PUT', 'terr/' + id, { c, t: Date.now(), m: nowM(), pr: price });
   G.terr[id] = { c, t: Date.now() };
   oLog(`🗺️ ${cName(c)} comprou a região ${P.name} (${fmt(P.area)} km²) da Floresta Eurasiana.`, c);
-  toast(`🗺️ ${P.name} agora é de ${cShort(c)}!`);
-  geoPaint(); renderEcon();
+  geoPaint(); usoMapa(); renderEcon();
+  toast(`🗺️ O estado ${P.name} agora é de ${cShort(c)}!`);
 }
 
 // map painting: owned regions take the owner's colour, flag and borders
@@ -6828,7 +6984,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (!window.__TUR || C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798472571').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798472571', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798479851').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798479851', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8253,8 +8409,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798472571', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798472571', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798479851', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798479851', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10511,7 +10667,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798472571" poster="nv/${escH(P.video)}.jpg?v=1798472571" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798479851" poster="nv/${escH(P.video)}.jpg?v=1798479851" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -14924,7 +15080,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798472571', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798479851', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -15678,7 +15834,7 @@ window.__rankCartas = () => {
   setInterval(() => { const c = myCountry(); if (SANDBOX || !c || !E.loaded) return; const dn = le(c).dn || 0; if (Date.now() >= dn && avisou !== dn + 1) { avisou = dn + 1; toast('⚠️ Decisão urgente esperando no app Presidência'); } }, 90000);
 }
 // ---------- app Atualizações: cada etapa é uma atualização grande, com as pequenas dentro ----------
-{ const ETAPAS = [["Fundação", "🌍", "#2f7de1", "19–20/12", ["Escolha de país ao vivo", "Mapa novo, fronteiras e bandeiras", "Cidades com prédios e portos", "Palácio do Governo: leis, obras e Banco Central", "OPCE, a organização de paz"]], ["Terra Viva", "🏞️", "#2e9e5b", "21/12", ["Zelkovia entra no jogo", "Estradas, pontes e rios", "Aeroportos e investigação de crimes", "Cidades turísticas em 1ª pessoa", "Editor de terreno", "Eurogram e mapas 2D"]], ["Estações e Celular", "📱", "#7a55e0", "22/12", ["O painel virou um celular", "EuroZap, Banco e Câmera", "Estações do ano, dia e noite", "Comércio, tropas e protestos", "Copa e ligas de futebol", "Lazarus e o Executor"]], ["Cultura", "🎸", "#d6457a", "23/12", ["Banda two.sinks e rádio", "Praia da Baleia e Castelo do Gelo", "Eurásia Notícias", "Festas do calendário", "Palácio, museu, tribunal e trem-bala", "Copa do Mundo"]], ["Aventura", "⚽", "#e07b25", "24/12", ["Morro dos Palhaxotas", "Operação no Morro e monstro do mar", "EuroScore com lances ao vivo", "Mensagens privadas no Eurogram", "Bombeiros e moedas", "App Governo"]], ["Natal", "🎄", "#c0392b", "25/12", ["Amigo Secreto", "MC Donão e Sportiy", "Bitcoin e ranking", "Mundo real no globo", "Guerras, alianças e unificação", "EurGov"]], ["Identidade", "🪪", "#138f8a", "26/12", ["Eleições", "Telefones com DDD", "População nova", "Jamile nos pontos turísticos", "Banda Os Gamers", "80 regimes e golpe de Estado"]], ["Poder e Povo", "🏅", "#c9971c", "27/12", ["Desfile e visita presidencial", "Prêmio Nobel", "Cidades que crescem sozinhas", "Prédios organizados", "Moradores com corpos variados", "Fim do botão Construir e das construções dos jogadores", "Este app de Atualizações"]], ["Presidência", "👔", "#2f4fa8", "28/12", ["Promessas de campanha", "Ministros com personalidade", "Orçamento anual", "Votação no Congresso", "Coletiva de imprensa", "Decisões urgentes", "Boletim do mandato", "Números em cada atualização", "Animação própria em cada etapa"]], ["Arvênia", "⭐", "#1d3478", "28/12", ["Novo país no sudeste da Eurásia", "Cinco estados, capital Norvéria", "Bandeira e presidente próprios", "Começa com tudo em 50%", "Estradas e carros", "Aeroportos, portos e navios", "Museu e trem-bala", "Cadeira na OPCE e Liga de Arvênia", "Fábricas com produção automática", "Escolha a % que vai pra população", "Gabinete mostra os ministros do app Presidência", "Passeata nova em 3D: aplauso ou vaia em cada país", "Raramente alguém estranho aparece na multidão…"]]];   // etapa nova: acrescentar no fim de ETAPAS
+{ const ETAPAS = [["Fundação", "🌍", "#2f7de1", "19–20/12", ["Escolha de país ao vivo", "Mapa novo, fronteiras e bandeiras", "Cidades com prédios e portos", "Palácio do Governo: leis, obras e Banco Central", "OPCE, a organização de paz"]], ["Terra Viva", "🏞️", "#2e9e5b", "21/12", ["Zelkovia entra no jogo", "Estradas, pontes e rios", "Aeroportos e investigação de crimes", "Cidades turísticas em 1ª pessoa", "Editor de terreno", "Eurogram e mapas 2D"]], ["Estações e Celular", "📱", "#7a55e0", "22/12", ["O painel virou um celular", "EuroZap, Banco e Câmera", "Estações do ano, dia e noite", "Comércio, tropas e protestos", "Copa e ligas de futebol", "Lazarus e o Executor"]], ["Cultura", "🎸", "#d6457a", "23/12", ["Banda two.sinks e rádio", "Praia da Baleia e Castelo do Gelo", "Eurásia Notícias", "Festas do calendário", "Palácio, museu, tribunal e trem-bala", "Copa do Mundo"]], ["Aventura", "⚽", "#e07b25", "24/12", ["Morro dos Palhaxotas", "Operação no Morro e monstro do mar", "EuroScore com lances ao vivo", "Mensagens privadas no Eurogram", "Bombeiros e moedas", "App Governo"]], ["Natal", "🎄", "#c0392b", "25/12", ["Amigo Secreto", "MC Donão e Sportiy", "Bitcoin e ranking", "Mundo real no globo", "Guerras, alianças e unificação", "EurGov"]], ["Identidade", "🪪", "#138f8a", "26/12", ["Eleições", "Telefones com DDD", "População nova", "Jamile nos pontos turísticos", "Banda Os Gamers", "80 regimes e golpe de Estado"]], ["Poder e Povo", "🏅", "#c9971c", "27/12", ["Desfile e visita presidencial", "Prêmio Nobel", "Cidades que crescem sozinhas", "Prédios organizados", "Moradores com corpos variados", "Fim do botão Construir e das construções dos jogadores", "Este app de Atualizações"]], ["Presidência", "👔", "#2f4fa8", "28/12", ["Promessas de campanha", "Ministros com personalidade", "Orçamento anual", "Votação no Congresso", "Coletiva de imprensa", "Decisões urgentes", "Boletim do mandato", "Números em cada atualização", "Animação própria em cada etapa"]], ["Arvênia", "⭐", "#1d3478", "28/12", ["Novo país no sudeste da Eurásia", "Cinco estados, capital Norvéria", "Bandeira e presidente próprios", "Começa com tudo em 50%", "Estradas e carros", "Aeroportos, portos e navios", "Museu e trem-bala", "Cadeira na OPCE e Liga de Arvênia", "Estados comprados ganharam nome e estrada", "Estado de fábrica vira uma fábrica gigante com fumaça e vapor", "Estado de mineração cheio de minas e buracos", "Fábricas com produção automática", "Escolha a % que vai pra população", "Gabinete mostra os ministros do app Presidência", "Passeata nova em 3D: aplauso ou vaia em cada país", "Raramente alguém estranho aparece na multidão…"]]];   // etapa nova: acrescentar no fim de ETAPAS
   const st = document.createElement('style'); st.textContent = `#upd{position:fixed;inset:0;z-index:9000;background:#0a0f1a;color:#fff;font:15px system-ui,sans-serif;overflow:auto;padding:0 14px 40px}
 #upd .h{position:sticky;top:0;background:#0a0f1a;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 14px) 0 12px;font:900 21px system-ui,sans-serif}#upd .h button{border:0;border-radius:12px;padding:8px 13px;background:#1d2a44;color:#fff;font-size:16px}
 #upd h4{margin:18px 2px 4px;color:#8c97ab;font:700 12px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em}
@@ -16213,7 +16369,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798472571';
+const BUILD = '1798479851';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
