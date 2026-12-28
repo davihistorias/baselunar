@@ -1182,7 +1182,8 @@ function E_CRESCE(k) { const m = Math.max(0, (Date.now() - Date.UTC(2026, 11, 26
 setInterval(() => { try { rebuildSeeds(); } catch (e) {} }, 600000);
 function rebuildSeeds() {
   const list = STATES.map(([px, py, name, k]) => { const cap = k !== 1 && capName(k) === name.replace(' ★', ''); const [x, z] = px2w(px, py); const ck = E_CRESCE(k); return { x, z, r: (cap ? 16 : 5) * ck, g: cap ? 0.95 : 0.12, cap }; });
-  const sig = JSON.stringify(list.map(q => [q.x.toFixed(1), q.cap, q.r.toFixed(2)])); if (sig === seedSig) return; seedSig = sig; SEEDS = list;
+  for (const q of window.__estCidades || []) list.push({ x: q.x, z: q.z, r: q.r * E_CRESCE(q.k), g: q.g, cap: false });   // bought states that became cities
+  const sig = JSON.stringify(list.map(q => [q.x.toFixed(1), q.z.toFixed(1), q.cap, q.r.toFixed(2), q.g])); if (sig === seedSig) return; seedSig = sig; SEEDS = list;
   // city ground under the new towns (streets and blocks in the terrain shader)
   const img = new ImageData(new Uint8ClampedArray(bio3Orig.data), HW, HH), p = img.data;
   for (const q of SEEDS) {
@@ -2180,7 +2181,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798479851' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798480095' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -4969,11 +4970,22 @@ const usoCusto = (s, u) => Math.round(s.pib * { cidade: 0.02, materia: 0.008, fa
 const usoRende = (P, u) => u === 'materia' ? 0.5 * P.res.reduce((a, r) => a + RES[r].v, 0) : u === 'fabrica' ? 1.6 : 0.6;   // bi per game month
 function usoHTML(P) {
   const t = G.terr[P.id] || {}, s = simOf(t.c);
-  if (t.uso) return `<div class="note" style="margin-top:8px">Uso: <b>${USOS[t.uso][1]}</b> · rende ${fmt(usoRende(P, t.uso), 1)} bi por mês do jogo</div>`;
+  if (t.uso) { const nv = t.nv || 1; return `<div class="note" style="margin-top:8px">Uso: <b>${USOS[t.uso][1]}</b> · rende ${fmt(usoRende(P, t.uso), 1)} bi por mês do jogo</div>` + (t.uso !== 'cidade' ? '' : nv >= NV_MAX ? `<div class="note">🏙️ Cidade no tamanho máximo (nível ${nv}).</div>` : `<button class="big" data-expandir="${P.id}">📈 Expandir cidade (nível ${nv} → ${nv + 1}) · custa ${fmt(usoCusto(s, 'cidade'), 1)} bi<br><small>mais prédios, mais moradores e +2 de aprovação</small></button>`); }
   const efeito = { cidade: 'mais moradores e aprovação', materia: 'dinheiro conforme os recursos, piora um pouco a natureza', fabrica: 'menos desemprego, piora um pouco a qualidade de vida' };
   return '<div class="note" style="margin-top:8px"><b>Escolha o uso (não dá para mudar depois):</b></div>' + Object.keys(USOS).map(u => `<button class="big" data-uso="${P.id}:${u}">${USOS[u][1]} · custa ${fmt(usoCusto(s, u), 1)} bi<br><small>rende ${fmt(usoRende(P, u), 1)} bi/mês · ${efeito[u]}</small></button>`).join('');
 }
 let usando = false;
+const NV_MAX = 5;
+async function expandir(id) {
+  const c = myCountry(), P = PARCELS[+id]; if (!c || !P || usando) return; usando = true;
+  try {
+    const cur = await getJ('onu/geo/terr/' + id).catch(() => null), nv = cur?.nv || 1; if (!cur || cur.c !== c || cur.uso !== 'cidade' || nv >= NV_MAX) { toast('Não dá para expandir esta cidade.'); return; }
+    const ok = await simEdit([c], s => { pay(s, usoCusto(s, 'cidade')); s.pop = s.pop * 1.01; s.aprov = Math.min(100, s.aprov + 2); });
+    if (!ok) return toast('Não consegui salvar.');
+    if (!(await gw('PATCH', 'terr/' + id, { nv: nv + 1 }))) return toast('Não consegui salvar.'); G.terr[id] = Object.assign({}, cur, { nv: nv + 1 });
+    oLog(`📈 ${cName(c)} expandiu a cidade de ${P.name}.`, c); toast(`🏙️ ${P.name} cresceu! Nível ${nv + 1}`); usoMapa(); renderEcon();
+  } finally { usando = false; }
+}
 async function setUso(id, u) {
   const c = myCountry(), P = PARCELS[+id]; if (!c || !P || usando || ARV_LOTS.includes(P.id)) return; usando = true;
   try {
@@ -5095,15 +5107,6 @@ function estMina(M, P, x, z, r) {
     M.add(new THREE.ConeGeometry(0.42, 0.45, 9), cor(k), ox, y + 0.22, oz);
     M.box(ox + 0.6, y, oz, 0.34, 0.2, 0.26, 0xf2b01e, a); M.box(ox + 0.6, y + 0.2, oz, 0.18, 0.14, 0.18, 0x2b2f35, a); M.box(ox + 0.85, y + 0.14, oz, 0.34, 0.05, 0.05, 0xf2b01e, 0, 0, 0.5); }
 }
-function estCidade(M, x, z, r) {
-  const y = estPatio(M, x, z, 5, 5, 0x9d9a93);
-  M.box(x, y, z, 5, 0.012, 0.5, 0x3a3d42); M.box(x, y, z, 0.5, 0.013, 5, 0x3a3d42);
-  for (let a = -2.05; a <= 2.06; a += 0.59) for (let b = -2.05; b <= 2.06; b += 0.59) {
-    if (Math.abs(a) < 0.45 || Math.abs(b) < 0.45) continue;
-    const alto = Math.hypot(a, b) < 1.5, h = (alto ? 0.6 : 0.22) + r() * (alto ? 0.9 : 0.3), cor = [0xe8e2d4, 0xc9d6e4, 0xd9a58a, 0xf1d9a0, 0xb8cbb0][Math.floor(r() * 5)];
-    M.box(x + a, y, z + b, 0.38, h, 0.38, cor); M.box(x + a, y + h, z + b, 0.42, 0.06, 0.42, alto ? 0x4d565f : 0xa84a35);
-  }
-}
 // roads: each state is linked to the closest road there is (or to the road of another new state)
 function estEstradas(sitios) {
   const rede = [];
@@ -5131,20 +5134,22 @@ function estEstradas(sitios) {
 }
 function usoMapa() {
   const dono = PARCELS.filter(P => ownerOf(P.id) && !ARV_LOTS.includes(P.id));
-  const key = dono.map(P => P.id + (ownerOf(P.id)) + (G.terr[P.id]?.uso || '')).join() + exag + !!window.__roads; if (key === usoKey) return; usoKey = key;
-  usoG.traverse(o => { if (o.geometry) o.geometry.dispose(); }); usoG.clear(); estFumaca.length = 0; window.__estClear = new Set();
+  const key = dono.map(P => P.id + (ownerOf(P.id)) + (G.terr[P.id]?.uso || '') + (G.terr[P.id]?.nv || 1)).join() + exag + !!window.__roads; if (key === usoKey) return; usoKey = key;
+  usoG.traverse(o => { if (o.geometry) o.geometry.dispose(); }); usoG.clear(); estFumaca.length = 0; window.__estClear = new Set(); window.__estCidades = [];
   for (const P of PARCELS) { P.name = estNome(P); const L = estLabels[P.id]; if (L) { L.el.remove(); const i = labels.indexOf(L); if (i >= 0) labels.splice(i, 1); delete estLabels[P.id]; } }
   const sitios = [];
   for (const P of dono) {
     const u = G.terr[P.id]?.uso, o = ownerOf(P.id), { x, z } = estSitio(P), r = rng(hashS('uso' + P.id));
-    if (u) { const M = estMalha(); if (u === 'cidade') { estLimpa(x, z, 3.8); estCidade(M, x, z, r); } else if (u === 'fabrica') { estLimpa(x, z, 4.4); estFabrica(M, x, z, r); } else estMina(M, P, x, z, r); M.mesh(); }
-    sitios.push({ id: P.id, x, z, raio: u === 'cidade' ? 2.3 : u === 'fabrica' ? 2.8 : u ? 1.9 : 0 });
+    if (u === 'cidade') { const nv = G.terr[P.id].nv || 1; window.__estCidades.push({ x, z, k: kOf(o), r: 3.6 + nv * 1.4, g: 0.5 + nv * 0.09 }); }
+    else if (u) { const M = estMalha(); if (u === 'fabrica') { estLimpa(x, z, 4.4); estFabrica(M, x, z, r); } else estMina(M, P, x, z, r); M.mesh(); }
+    sitios.push({ id: P.id, x, z, raio: u === 'cidade' ? 0 : u === 'fabrica' ? 2.8 : u ? 1.9 : 0 });
     const tipo = u ? USOS[u][0] : '🚩';
-    const L = estLabels[P.id] = addLabel(`${tipo} ${P.name}`, 'state', x, z, u === 'fabrica' ? 4 : 1.6, () => { flyTo(x, z, 14); showInfo(`<b>${escH(P.name)}</b><br><span style="color:${NCOL[kOf(o)]}">Estado de ${escH(cShort(o))}</span><br>${u ? USOS[u][1] : 'Ainda sem uso escolhido'} · ${P.res.map(k => RES[k].e).join(' ')}`); });
+    const L = estLabels[P.id] = addLabel(`${tipo} ${P.name}`, 'state', x, z, u === 'fabrica' ? 4 : u === 'cidade' ? 2.6 : 1.6, () => { flyTo(x, z, 14); showInfo(`<b>${escH(P.name)}</b><br><span style="color:${NCOL[kOf(o)]}">Estado de ${escH(cShort(o))}</span><br>${u ? USOS[u][1] : 'Ainda sem uso escolhido'} · ${P.res.map(k => RES[k].e).join(' ')}`); });
     L.el.style.borderColor = NCOL[kOf(o)];
   }
   estEstradas(sitios);
   estVapor();
+  rebuildSeeds();
   if (typeof refreshObjects === 'function') refreshObjects();
   if (typeof markDirty === 'function') markDirty(true);
 }
@@ -5669,6 +5674,7 @@ window.geoClick = async (b, c) => {
   if (d.area != null) { b.disabled = true; await areaAct(+d.area, d.mis); return true; }
   if (d.ilego != null) { const A = (window.__air || []).filter(q => q.ile)[+d.ilego]; if (A) { panel.style.display = 'none'; clearInterval(ecTimer); teleportTo(A.cx, A.cz, 'Pista clandestina', 14); } return true; }
   if (b.id === 'cx_go') { b.disabled = true; await createCase(); return true; }
+  if (d.expandir != null) { b.disabled = true; await expandir(d.expandir); return true; }
   if (d.buy != null) { b.disabled = true; await buyParcel(+d.buy); return true; }
   if (d.gop != null) { const P = PARCELS[+d.gop]; panel.style.display = 'none'; clearInterval(ecTimer); const [x, z] = px2w(P.px, P.py); teleportTo(x, z, P.name, 40); return true; }
   if (d.arm) { b.disabled = true; await buyArms(d.arm); return true; }
@@ -6984,7 +6990,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (!window.__TUR || C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798479851').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798479851', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798480095').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798480095', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8409,8 +8415,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798479851', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798479851', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798480095', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798480095', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10667,7 +10673,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798479851" poster="nv/${escH(P.video)}.jpg?v=1798479851" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798480095" poster="nv/${escH(P.video)}.jpg?v=1798480095" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -15080,7 +15086,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798479851', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798480095', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -15834,7 +15840,7 @@ window.__rankCartas = () => {
   setInterval(() => { const c = myCountry(); if (SANDBOX || !c || !E.loaded) return; const dn = le(c).dn || 0; if (Date.now() >= dn && avisou !== dn + 1) { avisou = dn + 1; toast('⚠️ Decisão urgente esperando no app Presidência'); } }, 90000);
 }
 // ---------- app Atualizações: cada etapa é uma atualização grande, com as pequenas dentro ----------
-{ const ETAPAS = [["Fundação", "🌍", "#2f7de1", "19–20/12", ["Escolha de país ao vivo", "Mapa novo, fronteiras e bandeiras", "Cidades com prédios e portos", "Palácio do Governo: leis, obras e Banco Central", "OPCE, a organização de paz"]], ["Terra Viva", "🏞️", "#2e9e5b", "21/12", ["Zelkovia entra no jogo", "Estradas, pontes e rios", "Aeroportos e investigação de crimes", "Cidades turísticas em 1ª pessoa", "Editor de terreno", "Eurogram e mapas 2D"]], ["Estações e Celular", "📱", "#7a55e0", "22/12", ["O painel virou um celular", "EuroZap, Banco e Câmera", "Estações do ano, dia e noite", "Comércio, tropas e protestos", "Copa e ligas de futebol", "Lazarus e o Executor"]], ["Cultura", "🎸", "#d6457a", "23/12", ["Banda two.sinks e rádio", "Praia da Baleia e Castelo do Gelo", "Eurásia Notícias", "Festas do calendário", "Palácio, museu, tribunal e trem-bala", "Copa do Mundo"]], ["Aventura", "⚽", "#e07b25", "24/12", ["Morro dos Palhaxotas", "Operação no Morro e monstro do mar", "EuroScore com lances ao vivo", "Mensagens privadas no Eurogram", "Bombeiros e moedas", "App Governo"]], ["Natal", "🎄", "#c0392b", "25/12", ["Amigo Secreto", "MC Donão e Sportiy", "Bitcoin e ranking", "Mundo real no globo", "Guerras, alianças e unificação", "EurGov"]], ["Identidade", "🪪", "#138f8a", "26/12", ["Eleições", "Telefones com DDD", "População nova", "Jamile nos pontos turísticos", "Banda Os Gamers", "80 regimes e golpe de Estado"]], ["Poder e Povo", "🏅", "#c9971c", "27/12", ["Desfile e visita presidencial", "Prêmio Nobel", "Cidades que crescem sozinhas", "Prédios organizados", "Moradores com corpos variados", "Fim do botão Construir e das construções dos jogadores", "Este app de Atualizações"]], ["Presidência", "👔", "#2f4fa8", "28/12", ["Promessas de campanha", "Ministros com personalidade", "Orçamento anual", "Votação no Congresso", "Coletiva de imprensa", "Decisões urgentes", "Boletim do mandato", "Números em cada atualização", "Animação própria em cada etapa"]], ["Arvênia", "⭐", "#1d3478", "28/12", ["Novo país no sudeste da Eurásia", "Cinco estados, capital Norvéria", "Bandeira e presidente próprios", "Começa com tudo em 50%", "Estradas e carros", "Aeroportos, portos e navios", "Museu e trem-bala", "Cadeira na OPCE e Liga de Arvênia", "Estados comprados ganharam nome e estrada", "Estado de fábrica vira uma fábrica gigante com fumaça e vapor", "Estado de mineração cheio de minas e buracos", "Fábricas com produção automática", "Escolha a % que vai pra população", "Gabinete mostra os ministros do app Presidência", "Passeata nova em 3D: aplauso ou vaia em cada país", "Raramente alguém estranho aparece na multidão…"]]];   // etapa nova: acrescentar no fim de ETAPAS
+{ const ETAPAS = [["Fundação", "🌍", "#2f7de1", "19–20/12", ["Escolha de país ao vivo", "Mapa novo, fronteiras e bandeiras", "Cidades com prédios e portos", "Palácio do Governo: leis, obras e Banco Central", "OPCE, a organização de paz"]], ["Terra Viva", "🏞️", "#2e9e5b", "21/12", ["Zelkovia entra no jogo", "Estradas, pontes e rios", "Aeroportos e investigação de crimes", "Cidades turísticas em 1ª pessoa", "Editor de terreno", "Eurogram e mapas 2D"]], ["Estações e Celular", "📱", "#7a55e0", "22/12", ["O painel virou um celular", "EuroZap, Banco e Câmera", "Estações do ano, dia e noite", "Comércio, tropas e protestos", "Copa e ligas de futebol", "Lazarus e o Executor"]], ["Cultura", "🎸", "#d6457a", "23/12", ["Banda two.sinks e rádio", "Praia da Baleia e Castelo do Gelo", "Eurásia Notícias", "Festas do calendário", "Palácio, museu, tribunal e trem-bala", "Copa do Mundo"]], ["Aventura", "⚽", "#e07b25", "24/12", ["Morro dos Palhaxotas", "Operação no Morro e monstro do mar", "EuroScore com lances ao vivo", "Mensagens privadas no Eurogram", "Bombeiros e moedas", "App Governo"]], ["Natal", "🎄", "#c0392b", "25/12", ["Amigo Secreto", "MC Donão e Sportiy", "Bitcoin e ranking", "Mundo real no globo", "Guerras, alianças e unificação", "EurGov"]], ["Identidade", "🪪", "#138f8a", "26/12", ["Eleições", "Telefones com DDD", "População nova", "Jamile nos pontos turísticos", "Banda Os Gamers", "80 regimes e golpe de Estado"]], ["Poder e Povo", "🏅", "#c9971c", "27/12", ["Desfile e visita presidencial", "Prêmio Nobel", "Cidades que crescem sozinhas", "Prédios organizados", "Moradores com corpos variados", "Fim do botão Construir e das construções dos jogadores", "Este app de Atualizações"]], ["Presidência", "👔", "#2f4fa8", "28/12", ["Promessas de campanha", "Ministros com personalidade", "Orçamento anual", "Votação no Congresso", "Coletiva de imprensa", "Decisões urgentes", "Boletim do mandato", "Números em cada atualização", "Animação própria em cada etapa"]], ["Arvênia", "⭐", "#1d3478", "28/12", ["Novo país no sudeste da Eurásia", "Cinco estados, capital Norvéria", "Bandeira e presidente próprios", "Começa com tudo em 50%", "Estradas e carros", "Aeroportos, portos e navios", "Museu e trem-bala", "Cadeira na OPCE e Liga de Arvênia", "Estados comprados ganharam nome e estrada", "Estado de fábrica vira uma fábrica gigante com fumaça e vapor", "Estado de mineração cheio de minas e buracos", "Cidades dos novos estados com os mesmos prédios das outras, e dá pra expandir", "Fábricas com produção automática", "Escolha a % que vai pra população", "Gabinete mostra os ministros do app Presidência", "Passeata nova em 3D: aplauso ou vaia em cada país", "Raramente alguém estranho aparece na multidão…"]]];   // etapa nova: acrescentar no fim de ETAPAS
   const st = document.createElement('style'); st.textContent = `#upd{position:fixed;inset:0;z-index:9000;background:#0a0f1a;color:#fff;font:15px system-ui,sans-serif;overflow:auto;padding:0 14px 40px}
 #upd .h{position:sticky;top:0;background:#0a0f1a;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 14px) 0 12px;font:900 21px system-ui,sans-serif}#upd .h button{border:0;border-radius:12px;padding:8px 13px;background:#1d2a44;color:#fff;font-size:16px}
 #upd h4{margin:18px 2px 4px;color:#8c97ab;font:700 12px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em}
@@ -16369,7 +16375,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798479851';
+const BUILD = '1798480095';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
