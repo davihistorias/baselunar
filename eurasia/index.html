@@ -2180,7 +2180,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798467608' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798468440' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -2364,7 +2364,7 @@ function renderFicha(c) {
   <div class="card"><h3>📈 PIB nos últimos meses</h3>${spark(h.map(x => x[1]), '#5fd38a')}<h3 style="margin-top:8px">🔥 Inflação</h3>${spark(h.map(x => x[2]), '#ff7b7b')}<h3 style="margin-top:8px">🗳️ Aprovação</h3>${spark(h.map(x => x[3]), '#e0b040')}</div>
   ${ev ? `<div class="card"><h3>⚡ Acontecimentos</h3>${ev}</div>` : ''}
   ${(() => { const ne = nextElection(s.month, s); return `<div class="card"><h3>🗳️ Próxima eleição: ${monthLabel(ne)}</h3><div class="note">Se fosse hoje, o governo teria cerca de ${fmt(s.aprov)}% dos votos: ${s.aprov >= 50 ? 'seria reeleito ✅' : 'perderia ❌'}.</div></div>`; })()}
-  ${(() => { const mins = MINISTRIES.filter(([id]) => info[id]); return mins.length ? `<div class="card"><h3>👔 Gabinete</h3>${mins.map(([id, t]) => `<div class="rk"><span class="n">${t}</span><b style="font-size:13px">${esc(info[id])}</b></div>`).join('')}</div>` : ''; })()}
+  ${(() => { const mins = (window.__gabinete ? window.__gabinete(c) : []).filter(m => m[1]); return mins.length ? `<div class="card"><h3>👔 Gabinete</h3>${mins.map(([t, n]) => `<div class="rk"><span class="n">${t}</span><b style="font-size:13px">${esc(n)}</b></div>`).join('')}</div>` : ''; })()}
   ${(() => { const L = LAWS.filter(x => p[x.id]); return `<div class="card"><h3>📜 Leis em vigor</h3>${L.length ? L.map(x => `<div>${x.t}</div>`).join('') : '<span class="note">Nenhuma lei especial.</span>'}</div>`; })()}
   ${(() => { const pj = projOf(c), items = Object.entries(pj).map(([id, st]) => { const P = PROJECTS.find(x => x.id === id); st = obraIni(s, id, st); return P ? `<div>${P.e} ${P.t} ${s.month >= st + P.months ? '<span class="up">✅</span>' : '🚧 até ' + monthLabel(st + P.months)}</div>` : ''; }).join(''); return items ? `<div class="card"><h3>🏗️ Obras nacionais</h3>${items}</div>` : ''; })()}
   ${(() => { const bc = window.buildCounts ? window.buildCounts(c) : {}, tot = Object.values(bc).reduce((a, b) => a + b, 0); return tot ? `<div class="card"><h3>🏗️ Construções do governo (${fmt(tot)})</h3><div>${(window.BTYPES || []).filter(T => bc[T.id]).map(T => `${T.e} ${fmt(bc[T.id])} ${bc[T.id] > 1 ? (T.pl || T.n.toLowerCase() + 's') : T.n.toLowerCase()}`).join(' · ')}</div></div>` : ''; })()}
@@ -2481,10 +2481,10 @@ function renderGov(c) {
     body = `<div class="card"><h3>★ Capital do país</h3><div class="note">A capital atual é <b>${esc(cur || 'nenhuma')}</b>. Mudar a capital custa ${money(c, cost)} (1,5% do PIB) e no começo o povo estranha (a aprovação cai um pouco). Se faltar dinheiro no cofre, o país pega empréstimo.</div>
     <label class="sl"><span>Nova capital</span><select id="capSel" style="width:100%;padding:9px;border-radius:10px;background:#1a2733;color:#fff;border:1px solid rgba(255,255,255,.2);font-size:16px">${opts.map(o => `<option value="${esc(o)}" ${o === cur ? 'selected' : ''}>${esc(o)}${o === cur ? ' ★ (atual)' : ''}</option>`).join('')}</select></label>
     <button class="big on" id="moveCap">🏛️ Mudar a capital (${money(c, cost)})</button></div>`; }
-  if (govSec === 'gab') body = `<div class="card"><h3>👔 Gabinete</h3><div class="note">Escolha o seu título e os nomes dos ministros. Todo mundo vê na ficha do país.</div>
-   <label class="sl"><span>Seu título (ex.: Presidente, Rei, Primeiro-ministro)</span><input type="text" id="i_titulo" maxlength="30" value="${esc(info.titulo || '')}"></label>
-   ${MINISTRIES.map(([id, t]) => `<label class="sl"><span>${t}</span><input type="text" id="i_${id}" maxlength="40" value="${esc(info[id] || '')}" placeholder="Nome do ministro"></label>`).join('')}
-   <button class="big on" id="saveGab">💾 Nomear gabinete</button></div>`;
+  if (govSec === 'gab') body = `<div class="card"><h3>👔 Gabinete</h3><div class="note">Os ministros são os que você escolheu no app <b>Presidência</b>. Todo mundo vê na ficha do país.</div>
+   ${(window.__gabinete ? window.__gabinete(c) : []).map(([t, n]) => `<div class="rk"><span class="n">${t}</span><b style="font-size:13px">${n ? esc(n) : 'Cargo vago'}</b></div>`).join('')}
+   <button class="big on" id="gabPres">🏛️ Escolher no app Presidência</button></div>
+   <div class="card"><label class="sl"><span>Seu título (ex.: Presidente, Rei, Primeiro-ministro)</span><input type="text" id="i_titulo" maxlength="30" value="${esc(info.titulo || '')}"></label><button class="big on" id="saveGab">💾 Salvar título</button></div>`;
   if (govSec === 'fala') { const used = info.lastSpeech === String(s.month);
     body = `<div class="card"><h3>🎤 Pronunciamento à nação</h3><div class="note">Fale com o povo. A mensagem vai para o Diário Oficial e para a internet do país. ${used ? 'Você já falou este mês: o povo ouve, mas a aprovação só sobe 1 vez por mês.' : 'Um pronunciamento por mês sobe a aprovação.'}</div>
     <textarea id="fala" maxlength="200" placeholder="Povo de ${esc(NATIONS[k].name)}…" style="margin-top:8px"></textarea>
@@ -2674,11 +2674,11 @@ panel.addEventListener('click', async e => {
     if (ok) { CAP_OVR[k] = to; updateStateLabels(); await decree(`🏛️ A capital foi transferida${from ? ' de ' + from : ''} para ${to} (custo: ${money(c, cost)}).`); }
     toast(ok ? `★ ${to} agora é a capital!` : 'Não consegui mudar a capital.'); await refreshEcon(); return;
   }
+  if (b.id === 'gabPres') { if (myCountry() === c) { window.__presAba = 'min'; document.getElementById('bPres')?.click(); } else toast('Só o dono do país escolhe os ministros.'); return; }
   if (b.id === 'saveGab' && myCountry() === c) {
-    const info = { titulo: document.getElementById('i_titulo').value.trim() }; MINISTRIES.forEach(([id]) => info[id] = document.getElementById('i_' + id).value.trim());
+    const info = { titulo: document.getElementById('i_titulo').value.trim() };
     const ok = await patchJ('econ/' + c + '/info', info).catch(() => false);
-    if (ok) await decree('👔 Novo gabinete nomeado: ' + MINISTRIES.filter(([id]) => info[id]).map(([id, t]) => t.replace(/^\S+ /, '') + ': ' + info[id]).join(', '));
-    toast(ok ? '👔 Gabinete nomeado!' : 'Não consegui salvar.'); await refreshEcon(); return;
+    toast(ok ? '👔 Título salvo!' : 'Não consegui salvar.'); await refreshEcon(); return;
   }
   if (b.id === 'sendFala' && myCountry() === c) {
     const t = document.getElementById('fala').value.trim(); if (!t) return; b.disabled = true;
@@ -6828,7 +6828,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (!window.__TUR || C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798467608').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798467608', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798468440').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798468440', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8253,8 +8253,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798467608', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798467608', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798468440', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798468440', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10511,7 +10511,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798467608" poster="nv/${escH(P.video)}.jpg?v=1798467608" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798468440" poster="nv/${escH(P.video)}.jpg?v=1798468440" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -14924,7 +14924,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798467608', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798468440', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -15625,6 +15625,8 @@ window.__rankCartas = () => {
   const DEC = [['🌊 Enchente em uma cidade', [['Mandar ajuda completa', { c: .8, a: 4, q: 1 }], ['Ajuda pequena', { c: .2 }], ['Esperar a água baixar', { a: -5, q: -2 }]]], ['✊ Greve nos ônibus', [['Negociar o salário', { c: .4, a: 3 }], ['Cortar o ponto', { a: -4, s: -1 }], ['Ignorar', { a: -3, q: -1 }]]], ['🔥 Incêndio na floresta', [['Enviar o exército e aviões', { c: .7, a: 3, q: 1 }], ['Só os bombeiros locais', { c: .2, a: -1 }], ['Deixar apagar sozinho', { a: -6, q: -2 }]]], ['🏭 Fábrica quer poluir para gerar empregos', [['Aceitar', { c: -.5, a: -1, q: -3 }], ['Aceitar com filtros', { c: .2, a: 2 }], ['Recusar', { q: 1, a: -1 }]]], ['💉 Surto de gripe', [['Vacinação em massa', { c: .6, q: 3, a: 2 }], ['Só campanha de aviso', { c: .1 }], ['Não fazer nada', { q: -3, a: -4 }]]], ['🌉 Ponte com rachaduras', [['Reformar já', { c: .5, s: 2, a: 2 }], ['Fechar a ponte', { a: -2, s: 1 }], ['Deixar para depois', { s: -3, a: -3 }]]]];
   const efx = e => [['a', 'aprovação'], ['q', 'vida'], ['s', 'segurança']].filter(([k]) => e[k]).map(([k, n]) => `${e[k] > 0 ? '+' : ''}${e[k]} ${n}`).concat(e.c ? [`${e.c > 0 ? 'custa' : 'rende'} ${Math.abs(e.c)}% do PIB`] : []).join(' · ');
   const le = c => { try { return JSON.parse(infoOf(c).pres || '{}'); } catch (e) { return {}; } };
+  // the cabinet shown in the palace and on the country page is the one chosen in this app
+  window.__gabinete = c => { const M = le(c).mi || {}, I = { 'Economia': '💰', 'Saúde': '🏥', 'Educação': '🎓', 'Segurança': '🚓' }; return Object.entries(MIN).map(([p, l]) => [`${I[p]} ${p}`, M[p] != null && l[M[p]] ? l[M[p]][0] : '']); };
   const grava = async (c, P) => { const v = JSON.stringify(P); if (!(await patchJ(`econ/${c}/info`, { pres: v }))) return false; infoOf(c).pres = v; return true; };
   const aplica = (c, e) => simEdit([c], s => { const a0 = s.shA; s.shA += e.a || 0; s.shQ += e.q || 0; if (e.s) s.segS = Math.max(0, Math.min(100, s.segS + e.s)); if (e.c) pay(s, e.c / 100 * s.pib); s.aprov = Math.max(0, Math.min(100, s.aprov + s.shA - a0)); });
   let aba = 'urg', ocup = false;
@@ -15664,6 +15666,7 @@ window.__rankCartas = () => {
   async function abre() {
     const c = myCountry(); if (!c) return toast('Entre com a letra do seu país primeiro.');
     try { await loadEcon(); } catch (e) {} if (!E.sim[c]) return toast('Sem conexão agora.');
+    if (window.__presAba) { aba = window.__presAba; window.__presAba = null; }
     document.getElementById('prs')?.remove(); const d = document.createElement('div'); d.id = 'prs'; document.body.appendChild(d);
     d.oninput = e => { const o = e.target.dataset.o; if (o != null) d.querySelector('#ov' + o).textContent = e.target.value; };
     d.onclick = e => { const b = e.target.closest('button'); if (!b) return; const D = b.dataset, S = () => E.sim[c];
@@ -15686,7 +15689,7 @@ window.__rankCartas = () => {
   setInterval(() => { const c = myCountry(); if (SANDBOX || !c || !E.loaded) return; const dn = le(c).dn || 0; if (Date.now() >= dn && avisou !== dn + 1) { avisou = dn + 1; toast('⚠️ Decisão urgente esperando no app Presidência'); } }, 90000);
 }
 // ---------- app Atualizações: cada etapa é uma atualização grande, com as pequenas dentro ----------
-{ const ETAPAS = [["Fundação", "🌍", "#2f7de1", "19–20/12", ["Escolha de país ao vivo", "Mapa novo, fronteiras e bandeiras", "Cidades com prédios e portos", "Palácio do Governo: leis, obras e Banco Central", "OPCE, a organização de paz"]], ["Terra Viva", "🏞️", "#2e9e5b", "21/12", ["Zelkovia entra no jogo", "Estradas, pontes e rios", "Aeroportos e investigação de crimes", "Cidades turísticas em 1ª pessoa", "Editor de terreno", "Eurogram e mapas 2D"]], ["Estações e Celular", "📱", "#7a55e0", "22/12", ["O painel virou um celular", "EuroZap, Banco e Câmera", "Estações do ano, dia e noite", "Comércio, tropas e protestos", "Copa e ligas de futebol", "Lazarus e o Executor"]], ["Cultura", "🎸", "#d6457a", "23/12", ["Banda two.sinks e rádio", "Praia da Baleia e Castelo do Gelo", "Eurásia Notícias", "Festas do calendário", "Palácio, museu, tribunal e trem-bala", "Copa do Mundo"]], ["Aventura", "⚽", "#e07b25", "24/12", ["Morro dos Palhaxotas", "Operação no Morro e monstro do mar", "EuroScore com lances ao vivo", "Mensagens privadas no Eurogram", "Bombeiros e moedas", "App Governo"]], ["Natal", "🎄", "#c0392b", "25/12", ["Amigo Secreto", "MC Donão e Sportiy", "Bitcoin e ranking", "Mundo real no globo", "Guerras, alianças e unificação", "EurGov"]], ["Identidade", "🪪", "#138f8a", "26/12", ["Eleições", "Telefones com DDD", "População nova", "Jamile nos pontos turísticos", "Banda Os Gamers", "80 regimes e golpe de Estado"]], ["Poder e Povo", "🏅", "#c9971c", "27/12", ["Desfile e visita presidencial", "Prêmio Nobel", "Cidades que crescem sozinhas", "Prédios organizados", "Moradores com corpos variados", "Fim do botão Construir e das construções dos jogadores", "Este app de Atualizações"]], ["Presidência", "👔", "#2f4fa8", "28/12", ["Promessas de campanha", "Ministros com personalidade", "Orçamento anual", "Votação no Congresso", "Coletiva de imprensa", "Decisões urgentes", "Boletim do mandato", "Números em cada atualização", "Animação própria em cada etapa"]], ["Arvênia", "⭐", "#1d3478", "28/12", ["Novo país no sudeste da Eurásia", "Cinco estados, capital Norvéria", "Bandeira e presidente próprios", "Começa com tudo em 50%", "Estradas e carros", "Aeroportos, portos e navios", "Museu e trem-bala", "Cadeira na OPCE e Liga de Arvênia", "Fábricas com produção automática", "Escolha a % que vai pra população"]]];   // etapa nova: acrescentar no fim de ETAPAS
+{ const ETAPAS = [["Fundação", "🌍", "#2f7de1", "19–20/12", ["Escolha de país ao vivo", "Mapa novo, fronteiras e bandeiras", "Cidades com prédios e portos", "Palácio do Governo: leis, obras e Banco Central", "OPCE, a organização de paz"]], ["Terra Viva", "🏞️", "#2e9e5b", "21/12", ["Zelkovia entra no jogo", "Estradas, pontes e rios", "Aeroportos e investigação de crimes", "Cidades turísticas em 1ª pessoa", "Editor de terreno", "Eurogram e mapas 2D"]], ["Estações e Celular", "📱", "#7a55e0", "22/12", ["O painel virou um celular", "EuroZap, Banco e Câmera", "Estações do ano, dia e noite", "Comércio, tropas e protestos", "Copa e ligas de futebol", "Lazarus e o Executor"]], ["Cultura", "🎸", "#d6457a", "23/12", ["Banda two.sinks e rádio", "Praia da Baleia e Castelo do Gelo", "Eurásia Notícias", "Festas do calendário", "Palácio, museu, tribunal e trem-bala", "Copa do Mundo"]], ["Aventura", "⚽", "#e07b25", "24/12", ["Morro dos Palhaxotas", "Operação no Morro e monstro do mar", "EuroScore com lances ao vivo", "Mensagens privadas no Eurogram", "Bombeiros e moedas", "App Governo"]], ["Natal", "🎄", "#c0392b", "25/12", ["Amigo Secreto", "MC Donão e Sportiy", "Bitcoin e ranking", "Mundo real no globo", "Guerras, alianças e unificação", "EurGov"]], ["Identidade", "🪪", "#138f8a", "26/12", ["Eleições", "Telefones com DDD", "População nova", "Jamile nos pontos turísticos", "Banda Os Gamers", "80 regimes e golpe de Estado"]], ["Poder e Povo", "🏅", "#c9971c", "27/12", ["Desfile e visita presidencial", "Prêmio Nobel", "Cidades que crescem sozinhas", "Prédios organizados", "Moradores com corpos variados", "Fim do botão Construir e das construções dos jogadores", "Este app de Atualizações"]], ["Presidência", "👔", "#2f4fa8", "28/12", ["Promessas de campanha", "Ministros com personalidade", "Orçamento anual", "Votação no Congresso", "Coletiva de imprensa", "Decisões urgentes", "Boletim do mandato", "Números em cada atualização", "Animação própria em cada etapa"]], ["Arvênia", "⭐", "#1d3478", "28/12", ["Novo país no sudeste da Eurásia", "Cinco estados, capital Norvéria", "Bandeira e presidente próprios", "Começa com tudo em 50%", "Estradas e carros", "Aeroportos, portos e navios", "Museu e trem-bala", "Cadeira na OPCE e Liga de Arvênia", "Fábricas com produção automática", "Escolha a % que vai pra população", "Gabinete mostra os ministros do app Presidência"]]];   // etapa nova: acrescentar no fim de ETAPAS
   const st = document.createElement('style'); st.textContent = `#upd{position:fixed;inset:0;z-index:9000;background:#0a0f1a;color:#fff;font:15px system-ui,sans-serif;overflow:auto;padding:0 14px 40px}
 #upd .h{position:sticky;top:0;background:#0a0f1a;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 14px) 0 12px;font:900 21px system-ui,sans-serif}#upd .h button{border:0;border-radius:12px;padding:8px 13px;background:#1d2a44;color:#fff;font-size:16px}
 #upd h4{margin:18px 2px 4px;color:#8c97ab;font:700 12px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em}
@@ -16221,7 +16224,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798467608';
+const BUILD = '1798468440';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
