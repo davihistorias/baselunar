@@ -109,6 +109,7 @@
     <button id="bPlay" style="background:#b8860b;border-color:#e0b040">👑 Escolher país</button>
     <button id="bEcon" style="background:#1f5f8b;border-color:#4fa0d8">🏛️ Painel</button>
     <button id="bUpd">🚀 Atualizações</button>
+    <button id="bPres">🏛️ Presidência</button>
     <button id="bDesf">🎉 Desfile</button>
     <button id="bBuild" style="display:none;background:#7a4a12;border-color:#d08a30">🏗️ Construir</button>
     <button id="bTele" style="background:#4b2a7a;border-color:#9a6be0">🌀 Teleporte</button>
@@ -2171,7 +2172,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798414598' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798431132' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -6772,7 +6773,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798414598').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798414598', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798431132').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798431132', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8195,8 +8196,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798414598', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798414598', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798431132', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798431132', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10451,7 +10452,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798414598" poster="nv/${escH(P.video)}.jpg?v=1798414598" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798431132" poster="nv/${escH(P.video)}.jpg?v=1798431132" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -11905,10 +11906,10 @@ const APPS = {   // id: [icon, label, colour 1, colour 2]
   bEurGov: ['🪪', 'EurGov', '#0b3d91', '#0e6f8a'],
   bMoe: ['💱', 'Moedas', '#3fbf8a', '#0b4f3a'],
   bReset: ['🧭', 'Início', '#5b6b82', '#232c3b'], bTop: ['🛰️', 'Vista de cima', '#3b4a63', '#0d1524'], bPlay: ['👑', null, '#f6c445', '#a86f05'], bEcon: ['🏛️', 'Painel', '#49a3e8', '#17527e'],
-  bBuild: ['🏗️', 'Construir', '#f09a35', '#7d430a'], bUpd: ['🚀', 'Atualizações', '#4a6cf7', '#1b2a80'], bDesf: ['🎉', 'Desfile', '#ffb02e', '#8a4b00'], bTele: ['🌀', 'Teleporte', '#a873ff', '#431f86'], bProt: ['🚨', 'Crises', '#f0665a', '#801d14'], bMundo: ['🌍', 'Mundo', '#35c3d6', '#0b4c63'], bMore: ['⚙️', 'Ajustes', '#a9b2bf', '#49525f'],
+  bBuild: ['🏗️', 'Construir', '#f09a35', '#7d430a'], bUpd: ['🚀', 'Atualizações', '#4a6cf7', '#1b2a80'], bPres: ['👔', 'Presidência', '#2f4fa8', '#101c3a'], bDesf: ['🎉', 'Desfile', '#ffb02e', '#8a4b00'], bTele: ['🌀', 'Teleporte', '#a873ff', '#431f86'], bProt: ['🚨', 'Crises', '#f0665a', '#801d14'], bMundo: ['🌍', 'Mundo', '#35c3d6', '#0b4c63'], bMore: ['⚙️', 'Ajustes', '#a9b2bf', '#49525f'],
   bMelhor: ['📈', 'Melhorar', '#1fa06a', '#0c4a37'], bGov: ['🧠', 'Governo', '#6a4dff', '#27176b'], bData: ['🎉', 'Datas', '#e8663c', '#6a2410'], bVoz: ['🗣️', 'Voz do povo', '#2f9e8f', '#0d3f39'], bManual: ['📖', 'Manual', '#8a7a5c', '#3a3022'], bFest: ['🎪', 'Diversões', '#d93a8c', '#4a1650'], bBtc: ['₿', 'Bitcoin', '#f7931a', '#7a4200'], bAmigo: ['🎁', 'Amigo Secreto', '#c81e34', '#0d5c33'], bAds: ['📢', 'EuroAds', '#ff9000', '#000000'], bGram: [null, 'Eurogram', '#8a2bff', '#ff2fd0'], bZap: ['💬', 'EuroZap', '#3be37a', '#0b7d55'], bBank: ['🏦', 'Eurabank', '#9a4dff', '#35107f'], bTig: ['🦁', 'Leãozinho', '#ff9a1f', '#d94f00'], bTrade: ['🤝', 'Comércio', '#23b08a', '#0c5a46'], bCall: ['📞', 'Telefone', '#4fd865', '#15803d'], bRank: ['🏆', 'Ranking', '#ffd34d', '#b7791f'], bLug: ['🏙️', 'Lugares', '#ff7a59', '#9c2f6a'], bNY: ['🎉', 'Festas', '#5b4bd6', '#1a1145'], bCam: ['📷', 'Câmera', '#8b93a1', '#1d2129'], bFut: ['⚽', 'EuroScore', '#25b063', '#0b5a2e'], bNews: ['📰', 'Jornal', '#d9cfb6', '#7a6f55'], bOnu: ['🕊️', 'OPCE', '#6f8cf0', '#22307a'], bMapas: ['🗺️', 'Mapas', '#48d29c', '#125c46'], bWalk: ['🚶', 'Andar', '#5fd36f', '#1c6b35']
 };
-const GRID = ['bPlay', 'bUpd', 'bDesf', 'bSpot', 'bEurGov', 'bMundo', 'bEcon', 'bGov', 'bMelhor', 'bMoe', 'bFest', 'bData', 'bVoz', 'bManual', 'bBtc', 'bOnu', 'bFut', 'bNews', 'bTig', 'bTrade', 'bCall', 'bRank', 'bNY', 'bLug', 'bProt', 'bMapas', 'bAmigo', 'bAds', 'bWalk', 'bMore'], DOCK = ['bGram', 'bZap', 'bCam', 'bBank'];
+const GRID = ['bPlay', 'bPres', 'bUpd', 'bDesf', 'bSpot', 'bEurGov', 'bMundo', 'bEcon', 'bGov', 'bMelhor', 'bMoe', 'bFest', 'bData', 'bVoz', 'bManual', 'bBtc', 'bOnu', 'bFut', 'bNews', 'bTig', 'bTrade', 'bCall', 'bRank', 'bNY', 'bLug', 'bProt', 'bMapas', 'bAmigo', 'bAds', 'bWalk', 'bMore'], DOCK = ['bGram', 'bZap', 'bCam', 'bBank'];
 
 const css = document.createElement('style');
 css.textContent = `
@@ -14864,7 +14865,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798414598', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798431132', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -15548,8 +15549,85 @@ window.__rankCartas = () => {
     ocupado = false;
   }, 60000);
 }
+// ---------- app Presidência: promessas, ministros, orçamento, congresso, coletiva, decisões urgentes, boletim ----------
+{ const MES = 7 * 864e5 / 12, H = 36e5, mesN = () => Math.floor((Date.now() - Date.UTC(2026, 11, 20, 16)) / MES), ano = () => Math.floor(mesN() / 12);
+  const st = document.createElement('style'); st.textContent = `#prs{position:fixed;inset:0;z-index:9000;background:linear-gradient(160deg,#101c3a,#0a0f1a 60%);color:#fff;font:14px system-ui,sans-serif;overflow:auto;padding:0 12px 40px}
+#prs .h{position:sticky;top:0;background:#101c3a;padding:calc(env(safe-area-inset-top) + 12px) 0 8px;z-index:1}#prs .h>div{display:flex;justify-content:space-between;align-items:center;font:900 19px system-ui}
+#prs button{border:0;border-radius:11px;padding:10px 12px;background:#24345c;color:#fff;font:700 13px system-ui}#prs button:disabled{opacity:.4}#prs nav{display:flex;gap:6px;overflow-x:auto;margin-top:10px}#prs nav button{white-space:nowrap}#prs nav .on{background:#ffd166;color:#111}
+#prs .c{background:#ffffff12;border-radius:16px;padding:12px;margin-top:10px}#prs .c button{margin:8px 6px 0 0}#prs small{color:#aab4c8;display:block;margin-top:3px}#prs input{width:100%}#prs .sel{background:#1f9d55}`; document.head.appendChild(st);
+  const PROM = { aprov: ['😊 Povo mais satisfeito', s => s.aprov, 1, 3], qv: ['🏡 Melhorar a qualidade de vida', s => s.qv, 1, 2], infl: ['🛒 Baixar a inflação', s => +s.infl || 0, -1, .5], des: ['👷 Reduzir o desemprego', s => +s.des || 0, -1, .5], mil: ['🪖 Fortalecer o exército', s => s.mil, 1, 3], caixa: ['💰 Encher o cofre', s => s.caixa, 1, 1], pib: ['📈 Fazer o país crescer', s => s.pib, 1, 1] };
+  // efeitos: a = aprovação, q = qualidade de vida, s = segurança, c = custo em % do PIB
+  const MIN = { 'Economia': [['Dra. Helena Prado', 'Brilhante, mas cara', { c: .5, a: 2, q: 2 }, .03], ['Tadeu Rocha', 'Faz o básico', { c: .1, a: 1 }, .08], ['Beto Lábia', 'Carismático, vive em escândalo', { a: 5 }, .35]],
+    'Saúde': [['Dr. Caio Mendes', 'Médico respeitado', { c: .5, q: 3, a: 1 }, .03], ['Sônia Alves', 'Organizada', { c: .2, q: 1 }, .08], ['Dr. Pílula', 'Famoso na internet', { a: 3, q: -1 }, .3]],
+    'Educação': [['Profa. Lúcia Nunes', 'Sonha alto', { c: .4, q: 3 }, .04], ['Marcos Viana', 'Discreto', { c: .1, q: 1 }, .07], ['Influencer Duda', 'Popular, sem experiência', { a: 4, q: -1 }, .3]],
+    'Segurança': [['Cel. Ramos', 'Linha dura e eficiente', { c: .4, s: 4 }, .1], ['Delegada Íris', 'Investiga tudo', { c: .3, s: 2, a: 1 }, .04], ['Zé Sirene', 'Promete muito', { a: 3, s: -1 }, .3]] };
+  const LEIS = [['🚌 Passe livre estudantil', { a: 4, q: 1, c: .8 }, 45], ['🏥 Mutirão de cirurgias', { a: 3, q: 2, c: .7 }, 58], ['📚 Escola em tempo integral', { q: 3, c: 1 }, 42], ['🚓 Polícia nas ruas', { s: 4, a: 1, c: .6 }, 50], ['💸 Aumento para deputados', { a: -8, c: .3 }, 70], ['🌳 Parques em toda cidade', { q: 2, a: 2, c: .5 }, 55]];
+  const PERG = [['Os preços subiram. De quem é a culpa?', [['Assumir e explicar o plano', 3], ['Culpar o país vizinho', -2], ['“Sem comentários”', -3]]], ['Há denúncia contra um ministro. O senhor vai agir?', [['Abrir investigação', 4], ['Defender o ministro', -3], ['Mudar de assunto', -2]]], ['O hospital está lotado. E agora?', [['Anunciar mutirão e prazo', 3], ['Dizer que está tudo bem', -4], ['Prometer estudar o caso', 0]]], ['Qual foi o seu maior erro?', [['Admitir um erro de verdade', 3], ['“Não cometi nenhum”', -2], ['Fazer uma piada', 1]]]];
+  const DEC = [['🌊 Enchente em uma cidade', [['Mandar ajuda completa', { c: .8, a: 4, q: 1 }], ['Ajuda pequena', { c: .2 }], ['Esperar a água baixar', { a: -5, q: -2 }]]], ['✊ Greve nos ônibus', [['Negociar o salário', { c: .4, a: 3 }], ['Cortar o ponto', { a: -4, s: -1 }], ['Ignorar', { a: -3, q: -1 }]]], ['🔥 Incêndio na floresta', [['Enviar o exército e aviões', { c: .7, a: 3, q: 1 }], ['Só os bombeiros locais', { c: .2, a: -1 }], ['Deixar apagar sozinho', { a: -6, q: -2 }]]], ['🏭 Fábrica quer poluir para gerar empregos', [['Aceitar', { c: -.5, a: -1, q: -3 }], ['Aceitar com filtros', { c: .2, a: 2 }], ['Recusar', { q: 1, a: -1 }]]], ['💉 Surto de gripe', [['Vacinação em massa', { c: .6, q: 3, a: 2 }], ['Só campanha de aviso', { c: .1 }], ['Não fazer nada', { q: -3, a: -4 }]]], ['🌉 Ponte com rachaduras', [['Reformar já', { c: .5, s: 2, a: 2 }], ['Fechar a ponte', { a: -2, s: 1 }], ['Deixar para depois', { s: -3, a: -3 }]]]];
+  const efx = e => [['a', 'aprovação'], ['q', 'vida'], ['s', 'segurança']].filter(([k]) => e[k]).map(([k, n]) => `${e[k] > 0 ? '+' : ''}${e[k]} ${n}`).concat(e.c ? [`${e.c > 0 ? 'custa' : 'rende'} ${Math.abs(e.c)}% do PIB`] : []).join(' · ');
+  const le = c => { try { return JSON.parse(infoOf(c).pres || '{}'); } catch (e) { return {}; } };
+  const grava = async (c, P) => { const v = JSON.stringify(P); if (!(await patchJ(`econ/${c}/info`, { pres: v }))) return false; infoOf(c).pres = v; return true; };
+  const aplica = (c, e) => simEdit([c], s => { const a0 = s.shA; s.shA += e.a || 0; s.shQ += e.q || 0; if (e.s) s.segS = Math.max(0, Math.min(100, s.segS + e.s)); if (e.c) pay(s, e.c / 100 * s.pib); s.aprov = Math.max(0, Math.min(100, s.aprov + s.shA - a0)); });
+  let aba = 'urg', ocup = false;
+  const nota = s => Math.max(0, Math.min(10, s.aprov * .05 + s.qv * .03 + Math.max(0, 10 - (+s.infl || 0)) * .1 + Math.max(0, 15 - (+s.des || 0)) * .07)).toFixed(1);
+  // salva a escolha primeiro (para não valer duas vezes) e depois aplica no país
+  async function faz(muda, efeito, msg) {
+    const c = myCountry(); if (ocup || !c) return; ocup = true;
+    try {
+      await loadEcon(); const antes = infoOf(c).pres, P = le(c);
+      if (muda(P) === false) return;
+      if (!(await grava(c, P))) return toast('Sem conexão. Nada foi alterado.');
+      if (efeito && !(await aplica(c, efeito))) { await patchJ(`econ/${c}/info`, { pres: antes || null }); infoOf(c).pres = antes; return toast('Não consegui salvar. Tente de novo.'); }
+      if (msg) toast(msg);
+    } catch (e) { toast('Sem conexão agora.'); } finally { ocup = false; desenha(); }
+  }
+  const tela = {
+    urg(c, P) { if (P.dn && Date.now() < P.dn) { const m = Math.ceil((P.dn - Date.now()) / 6e4); return `<div class="c">🕊️ Tudo calmo. Próxima decisão em <b>${Math.floor(m / 60)}h ${m % 60}min</b>.${P.du ? `<small>Última: ${escH(P.du)}</small>` : ''}</div>`; }
+      const i = (P.di || 0) % DEC.length, [t, ops] = DEC[i]; return `<div class="c"><b>${t}</b><small>O que você decide, presidente?</small>${ops.map((o, j) => `<button data-d="${j}">${o[0]}<small>${efx(o[1])}</small></button>`).join('')}</div>`; },
+    prom(c, P) { const s = E.sim[c], p = P.pr;
+      if (p && p.a === ano()) return `<div class="c"><b>Suas promessas deste ano</b><small>Cobradas quando o ano do jogo acabar.</small></div>` + p.l.map(([k, v]) => { const [n, f, d, min] = PROM[k], ok = (f(s) - v) * d >= min; return `<div class="c">${n}<small>${ok ? '✅ No caminho' : '⏳ Ainda não cumprida'}</small></div>`; }).join('');
+      const velha = p && !p.ok; return (velha ? `<div class="c"><b>O ano acabou!</b><button data-cobra>Prestar contas ao povo</button></div>` : `<div class="c"><b>Escolha 3 promessas</b><small>Cumprir dá aprovação; quebrar tira.</small>${Object.entries(PROM).map(([k, v]) => `<button data-p="${k}" class="${esc.has(k) ? 'sel' : ''}">${v[0]}</button>`).join('')}<br><button data-promete ${esc.size === 3 ? '' : 'disabled'}>📋 Prometer (${esc.size}/3)</button></div>`); },
+    min(c, P) { const M = P.mi || {}; return Object.entries(MIN).map(([pasta, l]) => `<div class="c"><b>${pasta}</b><small>${M[pasta] != null ? 'No cargo: ' + l[M[pasta]][0] : 'Cargo vago'}</small>${l.map((m, j) => M[pasta] === j ? '' : `<button data-m="${pasta}|${j}">${m[0]}<small>${m[1]}<br>${efx(m[2])}</small></button>`).join('')}</div>`).join(''); },
+    orc(c, P) { if (P.or === ano()) return '<div class="c">✅ O orçamento deste ano do jogo já foi aprovado.</div>';
+      return `<div class="c"><b>Orçamento anual: 2% do PIB</b><small>Divida os 100 pontos. Uma vez por ano do jogo (7 dias).</small>${['🏥 Saúde', '🎓 Educação', '🚓 Segurança', '🎉 Programas sociais'].map((n, i) => `<div style="margin-top:10px">${n}: <b id="ov${i}">25</b><input type="range" min="0" max="100" step="5" value="25" data-o="${i}"></div>`).join('')}<button data-orc>Aprovar orçamento</button></div>`; },
+    cong(c, P) { if (P.co === mesN()) return `<div class="c">🏛️ O Congresso volta no próximo mês do jogo.<small>${escH(P.cr || '')}</small></div>`;
+      return '<div class="c"><small>Uma votação por mês do jogo. Aprovação alta ajuda; negociar dá +15 votos.</small></div>' + LEIS.map((l, i) => { const v = Math.max(5, Math.min(95, Math.round(l[2] + (E.sim[c].aprov - 50) * .6))); return `<div class="c"><b>${l[0]}</b><small>${efx(l[1])}<br>Chance: ${v}%</small><button data-l="${i}|0">Votar</button><button data-l="${i}|1">Negociar (0,3% do PIB)</button></div>`; }).join(''); },
+    col(c, P) { if (P.cl === mesN()) return '<div class="c">📰 A próxima coletiva é no mês que vem do jogo.</div>'; const i = (mesN() + c.length) % PERG.length, [q, ops] = PERG[i]; return `<div class="c"><small>🎤 Um repórter pergunta:</small><b>${q}</b>${ops.map((o, j) => `<button data-q="${i}|${j}">${o[0]}</button>`).join('')}</div>`; },
+    bol(c, P) { const s = E.sim[c], n = nota(s); return `<div class="c" style="text-align:center"><small>Nota do seu mandato agora</small><div style="font:900 56px system-ui;color:${n >= 7 ? '#4ade80' : n >= 5 ? '#ffd166' : '#ff6b5b'}">${n}</div>Aprovação ${Math.round(s.aprov)}% · Vida ${Math.round(s.qv)} · Inflação ${(+s.infl || 0).toFixed(1)}% · Desemprego ${(+s.des || 0).toFixed(1)}%</div>` + Object.entries(P.bo || {}).slice(-6).reverse().map(([m, v]) => `<div class="c">Mês ${+m + 1}: <b>${v}</b></div>`).join(''); }
+  };
+  const ABAS = { urg: '⚠️ Urgente', prom: '📋 Promessas', min: '👔 Ministros', orc: '💰 Orçamento', cong: '🏛️ Congresso', col: '📰 Coletiva', bol: '📊 Boletim' };
+  const esc = new Set();
+  function desenha() {
+    const d = document.getElementById('prs'), c = myCountry(); if (!d || !c || !E.sim[c]) return; const y = d.scrollTop;
+    d.innerHTML = `<div class="h"><div><span>🏛️ Presidência</span><button data-x>✕</button></div><nav>${Object.entries(ABAS).map(([k, n]) => `<button data-t="${k}" class="${k === aba ? 'on' : ''}">${n}</button>`).join('')}</nav></div>${tela[aba](c, le(c))}`;
+    d.scrollTop = y; const on = d.querySelector('nav .on'); on && (d.querySelector('nav').scrollLeft = on.offsetLeft - 60);
+  }
+  async function abre() {
+    const c = myCountry(); if (!c) return toast('Entre com a letra do seu país primeiro.');
+    try { await loadEcon(); } catch (e) {} if (!E.sim[c]) return toast('Sem conexão agora.');
+    document.getElementById('prs')?.remove(); const d = document.createElement('div'); d.id = 'prs'; document.body.appendChild(d);
+    d.oninput = e => { const o = e.target.dataset.o; if (o != null) d.querySelector('#ov' + o).textContent = e.target.value; };
+    d.onclick = e => { const b = e.target.closest('button'); if (!b) return; const D = b.dataset, S = () => E.sim[c];
+      if ('x' in D) return d.remove(); if (D.t) { aba = D.t; d.scrollTop = 0; return desenha(); }
+      if (D.p) { esc.has(D.p) ? esc.delete(D.p) : esc.size < 3 && esc.add(D.p); return desenha(); }
+      if ('promete' in D) return faz(P => { if (esc.size !== 3 || (P.pr && P.pr.a === ano())) return false; P.pr = { a: ano(), l: [...esc].map(k => [k, PROM[k][1](S())]) }; }, null, '📋 Promessas feitas!');
+      if ('cobra' in D) { const p = le(c).pr; if (!p || p.ok) return; const feitas = p.l.filter(([k, v]) => (PROM[k][1](S()) - v) * PROM[k][2] >= PROM[k][3]).length, a = [-8, -3, 3, 8][feitas]; return faz(P => { if (!P.pr || P.pr.ok) return false; P.pr.ok = 1; }, { a }, `Você cumpriu ${feitas} de 3 promessas (${a > 0 ? '+' : ''}${a} aprovação).`); }
+      if (D.d != null) { const P0 = le(c), dec = DEC[(P0.di || 0) % DEC.length], o = dec[1][+D.d]; return faz(P => { if (P.dn && Date.now() < P.dn) return false; P.di = (P.di || 0) + 1; P.dn = Date.now() + 5 * H + Math.round(Math.random() * H); P.du = `${dec[0]}: ${o[0]}`; }, o[1], 'Decisão tomada!'); }
+      if (D.m) { const [p, j] = D.m.split('|'), m = MIN[p][+j], azar = Math.random() < m[3]; return faz(P => { P.mt = P.mt || {}; if (P.mt[p] === mesN()) { toast('Essa pasta só troca de novo no mês que vem do jogo.'); return false; } P.mt[p] = mesN(); (P.mi = P.mi || {})[p] = +j; }, azar ? Object.assign({}, m[2], { a: (m[2].a || 0) - 6 }) : m[2], azar ? `😬 Escândalo! ${m[0]} já começou mal (-6 aprovação).` : `${m[0]} assumiu.`); }
+      if ('orc' in D) { const v = [0, 1, 2, 3].map(i => +d.querySelector(`[data-o="${i}"]`).value), t = v.reduce((a, b) => a + b, 0); if (t !== 100) return toast(`A soma precisa dar 100. Está em ${t}.`); return faz(P => { if (P.or === ano()) return false; P.or = ano(); }, { q: +((v[0] + v[1]) / 25).toFixed(1), s: +(v[2] / 12).toFixed(1), a: +(v[3] / 12).toFixed(1), c: 2 }, '💰 Orçamento aprovado!'); }
+      if (D.l) { const [i, neg] = D.l.split('|').map(Number), l = LEIS[i], votos = Math.max(5, Math.min(95, l[2] + (S().aprov - 50) * .6 + neg * 15)), passou = Math.random() * 100 < votos, efe = passou ? Object.assign({}, l[1], { c: l[1].c + neg * .3 }) : { c: neg * .3 }; return faz(P => { if (P.co === mesN()) return false; P.co = mesN(); P.cr = `${l[0]}: ${passou ? 'aprovada' : 'rejeitada'}`; }, efe, passou ? '✅ O Congresso aprovou!' : '❌ O Congresso rejeitou.'); }
+      if (D.q) { const [i, j] = D.q.split('|').map(Number), a = PERG[i][1][j][1]; return faz(P => { if (P.cl === mesN()) return false; P.cl = mesN(); }, { a }, `A imprensa reagiu (${a > 0 ? '+' : ''}${a} aprovação).`); }
+    };
+    desenha();
+    const P = le(c), m = mesN(); if (!SANDBOX && !(P.bo || {})[m]) { P.bo = P.bo || {}; P.bo[m] = nota(E.sim[c]); grava(c, P).catch(() => {}); }
+  }
+  const b = document.getElementById('bPres'); if (b) b.onclick = abre;
+  // avisa quando chega uma decisão urgente
+  let avisou = 0;
+  setInterval(() => { const c = myCountry(); if (SANDBOX || !c || !E.loaded) return; const dn = le(c).dn || 0; if (Date.now() >= dn && avisou !== dn + 1) { avisou = dn + 1; toast('⚠️ Decisão urgente esperando no app Presidência'); } }, 90000);
+}
 // ---------- app Atualizações: cada etapa é uma atualização grande, com as pequenas dentro ----------
-{ const ETAPAS = [["Fundação", "🌍", "#2f7de1", "19–20/12", ["Escolha de país ao vivo", "Mapa novo, fronteiras e bandeiras", "Cidades com prédios e portos", "Palácio do Governo: leis, obras e Banco Central", "OPCE, a organização de paz"]], ["Terra Viva", "🏞️", "#2e9e5b", "21/12", ["Zelkovia entra no jogo", "Estradas, pontes e rios", "Aeroportos e investigação de crimes", "Cidades turísticas em 1ª pessoa", "Editor de terreno", "Eurogram e mapas 2D"]], ["Estações e Celular", "📱", "#7a55e0", "22/12", ["O painel virou um celular", "EuroZap, Banco e Câmera", "Estações do ano, dia e noite", "Comércio, tropas e protestos", "Copa e ligas de futebol", "Lazarus e o Executor"]], ["Cultura", "🎸", "#d6457a", "23/12", ["Banda two.sinks e rádio", "Praia da Baleia e Castelo do Gelo", "Eurásia Notícias", "Festas do calendário", "Palácio, museu, tribunal e trem-bala", "Copa do Mundo"]], ["Aventura", "⚽", "#e07b25", "24/12", ["Morro dos Palhaxotas", "Operação no Morro e monstro do mar", "EuroScore com lances ao vivo", "Mensagens privadas no Eurogram", "Bombeiros e moedas", "App Governo"]], ["Natal", "🎄", "#c0392b", "25/12", ["Amigo Secreto", "MC Donão e Sportiy", "Bitcoin e ranking", "Mundo real no globo", "Guerras, alianças e unificação", "EurGov"]], ["Identidade", "🪪", "#138f8a", "26/12", ["Eleições", "Telefones com DDD", "População nova", "Jamile nos pontos turísticos", "Banda Os Gamers", "80 regimes e golpe de Estado"]], ["Poder e Povo", "🏅", "#c9971c", "27/12", ["Desfile e visita presidencial", "Prêmio Nobel", "Cidades que crescem sozinhas", "Prédios organizados", "Moradores com corpos variados", "Fim do botão Construir e das construções dos jogadores", "Este app de Atualizações"]]];   // etapa nova: acrescentar no fim de ETAPAS
+{ const ETAPAS = [["Fundação", "🌍", "#2f7de1", "19–20/12", ["Escolha de país ao vivo", "Mapa novo, fronteiras e bandeiras", "Cidades com prédios e portos", "Palácio do Governo: leis, obras e Banco Central", "OPCE, a organização de paz"]], ["Terra Viva", "🏞️", "#2e9e5b", "21/12", ["Zelkovia entra no jogo", "Estradas, pontes e rios", "Aeroportos e investigação de crimes", "Cidades turísticas em 1ª pessoa", "Editor de terreno", "Eurogram e mapas 2D"]], ["Estações e Celular", "📱", "#7a55e0", "22/12", ["O painel virou um celular", "EuroZap, Banco e Câmera", "Estações do ano, dia e noite", "Comércio, tropas e protestos", "Copa e ligas de futebol", "Lazarus e o Executor"]], ["Cultura", "🎸", "#d6457a", "23/12", ["Banda two.sinks e rádio", "Praia da Baleia e Castelo do Gelo", "Eurásia Notícias", "Festas do calendário", "Palácio, museu, tribunal e trem-bala", "Copa do Mundo"]], ["Aventura", "⚽", "#e07b25", "24/12", ["Morro dos Palhaxotas", "Operação no Morro e monstro do mar", "EuroScore com lances ao vivo", "Mensagens privadas no Eurogram", "Bombeiros e moedas", "App Governo"]], ["Natal", "🎄", "#c0392b", "25/12", ["Amigo Secreto", "MC Donão e Sportiy", "Bitcoin e ranking", "Mundo real no globo", "Guerras, alianças e unificação", "EurGov"]], ["Identidade", "🪪", "#138f8a", "26/12", ["Eleições", "Telefones com DDD", "População nova", "Jamile nos pontos turísticos", "Banda Os Gamers", "80 regimes e golpe de Estado"]], ["Poder e Povo", "🏅", "#c9971c", "27/12", ["Desfile e visita presidencial", "Prêmio Nobel", "Cidades que crescem sozinhas", "Prédios organizados", "Moradores com corpos variados", "Fim do botão Construir e das construções dos jogadores", "Este app de Atualizações"]], ["Presidência", "👔", "#2f4fa8", "28/12", ["Promessas de campanha", "Ministros com personalidade", "Orçamento anual", "Votação no Congresso", "Coletiva de imprensa", "Decisões urgentes", "Boletim do mandato"]]];   // etapa nova: acrescentar no fim de ETAPAS
   const st = document.createElement('style'); st.textContent = `#upd{position:fixed;inset:0;z-index:9000;background:#0a0f1a;color:#fff;font:15px system-ui,sans-serif;overflow:auto;padding:0 14px 40px}
 #upd .h{position:sticky;top:0;background:#0a0f1a;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 14px) 0 12px;font:900 21px system-ui,sans-serif}#upd .h button{border:0;border-radius:12px;padding:8px 13px;background:#1d2a44;color:#fff;font-size:16px}
 #upd h4{margin:18px 2px 4px;color:#8c97ab;font:700 12px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em}
@@ -15567,9 +15645,10 @@ window.__rankCartas = () => {
     ['#4a0713', '#c0392b', `<path d="M320 20l32 45h-17l34 45h-20l32 40H259l32-40h-20l34-45h-17Z" fill="#1f7a46"/><path d="M320 6l5 10 11 1-8 8 2 11-10-5-10 5 2-11-8-8 11-1Z" fill="#ffd166"/>` + R(9, i => `<circle cx="${295 + (i * 23) % 55}" cy="${55 + (i * 31) % 85}" r="4" fill="${['#ffd166', '#ff5964', '#7fe0ff'][i % 3]}"/>`) + R(45, (i, x, y) => `<circle cx="${x}" cy="${(y * 1.8) % 160}" r="${1 + i % 3}" fill="#fff" opacity=".65"/>`)],
     ['#052e33', '#1fb5a8', R(7, i => `<path d="M${330 - i * 3} ${160}C${230 - i * 14} ${40 - i * 6} ${430 + i * 6} ${10 - i * 9} ${345 + i * 8} 160" fill="none" stroke="#bff7ee" stroke-width="2" opacity=".35"/>`) + `<rect x="225" y="55" width="125" height="80" rx="10" fill="#eafffb" transform="rotate(-8 287 95)"/><g transform="rotate(-8 287 95)" fill="#138f8a"><circle cx="255" cy="85" r="13"/><path d="M237 122q18-32 36 0Z"/><path d="M284 76h52v8h-52zM284 93h40v7h-40zM284 109h48v7h-48z"/></g>`],
     ['#1c1304', '#c9971c', R(16, i => `<path d="M320 75L${320 + 260 * Math.cos(i * .3927)} ${75 + 260 * Math.sin(i * .3927)}L${320 + 260 * Math.cos(i * .3927 + .17)} ${75 + 260 * Math.sin(i * .3927 + .17)}Z" fill="#ffe08a" opacity=".13"/>`) + `<path d="M292 20h18l14 40-18 6ZM348 20h-18l-14 40 18 6Z" fill="#c0392b"/><circle cx="320" cy="90" r="38" fill="#ffd34d" stroke="#fff0a8" stroke-width="5"/><path d="M320 66l7 16 17 2-13 12 4 17-15-9-15 9 4-17-13-12 17-2Z" fill="#a8760a"/>`],
+    ['#0d1b4c', '#4a63c8', `<path d="M255 70L325 30l70 40Z" fill="#fff"/><path d="M262 76h126v10H262zM255 142h140v12H255z" fill="#e8ecff"/>${[0,1,2,3,4].map(i => `<rect x="${270 + i * 26}" y="88" width="10" height="52" fill="#fff"/>`).join('')}<path d="M325 30V6h26l-7 7 7 7h-26" fill="#ffd166"/>`],
   ];
   const fundo = i => { const [a, b, d] = ARTE[i % ARTE.length]; return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 160" preserveAspectRatio="xMaxYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="400" height="160" fill="url(#g)"/>${d}</svg>`)}")`; };
-  const card = (e, i, aberto) => `<details${aberto ? ' open' : ''}><summary><span class="i">${e[1]}</span><div><b>Etapa ${i + 1} · ${e[0]}</b><small>${e[3]} · ${e[4].length} novidades</small></div></summary><ul>${e[4].map(t => `<li>${t}</li>`).join('')}</ul>${i < 7 ? `<button class="vis" data-v="${i + 1}">🕰️ Visitar essa versão</button>` : ''}</details>`;
+  const card = (e, i, aberto) => `<details${aberto ? ' open' : ''}><summary><span class="i">${e[1]}</span><div><b>Etapa ${i + 1} · ${e[0]}</b><small>${e[3]} · ${e[4].length} novidades</small></div></summary><ul>${e[4].map(t => `<li>${t}</li>`).join('')}</ul>${i < ETAPAS.length - 1 ? `<button class="vis" data-v="${i + 1}">🕰️ Visitar essa versão</button>` : ''}</details>`;
   const b = document.getElementById('bUpd'); if (b) b.onclick = () => {
     document.getElementById('upd')?.remove(); const d = document.createElement('div'); d.id = 'upd';
     d.innerHTML = `<div class="h"><span>🚀 Atualizações</span><button>✕</button></div><h4>Atual</h4>${card(ETAPAS[ETAPAS.length - 1], ETAPAS.length - 1, true)}<h4>Passado</h4>${ETAPAS.slice(0, -1).map((e, i) => card(e, i)).reverse().join('')}`;
@@ -16061,7 +16140,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798414598';
+const BUILD = '1798431132';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
