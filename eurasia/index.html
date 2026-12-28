@@ -1034,7 +1034,7 @@ void main(){
   float fd=length(vW-cameraPosition); float ff=smoothstep(uFogN,uFogF,fd);
   float er=length(vW.xz/uWall); ff=max(ff,smoothstep(.55,.98,er));
   col=mix(col,uFog,ff); a=mix(a,1.,ff);
-  float la=-vW.z/${EK.toFixed(4)}-${ELAT}.; float gelo=max(smoothstep(74.,77.,la+noise(xz*.02)*5.), smoothstep(60.,63.,-la+noise(xz*.015)*6.)); col=mix(col,vec3(.72,.8,.86),gelo); a=max(a,gelo);
+  float la=-vW.z/${EK.toFixed(4)}-${ELAT}.; float gelo=max(smoothstep(74.,77.,la+noise(xz*.02)*5.), smoothstep(74.,77.,-la+noise(xz*.015)*5.)); col=mix(col,vec3(.72,.8,.86),gelo); a=max(a,gelo);
   gl_FragColor=vec4(col,a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -2265,7 +2265,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798486444' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798486975' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -7052,7 +7052,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (!window.__TUR || C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798486444').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798486444', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798486975').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798486975', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8477,8 +8477,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798486444', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798486444', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798486975', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798486975', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10735,7 +10735,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798486444" poster="nv/${escH(P.video)}.jpg?v=1798486444" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798486975" poster="nv/${escH(P.video)}.jpg?v=1798486975" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -15152,7 +15152,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798486444', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798486975', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -16353,7 +16353,7 @@ const clock = new THREE.Clock();
 function clampTarget() {
   const t = controls.target;
   const NT = window.__NT;   // the new land south of Eurásia can be visited too
-  t.x = THREE.MathUtils.clamp(t.x, NT ? Math.min(-WW / 2, NT.x0) : -WW / 2, WW / 2); t.z = THREE.MathUtils.clamp(t.z, -WH / 2, NT ? NT.z1 : WH / 2);
+  t.x = THREE.MathUtils.clamp(t.x, NT ? Math.min(-WW / 2, NT.wx0) : -WW / 2, WW / 2); t.z = THREE.MathUtils.clamp(t.z, -WH / 2, NT ? NT.z1 : WH / 2);
   const chaoDe = (x, z) => NT && NT.dentro(x, z) ? NT.h(x, z) : Math.abs(x) <= WW / 2 && Math.abs(z) <= WH / 2 ? Math.max(0, yOf(hAtW(x, z))) : 0;
   const gy = chaoDe(t.x, t.z);
   t.y += (gy - t.y) * 0.08;
@@ -16445,7 +16445,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798486444';
+const BUILD = '1798486975';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
@@ -16466,17 +16466,19 @@ window.__ready = true; window.__stats = () => ({ LITE, ...objStats(), dpr, calls
 requestAnimationFrame(tick);
 /* A nova terra ao sul de Eurásia: relevo e cores tirados dos desenhos (nt/gera.py), com a natureza de cada região em 3D */
 {
-const W = 2000, H = W * 9 / 16, X0 = -420 - W / 2, Z0 = WH / 2 + 10;
+const W = 1700, H = W * 9 / 16, X0 = -420 - W / 2, Z0 = WH / 2 + 10;
 const DW = 1024, DH = 576, GW = 2048, GH = 1152;   // control map from the drawings; the real heights are modelled on a finer grid
-let D = null, HG = null;
-const px = (x, z) => [(x - X0) / W * DW - .5, (z - Z0) / H * DH - .5];
+let D = null, HG = null, biomaMisto = null;
+const CX = X0 + W / 2, cosL = z => Math.max(.3, Math.cos(z / ER + E22));
+const xd = (x, z) => CX + (x - CX) * cosL(z), xw = (x, z) => CX + (x - CX) / cosL(z);   // world → drawing, drawing → world
+const px = (x, z) => [(xd(x, z) - X0) / W * DW - .5, (z - Z0) / H * DH - .5];
 const amostra = (i, j) => (i < 0 || j < 0 || i >= DW || j >= DH ? 0 : D[(j * DW + i) * 4]);
-const altH = (x, z) => { if (!HG) return -.3; const u = (x - X0) / W * GW - .5, v = (z - Z0) / H * GH - .5, i = Math.floor(u), j = Math.floor(v);
+const altH = (x, z) => { if (!HG) return -.3; const u = (xd(x, z) - X0) / W * GW - .5, v = (z - Z0) / H * GH - .5, i = Math.floor(u), j = Math.floor(v);
   if (i < 0 || j < 0 || i >= GW - 1 || j >= GH - 1) return -.3; const a = u - i, b = v - j, k = j * GW + i;
   return (HG[k] * (1 - a) + HG[k + 1] * a) * (1 - b) + (HG[k + GW] * (1 - a) + HG[k + GW + 1] * a) * b; };
 const alt = (x, z) => altH(x, z) * HS * exag;   // world units
-const bioma = (x, z) => { if (!D) return 0; const i = Math.round((x - X0) / W * DW - .5), j = Math.round((z - Z0) / H * DH - .5); return i < 0 || j < 0 || i >= DW || j >= DH ? 0 : D[(j * DW + i) * 4 + 1]; };
-window.__NT = { x0: X0, x1: X0 + W, z0: Z0, z1: Z0 + H, h: (x, z) => Math.max(0, alt(x, z)), bioma, dentro: (x, z) => x > X0 && x < X0 + W && z > Z0 && z < Z0 + H };
+const bioma = (x, z) => { if (!D) return 0; const i = Math.round((xd(x, z) - X0) / W * DW - .5), j = Math.round((z - Z0) / H * DH - .5); return i < 0 || j < 0 || i >= DW || j >= DH ? 0 : D[(j * DW + i) * 4 + 1]; };
+window.__NT = { x0: X0, x1: X0 + W, z0: Z0, z1: Z0 + H, h: (x, z) => Math.max(0, alt(x, z)), bioma, wx0: xw(X0, Z0 + H), wx1: xw(X0 + W, Z0 + H), dentro: (x, z) => z > Z0 && z < Z0 + H && Math.abs(xd(x, z) - CX) < W / 2 };
 
 const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 (async () => {
@@ -16496,6 +16498,19 @@ const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = (
   for (let i = 0; i < N; i++) { const b = D[i * 4 + 1]; P0[0][i] = b >= 1 && b <= 5 ? 1 : 0; P0[1][i] = D[i * 4] / 255; P0[2][i] = D[i * 4 + 2] / 255; P0[3][i] = b === 5 ? 1 : 0; }
   const bi = (A, u, v) => { u = Math.max(0, Math.min(DW - 1.001, u)); v = Math.max(0, Math.min(DH - 1.001, v)); const i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * DW + i;
     return (A[k] * (1 - a) + A[k + 1] * a) * (1 - b) + (A[k + DW] * (1 - a) + A[k + DW + 1] * a) * b; };
+  // each region fades into the next one over a wide, ragged band
+  const BW = [], DOM = new Uint8Array(N);
+  { const R = 11, borra = (A, lin, col, p, q) => { const O = new Float32Array(N); for (let l = 0; l < lin; l++) { let soma = 0; const at = c => A[l * p + Math.max(0, Math.min(col - 1, c)) * q]; for (let c = -R; c <= R; c++) soma += at(c); for (let c = 0; c < col; c++) { O[l * p + c * q] = soma / (2 * R + 1); soma += at(c + R + 1) - at(c - R); } } return O; };
+    const S = [];
+    for (let b = 1; b <= 5; b++) { let A = new Float32Array(N); for (let i = 0; i < N; i++) A[i] = D[i * 4 + 1] === b ? 1 : 0; for (let k = 0; k < 2; k++) A = borra(borra(A, DH, DW, DW, 1), DW, DH, 1, DW); S[b] = A; BW[b] = new Float32Array(N); await new Promise(ok => setTimeout(ok, 0)); }
+    const w = [0, 0, 0, 0, 0, 0];
+    for (let y = 0; y < DH; y++) { if (y % 96 === 95) await new Promise(ok => setTimeout(ok, 0));
+      for (let x = 0; x < DW; x++) { const i = y * DW + x, u = x + (fbm(x / 24, y / 24) - .5) * 56, v = y + (fbm(x / 24 + 50, y / 24) - .5) * 56; let soma = 0;
+        for (let b = 1; b <= 5; b++) { w[b] = bi(S[b], u, v) * Math.max(.05, 1 + (nz(x / 6 + b * 31, y / 6) - .5) * 1.5); soma += w[b]; }
+        let melhor = 1; if (soma > .02) { for (let b = 1; b <= 5; b++) { BW[b][i] = w[b] / soma; if (w[b] > w[melhor]) melhor = b; } } else { melhor = D[i * 4 + 1] >= 1 && D[i * 4 + 1] <= 5 ? D[i * 4 + 1] : 2; BW[melhor][i] = 1; }
+        DOM[i] = melhor; } } }
+  biomaMisto = (x, z) => { const b = bioma(x, z); if (b < 1 || b > 5) return b; const [u, v] = px(x, z), i = Math.max(0, Math.min(DH - 1, Math.round(v))) * DW + Math.max(0, Math.min(DW - 1, Math.round(u)));
+    let t = ru(Math.floor(x * 3), Math.floor(z * 3)); for (let k = 1; k <= 5; k++) { t -= BW[k][i]; if (t <= 0) return k; } return DOM[i]; };
   const hg = new Float32Array(GW * GH), passo = W / GW;
   for (let y = 0; y < GH; y++) {
     if (y % 48 === 47) await new Promise(ok => setTimeout(ok, 0));
@@ -16508,12 +16523,12 @@ const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = (
       if (b === 6) h = -.025 - fbm(wx / 9, wz / 9) * .02;
       else if (c < .5) h = -.012 - (.5 - c) * .55;
       else {
-        const costa = lisa(.5, .95, c), m = bi(P0[1], u, v), cr = bi(P0[2], u, v), rosa = bi(P0[3], u, v);
+        const costa = lisa(.5, .95, c), m = bi(P0[1], u, v), cr = bi(P0[2], u, v), rosa = bi(BW[5], u, v), p1 = bi(BW[1], u, v), p4 = lisa(.2, .8, bi(BW[4], u, v));
         const base = .008 + costa * .02;
         const monte = m > .01 || cr > .01 ? m * (.16 + crista(wx / 62, wz / 62) * .95) + cr * crista(wx / 24 + 9, wz / 24) * .42 : 0;
         h = base + costa * (fbm(wx / 85, wz / 85, 4) * .11 + fbm(wx / 14, wz / 14) * .022 - .035) + monte * costa;
-        if (b === 4) { h = .009 + fbm(wx / 11, wz / 11) * .012; if (fbm(wx / 26 + 3, wz / 26) < .43) h = -.012; }
-        else if (b === 1) h += fbm(wx / 34 + 7, wz / 34) * .07 * costa;
+        h += fbm(wx / 34 + 7, wz / 34) * .07 * costa * p1;
+        if (p4 > 0) { let brejo = .009 + fbm(wx / 11, wz / 11) * .012; if (fbm(wx / 26 + 3, wz / 26) < .43) brejo = -.012; h = h * (1 - p4) + brejo * p4; }
         if (rosa > .02) { const fenda = 1 - Math.abs(fbm(wx / 30 + 80, wz / 30) * 2 - 1);
           const gelo = .012 + lisa(.5, .66, c) * (.13 + fbm(wx / 55, wz / 55) * .14 + fbm(wx / 9, wz / 9) * .018) - lisa(.9, .99, fenda) * .08 + m * crista(wx / 45, wz / 45) * .75;
           h = h * (1 - rosa) + gelo * rosa; }
@@ -16545,10 +16560,11 @@ const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = (
   const B1 = new Uint8Array(N * 4), B2 = new Uint8Array(N * 4), B3 = new Uint8Array(N * 4);
   for (let y = 0; y < DH; y++) for (let x = 0; x < DW; x++) { const i = y * DW + x, k = i * 4, gx = x * GW / DW | 0, gy = y * GH / DH | 0, h = hg[gy * GW + gx], b = D[k + 1], m = D[k] / 255;
     let grama = 0, mata = 0, seco = 0, areia = 0, pedra = 0, neve = 0, rosa = 0; const r = fbm(x / 9, y / 9);
-    if (b === 1) mata = 1; else if (b === 3) { seco = .6; grama = .4 * r + .2; mata = r > .68 ? .25 : 0; } else if (b === 4) { mata = .6; grama = .5; } else if (b === 5) rosa = 1;
-    else if (b === 2) { grama = 1; mata = lisa(.56, .72, fbm(x / 21 + 5, y / 21)) * .9; } else { grama = .3; areia = .4; }
-    if (b !== 5 && m > .25) { pedra = m * .7; grama *= 1 - m * .6; mata *= 1 - m * .7; }
-    if (b === 2 && h > .5) neve = lisa(.5, .85, h) * 1.4;
+    if (b >= 1 && b <= 5) { const w1 = BW[1][i], w2 = BW[2][i], w3 = BW[3][i], w4 = BW[4][i]; rosa = BW[5][i];
+      mata = w1 + w3 * (r > .68 ? .25 : 0) + w4 * .6 + w2 * lisa(.56, .72, fbm(x / 21 + 5, y / 21)) * .9;
+      seco = w3 * .6; grama = w2 + w3 * (.4 * r + .2) + w4 * .5; } else { grama = .3; areia = .4; }
+    if (rosa < .5 && m > .25) { pedra = m * .7; grama *= 1 - m * .6; mata *= 1 - m * .7; }
+    if (rosa < .5 && h > .5) neve = lisa(.5, .85, h) * 1.4;
     B1.set([grama * 255, mata * 255, seco * 255, 255], k); B2.set([areia * 255, Math.min(255, pedra * 255), Math.min(255, neve * 255), 255], k); B3.set([0, 0, rosa * 255, 255], k); }
   const dtx = a => { const t = new THREE.DataTexture(a, DW, DH, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
   const bt = [dtx(B1), dtx(B2), dtx(B3)];
@@ -16556,7 +16572,7 @@ const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = (
   const beira = i => LOT[i] && ((LOT[i + 1] && LOT[i + 1] !== LOT[i]) || (LOT[i + DW] && LOT[i + DW] !== LOT[i]) || (LOT[i - 1] && LOT[i - 1] !== LOT[i]) || (LOT[i - DW] && LOT[i - DW] !== LOT[i]));
   const dc = document.createElement('canvas'); dc.width = DW; dc.height = DH; const dg = dc.getContext('2d');
   const dt = new THREE.CanvasTexture(dc); dt.colorSpace = THREE.SRGBColorSpace;
-  const lotes = window.__ntLotes || [], lugar = P => [X0 + P.u * W, Z0 + P.v * H];
+  const lotes = window.__ntLotes || [], lugar = P => [xw(X0 + P.u * W, Z0 + P.v * H), Z0 + P.v * H];
   window.__NT.lote = id => lugar(lotes[id - 30]);
   window.__ntPick = (u, v) => { const n = LOT[Math.min(DH - 1, v * DH | 0) * DW + Math.min(DW - 1, u * DW | 0)]; return n ? n + 29 : -1; };
   const rgb = hex => { const n = parseInt(String(hex).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
@@ -16569,7 +16585,7 @@ const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = (
   // the drawn map of the panel, in the same style as Eurásia's: flat colours and thin borders
   window.__ntMapa = (cv, sel, dono, corDe) => { if (!cv) return; const x = cv.getContext('2d'), im = x.createImageData(DW, DH), tons = { 1: [30, 84, 62], 2: [58, 128, 62], 3: [138, 128, 52], 4: [40, 108, 84], 5: [168, 92, 126], 6: [58, 128, 62] };
     const donos = {}; for (const P of lotes) { const o = dono(P.id); if (o) donos[P.id - 29] = rgb(corDe(o)); }
-    for (let i = 0; i < DW * DH; i++) { const n = LOT[i], b = D[i * 4 + 1]; let c = [13, 34, 54];
+    for (let i = 0; i < DW * DH; i++) { const n = LOT[i], b = D[i * 4 + 1] >= 1 && D[i * 4 + 1] <= 5 ? DOM[i] : D[i * 4 + 1]; let c = [13, 34, 54];
       if (n) { const v = (n * 53) % 5 - 2, t = donos[n] || tons[b] || tons[2]; c = donos[n] ? t : [t[0] + v * 6, t[1] + v * 7, t[2] + v * 4];
         if (beira(i)) c = [c[0] * .42, c[1] * .42, c[2] * .42]; }
       else if (b === 7) c = [196, 140, 170];
@@ -16600,22 +16616,22 @@ const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = (
     const rp = window.__rivPatch; window.__rivPatch = null; baseComp(sh, r); window.__rivPatch = rp;
     Object.assign(sh.uniforms, { uHeight: { value: alturaT }, uBio1: { value: bt[0] }, uBio2: { value: bt[1] }, uBio3: { value: bt[2] }, uGrad: { value: gradT }, uPol: { value: 0 }, uHyp: { value: 0 }, uContour: { value: 0 }, uDono: { value: dt }, uDonoOn: tU.uPol });
     const troca = (s, a, b) => { if (!(typeof a === 'string' ? s.includes(a) : a.test(s))) console.warn('nova terra: shader', String(a)); return s.replace(a, b); };
-    sh.vertexShader = troca(sh.vertexShader, /float terrH\(vec2 w\)\{[\s\S]*?\n\}/, `float terrH(vec2 w){ return texture2D(uHeight, vec2((w.x - (${f4(X0)})) / ${f4(W)}, (w.y - ${f4(Z0)}) / ${f4(H)})).r; }`);
+    sh.vertexShader = troca(sh.vertexShader, /float terrH\(vec2 w\)\{[\s\S]*?\n\}/, `float terrH(vec2 w){ float xx = ${f4(CX)} + (w.x - (${f4(CX)})) * max(.3, cos(w.y / ${f4(ER)} + ${E22.toFixed(7)})); return texture2D(uHeight, vec2((xx - (${f4(X0)})) / ${f4(W)}, (w.y - ${f4(Z0)}) / ${f4(H)})).r; }`);
     let f = sh.fragmentShader;
-    f = troca(f, /vec2 tuv = [^\n]*;/, `vec2 tuv = vec2((vWP.x - (${f4(X0)})) / ${f4(W)}, (vWP.z - ${f4(Z0)}) / ${f4(H)});`);
+    f = troca(f, /vec2 tuv = [^\n]*;/, `vec2 tuv = vec2((${f4(CX)} + (vWP.x - (${f4(CX)})) * max(.3, cos(vWP.z / ${f4(ER)} + ${E22.toFixed(7)})) - (${f4(X0)})) / ${f4(W)}, (vWP.z - ${f4(Z0)}) / ${f4(H)});`);
     f = troca(f, 'texture2D(uGrad, vec2(tuv.x, 1. - tuv.y))', 'texture2D(uGrad, tuv)');
     f = troca(f, /float yS = clamp\([^;]*;/, 'float yS = .5, xW = .3;\n');
     f = troca(f, 'diffuseColor.rgb = col;', `float ro = texture2D(uBio3, tuv + wob).b;
 vec3 cRosa = lin(mix(vec3(.93,.60,.72), vec3(.99,.86,.90), n2 * .4 + nMid * .6)) * (.9 + .18 * n1);
 cRosa = mix(cRosa, lin(vec3(.80,.27,.47)) * (.85 + .3 * n1), max(smoothstep(.1, .34, slope + (nR - .5) * .18), smoothstep(.6, .8, bz.g + (n2 - .5) * .3) * .55));
 cRosa = mix(cRosa, lin(vec3(.45,.20,.32)), smoothstep(.45, .7, slope + (n1 - .5) * .2));
-col = mix(col, cRosa, smoothstep(.25, .6, ro) * step(-.004, hu));
+col = mix(col, cRosa, smoothstep(.08, .92, ro + (n2 - .5) * .5 * step(.02, ro)) * step(-.004, hu));
 diffuseColor.rgb = col;
 vec4 dono = texture2D(uDono, vec2(tuv.x, 1. - tuv.y)); diffuseColor.rgb = mix(diffuseColor.rgb, dono.rgb, dono.a * step(.003, hu) * step(.5, uDonoOn));`);
     sh.fragmentShader = f.replace('#include <common>', '#include <common>\nuniform sampler2D uDono; uniform float uDonoOn;');
   };
   // tiles around the camera, fine near and coarse far, only where there is land
-  const lados = [], TL = TILE; for (let tz = Z0 + TL / 2; tz < Z0 + H; tz += TL) for (let tx = X0 + TL / 2; tx < X0 + W; tx += TL) { let seca = false; for (let a = -8; a <= 8 && !seca; a += 2) for (let b = -8; b <= 8; b += 2) if (altH(tx + a, tz + b) > -.06) { seca = true; break; } if (seca) lados.push([tx, tz]); }
+  const lados = [], TL = TILE; for (let tz = Z0 + TL / 2; tz < Z0 + H; tz += TL) for (let tx = xw(X0, Z0 + H) + TL / 2; tx < xw(X0 + W, Z0 + H); tx += TL) { let seca = false; for (let a = -8; a <= 8 && !seca; a += 2) for (let b = -8; b <= 8; b += 2) if (altH(tx + a, tz + b) > -.06) { seca = true; break; } if (seca) lados.push([tx, tz]); }
   const TM = TLOD.map(L => { const m = new THREE.InstancedMesh(tileGeo(L.n), mat, lados.length); m.count = 0; m.frustumCulled = false; m.receiveShadow = !LITE; terra.add(m); return m; });
   const tm = new THREE.Matrix4(); let tk = '';
   function ladrilhos() {
@@ -16672,7 +16688,7 @@ vec4 dono = texture2D(uDono, vec2(tuv.x, 1. - tuv.y)); diffuseColor.rgb = mix(di
   function celula(i, j) {
     const key = i + ',' + j; let L = guardadas.get(key); if (L) return L; L = [];
     let s = ((i * 73856093) ^ (j * 19349663)) >>> 0; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-    const poe = (n, filtro, f) => { for (let k = 0; k < n; k++) { const x = (i + r()) * CEL, z = (j + r()) * CEL, b = bioma(x, z), y = alt(x, z); if (filtro(b, y)) f(x, y, z, b); } };
+    const poe = (n, filtro, f) => { for (let k = 0; k < n; k++) { const x = (i + r()) * CEL, z = (j + r()) * CEL, b = biomaMisto(x, z), y = alt(x, z); if (filtro(b, y)) f(x, y, z, b); } };
     const it = (k, x, y, z, e, cor, ey = 1) => L.push([k, x, y, z, e, r() * 6.283, cor, ey]);
     poe(240, (b, y) => b === 1 && y > .15, (x, y, z) => { const e = .65 + r() * .55; it('mata', x, y - .04, z, e); if (r() < .4) it('cipo', x, y, z, e * (.95 + r() * .3)); });
     poe(330, (b, y) => (b === 2 || b === 3) && y > .15 && y < 9, (x, y, z, b) => it('capim', x, y, z, .7 + r() * .9, b === 3 ? [1.35, 1.15, .6] : null));
@@ -16707,10 +16723,10 @@ vec4 dono = texture2D(uDono, vec2(tuv.x, 1. - tuv.y)); diffuseColor.rgb = mix(di
 
   // floating plates of pink ice, always there
   { const v = []; let s = 5; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-    for (let j = 1; j < DH; j += 2) for (let i = 1; i < DW; i += 2) if (D[(j * DW + i) * 4 + 1] === 7) v.push([X0 + (i + r()) / DW * W, Z0 + (j + r()) / DH * H, .7 + r() * 1.7, r() * 6]);
+    for (let j = 1; j < DH; j += 2) for (let i = 1; i < DW; i += 2) if (D[(j * DW + i) * 4 + 1] === 7) { const fz = Z0 + (j + r()) / DH * H; v.push([xw(X0 + (i + r()) / DW * W, fz), fz, .7 + r() * 1.7, r() * 6]); }
     const m = new THREE.InstancedMesh(G.placa, rosado, v.length || 1); m.count = v.length; m.frustumCulled = false; v.forEach(([x, z, e, a], i) => { o.position.set(x, altH(x, z) > -.005 ? -5 : .12, z); o.rotation.set(0, a, 0); o.scale.set(e * 1.6, 1, e * 1.3); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); terra.add(m); }
   // eagles over the mountains
-  const picos = []; for (let j = 8; j < DH && picos.length < 14; j += 23) for (let i = 8; i < DW; i += 37) { const x = X0 + i / DW * W, z = Z0 + j / DH * H; if (bioma(x, z) === 2 && alt(x, z) > 12 && picos.length < 14) picos.push([x, z, alt(x, z)]); }
+  const picos = []; for (let j = 8; j < DH && picos.length < 14; j += 23) for (let i = 8; i < DW; i += 37) { const z = Z0 + j / DH * H, x = xw(X0 + i / DW * W, z); if (bioma(x, z) === 2 && alt(x, z) > 12 && picos.length < 14) picos.push([x, z, alt(x, z)]); }
   const aguias = new THREE.InstancedMesh(G.aguia, leve, picos.length || 1); aguias.count = picos.length; aguias.frustumCulled = false; terra.add(aguias);
 
   let ult = '', t0 = 0;
