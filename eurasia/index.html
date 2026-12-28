@@ -2180,7 +2180,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798469436' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798469936' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -6828,7 +6828,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (!window.__TUR || C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798469436').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798469436', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798469936').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798469936', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8253,8 +8253,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798469436', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798469436', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798469936', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798469936', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10511,7 +10511,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798469436" poster="nv/${escH(P.video)}.jpg?v=1798469436" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798469936" poster="nv/${escH(P.video)}.jpg?v=1798469936" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -14924,7 +14924,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798469436', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798469936', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -15541,26 +15541,43 @@ window.__rankCartas = () => {
   return rkFotos.L;
 };
 // ---------- passeata, Prêmio Nobel ----------
-{ const st = document.createElement('style'); st.textContent = `#dsf{position:fixed;inset:0;z-index:9000;background:#0b1220}#dsf iframe{width:100%;height:100%;border:0;display:block}
-#dsf>span{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font:700 15px system-ui;pointer-events:none;z-index:-1}`; document.head.appendChild(st);
-  // the parade is a page of its own (passeata.html): open car, crowd cheering or booing, one avenue per country
-  const limpa = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+{ const st = document.createElement('style'); st.textContent = `#dsf{position:fixed;inset:0;z-index:9000;background:#0b1220;color:#fff;font:15px system-ui,sans-serif;display:flex;flex-direction:column}
+#dsf .h{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 12px) 14px 10px;font-weight:800}#dsf button{border:0;border-radius:12px;padding:10px 12px;font:700 14px system-ui,sans-serif;background:#1d2a44;color:#fff}
+#dsf .l{overflow:auto;padding:0 14px 30px}#dsf .r{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:8px;background:#ffffff10;border-radius:14px;padding:10px}#dsf iframe{flex:1;width:100%;border:0}`; document.head.appendChild(st);
+  // the player picks a state of their own country; the approval there decides if the crowd cheers or boos.
+  // The parade itself is passeata.html (open car, one avenue per country).
+  const hs = t => [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const apoio = (c, nome) => Math.max(0, Math.min(100, Math.round(E.sim[c].aprov + (hs(nome + Math.floor((Date.now() - Date.UTC(2026, 11, 20, 16)) / (7 * 864e5 / 12))) % 37) - 18)));
+  const CID_P = { asteria: 0, zelkovia: 1, solarius: 2, altamar: 3, arvenia: 4 };
   const fecha = () => { const d = document.getElementById('dsf'); if (!d) return; d.remove(); window.__pauseMain = false; markDirty(); };
-  function abre() {
-    fecha(); const c = myCountry(), pais = c ? limpa(rpNome(c)) : '';
-    const d = document.createElement('div'); d.id = 'dsf'; d.innerHTML = '<span>Preparando o desfile…</span>';
-    const f = document.createElement('iframe'); f.allow = 'autoplay'; f.src = 'passeata.html?v=1'; d.appendChild(f); document.body.appendChild(d); window.__pauseMain = true;
-    f.onload = () => { let n = 0; const t = setInterval(() => {
-      let doc; try { doc = f.contentDocument; } catch (e) {}
-      const cids = doc ? [...doc.querySelectorAll('.cid')] : [], menu = doc && doc.getElementById('menu');
-      if ((!cids.length || !menu) && ++n < 600 && f.isConnected) return;
-      clearInterval(t); if (!menu) return;
-      cids.find(b => limpa(b.textContent) === pais)?.click();   // starts on the player's own country
-      const s = doc.createElement('button'); s.className = 'b f'; s.textContent = '✕ Voltar ao jogo'; s.onclick = fecha; menu.appendChild(s);
-    }, 300); };
+  async function abre() {
+    fecha(); const c = myCountry(); if (!c) return toast('Entre com a letra do seu país primeiro.');
+    if (!E.sim[c]) await refreshEcon(); if (!E.sim[c]) return toast('Sem conexão agora.');
+    const d = document.createElement('div'); d.id = 'dsf'; document.body.appendChild(d); window.__pauseMain = true; lista(d, c);
+  }
+  function lista(d, c) {
+    const L = STATES.filter(x => x[3] === kOf(c)).map(x => x[2].replace(' ★', ''));
+    d.innerHTML = `<div class="h"><span>🎉 Passeata em ${escH(rpNome(c))}</span><button data-x>✕</button></div><div class="l">${L.map(n => { const p = apoio(c, n); return `<div class="r"><div><b>${escH(n)}</b><br><small>${p}% de aprovação · ${p >= 50 ? '👏 vão aplaudir' : '🍅 vão vaiar'}</small></div><button data-d="${escH(n)}">🚘 Desfilar</button></div>`; }).join('')}</div>`;
+    d.onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('x' in b.dataset) return fecha(); desfila(d, c, b.dataset.d); };
+  }
+  function desfila(d, c, nome) {
+    const p = apoio(c, nome), volta = () => lista(d, c);
+    d.innerHTML = '';
+    const f = document.createElement('iframe'); f.allow = 'autoplay'; f.src = `passeata.html?v=3&j=1&c=${CID_P[c]}&m=${p >= 50 ? 1 : 0}&ap=${Math.max(1, p)}&uf=${encodeURIComponent(nome)}`; d.appendChild(f);
     // if the page does not load, the player is not left stuck
-    const x = document.createElement('button'); x.textContent = '✕'; x.style.cssText = 'position:absolute;top:12px;right:12px;border:0;border-radius:50%;width:40px;height:40px;background:#000a;color:#fff;font:700 18px system-ui'; x.onclick = fecha; d.appendChild(x);
-    const some = setInterval(() => { try { if (f.contentWindow.OK) { x.remove(); clearInterval(some); } } catch (e) {} if (!f.isConnected) clearInterval(some); }, 500);
+    const x = document.createElement('button'); x.textContent = '✕'; x.style.cssText = 'position:absolute;top:12px;right:12px;border-radius:50%;width:40px;height:40px;background:#000a'; x.dataset.volta = 1; d.appendChild(x);
+    d.onclick = e => { if (e.target.closest('[data-volta]')) volta(); };
+    f.onload = () => {
+      const doc = f.contentDocument; if (!doc) return;
+      const s = doc.createElement('style'); s.textContent = '#menu,#ro,#rm{display:none!important}'; doc.head.appendChild(s);   // no country menu: straight into the parade
+      const t = setInterval(() => {
+        if (!f.isConnected) return clearInterval(t);
+        if (f.contentWindow.OK !== 1) return;
+        clearInterval(t); x.remove();
+        doc.getElementById('bsair').onclick = volta;
+        const v = doc.createElement('button'); v.className = 'b f'; v.textContent = '✕ Voltar aos estados'; v.onclick = volta; doc.getElementById('res').appendChild(v);
+      }, 200);
+    };
   }
   const b = document.getElementById('bDesf'); if (b) b.onclick = abre;
   window.__desfile = abre;
@@ -16196,7 +16213,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798469436';
+const BUILD = '1798469936';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
