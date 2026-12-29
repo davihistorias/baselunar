@@ -2265,7 +2265,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798513871' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798515181' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -3322,7 +3322,7 @@ const lcss = document.createElement('style');
 lcss.textContent = `
 #econ .livedot{font-size:11px;color:#5fd38a;font-weight:600;margin-left:6px;animation:lv 1.6s ease-in-out infinite}
 @keyframes lv{50%{opacity:.35}}
-#hud{position:fixed;left:10px;top:calc(env(safe-area-inset-top) + 118px);z-index:3;background:rgba(10,18,26,.78);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:5px 8px;font-size:10.5px;line-height:1.45;display:none;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);min-width:120px}
+#hud{position:fixed;left:10px;top:calc(env(safe-area-inset-top) + 156px);z-index:3;background:rgba(10,18,26,.78);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:5px 8px;font-size:10.5px;line-height:1.45;display:none;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);min-width:120px}
 #hud b{font-size:11px}#hud img{height:9px;border-radius:1px;vertical-align:-1px;margin-right:4px}
 #hud .g{color:#5fd38a}#hud .r{color:#ff7b7b}
 body.building #hud{display:none!important}`;
@@ -3388,6 +3388,7 @@ function updateHud() {
   // the small card shows the same growth as the country panel: change over the last 12 months
   const s = E.sim[c], h = s.hist || [], ant = h.length > 12 ? h[h.length - 13] : null, gr = ant ? (s.pib / ant[1] - 1) * 100 : s.growth;
   hud.style.display = 'block';
+  { const L = document.getElementById('legend').getBoundingClientRect(); if (L.height) hud.style.top = Math.round(L.bottom + 8) + 'px'; }   // always just under the list of countries, whatever its size
   hud.innerHTML = `<b><img src="${FLAG_URI[k]}" alt="">${escH(NATIONS[k].name.replace('República de ', ''))}</b> <span style="color:#5fd38a;font-size:9px">● ao vivo</span><br>
   📅 ${gameClock(true)} · ${seasonLabel()}<br>👥 ${fmt(v.pop * 1e6)}<br>💰 ${money(c, v.pib)} <span class="${gr >= 0 ? 'g' : 'r'}">${gr >= 0 ? '▲' : '▼'}${fmt(Math.abs(gr), 1)}% no ano</span><br>🗳️ ${fmt(v.aprov)}% de aprovação`;
 }
@@ -7050,7 +7051,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (!window.__TUR || C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798513871').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798513871', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798515181').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798515181', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8475,8 +8476,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798513871', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798513871', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798515181', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798515181', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10733,7 +10734,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${hashtags(marcas(P.t))}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798513871" poster="nv/${escH(P.video)}.jpg?v=1798513871" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798515181" poster="nv/${escH(P.video)}.jpg?v=1798515181" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -11898,6 +11899,21 @@ function paint() {
   og.putImageData(bimg, 0, 0); og.restore();
   base = MM() ? MM().pinta(layer, month, lerpC, { temp: P_TEMP, pop: P_POP, apr: P_APR }) : null;
 }
+// Nova Terra follows the chosen layer too: temperature, or grey where there are no numbers yet
+let ntCv = null, ntKey = '';
+function ntCamada() {
+  const N = window.__NT; if (FLAT.includes(layer) || !N.alto) return N.img;
+  const month = Math.floor(gameFrac()) % 12, key = layer === 'calor' ? 'calor' + month : 'cinza'; if (key === ntKey) return ntCv;
+  const W = N.img.width, H = N.img.height; ntCv = document.createElement('canvas'); ntCv.width = W; ntCv.height = H; const g = ntCv.getContext('2d'); g.drawImage(N.img, 0, 0);
+  const im = g.getImageData(0, 0, W, H), d = im.data, season = Math.cos((month - 0.5) / 12 * Math.PI * 2) * 6;
+  for (let y = 0; y < H; y++) { const lat = w2px(0, N.z0 + (y + 0.5) / H * (N.z1 - N.z0))[1] / IMG_H;
+    for (let x = 0; x < W; x++) { const o = (y * W + x) * 4; if (!d[o + 3]) continue;
+      const lum = (d[o] * 3 + d[o + 1] * 6 + d[o + 2]) / 2550;
+      if (layer === 'calor') { const h = Math.max(0, N.alto((x + 0.5) / W, (y + 0.5) / H)), alt = (typeof toMeters === 'function' ? toMeters(h) : h * 4800) / 1000, c = lerpC(P_TEMP, (13 + (1 - lat) * 13 - alt * 6.5 + season + 5) / 45), sh = 0.8 + lum * 0.4;
+        d[o] = c[0] * sh; d[o + 1] = c[1] * sh; d[o + 2] = c[2] * sh; }
+      else d[o] = d[o + 1] = d[o + 2] = 70 + lum * 110; } }
+  g.putImageData(im, 0, 0); ntKey = key; return ntCv;
+}
 // ---- the screen ----
 const css = document.createElement('style');
 css.textContent = `#mapas{position:fixed;inset:0;z-index:31;background:#0b111a;display:none;flex-direction:column;color:#eef2f6;font-family:system-ui,sans-serif}
@@ -11926,18 +11942,19 @@ function mundo() { if (!MM()) return; const [, y, w, h] = mundoRet(), s = Math.m
 function fit() { const W = cv.clientWidth, H = cv.clientHeight; fitS = Math.min(W / MW, H / MH) * 0.98; view = { s: fitS, x: (W - MW * fitS) / 2, y: (H - MH * fitS) / 2 }; }
 function draw() {
   const dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
-  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   cg.setTransform(dpr, 0, 0, dpr, 0, 0); cg.fillStyle = '#0b111a'; cg.fillRect(0, 0, W, H);
   if (base) { const [x, y, w, h] = mundoRet(); cg.imageSmoothingEnabled = view.s < 1.5; cg.drawImage(base, view.x + x * view.s, view.y + y * view.s, w * view.s, h * view.s); }
   cg.imageSmoothingEnabled = view.s < 3; cg.drawImage(off, view.x, view.y, MW * view.s, MH * view.s);
   const P = (px, py) => [view.x + px / SC * view.s, view.y + py / SC * view.s];
-  if (window.__NT && window.__NT.img) { const N = window.__NT, [ax, ay] = P(...w2px(N.x0, N.z0)), [bx, by] = P(...w2px(N.x1, N.z1)); cg.drawImage(N.img, ax, ay, bx - ax, by - ay); }
+  if (window.__NT && window.__NT.img) { const N = window.__NT, [ax, ay] = P(...w2px(N.x0, N.z0)), [bx, by] = P(...w2px(N.x1, N.z1)); cg.drawImage(ntCamada(), ax, ay, bx - ax, by - ay); }
   cg.textAlign = 'center'; cg.textBaseline = 'middle';
   // country names
   cg.font = `800 ${Math.max(11, Math.min(18, 9 * view.s / fitS))}px system-ui`;
   const longe = view.s < fitS * 0.55;
   if (MM()) { const [x1] = geo(0, 0), [x2] = geo(1, 0), casas = {}; for (const c of ECON_C) casas[c] = P(NATIONS[kOf(c)].cx, NATIONS[kOf(c)].cy); MM().sobre(cg, layer, geo, x2 - x1, W, H, casas); }
   if (longe) { const [x, y] = P(IMG_W / 2, IMG_H / 2); label('EURÁSIA', x, y, 12, '#ffd166'); }
+  if (window.__NT && window.__NT.img && layer !== 'amizade') { const N = window.__NT, [x, y] = P(...w2px((N.x0 + N.x1) / 2, (N.z0 + N.z1) / 2)); cg.textAlign = 'center'; label(longe ? 'NOVA TERRA' : 'Nova Terra', x, y, longe ? 12 : 15, '#ffd166'); }
   if (!longe && layer !== 'amizade') NATIONS.forEach((n, k) => { const [x, y] = P(n.cx, n.cy); cg.lineWidth = 3; cg.strokeStyle = 'rgba(0,0,0,.65)'; cg.strokeText(n.name.replace('República de ', ''), x, y); cg.fillStyle = '#fff'; cg.fillText(n.name.replace('República de ', ''), x, y); });
   // cities (and state values when zoomed in)
   const z = view.s / fitS;
@@ -15580,7 +15597,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798513871', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798515181', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -16878,7 +16895,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798513871';
+const BUILD = '1798515181';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
@@ -17175,6 +17192,7 @@ vec4 dono = texture2D(uDono, vec2(tuv.x, 1. - tuv.y)); diffuseColor.rgb = mix(di
     if (aguias.visible) { picos.forEach(([x, z, y], i) => { const a = t * .35 + i * 2.1; o.position.set(x + Math.cos(a) * 5, y + 2 + Math.sin(a * 2.3) * .3, z + Math.sin(a) * 5); o.rotation.set(0, -a - Math.PI / 2, .25); o.scale.setScalar(1.1); o.updateMatrix(); aguias.setMatrixAt(i, o.matrix); }); aguias.instanceMatrix.needsUpdate = true; }
   };
   // the same land, without the sea, for the Mapas app
+  window.__NT.alto = (u, v) => HG ? HG[Math.min(GH - 1, v * GH | 0) * GW + Math.min(GW - 1, u * GW | 0)] : 0;   // height, for the map app
   { const m = document.createElement('canvas'); m.width = DW; m.height = DH; const g = m.getContext('2d'); g.drawImage(tex, 0, 0, DW, DH); const d = g.getImageData(0, 0, DW, DH); for (let i = 0; i < DW * DH; i++) if (!D[i * 4 + 1]) d.data[i * 4 + 3] = 0; g.putImageData(d, 0, 0); window.__NT.img = m; }
   pinta([]); atualizaDonos(); setInterval(atualizaDonos, 3000);
   window.__ntPronta = true; markDirty();
