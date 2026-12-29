@@ -2265,7 +2265,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798512295' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798513326' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -7052,7 +7052,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (!window.__TUR || C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798512295').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798512295', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798513326').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798513326', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8477,8 +8477,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798512295', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798512295', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798513326', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798513326', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10410,7 +10410,7 @@ function playerPosts() {
   for (const [id, v] of Object.entries(all)) {
     if (!v || !v.t && !v.img && !v.meme && !v.ph) continue;
     const k = codeK(v.c);
-    out.push({ id, authorCode: v.c, ts: v.ts || 0, a: playerAuthor(v.c), t: v.t || '', img: v.img, meme: v.meme, ph: /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]{100,150000}$/.test(v.ph || '') ? v.ph : '', likes: Object.keys(v.l || {}).length, liked: !!(v.l && myCode && v.l[myCode]), cm: Object.values(v.cm || {}).map(c => ({ a: playerAuthor(c.c), t: c.t, ts: c.ts || 0 })), q: v.q && v.q.id ? { id: String(v.q.id), n: String(v.q.n || ''), h: String(v.q.h || ''), t: String(v.q.t || '').slice(0, 160), i: String(v.q.i || '') } : null, place: (v.pl ? String(v.pl).slice(0, 60) : k >= 0 ? kName(k) : 'Eurásia'), player: true });
+    out.push({ id, st: !!v.st, authorCode: v.c, ts: v.ts || 0, a: playerAuthor(v.c), t: v.t || '', img: v.img, meme: v.meme, ph: /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]{100,150000}$/.test(v.ph || '') ? v.ph : '', likes: Object.keys(v.l || {}).length, liked: !!(v.l && myCode && v.l[myCode]), cm: Object.values(v.cm || {}).map(c => ({ a: playerAuthor(c.c), t: c.t, ts: c.ts || 0 })), q: v.q && v.q.id ? { id: String(v.q.id), n: String(v.q.n || ''), h: String(v.q.h || ''), t: String(v.q.t || '').slice(0, 160), i: String(v.q.i || '') } : null, place: (v.pl ? String(v.pl).slice(0, 60) : k >= 0 ? kName(k) : 'Eurásia'), player: true });
     const P = out[out.length - 1], mine = P.likes; npcEngage(P); P.npc = P.likes - mine;
   }
   for (const P of out) P.likes += Math.floor(P.npc * Math.min(5, organic(P.authorCode, out) / 2500));   // the more followers, the more likes
@@ -10673,7 +10673,7 @@ function finish(list) { for (const P of list) { if (!P.player) addPlayerComments
 function feed(slots = 60) {
   const s1 = Math.floor(Date.now() / GSLOT), out = [];
   for (let s = s1; s > s1 - slots; s--) { out.push(...slotPosts(s)); const o = offPost(s); if (o) out.push(o); }
-  out.push(...bringelPosts(), ...futPosts(author, null, 1)); out.push(...lorePosts(author, 3).filter(p => p.a.off !== NEWS_OFF.h)); const jn = newsPosts(), jg = playerPosts(); out.push(...jn, ...jg, ...falaPosts(), ...trailerPosts(), ...trailer2Posts(), ...palhPosts(), ...rankPosts().slice(0, 1), ...luizaPosts(), ...vanessaPosts(), ...jamilePosts(), ...donaoPosts()); out.push(...quotePosts(out.filter(p => p.a.off !== LUIZA_OFF.h && p.a.off !== VANESSA_OFF.h))); const L = finish(out); for (const [id, t0] of [['tr_main', TR_T0], ['tr2_main', TR2_T0]]) { const i = L.findIndex(P => P.id === id); if (i > 0 && Date.now() - t0 < 2 * 86400000) L.unshift(...L.splice(i, 1)); } return L;
+  out.push(...bringelPosts(), ...futPosts(author, null, 1)); out.push(...lorePosts(author, 3).filter(p => p.a.off !== NEWS_OFF.h)); const jn = newsPosts(), jg = playerPosts().filter(p => !p.st); out.push(...jn, ...jg, ...falaPosts(), ...papoPosts(), ...trailerPosts(), ...trailer2Posts(), ...palhPosts(), ...rankPosts().slice(0, 1), ...luizaPosts(), ...vanessaPosts(), ...jamilePosts(), ...donaoPosts()); out.push(...quotePosts(out.filter(p => p.a.off !== LUIZA_OFF.h && p.a.off !== VANESSA_OFF.h))); const L = finish(out); for (const [id, t0] of [['tr_main', TR_T0], ['tr2_main', TR2_T0]]) { const i = L.findIndex(P => P.id === id); if (i > 0 && Date.now() - t0 < 2 * 86400000) L.unshift(...L.splice(i, 1)); } return L;
 }
 const likedOf = P => P.player ? P.liked : myLikes.has(P.id);
 // ---------- quoting a post, like on Twitter ----------
@@ -10731,11 +10731,11 @@ function postHTML(P) {
   const liked = likedOf(P), likes = P.likes + (!P.player && liked ? 1 : 0), all = P.cm || [], open = openCm.has(P.id), list = open ? all : all.slice(-2);
   const cms = (all.length > 2 ? `<div><button class="more" data-open="1">${open ? 'Mostrar menos' : `Ver todos os ${all.length} comentários`}</button></div>` : '') + list.map(c => `<div${c.a.player ? ' class="pc"' : ''}><b>${escH(c.a.name)}</b>${marcas(c.t)}</div>`).join('');
   const key = P.a.off ? 'o_' + P.a.off : P.player ? 'p_' + P.a.code : 'n_' + P.a.handle, follow = myCode && !P.a.me ? `<button class="fw" data-follow="${escH(key)}">${iFollow(key) ? '✓ Seguindo' : '+ Seguir'}</button>` : '';
-  return `<div class="gp" data-id="${escH(P.id)}"><div class="hd">${avatar(P.a)}<div class="nm" data-prof="${escH(profKey(P.a))}">${escH(P.a.name)}${(P.a.off && !offBy(P.a.off)?.anon) || (P.player && playerFollowers(P.a.code, feedCache) >= 2500) ? '<span class="vf">✔</span>' : ''}${P.player ? '<span class="pl">JOGADOR</span>' : ''}<small>@${escH(P.a.handle || '')} · ${escH(P.place || '')}</small></div>${follow}</div>
-  ${P.t ? `<div class="tx">${marcas(P.t)}</div>` : ''}
+  return `<div class="gp" data-id="${escH(P.id)}"><div class="hd">${avatar(P.a)}<div class="nm" data-prof="${escH(profKey(P.a))}">${escH(P.a.name)}${(P.a.off && !offBy(P.a.off)?.anon) || (P.player && (temSelo(P.a.code) || playerFollowers(P.a.code, feedCache) >= 2500)) ? '<span class="vf">✔</span>' : ''}${P.player ? '<span class="pl">JOGADOR</span>' : ''}<small>@${escH(P.a.handle || '')} · ${escH(P.place || '')}</small></div>${follow}</div>
+  ${P.t ? `<div class="tx">${hashtags(marcas(P.t))}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798512295" poster="nv/${escH(P.video)}.jpg?v=1798512295" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798513326" poster="nv/${escH(P.video)}.jpg?v=1798513326" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -10755,7 +10755,8 @@ function buildStories() {
   const all = [...by.values()].filter(P => !P.a.me), first = all.filter(P => P.player), rest = all.filter(P => !P.player);
   stories = first.concat(rest.filter(P => P.a.off === POD_H), rest.filter(P => iFollow(P.a.off ? 'o_' + P.a.off : 'n_' + P.a.handle)), rest).filter((P, i, L) => L.indexOf(P) === i).slice(0, 16);
   stories.sort((a, b) => seenSt.has(a.id) - seenSt.has(b.id));
-  const me = myCode ? `<button data-new="1"><div class="rg seen">${avatar(playerAuthor(myCode)).replace(/ data-prof="[^"]*"/, '')}</div><span>+ Seu post</span></button>` : '';
+  stories.unshift(...playerPosts().filter(P => P.st && Date.now() - P.ts < 864e5).sort((a, b) => b.ts - a.ts));
+  const me = myCode ? `<button data-new="1"><div class="rg seen">${avatar(playerAuthor(myCode)).replace(/ data-prof="[^"]*"/, '')}</div><span>+ Seu post</span></button><button data-newst="1"><div class="rg">${avatar(playerAuthor(myCode)).replace(/ data-prof="[^"]*"/, '')}</div><span>+ Story</span></button>` : '';
   return `<div class="gsto">${me}${stories.map((P, i) => `<button data-story="${i}"><div class="rg${seenSt.has(P.id) ? ' seen' : ''}">${avatar(P.a).replace(/ data-prof="[^"]*"/, '')}</div><span>${escH(P.a.name.replace('Governo de ', 'Gov. ').split(' ').slice(0, P.a.off ? 3 : 1).join(' '))}</span></button>`).join('')}</div>`;
 }
 function stopStory() { clearTimeout(stT); const S = document.getElementById('gStory'); if (S) { S.style.display = 'none'; S.innerHTML = ''; } }
@@ -10802,7 +10803,7 @@ function profilePage(key) {
   const t = key[0], id = key.slice(2), posts = feedCache;
   let a, name, at, bio, followers, following, cover, list, fk, verified = false;
   if (t === 'o') { const o = offBy(id); a = offAuthor(o); name = o.n; at = o.h; bio = o.bio; fk = 'o_' + id; followers = offSeg(o) + followersSet(fk).length; following = 4; cover = `linear-gradient(135deg,${o.col || NCOL[o.k]},#1a0540)`; list = finish(profilePosts(id)).slice(0, 60); verified = !o.anon; }
-  else if (t === 'p') { const p = profOf(id); a = playerAuthor(id); name = p.n; at = p.u; bio = p.bio || `Presidente de ${kName(codeK(id))} no Eurásia.`; fk = 'p_' + id; followers = playerFollowers(id, posts); following = followingCount(id); cover = COVERS[p.cv]; list = posts.filter(P => P.authorCode === id); verified = followers >= 2500; }
+  else if (t === 'p') { const p = profOf(id); a = playerAuthor(id); name = p.n; at = p.u; bio = p.bio || `Presidente de ${kName(codeK(id))} no Eurásia.`; fk = 'p_' + id; followers = playerFollowers(id, posts); following = followingCount(id); cover = COVERS[p.cv]; list = posts.filter(P => P.authorCode === id); verified = temSelo(id) || followers >= 2500; }
   else { a = NPCS.get(id) || { name: id, handle: id, k: 1 }; name = a.name; at = id; fk = 'n_' + id; const r = gR(hashS(id)); bio = PK(r, ['Amo minha cidade 💜', 'Fotos, memes e um pouco de tudo', 'Vivendo um dia de cada vez ✨', 'Só vim pelos memes', 'Explorando a Eurásia 🧭', 'Café primeiro, depois a gente conversa ☕']) + `\n📍 ${kName(a.k)}`; followers = npcFollowers(id); following = 40 + hashS(id) % 500; cover = COVERS[hashS(id) % 6]; list = posts.filter(P => !P.player && !P.a.off && P.a.handle === id);
     const story = lorePosts(author, 14).filter(p => p.wall === id || (!p.a.off && p.a.handle === id)).filter(p => !list.some(q => q.id === p.id)); if (story.length) list = finish(story).concat(list).sort((x, y) => y.ts - x.ts); }
   const mine = t === 'p' && id === myCode, lv = levelOf(followers), nx = LEVELS[LEVELS.indexOf(lv) + 1];
@@ -11475,6 +11476,7 @@ function render() {
   const B = gBody();
   if (gTab !== 'new' && gTab !== 'edit') feedCache = feed(gTab === 'feed' && !gView ? 60 : 110);
   if (gView && gView.post) { const P = feedCache.find(p => p.id === gView.post) || (gView.from && finish(profilePosts(gView.from)).find(p => p.id === gView.post)); if (P && !feedCache.includes(P)) feedCache.push(P); B.innerHTML = '<button class="gmore" data-back="1">← Voltar</button>' + (P ? postHTML(P) : ''); }
+  else if (gView && gView.tag) B.innerHTML = `<button class="gmore" data-back="1">← Voltar</button><div class="gh">#${escH(gView.tag)}</div>` + feedCache.filter(P => temTag(P, gView.tag)).map(postHTML).join('');
   else if (gView && gView.dm) { B.innerHTML = dmPage(gView.dm); dmPaint(gView.dm); const i = document.getElementById('dmIn'); if (i) i.onkeydown = e => { if (e.key === 'Enter') dmSend(gView.dm); }; }
   else if (gView && gView.inbox) B.innerHTML = dmInbox();
   else if (gView && gView.prof === 'o:news.eurasia') {   // o canal de notícias mostra as manchetes inteiras, uma embaixo da outra
@@ -11488,7 +11490,7 @@ function render() {
   else if (gView && gView.prof) B.innerHTML = '<button class="gmore" data-back="1">← Voltar</button>' + profilePage(gView.prof);
   else if (gTab === 'feed') {
     const list = gFilter === 'fol' ? feedCache.filter(P => P.player || iFollow(P.a.off ? 'o_' + P.a.off : 'n_' + P.a.handle)) : feedCache;
-    B.innerHTML = buildStories() + `<div class="gchips"><button data-inbox="1">✉️ Mensagens${myCode && dmUnread() ? ` (${dmUnread()})` : ''}</button><button data-fil="all" class="${gFilter === 'all' ? 'on' : ''}">✨ Para você</button><button data-fil="fol" class="${gFilter === 'fol' ? 'on' : ''}">👥 Seguindo</button><button data-prof="o:news.eurasia">📺 Notícias</button><button data-prof="o:ranking.eurasia">🏆 Ranking</button></div>` + list.slice(0, shown).map(postHTML).join('') + (list.length > shown ? '<button class="gmore" data-more="1">Ver mais posts</button>' : '');
+    B.innerHTML = buildStories() + trendingHTML() + `<div class="gchips"><button data-inbox="1">✉️ Mensagens${myCode && dmUnread() ? ` (${dmUnread()})` : ''}</button><button data-fil="all" class="${gFilter === 'all' ? 'on' : ''}">✨ Para você</button><button data-fil="fol" class="${gFilter === 'fol' ? 'on' : ''}">👥 Seguindo</button><button data-prof="o:news.eurasia">📺 Notícias</button><button data-prof="o:ranking.eurasia">🏆 Ranking</button></div>` + list.slice(0, shown).map(postHTML).join('') + (list.length > shown ? '<button class="gmore" data-more="1">Ver mais posts</button>' : '');
   } else if (gTab === 'explore') {
     B.innerHTML = explorePage();
     const f = document.getElementById('gFind'); f.oninput = () => { const q = f.value.trim(); document.getElementById('gDisc').style.display = q ? 'none' : ''; document.getElementById('gFound').innerHTML = q ? peopleRows(q) : ''; };
@@ -11496,7 +11498,7 @@ function render() {
     const L = activity();
     B.innerHTML = !myCode ? needLogin : '<div class="gh">Atividade</div>' + (L.map(x => `<div class="grow"${x.post ? ` data-post="${escH(x.post)}"` : ''}>${avatar(x.a).replace(/ data-prof="[^"]*"/, '')}<div class="t"><b>${escH(x.a.name)}</b> ${escH(x.t)}${x.ts ? `<small>${ago(Date.now() - x.ts)}</small>` : ''}</div></div>`).join('') || '<div class="grow">Nada por aqui ainda. Poste algo para o pessoal reagir ✨</div>');
     ls.set('eu_gram_act', String(Date.now()));
-  } else if (gTab === 'me') B.innerHTML = myCode ? profilePage('p:' + myCode) : needLogin;
+  } else if (gTab === 'me') B.innerHTML = myCode ? meusCards() + profilePage('p:' + myCode) : needLogin;
   else if (gTab === 'edit') editPage();
   else newPage();
   gEl.querySelector('nav').innerHTML = navHTML();
@@ -11639,6 +11641,10 @@ document.getElementById('gBody').onclick = async e => {
   const vr = $t('[data-vera]'); if (vr) { veraToca(vr.dataset.vera); const y = gBody().scrollTop; vr.parentElement.outerHTML = veraHTML(); gBody().scrollTop = y; return; }
   const fw = $t('[data-follow]'); if (fw) { toggleFollow(fw.dataset.follow); return; }
   if ($t('[data-back]')) { volta(); return; }
+  if ($t('[data-newst]')) { novoStory(); return; }
+  const tg = $t('[data-tag]'); if (tg) { go(gTab, { tag: tg.dataset.tag }); return; }
+  if ($t('[data-selo]')) { compraSelo(); return; }
+  const pb = $t('[data-publi]'); if (pb) { fazPubli(+pb.dataset.publi); return; }
   const st = $t('[data-story]'); if (st) { showStory(+st.dataset.story); return; }
   if ($t('[data-dmsend]')) { dmSend(gView.dm); return; }
   const dm = $t('[data-dm]'); if (dm) { go(gTab, { dm: dm.dataset.dm }); return; }
@@ -11669,6 +11675,76 @@ document.getElementById('gBody').onclick = async e => {
   }
 };
 document.getElementById('bGram').onclick = () => window.openGram();
+// ---------- stories of the players, verified badge, trending, talk about the news, paid posts ----------
+const simG = c => E.sim && E.sim[CODES[c]];
+const temSelo = c => !!(simG(c) && simG(c).selo);
+const SELO = 10, PUBLI_MAX = 2;
+const hashtags = h => h.replace(/(^|\s)#(\p{L}[\p{L}\p{N}_]*)/gu, (a, antes, t) => `${antes}<a class="mt" data-tag="${t.toLowerCase()}">#${t}</a>`);
+const temTag = (P, t) => (String(P.t || '').toLowerCase().match(/#\p{L}[\p{L}\p{N}_]*/gu) || []).includes('#' + t);
+function trendingHTML() {
+  const n = new Map(), nome = new Map();
+  for (const P of feedCache) { if (Date.now() - P.ts > 2 * 864e5) continue; for (const h of new Set(String(P.t || '').match(/#\p{L}[\p{L}\p{N}_]*/gu) || [])) { const k = h.slice(1).toLowerCase(); n.set(k, (n.get(k) || 0) + 1); nome.set(k, h); } }
+  const top = [...n].sort((a, b) => b[1] - a[1]).slice(0, 6); if (!top.length) return '';
+  return `<div class="gtrend"><b>🔥 Em alta na Eurásia</b><div>${top.map(([k, q], i) => `<button data-tag="${escH(k)}"><small>${i + 1}º</small> ${escH(nome.get(k))} <small>${q} ${q > 1 ? 'posts' : 'post'}</small></button>`).join('')}</div></div>`;
+}
+const PAPO = [
+  ['nova', ['gente, a #NovaTerra é linda demais 😍', 'quem comprar terreno na #NovaTerra primeiro vai mandar em tudo', 'quero morar perto da #GeleiraRoseada, só acho ❄️🌸 #NovaTerra', 'os cipós do #VéuDeVidro parecem coisa de filme #NovaTerra', 'já imaginou uma fazenda na #PlanícieDeDouravé? #NovaTerra', 'o #Pantanal de lá tá cheio de água, levem bota 🥾 #NovaTerra']],
+  ['cel', ['meu sonho é o celular de ouro, custa só o país inteiro 👑 #CelularNovo', 'troquei o fundo do meu celular 3 vezes hoje #CelularNovo', 'o #Tijolão voltou e eu só jogo cobrinha 🐍 #CelularNovo', 'botei senha no celular, agora ninguém vê minhas fofocas 🔒 #CelularNovo', 'minha bateria acabou bem na hora da fofoca 🪫 #CelularNovo']]
+];
+function papoPosts() {
+  const out = [], now = Date.now(), s1 = Math.floor(now / GSLOT);
+  for (let s = s1; s > s1 - 72; s -= 1) {
+    const r = gR(hashS('papo' + s)); if (r() > .34) continue;
+    const [tipo, frases] = PAPO[r() < .55 ? 0 : 1], ck = PK(r, [0, 2, 3, 4]), a = author(r, ck), ts = s * GSLOT + Math.floor(r() * GSLOT); if (ts > now) continue;
+    let t = PK(r, frases);
+    const donos = (window.__ntDonos || []).length, novos = Object.keys(CODES).filter(c => simG(c) && Object.keys(simG(c).celulares || {}).length);
+    if (tipo === 'nova' && donos && r() < .3) t = `já compraram ${donos} ${donos > 1 ? 'terrenos' : 'terreno'} na #NovaTerra, corre! 🏃`;
+    if (tipo === 'cel' && novos.length && r() < .4) t = `vocês viram o celular novo de ${kName(codeK(PK(r, novos)))}? O presidente tá chique 📱 #CelularNovo`;
+    out.push({ id: 'papo_' + s, ts, a, t, place: kName(ck), likes: Math.floor((20 + r() * 900) * Math.min(1, (now - ts) / 72e5)), cm: [], kind: 'daily', gen: true });
+  }
+  return out;
+}
+function novoStory() {
+  if (!myCode) return toast('Entre com a sua letra para postar.');
+  const d = document.createElement('div'); d.id = 'gNovoSt';
+  d.innerHTML = `<b>📸 Novo story</b><small>Some depois de 24 horas</small><textarea maxlength="160" placeholder="Escreva algo…"></textarea>${OLD_APP ? '' : '<input type="file" accept="image/*">'}<img alt=""><div><button data-s="x">Cancelar</button><button data-s="ok">Publicar</button></div>`;
+  gEl.appendChild(d); let ph = '';
+  const f = d.querySelector('input');
+  if (f) f.onchange = () => { const file = f.files[0]; if (!file) return; const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => { let lado = 720; for (let i = 0; i < 8; i++, lado = Math.round(lado * .82)) { const k = Math.min(1, lado / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.max(1, img.width * k); c.height = Math.max(1, img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); ph = c.toDataURL('image/jpeg', .72); if (ph.length < 90000) break; } URL.revokeObjectURL(u); const p = d.querySelector('img'); p.src = ph; p.style.display = 'block'; };
+    img.onerror = () => toast('Não deu para abrir essa foto.'); img.src = u; };
+  d.onclick = async e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; if (b.dataset.s === 'x') return d.remove();
+    const t = d.querySelector('textarea').value.trim(); if (!t && !ph) return toast('Escreva alguma coisa ou escolha uma foto.');
+    const v = { c: myCode, t: t.slice(0, 160), ts: Date.now(), st: 1 }; if (ph) v.ph = ph;
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); GDATA[id] = v; d.remove(); await gW('PUT', id, v); toast('📸 Story no ar por 24 horas!'); rerender(); };
+}
+const valorPubli = () => Math.round(Math.min(8, 1 + playerFollowers(myCode, feedCache) / 2000) * 10) / 10;
+const MARCAS_P = [['🥤', 'EuroCola', 'Calor na Eurásia pede uma EuroCola gelada!'], ['📱', 'Loja Tijolão', 'Já trocou de celular? Na Loja Tijolão tem até cobrinha 🐍'], ['🏔️', 'Geleira Tour', 'Conheça a Geleira Roseada, na #NovaTerra!'], ['🍞', 'Mercadinho', 'Pão fresquinho todo dia no Mercadinho!']];
+const publiResta = () => { const s = simG(myCode), m = Math.floor(gameFrac()); return PUBLI_MAX - (s && s.publi && s.publi.m === m ? s.publi.n : 0); };
+function meusCards() {
+  if (!myCode || !simG(myCode)) return '';
+  return `<div class="gcard13">${temSelo(myCode) ? '<b><span class="vf">✔</span> Perfil verificado</b>' : `<b><span class="vf">✔</span> Selo verificado</b><small>Aparece ao lado do seu nome para todo mundo. Sai do cofre do país.</small><button data-selo="1">Comprar por ${SELO} bi</button>`}</div>
+  <div class="gcard13"><b>💼 Publi</b><small>A marca paga o seu país pelo post: ${valorPubli().toLocaleString('pt-BR')} bi (quanto mais seguidores, mais paga). Restam ${Math.max(0, publiResta())} neste mês.</small><div>${MARCAS_P.map(([i, n], k) => `<button data-publi="${k}">${i} ${n}</button>`).join('')}</div></div>`;
+}
+let pagando = false;
+async function mexeCofre(muda) {   // reads the fresh country, changes it and writes it back
+  if (pagando) return false; pagando = true;
+  try { const c = CODES[myCode], s = await getJ('sim/' + c); if (typeof s.caixa !== 'number') { toast('Sem conexão com o cofre agora.'); return false; } if (muda(s) === false) return false; if (!(await putJ('sim/' + c, s))) { toast('Não consegui concluir.'); return false; } E.sim[c] = s; return true; }
+  catch (e) { toast('Não consegui concluir. Confira o cofre antes de tentar de novo.'); return false; }
+  finally { pagando = false; }
+}
+async function compraSelo() {
+  if (await mexeCofre(s => { if (s.selo) return true; if (s.caixa < SELO) { toast('Não tem esse dinheiro no cofre.'); return false; } s.caixa -= SELO; s.selo = 1; })) { toast('✔ Agora você é verificado!'); rerender(); }
+}
+async function fazPubli(k) {
+  const [ico, marca, texto] = MARCAS_P[k], v = valorPubli(), m = Math.floor(gameFrac());
+  if (!(await mexeCofre(s => { const n = s.publi && s.publi.m === m ? s.publi.n : 0; if (n >= PUBLI_MAX) { toast('Já fez as publis deste mês.'); return false; } s.publi = { m, n: n + 1 }; s.caixa += v; }))) return;
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6), post = { c: myCode, t: `${ico} ${texto}\n\nPublicidade paga por ${marca} #publi`, ts: Date.now() };
+  GDATA[id] = post; await gW('PUT', id, post); toast(`💰 ${marca} pagou ${v.toLocaleString('pt-BR')} bi ao cofre!`); rerender();
+}
+{ const st = document.createElement('style'); st.textContent = `.gtrend{margin:4px 12px 8px;background:#ffffff10;border-radius:16px;padding:10px}.gtrend div{display:flex;gap:6px;overflow-x:auto;margin-top:8px;scrollbar-width:none}.gtrend button{flex:none;border:0;border-radius:14px;background:#ffffff1c;color:#fff;font:700 13px system-ui;padding:7px 11px}.gtrend small{opacity:.6}
+.gcard13{margin:8px 12px;background:#ffffff10;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:7px}.gcard13 small{opacity:.75}.gcard13 div{display:flex;flex-wrap:wrap;gap:6px}.gcard13 button{border:0;border-radius:14px;background:#8b2bff;color:#fff;font:700 13px system-ui;padding:9px 12px}
+#gNovoSt{position:absolute;inset:0;z-index:30;background:#12032bf5;color:#fff;display:flex;flex-direction:column;gap:10px;padding:60px 18px 20px;overflow-y:auto}#gNovoSt textarea{min-height:90px;border-radius:14px;border:0;padding:12px;background:#ffffff1c;color:#fff;font:15px system-ui}#gNovoSt img{display:none;max-height:240px;object-fit:contain}#gNovoSt div{display:flex;gap:10px}#gNovoSt button{flex:1;border:0;border-radius:16px;padding:12px;font:800 14px system-ui;background:#ffffff22;color:#fff}#gNovoSt [data-s=ok]{background:#8b2bff}`; document.head.appendChild(st); }
 window.gramKit = {
   profOf, photoSrc,
   publish: async v => { const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); GDATA[id] = v; await gW('PUT', id, v); toast('📱 Postado no Eurogram!'); }
@@ -15511,7 +15587,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798512295', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798513326', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -16123,7 +16199,7 @@ window.__rankCartas = () => {
       x.font = '800 30px system-ui,sans-serif'; x.fillText(rpNome(c), 206, y + 48); x.textAlign = 'right'; x.fillText(String(txt), 592, y + 48);
       x.fillStyle = NCOL[kOf(c)]; x.fillRect(206, y + 68, Math.max(10, 386 * Math.max(0, v) / max), 16);
     });
-    return { t: `${q.t}\n\n${q.L.map(([c, , txt], i) => `${['🥇', '🥈', '🥉', '4º'][i]} ${rpNome(c)} · ${txt}`).join('\n')}`, ph: cv.toDataURL('image/jpeg', .82) };
+    return { t: `${q.t}\n\n${q.L.map(([c, , txt], i) => `${(['🥇', '🥈', '🥉'][i] || (i + 1) + 'º')} ${rpNome(c)} · ${txt}`).join('\n')}`, ph: cv.toDataURL('image/jpeg', .82) };
   }) };
   return rkFotos.L;
 };
@@ -16265,7 +16341,7 @@ window.__rankCartas = () => {
   setInterval(() => { const c = myCountry(); if (SANDBOX || !c || !E.loaded) return; const dn = le(c).dn || 0; if (Date.now() >= dn && avisou !== dn + 1) { avisou = dn + 1; toast('⚠️ Decisão urgente esperando no app Presidência'); } }, 90000);
 }
 // ---------- app Atualizações: cada etapa é uma atualização grande, com as pequenas dentro ----------
-{ const ETAPAS = [["Fundação", "🌍", "#2f7de1", "19–20/12", ["Escolha de país ao vivo", "Mapa novo, fronteiras e bandeiras", "Cidades com prédios e portos", "Palácio do Governo: leis, obras e Banco Central", "OPCE, a organização de paz"]], ["Terra Viva", "🏞️", "#2e9e5b", "21/12", ["Zelkovia entra no jogo", "Estradas, pontes e rios", "Aeroportos e investigação de crimes", "Cidades turísticas em 1ª pessoa", "Editor de terreno", "Eurogram e mapas 2D"]], ["Estações e Celular", "📱", "#7a55e0", "22/12", ["O painel virou um celular", "EuroZap, Banco e Câmera", "Estações do ano, dia e noite", "Comércio, tropas e protestos", "Copa e ligas de futebol", "Lazarus e o Executor"]], ["Cultura", "🎸", "#d6457a", "23/12", ["Banda two.sinks e rádio", "Praia da Baleia e Castelo do Gelo", "Eurásia Notícias", "Festas do calendário", "Palácio, museu, tribunal e trem-bala", "Copa do Mundo"]], ["Aventura", "⚽", "#e07b25", "24/12", ["Morro dos Palhaxotas", "Operação no Morro e monstro do mar", "EuroScore com lances ao vivo", "Mensagens privadas no Eurogram", "Bombeiros e moedas", "App Governo"]], ["Natal", "🎄", "#c0392b", "25/12", ["Amigo Secreto", "MC Donão e Sportiy", "Bitcoin e ranking", "Mundo real no globo", "Guerras, alianças e unificação", "EurGov"]], ["Identidade", "🪪", "#138f8a", "26/12", ["Eleições", "Telefones com DDD", "População nova", "Jamile nos pontos turísticos", "Banda Os Gamers", "80 regimes e golpe de Estado"]], ["Poder e Povo", "🏅", "#c9971c", "27/12", ["Desfile e visita presidencial", "Prêmio Nobel", "Cidades que crescem sozinhas", "Prédios organizados", "Moradores com corpos variados", "Fim do botão Construir e das construções dos jogadores", "Este app de Atualizações"]], ["Presidência", "👔", "#2f4fa8", "28/12", ["Promessas de campanha", "Ministros com personalidade", "Orçamento anual", "Votação no Congresso", "Coletiva de imprensa", "Decisões urgentes", "Boletim do mandato", "Números em cada atualização", "Animação própria em cada etapa"]], ["Arvênia", "⭐", "#1d3478", "28/12", ["Novo país no sudeste da Eurásia", "Cinco estados, capital Norvéria", "Bandeira e presidente próprios", "Começa com tudo em 50%", "Estradas e carros", "Aeroportos, portos e navios", "Museu e trem-bala", "Cadeira na OPCE e Liga de Arvênia", "Estados comprados ganharam nome e estrada", "Estado de fábrica vira uma fábrica gigante com fumaça e vapor", "Estado de mineração cheio de minas e buracos", "Cidades dos novos estados com os mesmos prédios das outras, e dá pra expandir", "Estradas dos estados pintadas no chão igual às outras, com carros", "Barcos e aviões viajando o mundo todo", "App Mapa com os estados novos e as rotas do mundo", "Fábricas com produção automática", "Escolha a % que vai pra população", "Gabinete mostra os ministros do app Presidência", "Passeata nova em 3D: aplauso ou vaia em cada país", "Raramente alguém estranho aparece na multidão…"]], ["Mundo Redondo", "🌎", "#3a5bd9", "28/12", ["O mundo agora é uma esfera enorme de verdade, no mesmo gráfico: afaste pra ver o planeta", "Arraste pro lado e dê a volta ao mundo", "Um navio cargueiro dando a volta ao mundo", "Gelo nos polos e espaço escuro lá fora", "Sem neblina no mundo", "Planeta enorme, com a Eurásia grande e mais ao norte", "Sem neve e confete na frente da tela", "App Mapa com o mundo inteiro aberto", "Alguns dos mesmos barcos e aviões vão pra outros países"]], ["Nova Terra", "🗺️", "#c2497a", "28/12", ["Um continente novo ao sul de Eurásia", "Véu de Vidro, com os cipós de vidro", "Pradaria Alpina, Planície de Douravé e Pantanal de Aranduva", "Geleira Roseada", "49 terrenos para comprar"]], ["Celular Novo", "📱", "#8a4fd0", "28/12", ["Loja com 6 modelos de celular", "Fundo de tela, inclusive foto da galeria", "Mover apps e criar pastas", "Senha e tela de bloqueio", "Capinhas, ícones, toques e informações na tela", "Bateria, tela trincada, cobrinha e ligação misteriosa"]]];   // etapa nova: acrescentar no fim de ETAPAS
+{ const ETAPAS = [["Fundação", "🌍", "#2f7de1", "19–20/12", ["Escolha de país ao vivo", "Mapa novo, fronteiras e bandeiras", "Cidades com prédios e portos", "Palácio do Governo: leis, obras e Banco Central", "OPCE, a organização de paz"]], ["Terra Viva", "🏞️", "#2e9e5b", "21/12", ["Zelkovia entra no jogo", "Estradas, pontes e rios", "Aeroportos e investigação de crimes", "Cidades turísticas em 1ª pessoa", "Editor de terreno", "Eurogram e mapas 2D"]], ["Estações e Celular", "📱", "#7a55e0", "22/12", ["O painel virou um celular", "EuroZap, Banco e Câmera", "Estações do ano, dia e noite", "Comércio, tropas e protestos", "Copa e ligas de futebol", "Lazarus e o Executor"]], ["Cultura", "🎸", "#d6457a", "23/12", ["Banda two.sinks e rádio", "Praia da Baleia e Castelo do Gelo", "Eurásia Notícias", "Festas do calendário", "Palácio, museu, tribunal e trem-bala", "Copa do Mundo"]], ["Aventura", "⚽", "#e07b25", "24/12", ["Morro dos Palhaxotas", "Operação no Morro e monstro do mar", "EuroScore com lances ao vivo", "Mensagens privadas no Eurogram", "Bombeiros e moedas", "App Governo"]], ["Natal", "🎄", "#c0392b", "25/12", ["Amigo Secreto", "MC Donão e Sportiy", "Bitcoin e ranking", "Mundo real no globo", "Guerras, alianças e unificação", "EurGov"]], ["Identidade", "🪪", "#138f8a", "26/12", ["Eleições", "Telefones com DDD", "População nova", "Jamile nos pontos turísticos", "Banda Os Gamers", "80 regimes e golpe de Estado"]], ["Poder e Povo", "🏅", "#c9971c", "27/12", ["Desfile e visita presidencial", "Prêmio Nobel", "Cidades que crescem sozinhas", "Prédios organizados", "Moradores com corpos variados", "Fim do botão Construir e das construções dos jogadores", "Este app de Atualizações"]], ["Presidência", "👔", "#2f4fa8", "28/12", ["Promessas de campanha", "Ministros com personalidade", "Orçamento anual", "Votação no Congresso", "Coletiva de imprensa", "Decisões urgentes", "Boletim do mandato", "Números em cada atualização", "Animação própria em cada etapa"]], ["Arvênia", "⭐", "#1d3478", "28/12", ["Novo país no sudeste da Eurásia", "Cinco estados, capital Norvéria", "Bandeira e presidente próprios", "Começa com tudo em 50%", "Estradas e carros", "Aeroportos, portos e navios", "Museu e trem-bala", "Cadeira na OPCE e Liga de Arvênia", "Estados comprados ganharam nome e estrada", "Estado de fábrica vira uma fábrica gigante com fumaça e vapor", "Estado de mineração cheio de minas e buracos", "Cidades dos novos estados com os mesmos prédios das outras, e dá pra expandir", "Estradas dos estados pintadas no chão igual às outras, com carros", "Barcos e aviões viajando o mundo todo", "App Mapa com os estados novos e as rotas do mundo", "Fábricas com produção automática", "Escolha a % que vai pra população", "Gabinete mostra os ministros do app Presidência", "Passeata nova em 3D: aplauso ou vaia em cada país", "Raramente alguém estranho aparece na multidão…"]], ["Mundo Redondo", "🌎", "#3a5bd9", "28/12", ["O mundo agora é uma esfera enorme de verdade, no mesmo gráfico: afaste pra ver o planeta", "Arraste pro lado e dê a volta ao mundo", "Um navio cargueiro dando a volta ao mundo", "Gelo nos polos e espaço escuro lá fora", "Sem neblina no mundo", "Planeta enorme, com a Eurásia grande e mais ao norte", "Sem neve e confete na frente da tela", "App Mapa com o mundo inteiro aberto", "Alguns dos mesmos barcos e aviões vão pra outros países"]], ["Nova Terra", "🗺️", "#c2497a", "28/12", ["Um continente novo ao sul de Eurásia", "Véu de Vidro, com os cipós de vidro", "Pradaria Alpina, Planície de Douravé e Pantanal de Aranduva", "Geleira Roseada", "49 terrenos para comprar"]], ["Celular Novo", "📱", "#8a4fd0", "28/12", ["Loja com 6 modelos de celular", "Fundo de tela, inclusive foto da galeria", "Mover apps e criar pastas", "Senha e tela de bloqueio", "Capinhas, ícones, toques e informações na tela", "Bateria, tela trincada, cobrinha e ligação misteriosa", "Eurogram: seu próprio story de 24 horas", "Eurogram: selo verificado", "Eurogram: assuntos em alta com hashtags", "Eurogram: o povo comentando a Nova Terra e os celulares", "Eurogram: publi que paga o cofre"]]];   // etapa nova: acrescentar no fim de ETAPAS
   const st = document.createElement('style'); st.textContent = `#upd{position:fixed;inset:0;z-index:9000;background:#0a0f1a;color:#fff;font:15px system-ui,sans-serif;overflow:auto;padding:0 14px 40px}
 #upd .h{position:sticky;top:0;background:#0a0f1a;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 14px) 0 12px;font:900 21px system-ui,sans-serif}#upd .h button{border:0;border-radius:12px;padding:8px 13px;background:#1d2a44;color:#fff;font-size:16px}
 #upd h4{margin:18px 2px 4px;color:#8c97ab;font:700 12px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em}
@@ -16811,7 +16887,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798512295';
+const BUILD = '1798513326';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
