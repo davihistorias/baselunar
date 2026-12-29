@@ -2266,7 +2266,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798551573' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798552191' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -7052,7 +7052,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (!window.__TUR || C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798551573').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798551573', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798552191').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798552191', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8483,8 +8483,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798551573', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798551573', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798552191', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798552191', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10853,7 +10853,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${hashtags(marcas(P.t))}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798551573" poster="nv/${escH(P.video)}.jpg?v=1798551573" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798552191" poster="nv/${escH(P.video)}.jpg?v=1798552191" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -11982,6 +11982,7 @@ function cities() {
   for (const s of STATES) if (!out.some(c => Math.hypot(c.px - s[0], c.py - s[1]) < 12)) out.push({ px: s[0], py: s[1], name: s[2].replace(' ★', ''), size: capName(s[3]) === s[2] ? 14 : 6, k: s[3], cap: capName(s[3]) === s[2] });
   return out;
 }
+window.__mapaBase = () => { baseData(); return { MW, MH, SC, K, ST, cities: cities(), roads: ROADNET.filter(r => !r.gone) }; };   // the Empresas app draws its own maps on this
 // ---- population density: rural base + cities, scaled to each country's population ----
 let DEN = null, DEN_SIG = '';
 function density() {
@@ -13299,7 +13300,7 @@ const SAL = [['Baixo', .0025, .22], ['Médio', .004, .08], ['Alto', .006, .02]];
 const css = document.createElement('style');
 css.textContent = `#emp{position:fixed;inset:0;z-index:32;background:#10131c;color:#fff;display:none;flex-direction:column;font-family:system-ui,sans-serif;font-size:14px}
 #emp header{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px}#emp header b{font-size:21px}
-#emp nav{display:flex;gap:6px;padding:0 12px 10px;overflow-x:auto;flex:none}#emp nav button{flex:1}
+#emp nav{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 10px;flex:none}#emp nav button{flex:1 1 auto}#emp canvas{display:block;border-radius:12px;max-width:100%}#emp select{flex:none}
 #emp button{border:0;border-radius:12px;background:#262c3d;color:#fff;font-weight:800;min-height:42px;padding:0 12px;white-space:nowrap}#emp button.on,#emp .go{background:#e0a11b;color:#1a1200}#emp button:disabled{opacity:.4}
 #emp main{flex:1;overflow-y:auto;padding:4px 14px calc(env(safe-area-inset-bottom) + 40px);display:flex;flex-direction:column;gap:12px}
 #emp .c{background:#1a1f2d;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:9px;flex:none}
@@ -13447,11 +13448,131 @@ async function make() {
   toast('🎉 Empresa aberta, já com conta no Eurogram!'); tab = 'minhas'; open1 = id;
 }
 const requests = () => Object.entries(db).flatMap(([id, e]) => Object.entries(e.fil || {}).filter(([t, v]) => v === 'ped' && t.replace('nt_', '') === CODES[myCode] && e.o !== myCode).map(([t]) => [id, e, t]));
+// ---------- company maps: popularity by state, and the trucks on the road (flat drawings, nothing in 3D) ----------
+let mapSel = '', mapZoom = '', mapRaf = 0, malhaG = null;
+const RECURSO = { comida: ['🌾', 'trigo e frutas'], carros: ['🔩', 'peças e aço'], tec: ['💾', 'chips'], banco: ['💰', 'malotes'], mina: ['🪨', 'minério'], tv: ['🎥', 'equipamentos'], moda: ['🧵', 'tecidos'], turismo: ['🧳', 'suprimentos'] };
+const corEmp = id => `hsl(${Math.floor(rnd(id + 'cor') * 360)},85%,62%)`;
+function popEstado(id, e, i) {
+  if (e.st === 'falida') return 0;
+  const c = CID[STATES[i][3]]; if (!c) return 0;
+  const trend = Math.max(-10, Math.min(10, (e.h || []).slice(-3).reduce((a, b) => a + b, 0)));
+  let v = 18 + Math.min(30, 7 * Math.log2(1 + e.cx / 5)) + (monthNow() < (e.ad || 0) ? 9 : 0) + 2 * (e.func || 0) + trend - (e.ev && e.ev.includes('Greve') ? 9 : 0);
+  if (c === e.sede) v += 20 + (STATES[i][2].includes('★') ? 9 : 0);
+  if ((e.fil || {})[c] === 'aberta') v += 16;
+  return Math.round(Math.max(3, Math.min(97, v + (rnd(id + 'st' + i) - .5) * 26)));
+}
+const PAL = [[120, 40, 40], [201, 92, 52], [232, 180, 70], [142, 196, 92], [47, 170, 96]];
+const corPop = v => { const t = Math.max(0, Math.min(.999, v / 100)) * (PAL.length - 1), i = Math.floor(t), f = t - i; return [0, 1, 2].map(k => PAL[i][k] + (PAL[i + 1][k] - PAL[i][k]) * f); };
+function fundo(M, cor) {   // the land, coloured cell by cell, with country and state borders
+  const c = document.createElement('canvas'); c.width = M.MW; c.height = M.MH; const g = c.getContext('2d'), img = g.createImageData(M.MW, M.MH), p = img.data;
+  for (let i = 0; i < M.K.length; i++) {
+    const o = i * 4, k = M.K[i]; let q = [20, 38, 62];
+    if (k >= 0) { q = cor(i, k); if (M.ST[i + 1] !== M.ST[i] || M.ST[i + M.MW] !== M.ST[i]) q = q.map(v => v * .55); }
+    p[o] = q[0]; p[o + 1] = q[1]; p[o + 2] = q[2]; p[o + 3] = 255;
+  }
+  g.putImageData(img, 0, 0); return c;
+}
+function recorte(M) {   // the whole map, or one country
+  let x0 = M.MW, y0 = M.MH, x1 = 0, y1 = 0; const k = mapZoom ? kOf(mapZoom) : -9;
+  for (let i = 0; i < M.K.length; i++) if (mapZoom ? M.K[i] === k : M.K[i] >= 0) { const x = i % M.MW, y = (i / M.MW) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return [x0 - 8, y0 - 8, x1 - x0 + 16, y1 - y0 + 16];
+}
+function tela(M) {   // canvas sized for the phone; P turns map pixels into screen points
+  const cv = main.querySelector('canvas'), [rx, ry, rw, rh] = recorte(M), W = cv.parentElement.clientWidth, H = Math.round(Math.min(W * 1.25, W * rh / rw)), s = Math.min(W / rw, H / rh), d = Math.min(2, devicePixelRatio || 1);
+  cv.width = W * d; cv.height = H * d; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
+  const ox = (W - rw * s) / 2 - rx * s, oy = (H - rh * s) / 2 - ry * s;
+  return { cv, g, W, H, s, ox, oy, P: (px, py) => [ox + px / M.SC * s, oy + py / M.SC * s] };
+}
+const nomeMapa = (g, t, x, y, size = 10) => { g.font = `700 ${size}px system-ui`; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#000b'; g.strokeText(t, x, y); g.fillStyle = '#fff'; g.fillText(t, x, y); };
+const paisChips = () => `<div class="r">${[['', 'Tudo'], ...ECON_C.map(c => [c, nameOf(c)])].map(([c, n]) => `<button data-zoom="${c}" class="${mapZoom === c ? 'on' : ''}" style="flex:0 0 auto">${escH(n)}</button>`).join('')}</div>`;
+const listaEmps = () => Object.entries(db).sort((a, b) => (b[1].o === myCode) - (a[1].o === myCode) || b[1].cx - a[1].cx);
+function mapaPop() {
+  const L = listaEmps(); if (!L.length) { main.innerHTML = '<small>Ninguém abriu empresa ainda.</small>'; return; }
+  if (!db[mapSel]) mapSel = L[0][0];
+  const e = db[mapSel], M = window.__mapaBase && window.__mapaBase(); if (!M) { main.innerHTML = '<small>Mapa indisponível.</small>'; return; }
+  const V = STATES.map((s, i) => popEstado(mapSel, e, i)), rank = STATES.map((s, i) => [s[2].replace(' ★', ''), V[i], s[3]]).filter(x => CID[x[2]]).sort((a, b) => b[1] - a[1]);
+  const media = Math.round(rank.reduce((a, x) => a + x[1], 0) / rank.length);
+  const linha = x => `<div style="display:flex;justify-content:space-between"><span>${escH(x[0])} <small>${escH(nameOf(CID[x[2]]))}</small></span><b>${x[1]}%</b></div>`;
+  main.innerHTML = `<select data-emp>${L.map(([id, x]) => `<option value="${escH(id)}" ${id === mapSel ? 'selected' : ''}>${x.o === myCode ? '⭐ ' : ''}${escH(x.n)}</option>`).join('')}</select>
+    <div class="c">${head(mapSel, e)}<div>Popularidade média: <b>${media}%</b></div></div>${paisChips()}
+    <div class="c" style="padding:6px"><canvas></canvas><div style="height:10px;border-radius:6px;background:linear-gradient(90deg,${PAL.map(c => `rgb(${c})`).join(',')})"></div><div style="display:flex;justify-content:space-between"><small>pouco conhecida</small><small>muito popular</small></div><small data-toque>Toque num estado pra ver o número.</small></div>
+    <div class="c"><b>🏆 Onde mais gostam</b>${rank.slice(0, 5).map(linha).join('')}<b>😕 Onde menos gostam</b>${rank.slice(-3).map(linha).join('')}</div>`;
+  const T = tela(M), { g, P } = T, land = fundo(M, (i, k) => M.ST[i] >= 0 && CID[k] ? corPop(V[M.ST[i]]) : [62, 92, 70]);
+  g.fillStyle = '#14263e'; g.fillRect(0, 0, T.W, T.H); g.imageSmoothingEnabled = false; g.drawImage(land, T.ox, T.oy, M.MW * T.s, M.MH * T.s);
+  if (mapZoom) STATES.forEach((s, i) => { if (CID[s[3]] !== mapZoom) return; const [x, y] = P(s[0], s[1]); nomeMapa(g, `${s[2].replace(' ★', '')} ${V[i]}%`, x, y, 9.5); });
+  else for (const c of ECON_C) { const L = STATES.filter(s => CID[s[3]] === c); if (!L.length) continue; const [x, y] = P(L.reduce((a, s) => a + s[0], 0) / L.length, L.reduce((a, s) => a + s[1], 0) / L.length), m = Math.round(rank.filter(r => CID[r[2]] === c).reduce((a, r) => a + r[1], 0) / L.length); nomeMapa(g, nameOf(c), x, y - 5, 10.5); nomeMapa(g, m + '%', x, y + 8, 10.5); }
+  T.cv.onclick = ev => { const r = T.cv.getBoundingClientRect(), x = Math.floor((ev.clientX - r.left - T.ox) / T.s), y = Math.floor((ev.clientY - r.top - T.oy) / T.s), i = y * M.MW + x, st = M.ST[i]; if (st >= 0 && CID[STATES[st][3]]) main.querySelector('[data-toque]').textContent = `📍 ${STATES[st][2].replace(' ★', '')} (${nameOf(CID[STATES[st][3]])}): ${V[st]}% de popularidade`; };
+}
+function malha(M) {   // the road network as a graph, so trucks follow real roads
+  if (malhaG) return malhaG;
+  const nos = [], idx = new Map(), no = (x, y) => { const k = Math.round(x / 4) + ',' + Math.round(y / 4); let n = idx.get(k); if (n == null) { n = nos.length; nos.push({ x, y, v: [] }); idx.set(k, n); } return n; };
+  const liga = (a, b) => { if (a === b) return; const d = Math.hypot(nos[a].x - nos[b].x, nos[a].y - nos[b].y); nos[a].v.push([b, d]); nos[b].v.push([a, d]); };
+  const pontas = [];
+  for (const r of M.roads) { let ant = -1, pri = -1; for (let i = 0; i < r.n; i++) { const n = no(r.px[i], r.py[i]); if (ant >= 0) liga(ant, n); else pri = n; ant = n; } if (ant >= 0) pontas.push(pri, ant); }
+  for (const a of pontas) { let b = -1, bd = 12; for (let n = 0; n < nos.length; n++) { const d = Math.hypot(nos[n].x - nos[a].x, nos[n].y - nos[a].y); if (n !== a && d < bd && !nos[a].v.some(v => v[0] === n)) { bd = d; b = n; } } if (b >= 0) liga(a, b); }
+  return (malhaG = { nos });
+}
+function rota(M, de, para) {   // shortest way by road (Dijkstra); a straight line if the two places are not connected
+  const { nos } = malha(M), perto = p => { let b = 0, bd = 1e12; for (let n = 0; n < nos.length; n++) { const d = (nos[n].x - p.px) ** 2 + (nos[n].y - p.py) ** 2; if (d < bd) { bd = d; b = n; } } return b; };
+  const a = perto(de), z = perto(para), dist = new Float64Array(nos.length).fill(Infinity), ant = new Int32Array(nos.length).fill(-1), fila = [[0, a]]; dist[a] = 0;
+  const push = it => { fila.push(it); let i = fila.length - 1; while (i) { const p = (i - 1) >> 1; if (fila[p][0] <= fila[i][0]) break; [fila[p], fila[i]] = [fila[i], fila[p]]; i = p; } };
+  const pop = () => { const t = fila[0], u = fila.pop(); if (fila.length) { fila[0] = u; let i = 0; for (;;) { let m = i; for (const c of [2 * i + 1, 2 * i + 2]) if (c < fila.length && fila[c][0] < fila[m][0]) m = c; if (m === i) break; [fila[m], fila[i]] = [fila[i], fila[m]]; i = m; } } return t; };
+  while (fila.length) { const [d, n] = pop(); if (n === z) break; if (d > dist[n]) continue; for (const [v, w] of nos[n].v) if (d + w < dist[v]) { dist[v] = d + w; ant[v] = n; push([d + w, v]); } }
+  const pts = [[de.px, de.py]]; if (ant[z] >= 0) { const c = []; for (let n = z; n >= 0; n = ant[n]) c.push([nos[n].x, nos[n].y]); pts.push(...c.reverse()); }
+  pts.push([para.px, para.py]); return pts;
+}
+const capital = (M, c) => M.cities.find(x => x.k === kOf(c) && x.cap) || M.cities.find(x => x.k === kOf(c));
+const algumas = (M, c, id, n, fora) => M.cities.filter(x => x.k === kOf(c) && x !== fora).map(x => [rnd(id + x.name), x]).sort((a, b) => a[0] - b[0]).slice(0, n).map(x => x[1]);
+function viagens(M, id, e) {   // resource trucks go to each shop; company trucks leave the head office
+  const sede = capital(M, e.sede); if (!sede || e.st === 'falida') return { lojas: [], rotas: [] };
+  const lojas = [{ c: e.sede, at: sede, sede: true }, ...ECON_C.filter(c => (e.fil || {})[c] === 'aberta').map(c => ({ c, at: capital(M, c) })).filter(l => l.at)];
+  const rotas = [];
+  for (const l of lojas) for (const origem of algumas(M, l.c, id + l.c + 'rec', l.sede ? 3 : 1, l.at)) rotas.push({ tipo: 'rec', de: origem, para: l.at });
+  for (const l of lojas.slice(1)) rotas.push({ tipo: 'emp', de: sede, para: l.at });
+  for (const destino of algumas(M, e.sede, id + 'entrega', 2 + Math.min(3, e.func || 0), sede)) rotas.push({ tipo: 'emp', de: sede, para: destino });
+  return { lojas, rotas };
+}
+function mapaCaminhoes() {
+  const L = listaEmps(); if (!L.length) { main.innerHTML = '<small>Ninguém abriu empresa ainda.</small>'; return; }
+  if (mapSel !== '*' && !db[mapSel]) mapSel = '*';
+  const M = window.__mapaBase && window.__mapaBase(); if (!M) { main.innerHTML = '<small>Mapa indisponível.</small>'; return; }
+  const vistas = mapSel === '*' ? L.slice(0, 8) : [[mapSel, db[mapSel]]];
+  main.innerHTML = `<select data-emp><option value="*" ${mapSel === '*' ? 'selected' : ''}>🌍 Todas as empresas</option>${L.map(([id, x]) => `<option value="${escH(id)}" ${id === mapSel ? 'selected' : ''}>${x.o === myCode ? '⭐ ' : ''}${escH(x.n)}</option>`).join('')}</select>${paisChips()}
+    <div class="c" style="padding:6px"><canvas></canvas></div>
+    <div class="c"><small>🚚 Caminhão com a cor da empresa: entregas saindo da sede.<br>🟫 Caminhão marrom: recursos indo pras lojas. 🏢 Sede e filiais têm o logo.</small>${vistas.map(([id, e]) => `<div style="display:flex;gap:8px;align-items:center"><i style="width:14px;height:14px;border-radius:4px;background:${corEmp(id)};flex:none"></i><b>${escH(e.n)}</b><small>${e.st === 'falida' ? 'faliu: parada' : `${RECURSO[e.ramo][0]} recebe ${RECURSO[e.ramo][1]}`}</small></div>`).join('')}<small>Filial na Nova Terra não aparece neste mapa.</small></div>`;
+  const T = tela(M), { g, P } = T, land = fundo(M, (i, k) => { const c = new THREE.Color(NCOL[k]); return [c.r * 90 + 40, c.g * 90 + 48, c.b * 90 + 40]; });
+  const base = document.createElement('canvas'); base.width = T.cv.width; base.height = T.cv.height;
+  { const b = base.getContext('2d'), d = base.width / T.W; b.setTransform(d, 0, 0, d, 0, 0); b.fillStyle = '#14263e'; b.fillRect(0, 0, T.W, T.H); b.imageSmoothingEnabled = false; b.drawImage(land, T.ox, T.oy, M.MW * T.s, M.MH * T.s);
+    b.lineCap = b.lineJoin = 'round'; b.strokeStyle = '#e9e4d699'; b.lineWidth = mapZoom ? 1.4 : .7; b.beginPath(); for (const r of M.roads) for (let i = 0; i < r.n; i++) { const [x, y] = P(r.px[i], r.py[i]); b[i ? 'lineTo' : 'moveTo'](x, y); } b.stroke(); }
+  const caminhoes = [], lojas = [];
+  for (const [id, e] of vistas) {
+    const V = viagens(M, id, e), img = new Image(); img.src = e.logo;
+    V.lojas.forEach(l => lojas.push({ ...l, img, cor: corEmp(id) }));
+    V.rotas.forEach((r, j) => { const pts = rota(M, r.de, r.para), acc = [0]; for (let i = 1; i < pts.length; i++) acc.push(acc[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); if (acc.at(-1) > 4) caminhoes.push({ pts, acc, tipo: r.tipo, cor: r.tipo === 'rec' ? '#8a5a2b' : corEmp(id), ic: r.tipo === 'rec' ? RECURSO[e.ramo][0] : '', t0: rnd(id + j) }); });
+  }
+  const quadro = now => {
+    if (el.style.display !== 'flex' || tab !== 'cam' || !T.cv.isConnected) { mapRaf = 0; return; }
+    g.drawImage(base, 0, 0, T.W, T.H);
+    for (const c of caminhoes) { g.strokeStyle = c.cor; g.globalAlpha = .45; g.lineWidth = 1.5; g.beginPath(); c.pts.forEach((p, i) => { const [x, y] = P(p[0], p[1]); g[i ? 'lineTo' : 'moveTo'](x, y); }); g.stroke(); g.globalAlpha = 1; }
+    for (const l of lojas) { const [x, y] = P(l.at.px, l.at.py), r = l.sede ? 11 : 8; g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = '#fff'; g.fill(); g.clip(); if (l.img.complete && l.img.width) g.drawImage(l.img, x - r, y - r, r * 2, r * 2); g.restore(); g.strokeStyle = l.cor; g.lineWidth = 3; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); if (mapZoom) nomeMapa(g, l.at.name, x, y - r - 5); }
+    for (const c of caminhoes) {
+      const total = c.acc.at(-1), d = ((now / 1000 * 38 / total + c.t0) % 1) * total; let i = 1; while (i < c.acc.length - 1 && c.acc[i] < d) i++;
+      const f = (d - c.acc[i - 1]) / (c.acc[i] - c.acc[i - 1] || 1), a = P(...c.pts[i - 1]), b = P(...c.pts[i]), x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f, k = mapZoom ? 1.35 : 1;
+      g.save(); g.translate(x, y); g.rotate(Math.atan2(b[1] - a[1], b[0] - a[0])); g.scale(k, k); g.fillStyle = c.cor; g.strokeStyle = '#000'; g.lineWidth = 1; g.fillRect(-7, -4, 10, 8); g.strokeRect(-7, -4, 10, 8); g.fillStyle = '#fff'; g.fillRect(3.5, -3.5, 4, 7); g.strokeRect(3.5, -3.5, 4, 7); g.restore();
+      if (mapZoom && c.ic) { g.font = '11px system-ui'; g.textAlign = 'center'; g.fillText(c.ic, x, y - 8); }
+    }
+    mapRaf = requestAnimationFrame(quadro);
+  };
+  cancelAnimationFrame(mapRaf); mapRaf = requestAnimationFrame(quadro);
+}
 function render() {
   if (el.style.display !== 'flex') return;
   const rq = myCode ? requests() : [];
-  nav.innerHTML = [['minhas', 'Minhas'], ['bolsa', '📈 Bolsa'], ['pedidos', `Pedidos${rq.length ? ' (' + rq.length + ')' : ''}`], ['nova', '➕ Nova']].map(([t, l]) => `<button data-t="${t}" class="${tab === t && !open1 ? 'on' : ''}">${l}</button>`).join('');
+  nav.innerHTML = [['minhas', 'Minhas'], ['bolsa', '📈 Bolsa'], ['pedidos', `Pedidos${rq.length ? ' (' + rq.length + ')' : ''}`], ['nova', '➕ Nova'], ['pop', '🗺️ Popularidade'], ['cam', '🚚 Caminhões']].map(([t, l]) => `<button data-t="${t}" class="${tab === t && !open1 ? 'on' : ''}">${l}</button>`).join('');
   if (open1) return detail(open1);
+  if (tab === 'pop') return mapaPop();
+  if (tab === 'cam') return mapaCaminhoes();
   if (tab === 'nova') { if (!myCode) { main.innerHTML = '<small>Entre com a sua letra no app 👑 para abrir uma empresa.</small>'; return; } return form(); }
   if (tab === 'pedidos') { main.innerHTML = rq.length ? rq.map(([id, e, t]) => `<div class="c">${head(id, e)}<div>Quer abrir filial ${t.startsWith('nt_') ? 'nas suas terras da Nova Terra' : 'no seu país'}.</div><div class="r"><button class="go" data-ans="ok" data-id="${escH(id)}" data-v="${t}">✅ Deixar</button><button data-ans="nao" data-id="${escH(id)}" data-v="${t}">❌ Negar</button></div></div>`).join('') : '<small>Nenhum pedido de filial.</small>'; return; }
   const L = Object.entries(db).filter(([, e]) => tab === 'bolsa' || e.o === myCode).sort((a, b) => b[1].cx - a[1].cx);
@@ -13460,6 +13581,7 @@ function render() {
 el.onclick = ev => {
   const t = q => ev.target.closest(q); let b;
   if (t('[data-x]')) { el.style.display = 'none'; return; }
+  if ((b = t('[data-zoom]'))) { mapZoom = b.dataset.zoom; return render(); }
   if ((b = t('nav [data-t]'))) { tab = b.dataset.t; open1 = null; return render(); }
   if (t('[data-back]')) { open1 = null; return render(); }
   if ((b = t('[data-open]'))) { open1 = b.dataset.open; return render(); }
@@ -13485,6 +13607,7 @@ el.onclick = ev => {
 };
 async function openApp() { el.style.display = 'flex'; open1 = null; tab = 'minhas'; nav.innerHTML = ''; main.innerHTML = '<small>Carregando…</small>'; const ok = await load(); if (ok) { await collect(); render(); } else main.innerHTML = '<small>Sem conexão. Feche e abra de novo.</small>'; }
 setTimeout(async () => { if (myCode && !SANDBOX && !busy) { busy = true; try { if (await load()) await collect(); } catch (e) {} busy = false; } }, 30000);
+el.addEventListener('change', ev => { const q = ev.target.closest('[data-emp]'); if (q) { mapSel = q.value; render(); } });
 const bt = document.getElementById('bEmp'); if (bt) bt.onclick = openApp;
 }
 // ---------- choosing the regime: mandatory the first time, afterwards only through a coup ----------
@@ -15992,7 +16115,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798551573', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798552191', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -16744,7 +16867,7 @@ window.__rankCartas = () => {
   setInterval(() => { const c = myCountry(); if (SANDBOX || !c || !E.loaded) return; const dn = le(c).dn || 0; if (Date.now() >= dn && avisou !== dn + 1) { avisou = dn + 1; toast('⚠️ Decisão urgente esperando no app Presidência'); } }, 90000);
 }
 // ---------- app Atualizações: cada etapa é uma atualização grande, com as pequenas dentro ----------
-{ const ETAPAS = [["Fundação", "🌍", "#2f7de1", "19–20/12", ["Escolha de país ao vivo", "Mapa novo, fronteiras e bandeiras", "Cidades com prédios e portos", "Palácio do Governo: leis, obras e Banco Central", "OPCE, a organização de paz"]], ["Terra Viva", "🏞️", "#2e9e5b", "21/12", ["Zelkovia entra no jogo", "Estradas, pontes e rios", "Aeroportos e investigação de crimes", "Cidades turísticas em 1ª pessoa", "Editor de terreno", "Eurogram e mapas 2D"]], ["Estações e Celular", "📱", "#7a55e0", "22/12", ["O painel virou um celular", "EuroZap, Banco e Câmera", "Estações do ano, dia e noite", "Comércio, tropas e protestos", "Copa e ligas de futebol", "Lazarus e o Executor"]], ["Cultura", "🎸", "#d6457a", "23/12", ["Banda two.sinks e rádio", "Praia da Baleia e Castelo do Gelo", "Eurásia Notícias", "Festas do calendário", "Palácio, museu, tribunal e trem-bala", "Copa do Mundo"]], ["Aventura", "⚽", "#e07b25", "24/12", ["Morro dos Palhaxotas", "Operação no Morro e monstro do mar", "EuroScore com lances ao vivo", "Mensagens privadas no Eurogram", "Bombeiros e moedas", "App Governo"]], ["Natal", "🎄", "#c0392b", "25/12", ["Amigo Secreto", "MC Donão e Sportiy", "Bitcoin e ranking", "Mundo real no globo", "Guerras, alianças e unificação", "EurGov"]], ["Identidade", "🪪", "#138f8a", "26/12", ["Eleições", "Telefones com DDD", "População nova", "Jamile nos pontos turísticos", "Banda Os Gamers", "80 regimes e golpe de Estado"]], ["Poder e Povo", "🏅", "#c9971c", "27/12", ["Desfile e visita presidencial", "Prêmio Nobel", "Cidades que crescem sozinhas", "Prédios organizados", "Moradores com corpos variados", "Fim do botão Construir e das construções dos jogadores", "Este app de Atualizações"]], ["Presidência", "👔", "#2f4fa8", "28/12", ["Promessas de campanha", "Ministros com personalidade", "Orçamento anual", "Votação no Congresso", "Coletiva de imprensa", "Decisões urgentes", "Boletim do mandato", "Números em cada atualização", "Animação própria em cada etapa"]], ["Arvênia", "⭐", "#1d3478", "28/12", ["Novo país no sudeste da Eurásia", "Cinco estados, capital Norvéria", "Bandeira e presidente próprios", "Começa com tudo em 50%", "Estradas e carros", "Aeroportos, portos e navios", "Museu e trem-bala", "Cadeira na OPCE e Liga de Arvênia", "Estados comprados ganharam nome e estrada", "Estado de fábrica vira uma fábrica gigante com fumaça e vapor", "Estado de mineração cheio de minas e buracos", "Cidades dos novos estados com os mesmos prédios das outras, e dá pra expandir", "Estradas dos estados pintadas no chão igual às outras, com carros", "Barcos e aviões viajando o mundo todo", "App Mapa com os estados novos e as rotas do mundo", "Fábricas com produção automática", "Escolha a % que vai pra população", "Gabinete mostra os ministros do app Presidência", "Passeata nova em 3D: aplauso ou vaia em cada país", "Raramente alguém estranho aparece na multidão…"]], ["Mundo Redondo", "🌎", "#3a5bd9", "28/12", ["O mundo agora é uma esfera enorme de verdade, no mesmo gráfico: afaste pra ver o planeta", "Arraste pro lado e dê a volta ao mundo", "Um navio cargueiro dando a volta ao mundo", "Gelo nos polos e espaço escuro lá fora", "Sem neblina no mundo", "Planeta enorme, com a Eurásia grande e mais ao norte", "Sem neve e confete na frente da tela", "App Mapa com o mundo inteiro aberto", "Alguns dos mesmos barcos e aviões vão pra outros países"]], ["Nova Terra", "🗺️", "#c2497a", "28/12", ["Um continente novo ao sul de Eurásia", "Véu de Vidro, com os cipós de vidro", "Pradaria Alpina, Planície de Douravé e Pantanal de Aranduva", "Geleira Roseada", "49 terrenos para comprar"]], ["Celular Novo", "📱", "#8a4fd0", "28/12", ["Loja com 6 modelos de celular", "Fundo de tela, inclusive foto da galeria", "Mover apps e criar pastas", "Senha e tela de bloqueio", "Capinhas, ícones, toques e informações na tela", "Bateria, tela trincada, cobrinha e ligação misteriosa", "Eurogram: seu próprio story de 24 horas", "Eurogram: selo verificado", "Eurogram: assuntos em alta com hashtags", "Eurogram: o povo comentando a Nova Terra e os celulares", "Eurogram: publi que paga o cofre", "Jogo abre bem mais rápido", "Explore os 5 biomas da Nova Terra e fotografe os 16 bichos"]], ["Empresas", "🏢", "#c08a12", "29/12", ["App Empresas: crie a sua com logo da sua foto, slogan e objetivo", "8 ramos, cada um reage às crises", "Invista o cofre e veja o lucro por mês", "Falência: se cair muito, fecha (ou você injeta dinheiro)", "Funcionários, salários e greve", "Propaganda da empresa no Eurogram", "Bolsa: compre ações das empresas dos amigos", "Concorrência entre empresas do mesmo ramo", "Filiais em outros países e na Nova Terra, com o sim do dono", "Poste no Eurogram a foto do bicho direto do bioma", "Bicho lendário dourado: raro, e quem fotografa vira notícia", "País sede e das filiais ganha 10% do lucro das empresas", "Eurogram: botão ＋ para anunciar, com seu texto, foto e preço pros amigos divulgarem", "Eurogram: foto de banner no perfil", "Toda empresa ganha conta própria no Eurogram", "Propaganda com a # da empresa", "O povo do jogo analisa a empresa: o que gosta e o que queria ver", "Poste como a sua empresa", "Edite o perfil da empresa: foto, banner, nome e textos", "As empresas também postam sozinhas"]]];   // etapa nova: acrescentar no fim de ETAPAS
+{ const ETAPAS = [["Fundação", "🌍", "#2f7de1", "19–20/12", ["Escolha de país ao vivo", "Mapa novo, fronteiras e bandeiras", "Cidades com prédios e portos", "Palácio do Governo: leis, obras e Banco Central", "OPCE, a organização de paz"]], ["Terra Viva", "🏞️", "#2e9e5b", "21/12", ["Zelkovia entra no jogo", "Estradas, pontes e rios", "Aeroportos e investigação de crimes", "Cidades turísticas em 1ª pessoa", "Editor de terreno", "Eurogram e mapas 2D"]], ["Estações e Celular", "📱", "#7a55e0", "22/12", ["O painel virou um celular", "EuroZap, Banco e Câmera", "Estações do ano, dia e noite", "Comércio, tropas e protestos", "Copa e ligas de futebol", "Lazarus e o Executor"]], ["Cultura", "🎸", "#d6457a", "23/12", ["Banda two.sinks e rádio", "Praia da Baleia e Castelo do Gelo", "Eurásia Notícias", "Festas do calendário", "Palácio, museu, tribunal e trem-bala", "Copa do Mundo"]], ["Aventura", "⚽", "#e07b25", "24/12", ["Morro dos Palhaxotas", "Operação no Morro e monstro do mar", "EuroScore com lances ao vivo", "Mensagens privadas no Eurogram", "Bombeiros e moedas", "App Governo"]], ["Natal", "🎄", "#c0392b", "25/12", ["Amigo Secreto", "MC Donão e Sportiy", "Bitcoin e ranking", "Mundo real no globo", "Guerras, alianças e unificação", "EurGov"]], ["Identidade", "🪪", "#138f8a", "26/12", ["Eleições", "Telefones com DDD", "População nova", "Jamile nos pontos turísticos", "Banda Os Gamers", "80 regimes e golpe de Estado"]], ["Poder e Povo", "🏅", "#c9971c", "27/12", ["Desfile e visita presidencial", "Prêmio Nobel", "Cidades que crescem sozinhas", "Prédios organizados", "Moradores com corpos variados", "Fim do botão Construir e das construções dos jogadores", "Este app de Atualizações"]], ["Presidência", "👔", "#2f4fa8", "28/12", ["Promessas de campanha", "Ministros com personalidade", "Orçamento anual", "Votação no Congresso", "Coletiva de imprensa", "Decisões urgentes", "Boletim do mandato", "Números em cada atualização", "Animação própria em cada etapa"]], ["Arvênia", "⭐", "#1d3478", "28/12", ["Novo país no sudeste da Eurásia", "Cinco estados, capital Norvéria", "Bandeira e presidente próprios", "Começa com tudo em 50%", "Estradas e carros", "Aeroportos, portos e navios", "Museu e trem-bala", "Cadeira na OPCE e Liga de Arvênia", "Estados comprados ganharam nome e estrada", "Estado de fábrica vira uma fábrica gigante com fumaça e vapor", "Estado de mineração cheio de minas e buracos", "Cidades dos novos estados com os mesmos prédios das outras, e dá pra expandir", "Estradas dos estados pintadas no chão igual às outras, com carros", "Barcos e aviões viajando o mundo todo", "App Mapa com os estados novos e as rotas do mundo", "Fábricas com produção automática", "Escolha a % que vai pra população", "Gabinete mostra os ministros do app Presidência", "Passeata nova em 3D: aplauso ou vaia em cada país", "Raramente alguém estranho aparece na multidão…"]], ["Mundo Redondo", "🌎", "#3a5bd9", "28/12", ["O mundo agora é uma esfera enorme de verdade, no mesmo gráfico: afaste pra ver o planeta", "Arraste pro lado e dê a volta ao mundo", "Um navio cargueiro dando a volta ao mundo", "Gelo nos polos e espaço escuro lá fora", "Sem neblina no mundo", "Planeta enorme, com a Eurásia grande e mais ao norte", "Sem neve e confete na frente da tela", "App Mapa com o mundo inteiro aberto", "Alguns dos mesmos barcos e aviões vão pra outros países"]], ["Nova Terra", "🗺️", "#c2497a", "28/12", ["Um continente novo ao sul de Eurásia", "Véu de Vidro, com os cipós de vidro", "Pradaria Alpina, Planície de Douravé e Pantanal de Aranduva", "Geleira Roseada", "49 terrenos para comprar"]], ["Celular Novo", "📱", "#8a4fd0", "28/12", ["Loja com 6 modelos de celular", "Fundo de tela, inclusive foto da galeria", "Mover apps e criar pastas", "Senha e tela de bloqueio", "Capinhas, ícones, toques e informações na tela", "Bateria, tela trincada, cobrinha e ligação misteriosa", "Eurogram: seu próprio story de 24 horas", "Eurogram: selo verificado", "Eurogram: assuntos em alta com hashtags", "Eurogram: o povo comentando a Nova Terra e os celulares", "Eurogram: publi que paga o cofre", "Jogo abre bem mais rápido", "Explore os 5 biomas da Nova Terra e fotografe os 16 bichos"]], ["Empresas", "🏢", "#c08a12", "29/12", ["App Empresas: crie a sua com logo da sua foto, slogan e objetivo", "8 ramos, cada um reage às crises", "Invista o cofre e veja o lucro por mês", "Falência: se cair muito, fecha (ou você injeta dinheiro)", "Funcionários, salários e greve", "Propaganda da empresa no Eurogram", "Bolsa: compre ações das empresas dos amigos", "Concorrência entre empresas do mesmo ramo", "Filiais em outros países e na Nova Terra, com o sim do dono", "Poste no Eurogram a foto do bicho direto do bioma", "Bicho lendário dourado: raro, e quem fotografa vira notícia", "País sede e das filiais ganha 10% do lucro das empresas", "Eurogram: botão ＋ para anunciar, com seu texto, foto e preço pros amigos divulgarem", "Eurogram: foto de banner no perfil", "Toda empresa ganha conta própria no Eurogram", "Propaganda com a # da empresa", "O povo do jogo analisa a empresa: o que gosta e o que queria ver", "Poste como a sua empresa", "Edite o perfil da empresa: foto, banner, nome e textos", "Mapa de popularidade das empresas por estado", "Mapa dos caminhões de entregas e de recursos", "As empresas também postam sozinhas"]]];   // etapa nova: acrescentar no fim de ETAPAS
   const st = document.createElement('style'); st.textContent = `#upd{position:fixed;inset:0;z-index:9000;background:#0a0f1a;color:#fff;font:15px system-ui,sans-serif;overflow:auto;padding:0 14px 40px}
 #upd .h{position:sticky;top:0;background:#0a0f1a;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 14px) 0 12px;font:900 21px system-ui,sans-serif}#upd .h button{border:0;border-radius:12px;padding:8px 13px;background:#1d2a44;color:#fff;font-size:16px}
 #upd h4{margin:18px 2px 4px;color:#8c97ab;font:700 12px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em}
@@ -17290,7 +17413,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798551573';
+const BUILD = '1798552191';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
