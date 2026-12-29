@@ -2265,7 +2265,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798513654' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798513871' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -5395,7 +5395,6 @@ const milPow = c => { const s = simOf(c); return s.mil * Math.sqrt(s.pib) / 10 *
 const cybPow = c => { const s = simOf(c); return (s.educS * 0.6 + s.segS * 0.4) * (1 + 0.1 * resSum(c, 'cyb')); };
 const CYB = [
   { id: 'roubo', e: '💸', t: 'Roubar o cofre', cost: 0.4, d: 'Desvia parte do dinheiro do governo alvo para o seu.' },
-  { id: 'apagao', e: '🔌', t: 'Apagão de energia', cost: 0.5, d: 'Derruba energia e internet: o PIB do alvo cai.' },
   { id: 'fake', e: '📰', t: 'Fake news', cost: 0.3, d: 'Notícias falsas derrubam a aprovação do governo alvo.' },
   { id: 'espiao', e: '🕵️', t: 'Espionagem', cost: 0.25, d: 'Revela os números secretos do alvo e dá +15% de força numa guerra.' },
 ];
@@ -5427,7 +5426,6 @@ async function cyber(kind, b) {
     pay(sa, K.cost / 100 * sa.pib);
     if (win) {
       if (kind === 'roubo') { val = Math.min(sb.caixa * 0.2, sb.pib * 0.02); sb.caixa -= val; sa.caixa += val; }
-      if (kind === 'apagao') { sb.shG -= 1.2; sb.shA -= 2; sb.shQ -= 1; }
       if (kind === 'fake') sb.shA -= 6;
       if (kind === 'espiao') spy = { mil: Math.round(sb.mil), caixa: +sb.caixa.toFixed(1), seg: Math.round(sb.segS), educ: Math.round(sb.educS), aprov: Math.round(sb.aprov) };
     }
@@ -7052,7 +7050,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (!window.__TUR || C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798513654').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798513654', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798513871').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798513871', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8477,8 +8475,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798513654', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798513654', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798513871', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798513871', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10735,7 +10733,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${hashtags(marcas(P.t))}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798513654" poster="nv/${escH(P.video)}.jpg?v=1798513654" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798513871" poster="nv/${escH(P.video)}.jpg?v=1798513871" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -14004,7 +14002,7 @@ css.textContent = `#fest{position:fixed;inset:0;z-index:33;background:linear-gra
 #fest .emj{font-size:64px;text-align:center}#fest .gira{animation:fGira 3s linear infinite;display:inline-block}@keyframes fGira{to{transform:rotate(360deg)}}
 #fest .sobe{animation:fSobe 1.1s ease-in-out infinite alternate;display:inline-block}@keyframes fSobe{from{transform:translate(-90px,30px) rotate(-25deg)}to{transform:translate(90px,-30px) rotate(25deg)}}
 .fNeve{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden}.fNeve i{position:absolute;top:-20px;font-style:normal;color:#fff;animation:fCai2 linear infinite}@keyframes fCai2{to{transform:translateY(105vh)}}
-.fEscuro{position:fixed;inset:0;z-index:4;pointer-events:none;background:#00001288}`;
+`;
 document.head.appendChild(css);
 const el = document.createElement('div'); el.id = 'fest';
 el.innerHTML = '<header><button data-a="voltar">‹</button><b></b><span></span><button data-a="fechar">✕</button></header><main></main>';
@@ -14049,7 +14047,6 @@ const slot3 = () => Math.floor(Date.now() / (3 * HORA)), ilhaAberta = () => Date
 const bichoSlot = () => Math.floor(Date.now() / (2 * HORA)), bichoAberto = () => Date.now() % (2 * HORA) < HORA / 2;
 const BICHOS = ['🦩 Flamingo dourado', '🦌 Cervo branco', '🦚 Pavão azul', '🐢 Tartaruga gigante', '🦊 Raposa de duas caudas', '🐋 Baleia rosa'];
 const bicho = () => BICHOS[hs('bn' + bichoSlot()) % BICHOS.length];
-const apagao = () => { const n = Math.floor(dia() / 2), c = ['L', 'R', 'G', 'M'][hs('ap' + n) % 4], pago = +((D.s || {}).blk || {})['n' + n] || 0; return { n, c, pago, falta: Math.max(0, 100 - pago) }; };
 const pedras = () => 6 - Object.keys(((D.s || {}).met || {})['d' + dia()] || {}).length;
 const baloes = () => Object.values((D.s || {}).bal || {}).filter(b => Date.now() - b.t < HORA).slice(-24);
 
@@ -14061,14 +14058,13 @@ const cone = (r, h, c, n = 12) => new THREE.Mesh(new THREE.ConeGeometry(r, h, n)
 const poe = (obj, px, py, alto = 0) => { const [x, z] = px2w(px, py); obj.position.set(x, yOf(Math.max(0, hAtPx(px, py))) + alto, z); grupo.add(obj); return obj; };
 const marca = (txt, px, py, lift, v) => { const [x, z] = px2w(px, py); marcas.push(addLabel(txt, 'cap', x, z, lift, () => open(v))); };
 function mapa() {
-  const a = apagao(), b = baloes(), met = cidade('met' + dia()), circo = cidade('circo' + semana());
-  const s = [dia(), semana(), pedras(), a.falta > 0, bichoAberto() && bichoSlot(), ilhaAberta() && slot3(), b.length, !!(((D.s || {}).mar || {})['d' + dia()] || {}).win, exag].join();
+  const b = baloes(), met = cidade('met' + dia()), circo = cidade('circo' + semana());
+  const s = [dia(), semana(), pedras(), bichoAberto() && bichoSlot(), ilhaAberta() && slot3(), b.length, !!(((D.s || {}).mar || {})['d' + dia()] || {}).win, exag].join();
   if (s === assin) return; assin = s;
   marcas.forEach(l => { l.el.remove(); const i = labels.indexOf(l); if (i >= 0) labels.splice(i, 1); }); marcas = [];
   grupo.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } }); grupo.clear();
   if (pedras() > 0) { const [px, py] = met.t; poe(new THREE.Mesh(new THREE.DodecahedronGeometry(0.35), mat(0x5a3b30)), px, py, 0.3); poe(bola(0.14, 0xff7a1a), px, py, 0.75); marca(`☄️ Meteorito (${pedras()})`, px, py, 1.6, 'met'); }
   { const [px, py] = circo.t; const t = new THREE.Group(); const lona = cone(0.55, 0.6, 0xd8333f, 8); lona.position.y = 0.55; const base = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.25, 8), mat(0xfff1d6)); base.position.y = 0.12; t.add(base, lona); poe(t, px + 14, py + 8); marca('🎡 Parque', px + 14, py + 8, 1.5, 'circo'); }
-  if (a.falta > 0) marca('🔦 Apagão', ...capitalPx(CID.indexOf(PAIS[a.c])), 2.8, 'blk');
   if (bichoAberto()) { const [px, py] = cidade('bicho' + bichoSlot()).t; marca(bicho(), px - 16, py + 10, 0.8, 'bicho'); }
   if (ilhaAberta()) { const q = mar('ilha' + slot3()); const t = new THREE.Group(); const areia = cone(0.9, 0.35, 0xe6cf8f); areia.position.y = 0.15; const copa = bola(0.25, 0x2f8a46); copa.position.y = 0.8; const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.6), mat(0x7a5230)); tronco.position.y = 0.5; t.add(areia, tronco, copa);
     for (let i = 0; i < 7; i++) { const n = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, depthWrite: false })); n.position.set(Math.cos(i * 0.9) * 1.3, 0.3, Math.sin(i * 0.9) * 1.3); t.add(n); }
@@ -14079,14 +14075,13 @@ function mapa() {
 setInterval(() => grupo.children.forEach((g, i) => { if (g.userData.y != null) g.position.y = g.userData.y + Math.sin(Date.now() / 1400 + i) * 0.25; }), 80);
 let ceu = '';
 function efeitos() {
-  const neve = maluco()?.[0] === 'neve', a = apagao(), escuro = !!eu() && a.falta > 0 && a.c === eu(), s = neve + ':' + escuro;
+  const neve = maluco()?.[0] === 'neve', s = String(neve);
   if (s === ceu) return; ceu = s; document.querySelectorAll('.fNeve,.fEscuro').forEach(x => x.remove());
-  if (escuro) { const n = document.createElement('div'); n.className = 'fEscuro'; document.body.appendChild(n); }
 }
 
 // ---- screens ----
 const C = h => `<div class="c">${h}</div>`, B = (a, t, dis, cls) => `<button data-a="${a}"${dis ? ' disabled' : ''}${cls ? ` class="${cls}"` : ''}>${t}</button>`;
-const ITENS = { bonus: ['🎟️', 'Fichas'], lot: ['🎰', 'Loteria'], met: ['☄️', 'Meteorito'], tes: ['🗺️', 'Tesouro'], bicho: ['📷', 'Animal raro'], blk: ['🔦', 'Apagão'], cap: ['⏳', 'Cápsula do tempo'], corrida: ['🏃', 'Corrida'], mar: ['🛢️', 'Cápsula no mar'], album: ['📒', 'Figurinhas'], md: ['🤪', 'Dia maluco'],
+const ITENS = { bonus: ['🎟️', 'Fichas'], lot: ['🎰', 'Loteria'], met: ['☄️', 'Meteorito'], tes: ['🗺️', 'Tesouro'], bicho: ['📷', 'Animal raro'], cap: ['⏳', 'Cápsula do tempo'], corrida: ['🏃', 'Corrida'], mar: ['🛢️', 'Cápsula no mar'], album: ['📒', 'Figurinhas'], md: ['🤪', 'Dia maluco'],
   circo: ['🎡', 'Parque'], pesca: ['🎣', 'Pescaria'], casa: ['🏠', 'Casa'], roca: ['🌽', 'Fazendinha'], show: ['🎤', 'Talentos'], leilao: ['🔨', 'Leilão'], det: ['🕵️', 'Detetive'], balao: ['🎈', 'Balões'], museu: ['🏛️', 'Museu'], ilha: ['🏝️', 'Ilha secreta'] };
 const FIG = '🐋 Baleia,⛰️ Cume,🏖️ Praia de Hórus,🌸 Baía Rosada,🚩 Praça da Bandeira,☀️ Sol de Solarius,🚄 Trem-bala,🏛️ Palácio,🏟️ Estádio,📻 Rádio,🦩 Flamingo,🦌 Cervo,🦚 Pavão,🐢 Tartaruga,🦊 Raposa,⚽ Bola de ouro,🏆 Eurocup,🎸 two.sinks,🎤 MC Donão,🤡 Palhaxotas,🎈 Balão,⛵ Barco,✈️ Avião,🌋 Vulcão,❄️ Neve,🌈 Arco-íris,☄️ Meteoro,💎 Diamante,👑 Coroa,🗝️ Chave'.split(',');
 const PEIXES = [['🐟', 'Sardinha', 5, 45], ['🐠', 'Peixe-palhaço', 12, 28], ['🐡', 'Baiacu', 20, 16], ['🦈', 'Tubarãozinho', 60, 7], ['🐙', 'Polvo', 45, 3], ['🥾', 'Bota velha', 1, 1]];
@@ -14104,7 +14099,6 @@ const TELAS = {
   met() { const c = cidade('met' + dia()), h = tem((D.s || {}).met, 'd' + dia()) || {}, meus = Object.values(h).filter(x => x === eu()).length; return C(`<b>Caiu um meteorito em ${c.nome}, ${c.pais}</b><span>Restam ${pedras()} de 6 pedras. Você pegou ${meus} (máximo 3 por dia).</span>${B('metver', 'Ver no mapa')}${B('metpega', 'Pegar uma pedra', pedras() <= 0 || meus >= 3, 'ok')}`) + C(`<span>Suas pedras guardadas: ${P().pedras || 0}</span>${B('metvende', `Vender 1 por ${venda(30)} 🎟️`, !P().pedras)}`); },
   tes() { const c = cidade('tes' + dia()), dono = tem(tem((D.s || {}).tes, 'd' + dia()), 'c'), t = P().tes?.d === dia() ? P().tes : { n: 0 }; const lista = STATES.filter(x => x[3] === c.k).map(x => x[2]); return C(`<b>Caça ao tesouro de hoje</b><span>Pista 1: fica em ${c.pais}.</span><span>Pista 2: o nome começa com “${c.nome[0]}”.</span>${t.n ? `<span>Pista 3: o nome tem ${c.nome.length} letras.</span>` : ''}<small>${dono ? QUEM[dono] + ' achou primeiro. ' : ''}Tentativas: ${t.n}/3. Prêmio: ${dono ? 40 : 100} 🎟️</small>${t.ok ? '<b>✅ Você já achou hoje</b>' : ''}`) + (t.ok || t.n >= 3 ? '' : `<div class="g">${lista.map(n => B('tes:' + n, n)).join('')}</div>`); },
   bicho() { const ab = bichoAberto(), c = cidade('bicho' + bichoSlot()), ja = P().foto === bichoSlot(); return C(ab ? `<b>${bicho()} apareceu em ${c.nome}!</b><small>Some em ${agoraHM(HORA / 2 - Date.now() % (2 * HORA))}.</small>${B('foto', ja ? 'Já fotografou' : '📷 Fotografar', ja, 'ok')}` : `<b>Nenhum animal raro agora</b><small>O próximo aparece em ${agoraHM(2 * HORA - Date.now() % (2 * HORA))}.</small>`) + C(`<b>Fama de fotógrafo</b>${Object.keys(QUEM).map(c => `<div class="r"><span>${QUEM[c]}</span><span>⭐ ${P(c).fama || 0}</span></div>`).join('')}`); },
-  blk() { const a = apagao(); return C(a.falta > 0 ? `<b>Apagão em ${QUEM[a.c]} (${PAIS[a.c]})</b><span>Faltam ${a.falta} 🎟️ para consertar. Qualquer um pode ajudar.</span>${B('blk:10', 'Ajudar com 10', false, 'ok')}${B('blk:50', 'Ajudar com 50')}` : '<b>💡 A luz voltou</b><small>Outro apagão pode acontecer em até 2 dias.</small>'); },
   cap() { const l = Object.values((D.s || {}).cap || {}).sort((a, b) => a.t - b.t); return C(`<b>Cápsula do tempo</b><small>A mensagem só abre depois de 30 dias.</small><input id="fTxt" maxlength="200" placeholder="Sua mensagem pro futuro">${B('cap', 'Enterrar', false, 'ok')}`) + l.map(x => C(`<b>${QUEM[x.c]}</b>${Date.now() - x.t >= 30 * 24 * HORA ? `<span>${escH(x.txt)}</span>` : `<small>🔒 abre em ${Math.ceil(30 - (Date.now() - x.t) / 86400000 * 1)} dias</small>`}`)).join(''); },
   corrida() { const r = (D.s || {}).race, viva = r && Date.now() - r.t0 < 60000, falta = viva ? Math.ceil((r.t0 - Date.now()) / 1000) : 0; const rec = Object.keys(QUEM).filter(c => P(c).rec).sort((a, b) => P(a).rec - P(b).rec);
     return C(`<b>Corrida de rua ao vivo</b><small>${viva ? (falta > 0 ? `Largada em ${falta} s. Chame os outros!` : 'VALENDO! Toque nos dois pés, um de cada vez.') : 'Comece uma corrida e avise os amigos: a largada é em 15 segundos.'}</small>${viva ? '' : B('largar', '🏁 Começar corrida', false, 'ok')}`) + (r ? C(Object.keys(QUEM).map(c => { const p = (r.p || {})[c]; return `<small>${QUEM[c]}${p?.fim ? ` · ${(p.fim / 1000).toFixed(1)} s` : ''}</small><div class="pista"><span style="left:${(p?.x || 0) * 0.88}%">${p ? '🏃' : '💤'}</span></div>`; }).join('')) : '') + `<div class="g" style="grid-template-columns:1fr 1fr">${B('pe:0', '🦶 Esquerdo', !viva)}${B('pe:1', 'Direito 🦶', !viva)}</div>` + C(`<b>Recordes</b>${rec.map((c, i) => `<div class="r"><span>${i + 1}. ${QUEM[c]}</span><span>${(P(c).rec / 1000).toFixed(1)} s</span></div>`).join('') || '<small>Ninguém correu ainda.</small>'}`); },
@@ -14172,7 +14166,6 @@ const A = {
   async metvende() { if (!P().pedras) return; if (await meu('pedras', P().pedras - 1)) await ganha(venda(30)); },
   async tes(nome) { const c = cidade('tes' + dia()), t = P().tes?.d === dia() ? P().tes : { n: 0 }; if (t.ok || t.n >= 3) return; const certo = nome === c.nome; if (!(await meu('tes', { d: dia(), n: t.n + 1, ok: certo ? 1 : 0 }))) return; if (!certo) return toast('Aí não tem nada. ' + (t.n === 0 ? 'Saiu mais uma pista.' : '')); const primeiro = !tem((D.s || {}).tes, 'd' + dia()); if (primeiro) await W('s/tes/d' + dia(), { c: eu() }); await ganha(primeiro ? 100 : 40); await museu('Achou o tesouro em ' + c.nome); toast('💰 Achou o tesouro!'); },
   async foto() { if (!bichoAberto() || P().foto === bichoSlot()) return; const n = bicho(); if (!(await meu('foto', bichoSlot()))) return; await meu('fama', (P().fama || 0) + 1); await ganha(20); await museu('Fotografou ' + n); toast('📸 Que foto! +20 fichas'); },
-  async blk(v) { const a = apagao(), q = Math.min(+v, a.falta); if (q <= 0 || !(await paga(q))) return; if (await W('s/blk/n' + a.n, a.pago + q) && a.falta - q <= 0) { await museu('Trouxe a luz de volta para ' + PAIS[a.c]); toast('💡 A luz voltou!'); } },
   async cap() { const t = document.getElementById('fTxt').value.trim(); if (!t) return toast('Escreva a mensagem.'); if (await W(`s/cap/${Date.now()}_${eu()}`, { c: eu(), txt: t.slice(0, 200), t: Date.now() })) { document.getElementById('fTxt').value = ''; toast('⏳ Enterrada. Abre em 30 dias.'); } },
   async largar() { const t0 = Date.now() + 15000; corrida = { x: 0, pe: -1, t0: 0, enviado: 0 }; await W('s/race', { t0, p: { [eu()]: { x: 0 } } }); },
   pe(n) { const r = (D.s || {}).race; if (!r || Date.now() < r.t0 || Date.now() - r.t0 > 45000) return; if (corrida.t0 !== r.t0) corrida = { x: 0, pe: -1, t0: r.t0, enviado: 0 }; if (corrida.x >= 100 || corrida.pe === +n) return; corrida.pe = +n; corrida.x = Math.min(100, corrida.x + 2);
@@ -15587,7 +15580,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798513654', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798513871', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -15686,7 +15679,6 @@ O estádio está velho.|Reformar|Construir outro|Gastar com outra coisa
 A capital precisa de um presente.|Estátua gigante|Parque|Praia artificial
 Como você paga as contas do país?|Mais fábricas|Mais impostos|Mais turismo
 Um rival pede desculpas.|Perdoo|Quero algo em troca|Nem pensar
-Apagão na noite de Ano Novo.|Geradores|Festa à luz de velas|Demitir o responsável
 O museu quer uma peça cara.|Comprar|Pedir doação|Negar
 Animais abandonados nas ruas.|Abrigo público|Campanha de adoção|Castração grátis
 Seu adversário está na frente. Por que votar em você?|Eu faço mais|Eu escuto o povo|Eu não minto`.split('\n').map(l => { const a = l.split('|'); return [a[0], a.slice(1)]; });
@@ -15984,7 +15976,6 @@ window.__lugares = { LOCAIS, entrar, abrir };
 const RP_C = [0, 2, 3, 4, 5].map(k => CID[k]), rpNome = c => NATIONS[CID.indexOf(c)].name.replace('República de ', '');
 const RP_CRISE = [   // [title, story, [ [option, approval, treasury, what happens] ]]
   ['🚌 Greve dos ônibus', 'Os motoristas pararam e a capital travou.', [['Dar o aumento', 3, -3, 'Os ônibus voltaram e o povo agradeceu.'], ['Negociar devagar', -1, -1, 'Voltou aos poucos, com reclamação.'], ['Cortar o ponto', -4, 0, 'A greve acabou na marra. O clima ficou pesado.']]],
-  ['🔌 Apagão', 'Metade do país ficou sem luz.', [['Consertar tudo já', 3, -5, 'A luz voltou na mesma noite.'], ['Rodízio de energia', -2, -1, 'Todo mundo ficou um pouco no escuro.'], ['Culpar a empresa', -3, 0, 'Ninguém acreditou.']]],
   ['🚓 Fuga na cadeia', 'Presos escaparam durante a madrugada.', [['Operação gigante', 2, -4, 'Quase todos foram recapturados.'], ['Pedir ajuda à OPCE', 1, -2, 'Demorou, mas funcionou.'], ['Abafar o caso', -5, 0, 'O caso vazou no Eurogram.']]],
   ['🌾 Safra perdida', 'Os agricultores perderam a colheita.', [['Socorrer os produtores', 3, -4, 'O campo se levantou.'], ['Importar comida', 1, -3, 'O mercado se acalmou.'], ['Deixar o preço subir', -5, 1, 'A feira ficou cara e o povo, bravo.']]],
   ['🏥 Fila nos hospitais', 'A espera passou de um dia.', [['Mutirão com médicos', 4, -5, 'A fila sumiu.'], ['Abrir tendas', 1, -2, 'Ajudou um pouco.'], ['Dizer que está normal', -4, 0, 'O vídeo da fila viralizou.']]],
@@ -16887,7 +16878,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798513654';
+const BUILD = '1798513871';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
