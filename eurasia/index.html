@@ -2266,7 +2266,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798556123' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798565791' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -2312,6 +2312,7 @@ async function loadEcon() {
     } catch (e) { bi100Wait = 0; }
   }, 32000);
 }
+setTimeout(() => { if (!SANDBOX && !E.loaded) loadEcon().catch(() => {}); }, 300);
 // read + close the past months before an action; false (and nothing saved) when the data could not be read
 async function syncEcon(b) {
   try { await loadEcon(); await advanceAll(); return true; }
@@ -7052,7 +7053,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (!window.__TUR || C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798556123').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798556123', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798565791').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798565791', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8483,8 +8484,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798556123', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798556123', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798565791', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798565791', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10862,7 +10863,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${hashtags(marcas(P.t))}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:${P.vert ? '9/16;max-height:600px' : '16/9'};background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798556123" poster="nv/${escH(P.video)}.jpg?v=1798556123" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798565791" poster="nv/${escH(P.video)}.jpg?v=1798565791" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -14194,7 +14195,7 @@ async function fazer(id) {
   } finally { ocupado = false; draw(); }
 }
 el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-x')) el.style.display = 'none'; else if (b.dataset.a) { b.disabled = true; fazer(b.dataset.a); } });
-const bt = document.getElementById('bMelhor'); if (bt) bt.onclick = async () => { el.style.display = 'flex'; main.innerHTML = '<div class="k">Carregando…</div>'; await syncEcon(); draw(); };
+const bt = document.getElementById('bMelhor'); if (bt) bt.onclick = async () => { el.style.display = 'flex'; if (E.sim[myCountry()]) draw(); else main.innerHTML = '<div class="k">Carregando…</div>'; await syncEcon(); if (el.style.display === 'flex') draw(); };
 }
 
 // ---------- GOVERNO: budget, trade between players, assembly, dilemmas and campaign promises ----------
@@ -14400,7 +14401,8 @@ el.addEventListener('click', async e => {
   }
   draw();
 });
-const abre = async () => { el.style.display = 'flex'; main.innerHTML = '<div class="k">Carregando…</div>'; await syncEcon(); await leMercado(); await acerta(); draw(); };
+// opens at once with the numbers already on the phone, then updates them
+const abre = async () => { el.style.display = 'flex'; const ja = E.sim[myCountry()]; if (ja) draw(); else main.innerHTML = '<div class="k">Carregando…</div>'; await Promise.all([syncEcon(), leMercado()]); await acerta(); if (el.style.display === 'flex') draw(); };
 const bt = document.getElementById('bGov'); if (bt) bt.onclick = abre;
 setTimeout(async () => { await leMercado(); acerta(); }, 30000);
 setInterval(async () => { if (myCountry() && !document.hidden) { await leMercado(); acerta(); } }, 300000);
@@ -15488,7 +15490,8 @@ function bankDraw() {
 async function bankOpen() {
   openApp(bank); bSure = 0; if (!bank.childElementCount) bank.innerHTML = '<div class="znote" style="padding-top:40vh">🏦 Abrindo o Eurabank…</div>';
   await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));   // the screen shows first, the numbers are drawn right after
-  bankDraw(); if (!SANDBOX) { await refreshEcon(); await loadTx(); } else await loadTx(); if (bank.style.display === 'flex') bankDraw(); }
+  bankDraw(); const redes = () => { if (bank.style.display === 'flex' && document.activeElement?.tagName !== 'INPUT') bankDraw(); };
+  await Promise.all([loadTx().then(redes), SANDBOX ? null : refreshEcon().then(redes)]); }
 async function bankDo(kind, v) {
   const c = myC(); if (bBusy) return; bBusy = true;
   try {
@@ -16124,7 +16127,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798556123', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798565791', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -17345,10 +17348,14 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { cl
 
 let lastR = 0, slow = 0, fast = 0, lastSh = 0;
 let lastMove = 0;
+let tapado = false;
+const APPS_CHEIOS = ['gov', 'gst', 'emp', 'ads', 'mais', 'btc', 'amg', 'econ'];
+const appCobre = () => APPS_CHEIOS.some(id => { const d = document.getElementById(id); return d && d.style.display === 'flex'; });
 function tick(now) {
   requestAnimationFrame(tick);
   if (document.hidden) return;
-  if (window.__pauseMain) { lastR = now; clock.getDelta(); return; }
+  if (window.__pauseMain || appCobre()) { lastR = now; clock.getDelta(); tapado = true; return; }
+  if (tapado) { tapado = false; markDirty(); }
   if (window.__earthOn && window.__earthOn()) { window.__earthTick(Math.min(clock.getDelta(), 0.05)); lastR = now; return; }
   const moving = dirty || !!fly || autoRot;
   // idle: water and ships animate at ~24 fps to save battery
@@ -17422,7 +17429,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798556123';
+const BUILD = '1798565791';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
