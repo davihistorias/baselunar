@@ -678,9 +678,13 @@ const toMeters = h => Math.max(0, Math.round(h * METERS / 10) * 10);
 const canvas = document.getElementById('c');
 const MOBILE = matchMedia('(pointer:coarse)').matches || Math.min(screen.width, screen.height) < 820;
 let qPref = null; try { qPref = localStorage.getItem('eu_qual'); } catch (e) {}
-const LITE = MOBILE || qPref === 'leve';   // light mode is the default on phones
+// Etapa 15: an even lighter mode for weak phones. It turns on by itself on phones with little memory or few cores,
+// and the button in the panel turns it on or off
+const APARELHO_FRACO = MOBILE && ((navigator.deviceMemory || 8) <= 3 || (navigator.hardwareConcurrency || 8) <= 4);
+const FRACO = qPref === 'fraco' || (qPref === null && APARELHO_FRACO);
+const LITE = MOBILE || qPref === 'leve' || FRACO;   // light mode is the default on phones
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !LITE, powerPreference: LITE ? 'default' : 'high-performance' });
-let dpr = Math.min(window.devicePixelRatio, LITE ? 1 : (MOBILE ? 1.5 : 2));
+let dpr = Math.min(window.devicePixelRatio, FRACO ? 0.8 : LITE ? 1 : (MOBILE ? 1.5 : 2));
 renderer.setPixelRatio(dpr);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -789,7 +793,7 @@ function tileGeo(n) {
   g.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(P.length).fill(0).map((v, k) => k % 3 === 1 ? 1 : 0), 3));
   g.setIndex(I); return g;
 }
-const TLOD = [{ n: LITE ? 20 : 32, r: 50 }, { n: 10, r: 180 }, { n: 4, r: 99999 }];
+const TLOD = [{ n: FRACO ? 14 : LITE ? 20 : 32, r: 50 }, { n: 10, r: 180 }, { n: 4, r: 99999 }];
 const NTX = Math.ceil(WW / TILE) + 2, NTZ = Math.ceil(WH / TILE) + 2;
 const polTex = new THREE.Texture(polImg); polTex.colorSpace = THREE.SRGBColorSpace; polTex.needsUpdate = true;
 const pflagTex = new THREE.Texture(pflagImg); pflagTex.colorSpace = THREE.SRGBColorSpace; pflagTex.anisotropy = 4; pflagTex.needsUpdate = true;
@@ -960,6 +964,30 @@ if(uContour>.5 && vH>0.02){
 };
 // three levels of detail, each an instanced tile; refreshed when the camera moves to another tile
 const terrain = new THREE.Group(); scene.add(terrain);
+// Etapa 15: only the ground pieces the camera can see are sent to be drawn (the whole world was drawn every frame)
+const LADR = [], _frs = new THREE.Frustum(), _vpm = new THREE.Matrix4(), _bx = new THREE.Sphere(new THREE.Vector3(), 26), _lm = new THREE.Matrix4(); let ladrV = 0, ladrKey = '';
+function ladrilhar(m, xz) { let L = LADR.find(q => q.m === m); if (!L) LADR.push(L = { m }); L.xz = xz; ladrV++; }
+{ const antes = scene.onBeforeRender;
+  scene.onBeforeRender = function (r, s, cam) {
+    if (antes) antes.apply(this, arguments);
+    if (cam !== camera) return;
+    // the water mirror (only on "máximo") looks from below: draw everything then
+    const tudo = !!(window.__max && window.__max().ultra);
+    _vpm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    const key = tudo ? 'tudo' + ladrV : _vpm.elements.join() + ',' + ESF[0] + ',' + ESF[1] + ',' + ladrV; if (key === ladrKey) return; ladrKey = key;
+    _frs.setFromProjectionMatrix(_vpm);
+    for (const { m, xz } of LADR) {
+      let n = 0;
+      for (let i = 0; i < xz.length; i += 2) {
+        const x = xz[i], z = xz[i + 1];
+        // the ground is bent like a globe in the shader, so the test uses the bent position of the piece
+        if (!tudo) { _bx.center.set(x, 6, z); if (ESF[2] > .5) esfDobra(_bx.center, controls.target); if (!_frs.intersectsSphere(_bx)) continue; }
+        _lm.makeTranslation(x, 0, z); m.setMatrixAt(n++, _lm);
+      }
+      m.count = n; m.instanceMatrix.needsUpdate = true;
+    }
+  };
+}
 const tMeshes = TLOD.map(L => { const m = new THREE.InstancedMesh(tileGeo(L.n), terrainMat, NTX * NTZ); m.count = 0; m.frustumCulled = false; m.receiveShadow = !LITE; terrain.add(m); return m; });
 let tKey = '';
 function updateTiles(force) {
@@ -967,18 +995,17 @@ function updateTiles(force) {
   const P = camera.position, cx = Math.floor((P.x + WW / 2) / TILE), cz = Math.floor((P.z + WH / 2) / TILE), hy = Math.floor(P.y / 24), key = cx + ',' + cz + ',' + hy;
   if (key === tKey && !force) return; tKey = key;
   const ccx = -WW / 2 + (cx + 0.5) * TILE, ccz = -WH / 2 + (cz + 0.5) * TILE, cy = (hy + 0.5) * 24;
-  const cnt = [0, 0, 0];
+  const onde = [[], [], []];
   const list = [];
   for (let j = -1; j < NTZ - 1; j++) for (let i = -1; i < NTX - 1; i++) list.push([-WW / 2 + (i + 0.5) * TILE, -WH / 2 + (j + 0.5) * TILE]);
   list.sort((a, b) => (a[0] - P.x) ** 2 + (a[1] - P.z) ** 2 - (b[0] - P.x) ** 2 - (b[1] - P.z) ** 2);
   for (const [x, z] of list) {
     const d = Math.hypot(Math.max(0, Math.abs(x - ccx) - TILE * 0.5), Math.max(0, Math.abs(z - ccz) - TILE * 0.5), cy);
     const L = d <= TLOD[0].r ? 0 : d <= TLOD[1].r ? 1 : d <= TLOD[2].r ? 2 : -1; if (L < 0) continue;
-    _tm.makeTranslation(x, 0, z); tMeshes[L].setMatrixAt(cnt[L]++, _tm);
+    onde[L].push(x, z);
   }
-  tMeshes.forEach((m, L) => { m.count = cnt[L]; m.instanceMatrix.needsUpdate = true; });
+  tMeshes.forEach((m, L) => ladrilhar(m, onde[L]));
 }
-const _tm = new THREE.Matrix4();
 
 // ---------- water ----------
 const depthData = new Uint8Array(HW * HH * 4);
@@ -1042,7 +1069,7 @@ void main(){
 }`
 });
 // the ocean covers the whole ball, pole to pole, in small pieces so that it can curve
-const water = new THREE.Mesh(new THREE.PlaneGeometry(EC, 180 * EK, 360, 180).rotateX(-Math.PI / 2).translate((152 - 225) * EK, 0, -ELAT * EK), waterMat);
+const water = new THREE.Mesh(new THREE.PlaneGeometry(EC, 180 * EK, FRACO ? 200 : LITE ? 256 : 360, FRACO ? 100 : LITE ? 128 : 180).rotateX(-Math.PI / 2).translate((152 - 225) * EK, 0, -ELAT * EK), waterMat);
 water.frustumCulled = false; water.position.y = 0; water.renderOrder = 2;
 scene.add(water);
 setSun(215);
@@ -1248,7 +1275,7 @@ let ROADQ = null; const STOPS = [];   // roads (and their gas stations and tolls
 const inAirz = (x, z) => { for (const a of AIRZ) { const dx = x - a.cx, dz = z - a.cz, lx = dx * a.c - dz * a.s, lz = dx * a.s + dz * a.c; if (Math.abs(lx) < a.hx && lz > a.z0 && lz < a.z1) return true; } return false; };
 const cleared = (x, z) => { if (window.__estClear && window.__estClear.has(Math.round(x * 2) + ',' + Math.round(z * 2))) return true; for (const q of window.__keep || []) if ((x - q[0]) ** 2 + (z - q[1]) ** 2 < q[2] * q[2]) return true; { const px = Math.round((x / WW + 0.5) * HW), pz = Math.round((z / WH + 0.5) * HH); if (px >= 0 && pz >= 0 && px < HW && pz < HH && (RIVM[pz * HW + px] || RIVM[pz * HW + Math.min(HW - 1, px + 1)] || RIVM[Math.min(HH - 1, pz + 1) * HW + px])) return true; } if (AIRZ.length && inAirz(x, z)) return true; if (ROADQ && ROADQ(x, z)) return true; if (window.__inCity) { const ic = window.__inCity(x, z, 0.3); if (ic) return true; } for (const s of STOPS) if ((x - s[0]) ** 2 + (z - s[1]) ** 2 < s[2] * s[2]) return true; if (!CLEARS.length) return false; const [px, py] = w2px(x, z); for (const c of CLEARS) if ((px - c[0]) ** 2 + (py - c[1]) ** 2 < c[2] * c[2]) return true; return false; };
 const townW = TOWNS.map(t => { const [x, z] = px2w(t[0], t[1]); return [x, z, (5 + t[3] * 1.05) * PXW * 1.1]; });
-const DENS = LITE ? 0.1 : (MOBILE ? 0.45 : 0.85);
+const DENS = FRACO ? 0.045 : LITE ? 0.1 : (MOBILE ? 0.45 : 0.85);
 // a city at every state name: small towns, and a big city with skyscrapers at each capital
 let SEEDS = [], seedSig = '';
 const bio3Cv = document.createElement('canvas'); bio3Cv.width = HW; bio3Cv.height = HH;
@@ -1407,7 +1434,7 @@ function genObjTile(ti, tj) {
 }
 let cullAgain = true;
 const objTiles = new Map(), objGroup = new THREE.Group(); scene.add(objGroup);
-const OBJ_R = LITE ? 48 : 80;
+const OBJ_R = FRACO ? 30 : LITE ? 48 : 80;
 function neededTiles(x, z, r) {
   const out = [], ci = Math.floor((x + WW / 2) / TILE), cj = Math.floor((z + WH / 2) / TILE), k = Math.ceil(r / TILE);
   for (let j = cj - k; j <= cj + k; j++) for (let i = ci - k; i <= ci + k; i++) {
@@ -1471,7 +1498,7 @@ function splitFar(m) {   // one mesh covering the whole continent -> one piece p
 }
 function farLeaves(o, out) { if (o.userData.flat) return; if ((o.isMesh || o.isSprite) && o.geometry) out.push(o); for (const c of o.children) farLeaves(c, out); }
 function cullFar() {
-  const R = LITE ? 44 : 96, now = performance.now(), leaves = [];
+  const R = FRACO ? 32 : LITE ? 44 : 96, now = performance.now(), leaves = [];
   for (const root of scene.children) if (root.isGroup && root !== terrain && root !== objGroup && root !== clouds && root !== flags && !root.userData.flat) farLeaves(root, leaves);
   for (const o of leaves) {
     const u = o.userData;
@@ -1489,7 +1516,7 @@ function cullFar() {
   }
 }
 function cullObjects() {
-  const lr = LITE ? 30 : 72, br = LITE ? 44 : 96, tr = LITE ? 34 : 56;
+  const lr = FRACO ? 18 : LITE ? 30 : 72, br = FRACO ? 30 : LITE ? 44 : 96, tr = FRACO ? 20 : LITE ? 34 : 56;
   for (const g of objTiles.values()) {
     const d = camera.position.distanceTo(_cp.set(g.userData.cx, controls.target.y, g.userData.cz)) - TILE * 0.7;
     for (const m of g.children) {
@@ -2267,7 +2294,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798639010' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798644509' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -2881,9 +2908,11 @@ $('bHyp').onclick = e => { tU.uHyp.value = 1 - tU.uHyp.value; e.target.classList
 $('bNames').onclick = e => { showNames = !showNames; e.target.classList.toggle('on', showNames); markDirty(); };
 $('bTrees').onclick = e => { treesOn = !treesOn; e.target.classList.toggle('on', treesOn); markDirty(true); };
 $('bClouds').onclick = e => { clouds.visible = !clouds.visible; e.target.classList.toggle('on', clouds.visible); markDirty(); };
-if (MOBILE) $('bQual').style.display = 'none';
-$('bQual').textContent = LITE ? 'Gráficos: leve ⚡' : 'Gráficos: bonito ✨';
-$('bQual').onclick = () => { try { localStorage.setItem('eu_qual', LITE ? 'bonito' : 'leve'); } catch (e) {} location.reload(); };
+$('bQual').textContent = FRACO ? '🔋 Celular fraco: LIGADO' : '🔋 Celular fraco: desligado';
+$('bQual').classList.toggle('on', FRACO);
+$('bQual').onclick = () => { try { localStorage.setItem('eu_qual', FRACO ? (MOBILE ? 'leve' : 'bonito') : 'fraco'); } catch (e) {} location.reload(); };
+if (FRACO) { clouds.visible = false; $('bClouds').classList.remove('on'); }
+let sugeriu = false;
 $('bEcon').onclick = () => openEcon();
 $('bBuild').onclick = () => openBuild();
 bRot.onclick = () => { autoRot = !autoRot; bRot.classList.toggle('on', autoRot); };
@@ -6319,7 +6348,7 @@ for (let guard = 0; guard < 60; guard++) {
 }
 
 // ---- paint: for every texel, the way to the nearest road centre (keeps the lines sharp) ----
-const TW = LITE ? 2560 : 3072, TH = Math.round(TW * WH / WW), RM = 1.6;
+const TW = FRACO ? 1792 : LITE ? 2560 : 3072, TH = Math.round(TW * WH / WW), RM = 1.6;
 const A = new Uint8Array(TW * TH * 4), B = new Uint8Array(TW * TH * 4), own = new Int16Array(TW * TH);
 const mk = d => { const x = new THREE.DataTexture(d, TW, TH, THREE.RGBAFormat); x.magFilter = x.minFilter = THREE.LinearFilter; return x; };
 const texA = mk(A), texB = mk(B);
@@ -6439,7 +6468,7 @@ function carGeo() { return merge([C(new THREE.BoxGeometry(0.17, 0.045, 0.08).tra
   ...[[0.05, 0.04], [0.05, -0.04], [-0.05, 0.04], [-0.05, -0.04]].map(([x, z]) => C(new THREE.CylinderGeometry(0.018, 0.018, 0.012, 8).rotateX(Math.PI / 2).translate(x, 0.018, z), 0x111111))]); }
 function truckGeo() { return merge([C(new THREE.BoxGeometry(0.08, 0.09, 0.085).translate(0.15, 0.06, 0), 0xffffff), C(new THREE.BoxGeometry(0.022, 0.035, 0.08).translate(0.19, 0.08, 0), 0x223344), C(new THREE.BoxGeometry(0.27, 0.11, 0.09).translate(-0.04, 0.085, 0), 0xe8e8e8),
   ...[[0.15, 0.045], [0.15, -0.045], [-0.08, 0.045], [-0.08, -0.045], [-0.13, 0.045], [-0.13, -0.045]].map(([x, z]) => C(new THREE.CylinderGeometry(0.02, 0.02, 0.014, 8).rotateX(Math.PI / 2).translate(x, 0.02, z), 0x111111))]); }
-const NV = LITE ? 70 : MOBILE ? 130 : 220;                 // most drawn at once
+const NV = FRACO ? 25 : LITE ? 70 : MOBILE ? 130 : 220;                 // most drawn at once
 const vMatI = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.2 });
 const cars = new THREE.InstancedMesh(carGeo(), vMatI, NV), trucks = new THREE.InstancedMesh(truckGeo(), vMatI, NV);
 const CARC = [0xd63a2f, 0xf4f4f4, 0x1d1d1f, 0x2e6fc4, 0x9aa0a6, 0xe8b830, 0x2f8f4e, 0x7a2b8f, 0xc8c8c8, 0x404a57].map(c => new THREE.Color(c));
@@ -6465,7 +6494,7 @@ function trip(V, from) {
   const list = Math.random() < 0.7 && away.length ? away : any, t = list[(Math.random() * list.length) | 0];
   V.path = route(from, t); V.c = t.c; V.i = 0; V.f = 0;
 }
-const NC = LITE ? 800 : 1400, VEH = [];
+const NC = FRACO ? 300 : LITE ? 800 : 1400, VEH = [];
 for (let n = 0; n < NC && DEST.length > 1; n++) {
   const truck = n % 4 === 0, V = { truck, col: CARC[(n * 7) % CARC.length], v: (truck ? 0.75 : 1.05) * (0.85 + Math.random() * 0.3), c: -1 };
   trip(V, DEST[n % DEST.length].k); V.i = (Math.random() * Math.max(1, V.path.length - 1)) | 0; VEH.push(V);
@@ -6729,7 +6758,7 @@ window.__air = AIR; window.__planes = planes;
 // ---- airline traffic: every airliner flies from one airport to another (one draw call per livery) ----
 {
   const flatIM = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.userData.flat = true; scene.add(m); return m; };
-  const liv = [0, 2, 3, 4, 5], PER = LITE ? 6 : 9;
+  const liv = [0, 2, 3, 4, 5], PER = FRACO ? 3 : LITE ? 6 : 9;
   const liners = liv.map(k => flatIM(geoFor(k), vMat, PER));
   const trailGeo = new THREE.BufferGeometry(); trailGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.025, -1, 0, 0, 0, 0, 0.025], 3));
   const trails = flatIM(trailGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide }), PER * 4);
@@ -7054,7 +7083,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (!window.__TUR || C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798639010').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798639010', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798644509').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798644509', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8485,8 +8514,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798639010', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798639010', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798644509', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798644509', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -10908,7 +10937,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${hashtags(marcas(P.t))}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:${P.vert ? '9/16;max-height:600px' : '16/9'};background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798639010" poster="nv/${escH(P.video)}.jpg?v=1798639010" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798644509" poster="nv/${escH(P.video)}.jpg?v=1798644509" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -16172,7 +16201,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798639010', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798644509', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -16924,7 +16953,7 @@ window.__rankCartas = () => {
   setInterval(() => { const c = myCountry(); if (SANDBOX || !c || !E.loaded) return; const dn = le(c).dn || 0; if (Date.now() >= dn && avisou !== dn + 1) { avisou = dn + 1; toast('⚠️ Decisão urgente esperando no app Presidência'); } }, 90000);
 }
 // ---------- app Atualizações: cada etapa é uma atualização grande, com as pequenas dentro ----------
-{ const ETAPAS = [["Fundação", "🌍", "#2f7de1", "19–20/12", ["Escolha de país ao vivo", "Mapa novo, fronteiras e bandeiras", "Cidades com prédios e portos", "Palácio do Governo: leis, obras e Banco Central", "OPCE, a organização de paz"]], ["Terra Viva", "🏞️", "#2e9e5b", "21/12", ["Zelkovia entra no jogo", "Estradas, pontes e rios", "Aeroportos e investigação de crimes", "Cidades turísticas em 1ª pessoa", "Editor de terreno", "Eurogram e mapas 2D"]], ["Estações e Celular", "📱", "#7a55e0", "22/12", ["O painel virou um celular", "EuroZap, Banco e Câmera", "Estações do ano, dia e noite", "Comércio, tropas e protestos", "Copa e ligas de futebol", "Lazarus e o Executor"]], ["Cultura", "🎸", "#d6457a", "23/12", ["Banda two.sinks e rádio", "Praia da Baleia e Castelo do Gelo", "Eurásia Notícias", "Festas do calendário", "Palácio, museu, tribunal e trem-bala", "Copa do Mundo"]], ["Aventura", "⚽", "#e07b25", "24/12", ["Morro dos Palhaxotas", "Operação no Morro e monstro do mar", "EuroScore com lances ao vivo", "Mensagens privadas no Eurogram", "Bombeiros e moedas", "App Governo"]], ["Natal", "🎄", "#c0392b", "25/12", ["Amigo Secreto", "MC Donão e Sportiy", "Bitcoin e ranking", "Mundo real no globo", "Guerras, alianças e unificação", "EurGov"]], ["Identidade", "🪪", "#138f8a", "26/12", ["Eleições", "Telefones com DDD", "População nova", "Jamile nos pontos turísticos", "Banda Os Gamers", "80 regimes e golpe de Estado"]], ["Poder e Povo", "🏅", "#c9971c", "27/12", ["Desfile e visita presidencial", "Prêmio Nobel", "Cidades que crescem sozinhas", "Prédios organizados", "Moradores com corpos variados", "Fim do botão Construir e das construções dos jogadores", "Este app de Atualizações"]], ["Presidência", "👔", "#2f4fa8", "28/12", ["Promessas de campanha", "Ministros com personalidade", "Orçamento anual", "Votação no Congresso", "Coletiva de imprensa", "Decisões urgentes", "Boletim do mandato", "Números em cada atualização", "Animação própria em cada etapa"]], ["Arvênia", "⭐", "#1d3478", "28/12", ["Novo país no sudeste da Eurásia", "Cinco estados, capital Norvéria", "Bandeira e presidente próprios", "Começa com tudo em 50%", "Estradas e carros", "Aeroportos, portos e navios", "Museu e trem-bala", "Cadeira na OPCE e Liga de Arvênia", "Estados comprados ganharam nome e estrada", "Estado de fábrica vira uma fábrica gigante com fumaça e vapor", "Estado de mineração cheio de minas e buracos", "Cidades dos novos estados com os mesmos prédios das outras, e dá pra expandir", "Estradas dos estados pintadas no chão igual às outras, com carros", "Barcos e aviões viajando o mundo todo", "App Mapa com os estados novos e as rotas do mundo", "Fábricas com produção automática", "Escolha a % que vai pra população", "Gabinete mostra os ministros do app Presidência", "Passeata nova em 3D: aplauso ou vaia em cada país", "Raramente alguém estranho aparece na multidão…"]], ["Mundo Redondo", "🌎", "#3a5bd9", "28/12", ["O mundo agora é uma esfera enorme de verdade, no mesmo gráfico: afaste pra ver o planeta", "Arraste pro lado e dê a volta ao mundo", "Um navio cargueiro dando a volta ao mundo", "Gelo nos polos e espaço escuro lá fora", "Sem neblina no mundo", "Planeta enorme, com a Eurásia grande e mais ao norte", "Sem neve e confete na frente da tela", "App Mapa com o mundo inteiro aberto", "Alguns dos mesmos barcos e aviões vão pra outros países"]], ["Nova Terra", "🗺️", "#c2497a", "28/12", ["Um continente novo ao sul de Eurásia", "Véu de Vidro, com os cipós de vidro", "Pradaria Alpina, Planície de Douravé e Pantanal de Aranduva", "Geleira Roseada", "49 terrenos para comprar"]], ["Celular Novo", "📱", "#8a4fd0", "28/12", ["Loja com 6 modelos de celular", "Fundo de tela, inclusive foto da galeria", "Mover apps e criar pastas", "Senha e tela de bloqueio", "Capinhas, ícones, toques e informações na tela", "Bateria, tela trincada, cobrinha e ligação misteriosa", "Eurogram: seu próprio story de 24 horas", "Eurogram: selo verificado", "Eurogram: assuntos em alta com hashtags", "Eurogram: o povo comentando a Nova Terra e os celulares", "Eurogram: publi que paga o cofre", "Jogo abre bem mais rápido", "Explore os 5 biomas da Nova Terra e fotografe os 16 bichos"]], ["Empresas", "🏢", "#c08a12", "29/12", ["App Empresas: crie a sua com logo da sua foto, slogan e objetivo", "8 ramos, cada um reage às crises", "Invista o cofre e veja o lucro por mês", "Falência: se cair muito, fecha (ou você injeta dinheiro)", "Funcionários, salários e greve", "Propaganda da empresa no Eurogram", "Bolsa: compre ações das empresas dos amigos", "Concorrência entre empresas do mesmo ramo", "Filiais em outros países e na Nova Terra, com o sim do dono", "Poste no Eurogram a foto do bicho direto do bioma", "Bicho lendário dourado: raro, e quem fotografa vira notícia", "País sede e das filiais ganha 10% do lucro das empresas", "Eurogram: botão ＋ para anunciar, com seu texto, foto e preço pros amigos divulgarem", "Eurogram: foto de banner no perfil", "Toda empresa ganha conta própria no Eurogram", "Propaganda com a # da empresa", "O povo do jogo analisa a empresa: o que gosta e o que queria ver", "Poste como a sua empresa", "Edite o perfil da empresa: foto, banner, nome e textos", "Mapa de popularidade das empresas por estado", "Mapa dos caminhões de entregas e de recursos", "Propaganda em vídeo da Mclarius no Eurogram", "As empresas também postam sozinhas", "Expedição da Nova Terra atualizada, com 28 bichos no diário", "Copa Eurasiana em formato novo: 10 rodadas com tabela, o último cai e quarta tem mata-mata", "Escudo novo de Arvênia"]]];   // etapa nova: acrescentar no fim de ETAPAS
+{ const ETAPAS = [["Fundação", "🌍", "#2f7de1", "19–20/12", ["Escolha de país ao vivo", "Mapa novo, fronteiras e bandeiras", "Cidades com prédios e portos", "Palácio do Governo: leis, obras e Banco Central", "OPCE, a organização de paz"]], ["Terra Viva", "🏞️", "#2e9e5b", "21/12", ["Zelkovia entra no jogo", "Estradas, pontes e rios", "Aeroportos e investigação de crimes", "Cidades turísticas em 1ª pessoa", "Editor de terreno", "Eurogram e mapas 2D"]], ["Estações e Celular", "📱", "#7a55e0", "22/12", ["O painel virou um celular", "EuroZap, Banco e Câmera", "Estações do ano, dia e noite", "Comércio, tropas e protestos", "Copa e ligas de futebol", "Lazarus e o Executor"]], ["Cultura", "🎸", "#d6457a", "23/12", ["Banda two.sinks e rádio", "Praia da Baleia e Castelo do Gelo", "Eurásia Notícias", "Festas do calendário", "Palácio, museu, tribunal e trem-bala", "Copa do Mundo"]], ["Aventura", "⚽", "#e07b25", "24/12", ["Morro dos Palhaxotas", "Operação no Morro e monstro do mar", "EuroScore com lances ao vivo", "Mensagens privadas no Eurogram", "Bombeiros e moedas", "App Governo"]], ["Natal", "🎄", "#c0392b", "25/12", ["Amigo Secreto", "MC Donão e Sportiy", "Bitcoin e ranking", "Mundo real no globo", "Guerras, alianças e unificação", "EurGov"]], ["Identidade", "🪪", "#138f8a", "26/12", ["Eleições", "Telefones com DDD", "População nova", "Jamile nos pontos turísticos", "Banda Os Gamers", "80 regimes e golpe de Estado"]], ["Poder e Povo", "🏅", "#c9971c", "27/12", ["Desfile e visita presidencial", "Prêmio Nobel", "Cidades que crescem sozinhas", "Prédios organizados", "Moradores com corpos variados", "Fim do botão Construir e das construções dos jogadores", "Este app de Atualizações"]], ["Presidência", "👔", "#2f4fa8", "28/12", ["Promessas de campanha", "Ministros com personalidade", "Orçamento anual", "Votação no Congresso", "Coletiva de imprensa", "Decisões urgentes", "Boletim do mandato", "Números em cada atualização", "Animação própria em cada etapa"]], ["Arvênia", "⭐", "#1d3478", "28/12", ["Novo país no sudeste da Eurásia", "Cinco estados, capital Norvéria", "Bandeira e presidente próprios", "Começa com tudo em 50%", "Estradas e carros", "Aeroportos, portos e navios", "Museu e trem-bala", "Cadeira na OPCE e Liga de Arvênia", "Estados comprados ganharam nome e estrada", "Estado de fábrica vira uma fábrica gigante com fumaça e vapor", "Estado de mineração cheio de minas e buracos", "Cidades dos novos estados com os mesmos prédios das outras, e dá pra expandir", "Estradas dos estados pintadas no chão igual às outras, com carros", "Barcos e aviões viajando o mundo todo", "App Mapa com os estados novos e as rotas do mundo", "Fábricas com produção automática", "Escolha a % que vai pra população", "Gabinete mostra os ministros do app Presidência", "Passeata nova em 3D: aplauso ou vaia em cada país", "Raramente alguém estranho aparece na multidão…"]], ["Mundo Redondo", "🌎", "#3a5bd9", "28/12", ["O mundo agora é uma esfera enorme de verdade, no mesmo gráfico: afaste pra ver o planeta", "Arraste pro lado e dê a volta ao mundo", "Um navio cargueiro dando a volta ao mundo", "Gelo nos polos e espaço escuro lá fora", "Sem neblina no mundo", "Planeta enorme, com a Eurásia grande e mais ao norte", "Sem neve e confete na frente da tela", "App Mapa com o mundo inteiro aberto", "Alguns dos mesmos barcos e aviões vão pra outros países"]], ["Nova Terra", "🗺️", "#c2497a", "28/12", ["Um continente novo ao sul de Eurásia", "Véu de Vidro, com os cipós de vidro", "Pradaria Alpina, Planície de Douravé e Pantanal de Aranduva", "Geleira Roseada", "49 terrenos para comprar"]], ["Celular Novo", "📱", "#8a4fd0", "28/12", ["Loja com 6 modelos de celular", "Fundo de tela, inclusive foto da galeria", "Mover apps e criar pastas", "Senha e tela de bloqueio", "Capinhas, ícones, toques e informações na tela", "Bateria, tela trincada, cobrinha e ligação misteriosa", "Eurogram: seu próprio story de 24 horas", "Eurogram: selo verificado", "Eurogram: assuntos em alta com hashtags", "Eurogram: o povo comentando a Nova Terra e os celulares", "Eurogram: publi que paga o cofre", "Jogo abre bem mais rápido", "Explore os 5 biomas da Nova Terra e fotografe os 16 bichos"]], ["Empresas", "🏢", "#c08a12", "29/12", ["App Empresas: crie a sua com logo da sua foto, slogan e objetivo", "8 ramos, cada um reage às crises", "Invista o cofre e veja o lucro por mês", "Falência: se cair muito, fecha (ou você injeta dinheiro)", "Funcionários, salários e greve", "Propaganda da empresa no Eurogram", "Bolsa: compre ações das empresas dos amigos", "Concorrência entre empresas do mesmo ramo", "Filiais em outros países e na Nova Terra, com o sim do dono", "Poste no Eurogram a foto do bicho direto do bioma", "Bicho lendário dourado: raro, e quem fotografa vira notícia", "País sede e das filiais ganha 10% do lucro das empresas", "Eurogram: botão ＋ para anunciar, com seu texto, foto e preço pros amigos divulgarem", "Eurogram: foto de banner no perfil", "Toda empresa ganha conta própria no Eurogram", "Propaganda com a # da empresa", "O povo do jogo analisa a empresa: o que gosta e o que queria ver", "Poste como a sua empresa", "Edite o perfil da empresa: foto, banner, nome e textos", "Mapa de popularidade das empresas por estado", "Mapa dos caminhões de entregas e de recursos", "Propaganda em vídeo da Mclarius no Eurogram", "As empresas também postam sozinhas", "Expedição da Nova Terra atualizada, com 28 bichos no diário", "Copa Eurasiana em formato novo: 10 rodadas com tabela, o último cai e quarta tem mata-mata", "Escudo novo de Arvênia"]], ["Celular fraco", "🔋", "#1f9d63", "30/12", ["O mapa desenha só o que aparece na tela (bem mais leve pra todo mundo)", "Oceano mais leve no celular", "Modo Celular fraco: menos árvores, carros e detalhes pra travar menos", "Liga sozinho em aparelho com pouca memória", "Botão no painel pra ligar e desligar"]]];   // etapa nova: acrescentar no fim de ETAPAS
   const st = document.createElement('style'); st.textContent = `#upd{position:fixed;inset:0;z-index:9000;background:#0a0f1a;color:#fff;font:15px system-ui,sans-serif;overflow:auto;padding:0 14px 40px}
 #upd .h{position:sticky;top:0;background:#0a0f1a;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 14px) 0 12px;font:900 21px system-ui,sans-serif}#upd .h button{border:0;border-radius:12px;padding:8px 13px;background:#1d2a44;color:#fff;font-size:16px}
 #upd h4{margin:18px 2px 4px;color:#8c97ab;font:700 12px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em}
@@ -17405,9 +17434,9 @@ function tick(now) {
   const moving = dirty || !!fly || autoRot;
   // idle: water and ships animate at ~24 fps to save battery
   if (moving) lastMove = now;
-  if (LITE) { const want = now - lastMove < 350 ? Math.min(dpr, 0.75) : dpr; if (want !== renderer.getPixelRatio()) { renderer.setPixelRatio(want); dirty = true; } }
+  if (LITE) { const want = now - lastMove < 350 ? Math.min(dpr, FRACO ? 0.6 : 0.75) : dpr; if (want !== renderer.getPixelRatio()) { renderer.setPixelRatio(want); dirty = true; } }
   if (LITE) {   // phones: at most 30 frames/s while moving, 4 while still, and less behind the open phone menu
-    const gap = moving ? 31 : (window.__phoneOpen ? 1000 : 250);
+    const gap = moving ? (FRACO ? 41 : 31) : (window.__phoneOpen ? (FRACO ? 2000 : 1000) : (FRACO ? 600 : 250));
     if (now - lastR < gap) return;
   } else if (!moving && !dirty && now - lastR < 41) return;
   const frameMs = now - lastR; lastR = now;
@@ -17428,7 +17457,7 @@ function tick(now) {
   updateShips(dt, t); if (window.__ntTick) window.__ntTick(dt, t); if (window.updateAir) window.updateAir(dt, t); if (window.updateTraffic) window.updateTraffic(dt); if (window.updateRivers) window.updateRivers(dt);
   if (clouds.visible) clouds.children.forEach(c => { c.position.x += c.userData.v * 3 * dt; const tx = controls.target.x, tz = controls.target.z; if (c.position.x > tx + 170) c.position.x -= 340; if (c.position.x < tx - 170) c.position.x += 340; if (c.position.z > tz + 170) c.position.z -= 340; if (c.position.z < tz - 170) c.position.z += 340; });
   updateTiles();
-  if (!teleporting && streamTiles(LITE ? 4 : 7)) cullAgain = true;
+  if (!teleporting && streamTiles(FRACO ? 3 : LITE ? 4 : 7)) cullAgain = true;
   const dist = camera.position.distanceTo(controls.target);
   if (camMoved || cullAgain) {
     cullAgain = false;
@@ -17456,9 +17485,10 @@ function tick(now) {
   if (camMoved) updateLabels();
   // adaptive resolution: lower pixel ratio if the device struggles, raise it back if it has headroom
   if (camMoved && frameMs < 500) {
-    if (frameMs > 40) { slow++; fast = 0; } else if (frameMs < 20) { fast++; slow = 0; }
-    const maxD = Math.min(window.devicePixelRatio, LITE ? 1 : (MOBILE ? 1.5 : 2), window.__dprCap || 9);
-    if (slow > 20 && dpr > 0.75) { dpr = Math.max(0.75, dpr - 0.25); renderer.setPixelRatio(dpr); slow = 0; }
+    if (frameMs > (FRACO ? 55 : 40)) { slow++; fast = 0; } else if (frameMs < (FRACO ? 45 : 20)) { fast++; slow = 0; }
+    const maxD = Math.min(window.devicePixelRatio, FRACO ? 0.8 : LITE ? 1 : (MOBILE ? 1.5 : 2), window.__dprCap || 9), minD = FRACO ? 0.55 : 0.75;
+    if (!FRACO && MOBILE && !sugeriu && dpr <= minD && slow > 60) { sugeriu = true; toast('🐢 Travando? Ligue o “Celular fraco” no painel.'); }
+    if (slow > 20 && dpr > minD) { dpr = Math.max(minD, dpr - 0.25); renderer.setPixelRatio(dpr); slow = 0; }
     if (fast > 90 && dpr < maxD) { dpr = Math.min(maxD, dpr + 0.25); renderer.setPixelRatio(dpr); fast = 0; }
   }
 }
@@ -17474,7 +17504,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798639010';
+const BUILD = '1798644509';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
@@ -17491,7 +17521,7 @@ async function checkUpdate() {
 }
 setTimeout(checkUpdate, 3000); setInterval(checkUpdate, 5 * 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
-window.__ready = true; window.__stats = () => ({ LITE, ...objStats(), dpr, calls: renderer.info.render.calls, tris: renderer.info.render.triangles });
+window.__ready = true; window.__stats = () => ({ LITE, FRACO, ...objStats(), dpr, calls: renderer.info.render.calls, tris: renderer.info.render.triangles });
 requestAnimationFrame(tick);
 /* A nova terra ao sul de Eurásia: relevo e cores tirados dos desenhos (nt/gera.py), com a natureza de cada região em 3D */
 {
@@ -17664,12 +17694,12 @@ vec4 dono = texture2D(uDono, vec2(tuv.x, 1. - tuv.y)); diffuseColor.rgb = mix(di
   // tiles around the camera, fine near and coarse far, only where there is land
   const lados = [], TL = TILE; for (let tz = Z0 + TL / 2; tz < Z0 + H; tz += TL) for (let tx = xw(X0, Z0 + H) + TL / 2; tx < xw(X0 + W, Z0 + H); tx += TL) { let seca = false; for (let a = -8; a <= 8 && !seca; a += 2) for (let b = -8; b <= 8; b += 2) if (altH(tx + a, tz + b) > -.06) { seca = true; break; } if (seca) lados.push([tx, tz]); }
   const TM = TLOD.map(L => { const m = new THREE.InstancedMesh(tileGeo(L.n), mat, lados.length); m.count = 0; m.frustumCulled = false; m.receiveShadow = !LITE; terra.add(m); return m; });
-  const tm = new THREE.Matrix4(); let tk = '';
+  let tk = '';
   function ladrilhos() {
     const P = camera.position, key = Math.floor(P.x / TL) + ',' + Math.floor(P.z / TL) + ',' + Math.floor(P.y / 24); if (key === tk) return; tk = key;
-    const cnt = [0, 0, 0];
-    for (const [x, z] of lados) { const d = Math.hypot(Math.max(0, Math.abs(x - P.x) - TL), Math.max(0, Math.abs(z - P.z) - TL), P.y); const L = d <= TLOD[0].r ? 0 : d <= TLOD[1].r ? 1 : 2; tm.makeTranslation(x, 0, z); TM[L].setMatrixAt(cnt[L]++, tm); }
-    TM.forEach((m, L) => { m.count = cnt[L]; m.instanceMatrix.needsUpdate = true; });
+    const onde = [[], [], []];
+    for (const [x, z] of lados) { const d = Math.hypot(Math.max(0, Math.abs(x - P.x) - TL), Math.max(0, Math.abs(z - P.z) - TL), P.y); const L = d <= TLOD[0].r ? 0 : d <= TLOD[1].r ? 1 : 2; onde[L].push(x, z); }
+    TM.forEach((m, L) => ladrilhar(m, onde[L]));
   }
   // ---- nature ----
   const junta = lista => { const pos = [], nor = [], cor = []; const c = new THREE.Color();
