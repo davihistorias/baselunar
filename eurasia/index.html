@@ -2294,7 +2294,7 @@ const apVisto = {};
       if (met === 'GET') { const j = await r.clone().json(), L = m[2] ? {} : c ? { [c]: j } : j || {}; for (const [k, v] of Object.entries(L)) if (v && typeof v.aprov === 'number') apVisto[k] = v.aprov; }
       else if (c && (met === 'PUT' || met === 'PATCH')) {
         const b = JSON.parse(o.body), v = m[2] ? b : b && b.aprov, de = apVisto[c];
-        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798674229' }) }).catch(() => {}); }
+        if (typeof v === 'number') { apVisto[c] = v; if (typeof de === 'number' && Math.abs(v - de) >= 3) f0(`${DB}/onu/aplog/${c}.json`, { method: 'POST', body: JSON.stringify({ t: Date.now(), de: Math.round(de * 10) / 10, para: Math.round(v * 10) / 10, quem: myCode || '?', onde: onde.slice(0, 200), v: '1798678981' }) }).catch(() => {}); }
       }
     } catch (e) {}
     return r;
@@ -7083,7 +7083,7 @@ function buildScan(C, D, tex) {
 function loadScan(C) {
   if (!window.__TUR || C._scan || C.id === 'castelo') return; C._scan = 1;
   const base = 'mini/' + C.id;
-  Promise.all([fetch(base + '.json?v=' + '1798674229').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798674229', ok, undefined, no))])
+  Promise.all([fetch(base + '.json?v=' + '1798678981').then(r => r.json()), new Promise((ok, no) => new THREE.TextureLoader().load(base + '.jpg?v=' + '1798678981', ok, undefined, no))])
     .then(([D, tex]) => buildScan(C, D, tex)).catch(e => { console.warn('miniatura', C.id, e); C._scan = 0; });
 }
 setInterval(() => { for (const C of CITY_SPOTS) if (!C._scan && Math.hypot(camera.position.x - C.ox, camera.position.z - C.oz) < 70 + camera.position.y * 0.5) loadScan(C); }, 700);
@@ -8514,8 +8514,8 @@ window.__favelaHide = (px, py) => ((px - FAV.cx) / (FAV.rx + 1.5)) ** 2 + ((py -
     const vis = !W && near && _lv2.z < 1 && Math.abs(_lv2.x) < 1.05 && Math.abs(_lv2.y) < 1.05; lbl.style.display = vis ? '' : 'none'; if (vis) { lbl.style.left = ((_lv2.x + 1) / 2 * innerWidth) + 'px'; lbl.style.top = ((1 - _lv2.y) / 2 * innerHeight) + 'px'; } };
 }
 
-window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798674229', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
-window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798674229', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraOperacao = () => window.__cities.enterCity({ id: 'operacao', name: 'Operação Coringa', sub: 'Os 4 juntos', file: 'cidades/operacao.html', ver: '1798678981', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
+window.__entraFavela = () => window.__cities.enterCity({ id: 'pred_favela_altamar', name: 'Morro da Esperança', sub: 'Altamar', file: 'cidades/favela.html', ver: '1798678981', custom: true, exitBaixo: true, exitLabel: '← Sair', dados: {} });
 
 window.EVIDA = { PROPS, eventsFor, events: () => (buildEvents(), EV.list), found: FOUND, leaderOf, nearState, cName, PEAKS };
 }
@@ -8998,12 +8998,38 @@ function squad(t) {
   const meus = nomesDe(t); for (const p of L) { const n = limpaNome(meus['n' + p.num]); if (n && !L.some(q => q !== p && q.n === n)) p.n = n; }
   SQ.set(t.name, L); return L;
 }
+// line-up and set plays chosen by the players (onu/esc/<team>/<time it was saved>)
+var ESCS = {};
+const FORMAS = {
+  '4-3-3': { pos: ['GOL', 'LD', 'ZAG', 'ZAG', 'LE', 'VOL', 'MEI', 'MEI', 'ATA', 'ATA', 'ATA'], xy: [[5, 34], [23, 59], [18, 43], [18, 25], [23, 9], [35, 34], [50, 50], [50, 18], [66, 57], [72, 34], [66, 11]] },
+  '4-4-2': { pos: ['GOL', 'LD', 'ZAG', 'ZAG', 'LE', 'MEI', 'VOL', 'VOL', 'MEI', 'ATA', 'ATA'], xy: [[5, 34], [23, 59], [18, 43], [18, 25], [23, 9], [48, 60], [38, 43], [38, 25], [48, 8], [68, 43], [68, 25]] },
+  '3-5-2': { pos: ['GOL', 'ZAG', 'ZAG', 'ZAG', 'LD', 'VOL', 'MEI', 'LE', 'MEI', 'ATA', 'ATA'], xy: [[5, 34], [19, 50], [17, 34], [19, 18], [42, 61], [33, 34], [49, 46], [42, 7], [53, 24], [68, 43], [68, 25]] },
+  '4-5-1': { pos: ['GOL', 'LD', 'ZAG', 'ZAG', 'LE', 'MEI', 'VOL', 'MEI', 'MEI', 'MEI', 'ATA'], xy: [[5, 34], [23, 59], [18, 43], [18, 25], [23, 9], [47, 59], [33, 42], [33, 26], [50, 34], [47, 9], [70, 34]] }
+};
+const JOGADAS = {
+  a: ['Jeito de atacar', { tabela: 'Tabela curta pelo meio', pontas: 'Pelas pontas e cruzar', longo: 'Lançamento longo', posse: 'Segurar a posse' }],
+  c: ['Escanteio', { primeiro: 'No primeiro pau', segundo: 'No segundo pau', curto: 'Toque curto', entrada: 'Na entrada da área' }],
+  l: ['Falta', { direto: 'Chutar direto', area: 'Levantar na área', curta: 'Toque curto' }]
+};
+// the version that was in force when the match started, so old games never change
+function tatica(t, m) {
+  const V = (ESCS || {})[chaveTime(t)] || {}, ts = Math.max(0, ...Object.keys(V).map(Number).filter(x => x <= (m ? m.ts : Date.now()))), e = V[ts] || {};
+  const h = tHash(t.name), de = (k, v) => JOGADAS[k][1][v] ? v : Object.keys(JOGADAS[k][1])[(h >>> (k === 'a' ? 3 : k === 'c' ? 7 : 11)) % Object.keys(JOGADAS[k][1]).length];
+  return { ts, f: FORMAS[e.f] ? e.f : '4-3-3', j: Array.isArray(e.j) ? e.j : null, a: de('a', e.a), c: de('c', e.c), l: de('l', e.l) };
+}
+// the squad in the order of that line-up: eleven starters by position, then the bench
+function squadM(t, m) {
+  const base = squad(t), e = tatica(t, m); if (!e.j && e.f === '4-3-3') return base;
+  const tit = [...new Set((e.j || []).map(Number))].map(n => base.find(p => p.num === n)).filter(Boolean);
+  for (const p of base) if (tit.length < 11 && !tit.includes(p)) tit.push(p);
+  return [...tit.slice(0, 11).map((p, i) => ({ ...p, p: FORMAS[e.f].pos[i] })), ...base.filter(p => !tit.slice(0, 11).includes(p))];
+}
 // the whole game, decided in advance from the match itself, so every phone sees the same one
 const TL = new Map();
 function timeline(m) {
-  const key = m.id + m.a.name + m.b.name + m.ga.join() + '|' + m.gb.join(); if (TL.has(key)) return TL.get(key);
+  const key = m.id + m.a.name + m.b.name + m.ga.join() + '|' + m.gb.join() + [m.a, m.b].map(t => JSON.stringify(tatica(t, m))).join(); if (TL.has(key)) return TL.get(key);
   const r = frng(tHash(m.id + m.a.name), tHash(m.b.name), 31), T = [m.a, m.b], goals = [m.ga, m.gb], ev = [], pick = L => L[Math.floor(r() * L.length)];
-  const on = T.map(t => squad(t).slice(0, 11)), bench = T.map(t => squad(t).slice(11)), yel = new Set(), subs = [0, 0];
+  const on = T.map(t => squadM(t, m).slice(0, 11)), bench = T.map(t => squadM(t, m).slice(11)), yel = new Set(), subs = [0, 0];
   const field = s => on[s].filter(p => p.p !== 'GOL'), attacker = s => { const a = field(s).filter(p => p.p === 'ATA' || p.p === 'MEI'); return pick(r() < .8 && a.length ? a : field(s)); };
   const add = (min, t, s, txt, x) => ev.push(Object.assign({ min, t, s, txt }, x));
   const expel = (min, s, p, why) => { if (!on[s].includes(p)) return; on[s].splice(on[s].indexOf(p), 1); add(min, 'ver', s, `${p.n} expulso${why}. ${T[s].name} fica com ${on[s].length}.`, { who: p.n }); };
@@ -9124,7 +9150,7 @@ function statsHTML(m, min) {
 }
 function escHTML(m, min) {
   const ev = timeline(m).ev.filter(e => e.min <= min);
-  const col = t => squad(t).map((p, i) => { const meus = ev.filter(e => e.who === p.n && (e.s ? m.b : m.a) === t), saiu = ev.some(e => e.t === 'sub' && (e.s ? m.b : m.a) === t && e.txt.startsWith('Sai ' + p.n + ',')), entrou = ev.some(e => e.t === 'sub' && (e.s ? m.b : m.a) === t && e.txt.endsWith('entra ' + p.n));
+  const col = t => squadM(t, m).map((p, i) => { const meus = ev.filter(e => e.who === p.n && (e.s ? m.b : m.a) === t), saiu = ev.some(e => e.t === 'sub' && (e.s ? m.b : m.a) === t && e.txt.startsWith('Sai ' + p.n + ',')), entrou = ev.some(e => e.t === 'sub' && (e.s ? m.b : m.a) === t && e.txt.endsWith('entra ' + p.n));
     return (i === 11 ? '<h5>Banco</h5>' : '') + `<div class="jg"><i>${p.num}</i><span>${p.n} <small>${p.p}</small></span>${meus.map(e => EVI[e.t]).join('')}${saiu ? '🔻' : ''}${entrou ? '🔺' : ''}</div>`; }).join('');
   return `<div class="duas"><div><h5>${escH(m.a.name)}</h5>${col(m.a)}</div><div><h5>${escH(m.b.name)}</h5>${col(m.b)}</div></div>`;
 }
@@ -9211,16 +9237,21 @@ function podPost(slot) {
   if (esq) PC.splice(0, PC.length, 'que episódio esquisito', 'arrepiei aqui', 'a Nina tá bem??', 'ouvi de noite, me arrependi', 'não chama ele de novo KKKK', 'o silêncio dele me deu agonia', 'o Dudu morrendo de medo', 'chama de novo, por favor');
   P.cm.forEach((c, i) => c.t = PC[(slot + i * 3) % PC.length]); return P;
 }
-// ---------- the stadium: the match played pass by pass by 22 players ----------
-// Everything comes from the match itself (same seed, same events), so all phones see the same game
-// and the goals happen in the minute the scoreboard shows them.
-const MIN_MS = MATCH_MS / 90;
-const FORMA = [[5, 34], [23, 59], [18, 43], [18, 25], [23, 9], [35, 34], [50, 50], [50, 18], [66, 57], [72, 34], [66, 11]];
-const PUXA = [0, .42, .38, .38, .42, .5, .55, .55, .48, .46, .48];
-const presos = (x, a, b) => Math.max(a, Math.min(b, x));
+// ---------- the stadium: every player is simulated and decides what to do with the ball ----------
+// The match itself (goals, fouls, corners, cards) comes from the timeline, so the score never changes;
+// how each move is played is worked out here, the same way on every phone (only + - * / and sqrt).
+const MIN_MS = MATCH_MS / 90, PASSO = 100, LARG = 49, REF = 22;
+const presos = (x, a, b) => x < a ? a : x > b ? b : x;
+const dist = (ax, az, bx, bz) => Math.sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
+const tri = u => 1 - Math.abs((u - Math.floor(u)) * 2 - 1);
+function doSegmento(px, pz, ax, az, bx, bz) {          // distance from a point to the line a-b, and how far along it
+  const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1, k = ((px - ax) * dx + (pz - az) * dz) / L;
+  return [dist(px, pz, ax + dx * presos(k, 0, 1), az + dz * presos(k, 0, 1)), k];
+}
+const PUXA = { GOL: 0, ZAG: .4, LD: .46, LE: .46, VOL: .46, MEI: .56, ATA: .52 };
 // who is on the pitch at a given minute, slot by slot (null = sent off)
 function emCampo(m, s, min) {
-  const sq = squad(s ? m.b : m.a), on = sq.slice(0, 11);
+  const sq = squadM(s ? m.b : m.a, m), on = sq.slice(0, 11);
   for (const e of timeline(m).ev) {
     if (e.min > min || e.s !== s) continue;
     if (e.t === 'sub') { const mm = /^Sai (.+), entra (.+)$/.exec(e.txt); if (mm) { const i = on.findIndex(p => p && p.n === mm[1]), q = sq.find(p => p.n === mm[2]); if (i >= 0 && q) on[i] = q; } }
@@ -9228,118 +9259,331 @@ function emCampo(m, s, min) {
   }
   return on;
 }
-// where a player wants to be, given where the ball is (team a attacks to the right)
-function lugarDe(s, i, bx, bz) {
-  let [x, z] = FORMA[i];
-  const ax = s ? 105 - bx : bx, az = s ? 68 - bz : bz;            // the ball seen from this team
-  if (i === 0) { x = 4 + presos(ax - 20, 0, 60) * .08; z = 34 + presos((az - 34) * .25, -5, 5); }
-  else { x = presos(x + (ax - 45) * PUXA[i], 7, 98); z = presos(z + (az - 34) * .28, 3, 65); }
-  return s ? [105 - x, 68 - z] : [x, z];
-}
 const PARTIDAS = new Map();
 function partida(m) {
-  const key = m.id + m.a.name + m.b.name + m.ga.join() + '|' + m.gb.join(); if (PARTIDAS.has(key)) return PARTIDAS.get(key);
-  const r = frng(tHash(m.id + m.a.name), tHash(m.b.name), 909), tl = timeline(m), A = [];
-  const lados = s => s ? m.b : m.a, gx = s => s ? 0 : 105, frente = s => s ? -1 : 1;
-  // the moments that must happen, in order
-  const chaves = [];
-  for (const e of tl.ev) {
-    if (!['gol', 'chute', 'falta', 'esc'].includes(e.t)) continue;
-    chaves.push({ t: (e.min - 1) * MIN_MS + (e.t === 'gol' ? 900 : 3000 + r() * 9000), e });
-  }
-  const gols = chaves.filter(c => c.e.t === 'gol');
-  const K = chaves.filter(c => c.e.t === 'gol' || !gols.some(g => Math.abs(g.t - c.t) < 9000)).sort((a, b) => a.t - b.t);
-  let t = 0, s = r() < .5 ? 0 : 1, i = 9, x = 52.5, z = 34, ki = 0;
-  const nome = (s, i, min) => (emCampo(m, s, min)[i] || squad(lados(s))[i]).n;
-  const minDe = () => Math.min(90, Math.floor(t / MIN_MS) + 1);
-  const livres = s => emCampo(m, s, minDe()).map((p, j) => p ? j : -1).filter(j => j >= 0);
-  const add = (dur, tipo, o) => { const a = Object.assign({ t0: t, t1: t + dur, tipo, x0: x, z0: z, x1: x, z1: z, h: 0, s, i }, o); A.push(a); t = a.t1; x = a.x1; z = a.z1; s = a.s2 ?? a.s; i = a.i2 ?? a.i; return a; };
-  const dur = (x1, z1, v) => presos(Math.hypot(x1 - x, z1 - z) / v * 1000, 320, 1900);
-  const passe = (s2, i2, x1, z1, txt, o) => { const d = Math.hypot(x1 - x, z1 - z); return add(dur(x1, z1, d > 30 ? 21 : 17), 'passe', Object.assign({ s2, i2, x1, z1, h: d > 27 ? d * .13 : .15, txt }, o)); };
-  const saida = quem => { s = quem; i = 9; x = 52.5; z = 34; add(1200, 'parado', { txt: `Saída de bola: ${lados(s).name}` }); const j = livres(s).filter(j => j >= 5 && j <= 7)[0] ?? livres(s)[1]; const [px, pz] = lugarDe(s, j, 52.5, 34); passe(s, j, px, pz, `${nome(s, 9, minDe())} rola para ${nome(s, j, minDe())}`); };
-  // one ordinary touch: carry a little, then pass (or lose it)
-  const jogada = () => {
-    const min = minDe(), L = livres(s);
-    if (!L.includes(i)) i = L[L.length - 1];
-    const ax = i ? presos(x + frente(s) * (r() * 6 - .5), 6, 99) : x, az = presos(z + r() * 8 - 4, 3, 65);
-    add(280 + r() * 850, 'dominio', { x1: ax, z1: az, txt: i && Math.hypot(ax - x, az - z) > 4.5 ? `${nome(s, i, min)} carrega a bola` : '' });
-    const cand = L.filter(j => j !== i && (j || r() < .15)).map(j => { const [px, pz] = lugarDe(s, j, x, z), d = Math.hypot(px - x, pz - z), av = (px - x) * frente(s); return { j, px, pz, w: Math.exp(-(((d - 17) / 14) ** 2)) * (av > 0 ? 1.7 : .8) * (.35 + r()) }; });
-    let soma = cand.reduce((a, c) => a + c.w, 0) * r(), c = cand[0]; for (const q of cand) { soma -= q.w; c = q; if (soma <= 0) break; }
-    const px = presos(c.px + r() * 7 - 3.5, 3, 102), pz = presos(c.pz + r() * 7 - 3.5, 3, 65), quem = nome(s, i, min);
-    if (r() < .16) {                                      // intercepted
-      const O = 1 - s, mx = x + (px - x) * .65, mz = z + (pz - z) * .65; let j = 5, best = 1e9;
-      for (const q of livres(O)) { if (!q) continue; const [ox, oz] = lugarDe(O, q, mx, mz), d = Math.hypot(ox - mx, oz - mz); if (d < best) { best = d; j = q; } }
-      passe(O, j, mx, mz, `${nome(O, j, min)} intercepta o passe de ${quem}`, { roubo: true });
-    } else passe(s, c.j, px, pz, `${quem} ${Math.hypot(px - x, pz - z) > 27 ? 'lança' : 'toca para'} ${nome(s, c.j, min)}`);
+  const tl = timeline(m), tat = [tatica(m.a, m), tatica(m.b, m)];
+  const key = m.id + m.a.name + m.b.name + m.ga.join() + '|' + m.gb.join() + JSON.stringify(tat); if (PARTIDAS.has(key)) return PARTIDAS.get(key);
+  const r = frng(tHash(m.id + m.a.name), tHash(m.b.name), 909), N = Math.ceil((MATCH_MS + 4000) / PASSO) + 1;
+  const F = new Float32Array(N * LARG), falas = [], anim = [], gols = [], chutes = [];
+  const px = new Float64Array(23), pz = new Float64Array(23), vx = new Float64Array(23), vz = new Float64Array(23);
+  const T = s => s ? m.b : m.a, sinal = s => s ? -1 : 1, golX = s => s ? 0 : 105, lado = i => i < 11 ? 0 : 1;
+  let t = 0, min = 0, campo = [[], []], dono = -1, voo = null, ultimo = 0, decide = 0, pegouEm = 0, parado = null, roteiro = null, bx = 52.5, bz = 34, bh = 0;
+  const idx = s => { const L = []; for (let j = 0; j < 11; j++) if (campo[s][j]) L.push(s * 11 + j); return L; };
+  const linhaDe = i => campo[lado(i)][i % 11]?.p || 'MEI';
+  const nome = i => (campo[lado(i)][i % 11] || squadM(T(lado(i)), m)[i % 11]).n;
+  const fala = txt => falas.push({ t, txt });
+  const pose = (i, a, dur) => anim.push({ t, i, a, dur: dur || 450 });
+  const forma = s => FORMAS[tat[s].f].xy;
+  const lugar = (i, x, z) => {                        // the player's place in the formation for a ball at x,z
+    const s = lado(i), j = i % 11, [fx, fz] = forma(s)[j], ax = s ? 105 - x : x, az = s ? 68 - z : z;
+    const qx = presos(fx + (ax - 45) * PUXA[linhaDe(i)], 7, 97), qz = presos(fz + (az - 34) * .3, 3, 65);
+    return s ? [105 - qx, 68 - qz] : [qx, qz];
   };
-  const acha = (s2, nomeP, min) => { const on = emCampo(m, s2, min), j = on.findIndex(p => p && p.n === nomeP); if (j >= 0) return j; const L = livres(s2).filter(j => j >= 6); return L[Math.floor(r() * L.length)] ?? 9; };
-  saida(s);
-  let meio = false;
-  while (t < MATCH_MS) {
-    const c = K[ki];
-    if (!meio && t >= 45 * MIN_MS && (!c || c.t > 45 * MIN_MS)) { meio = true; add(3500, 'parado', { txt: 'Intervalo' }); saida(r() < .5 ? 0 : 1); continue; }
-    const perto = c && c.t - t < (c.e.t === 'gol' || c.e.t === 'chute' ? 5200 : 2600);
-    if (!perto) { jogada(); continue; }
-    ki++; const e = c.e, min = e.min, T = lados(e.s);
-    if (e.t === 'falta') {                                  // the other team had the ball and was fouled
-      const O = 1 - e.s;
-      if (s !== O) { const L = livres(O).filter(j => j >= 5), j = L[Math.floor(r() * L.length)] ?? 6, [px, pz] = lugarDe(O, j, x, z); passe(O, j, presos((x + px) / 2, 4, 101), presos((z + pz) / 2, 4, 64), `${nome(O, j, min)} fica com a sobra`); }
-      add(2400, 'parado', { txt: `✋ ${e.txt}`, falta: true });
-      jogada(); continue;
+  const maisPerto = (L, x, z) => { let q = -1, best = 1e9; for (const i of L) { const d = dist(px[i], pz[i], x, z); if (d < best) { best = d; q = i; } } return q; };
+  const semGol = s => idx(s).filter(i => i % 11);
+  const goleiro = s => campo[s][0] ? s * 11 : idx(s)[0];
+  const bloqueio = (ax, az, cx, cz, O, folga) => {   // the opponent standing on the way, if any
+    let q = -1, best = 1e9; for (const j of semGol(O)) { const [d, k] = doSegmento(px[j], pz[j], ax, az, cx, cz); if (d < folga && k > .06 && k < .95 && k < best) { best = k; q = j; } } return q;
+  };
+  const pega = i => { dono = i; voo = null; ultimo = lado(i); pegouEm = t; const s = lado(i), d = dist(px[i], pz[i], golX(s), 34); decide = t + (d < 18 ? 150 + r() * 250 : 350 + r() * 750); };
+  const chuta = o => {                                  // the ball leaves a foot (or a head)
+    const d = dist(bx, bz, o.x1, o.z1); voo = Object.assign({ x0: bx, z0: bz, h0: bh, t0: t, h1: 0, arco: .1, tentou: {} }, o);
+    voo.dur = o.dur || presos(d / (o.vel || 17) * 1000, 300, 2200); dono = -1; ultimo = lado(o.de);
+    pose(o.de, o.cabeca ? 'cabeca' : 'chute', 380);
+  };
+  const passa = (de, para, o) => {
+    const d = dist(px[de], pz[de], px[para], pz[para]), dur = presos(d / ((o && o.vel) || (d > 30 ? 21 : 16)) * 1000, 300, 2000);
+    const frente = para % 11 ? sinal(lado(para)) * presos(d * .08, .5, 3) : 0;
+    chuta(Object.assign({ tipo: 'passe', de, para, x1: presos(px[para] + vx[para] * dur / 2500 + frente, 2, 103), z1: presos(pz[para] + vz[para] * dur / 2500, 2, 66), dur, arco: d > 28 ? d * .1 : .15 }, o));
+  };
+  // shooting: tipo is what happens if nobody gets in the way
+  const bate = (i, saida, o) => {
+    const s = lado(i), O = 1 - s, gk = goleiro(O), dir = sinal(s), gx = golX(s);
+    const cantos = [31.3, 33, 35, 36.7], livres = cantos.filter(z => bloqueio(bx, bz, gx, z, O, 1.25) < 0);
+    const cavado = (o && o.cavado) || (saida === 'gol' && !livres.length);
+    let z1 = (livres.length ? livres : cantos)[Math.floor(r() * (livres.length || 4))], x1 = gx + dir * 1.6, h1 = .4 + r() * 1.3;
+    if (saida === 'fora') { z1 = r() < .5 ? 22 + r() * 6 : 40 + r() * 6; h1 = 1 + r() * 2.5; if (cavado) { z1 = 32 + r() * 4; h1 = 3.8; } x1 = gx + dir * 2.5; }
+    if (saida === 'trave') { z1 = r() < .5 ? 30.3 : 37.7; x1 = gx; h1 = 1.4; }
+    if (saida === 'defesa') { x1 = gx - dir * 1.2; z1 = 31 + r() * 6; h1 = 1.1; }
+    const d = dist(bx, bz, x1, z1);
+    chuta(Object.assign({ tipo: 'chute', de: i, saida, x1, z1, h1, arco: cavado ? 3.4 : .3, dur: presos(d / (cavado ? 15 : 25) * 1000, 350, 1400), semBloqueio: saida === 'gol' || (o && o.certo) }, o));
+    chutes.push({ t, s }); ultChute[s] = t;
+    if (gk >= 0) { voo.gk = gk; voo.gz = saida === 'gol' ? presos(z1 + (z1 > 34 ? -3.2 : 3.2), 29.5, 38.5) : presos(z1, 29.5, 38.5); pose(gk, saida === 'gol' || saida === 'defesa' || saida === 'trave' ? (voo.gz > pz[gk] ? 'mergulhoD' : 'mergulhoE') : 'parado', voo.dur + 500); }
+    fala(cavado ? `${nome(i)} tenta por cima: cavadinha!` : (o && o.cabeca) ? `${nome(i)} cabeceia!` : `${nome(i)} chuta!`);
+  };
+  const saida = s => {                                 // kick-off
+    for (let i = 0; i < 22; i++) { const q = lado(i), [fx, fz] = forma(q)[i % 11], x = Math.min(fx * .82, 50); px[i] = q ? 105 - x : x; pz[i] = q ? 68 - fz : fz; vx[i] = vz[i] = 0; }
+    const L = semGol(s).slice().reverse(), a = L[0], b = L[1] ?? L[0]; px[a] = 52.2; pz[a] = 34; px[b] = 51 - sinal(s); pz[b] = 38;
+    px[REF] = 52.5; pz[REF] = 24; bx = 52.5; bz = 34; bh = 0; voo = null; dono = a; ultimo = s; pose(REF, 'apito', 700);
+    parado = { ate: t + 1200, fim: () => { passa(a, b); fala(`Bola rolando! ${T(s).name} sai jogando`); } };
+  };
+  // ---- what the player with the ball does ----
+  const pensa = () => {
+    const i = dono, s = lado(i), O = 1 - s, dir = sinal(s), gx = golX(s), x = px[i], z = pz[i], d = dist(x, z, gx, 34), tt = tat[s];
+    const perigo = dist(x, z, px[maisPerto(semGol(O), x, z)] ?? 0, pz[maisPerto(semGol(O), x, z)] ?? 0), rot = roteiro && roteiro.s === s && (roteiro.tipo === 'gol' || roteiro.tipo === 'chute') ? roteiro : null;
+    if (rot && t >= rot.tg - rot.antes) {                   // time to finish the planned move
+      if (i === rot.autor || t >= rot.tg - 500) { rot.feito = true; return bate(i, rot.saida); }
+      const marc = bloqueio(x, z, px[rot.autor], pz[rot.autor], O, 1.3);
+      fala(`${nome(i)} ${marc >= 0 ? 'levanta por cima para' : 'enfia para'} ${nome(rot.autor)}!`);
+      return passa(i, rot.autor, { vel: 24, arco: marc >= 0 ? 3.2 : .2 });
     }
-    if (e.t === 'esc') {
-      s = e.s; const L = livres(s).filter(j => j >= 6), j = L[Math.floor(r() * L.length)] ?? 9, cz = z < 34 ? .6 : 67.4;
-      add(900, 'parado', { x1: gx(e.s) - frente(e.s) * .6, z1: cz, i: L[0] ?? 6, txt: `🚩 Escanteio para o ${T.name}` });
-      const alvo = gx(e.s) - frente(e.s) * (7 + r() * 5);
-      passe(e.s, j, alvo, 26 + r() * 16, `${nome(e.s, i, min)} cruza na área`, { h: 6 });
-      add(600, 'chutao', { x1: gx(e.s) + frente(e.s) * 1, z1: r() < .5 ? 20 + r() * 8 : 40 + r() * 8, h: 3, txt: `${nome(e.s, j, min)} cabeceia pra fora` });
-      add(1400, 'parado', { x1: gx(e.s) - frente(e.s) * 6, z1: 34, s2: 1 - e.s, i2: 0, txt: 'Tiro de meta' });
-      continue;
+    // near the goal: shoot, find someone better placed, lift it over or dribble
+    if (!rot && i % 11 && d < 21 && Math.abs(z - 34) < 20 && t - ultChute[s] > 8000 && (d < 15 || (t - ultChute[s] > 30000 && r() < .4))) {
+      const tampa = [32, 34, 36].map(c => bloqueio(x, z, gx, c, O, 1.3)), livre = tampa.some(q => q < 0);
+      const sorte = () => { const v = r(); return v < .62 ? 'defesa' : v < .88 ? 'fora' : 'trave'; };
+      if (livre) return bate(i, sorte());
+      const q = tampa[1] >= 0 ? tampa[1] : tampa[0] >= 0 ? tampa[0] : tampa[2];
+      const melhor = semGol(s).filter(j => j !== i && dist(px[j], pz[j], gx, 34) < 21 && bloqueio(px[j], pz[j], gx, 34, O, 1.3) < 0);
+      if (melhor.length) { const j = maisPerto(melhor, gx, 34), alto = bloqueio(x, z, px[j], pz[j], O, 1.3) >= 0; fala(`${nome(i)} vê ${nome(q)} na frente e ${alto ? 'levanta' : 'rola'} para ${nome(j)}`); return passa(i, j, { arco: alto ? 3 : .15 }); }
+      const v = r(), dq = dist(x, z, px[q], pz[q]);
+      if (v < .35 && dq > 2) return bate(i, r() < .6 ? 'defesa' : 'fora', { cavado: true });
+      if (v < .75) {                                     // go round the defender
+        const l = pz[q] > z ? -1 : 1; vx[i] = dir * 5; vz[i] = l * 6; vx[q] = 0; vz[q] = 0; atordoado[q] = t + 700; decide = t + 500; fala(`${nome(i)} dribla ${nome(q)}!`); return;
+      }
+      return bate(i, sorte());
     }
-    // a shot: build the move so that the shooter finishes exactly at the moment of the event
-    const atk = e.s, frase = e.txt, quem = e.who || (/^(.+?) (chuta|acerta)/.exec(frase) || [])[1], j = acha(atk, quem, min);
-    const bx = gx(atk) - frente(atk) * (9 + r() * 13), bz = 18 + r() * 32;
-    const as = /passe de (.+)$/.exec(frase);
-    let garcom = as ? acha(atk, as[1], min) : (livres(atk).filter(q => q >= 5 && q !== j)[Math.floor(r() * 4)] ?? 6);
-    if (garcom === j) garcom = livres(atk).find(q => q >= 5 && q !== j) ?? 6;
-    const [wx, wz] = lugarDe(atk, garcom, bx, bz), v = .18 + r() * .1;
-    passe(atk, garcom, wx, wz, s === atk ? `${nome(atk, i, min)} toca para ${nome(atk, garcom, min)}` : `${nome(atk, garcom, min)} rouba e puxa o ataque`);
-    add(350, 'dominio', { x1: wx + frente(atk) * 2, z1: wz });
-    passe(atk, j, bx, bz, `${nome(atk, garcom, min)} enfia para ${nome(atk, j, min)}!`);
-    const voo = dur(gx(atk), 34, 28), espera = c.t - voo - t;
-    if (espera > 0) add(espera, 'dominio', { x1: presos(bx + frente(atk) * Math.min(5, espera * v / 100), 4, 101), z1: bz, txt: espera > 900 ? `${nome(atk, j, min)} parte pra cima…` : '' });
-    const autor = nome(atk, j, min);
-    if (e.t === 'gol') {
-      add(voo, 'chutao', { x1: gx(atk) + frente(atk) * 1.4, z1: 31.2 + r() * 5.6, h: .8 + r() * 1.4, txt: `${autor} chuta…`, meta: true });
-      add(5000, 'festa', { txt: `⚽ GOOOL do ${T.name}! ${autor}`, autor: j, gol: atk });
-      saida(1 - atk);
-    } else if (/trave/.test(frase)) {
-      add(voo, 'chutao', { x1: gx(atk), z1: r() < .5 ? 30.3 : 37.7, h: 1.4, txt: `${autor} chuta…` });
-      passe(1 - atk, 2, gx(atk) - frente(atk) * 14, 20 + r() * 28, `NA TRAVE! ${autor} quase marca`);
-    } else if (/fora/.test(frase)) {
-      add(voo, 'chutao', { x1: gx(atk) + frente(atk) * 2, z1: r() < .5 ? 18 + r() * 9 : 41 + r() * 9, h: 2.5, txt: `${autor} chuta pra fora` });
-      add(1500, 'parado', { x1: gx(atk) - frente(atk) * 5.5, z1: 34, s2: 1 - atk, i2: 0, txt: 'Tiro de meta' });
-    } else {
-      add(voo, 'chutao', { x1: gx(atk) - frente(atk) * 2.2, z1: 30 + r() * 8, h: 1, s2: 1 - atk, i2: 0, txt: `${autor} chuta…`, defesa: true });
-      add(1500, 'dominio', { txt: `🧤 Defesaça de ${nome(1 - atk, 0, min)}!` });
+    // crossing from the wing
+    if (!rot && t - ultChute[s] > 18000 && Math.abs(z - 34) > 17 && dist(x, 0, gx, 0) < 24 && r() < (tt.a === 'pontas' ? .85 : .55)) {
+      const area = semGol(s).filter(j => j !== i && dist(px[j], pz[j], gx, 34) < 18);
+      if (area.length) { const j = area[Math.floor(r() * area.length)]; fala(`${nome(i)} cruza na área`); return passa(i, j, { arco: 3.6, vel: 18, cabecear: true }); }
     }
+    // the best pass: forward, to someone free, with a clean way
+    let j = -1, nota = -1e9, alto = false;
+    for (const q of idx(s)) {
+      if (q === i) continue;
+      const qx = px[q], qz = pz[q], dq = dist(x, z, qx, qz); if (dq < 4) continue;
+      const av = (qx - x) * dir, aberto = Math.min(10, dist(qx, qz, px[maisPerto(semGol(O), qx, qz)] ?? 0, pz[maisPerto(semGol(O), qx, qz)] ?? 0)), tampado = bloqueio(x, z, qx, qz, O, 1.6) >= 0;
+      let v = av * .55 + aberto * 1.7 - Math.abs(dq - (tt.a === 'longo' ? 30 : tt.a === 'tabela' ? 11 : 17)) * .25 - (tampado ? 9 : 0) + r() * 6;
+      if (av < -2) v -= perigo < 3.5 ? 4 : 13;                 // only goes back under pressure
+      if (q % 11 === 0) v -= 25;
+      if (tt.a === 'pontas' && Math.abs(qz - 34) > 19) v += 5;
+      if (tt.a === 'posse') v -= av * .25;
+      if (d < 30 && av < -2) v -= 12;                        // in front of goal nobody turns back
+      if (v > nota) { nota = v; j = q; alto = tampado; }
+    }
+    const caminho = bloqueio(x, z, x + dir * 8, z, O, 2.6) < 0;
+    if (i % 11 && caminho && perigo > 3 && (nota < 14 || r() < .4 || d < 28)) { decide = t + 450; vx[i] += dir * 2.5; if (r() < .25) fala(`${nome(i)} avança com a bola`); return; }
+    if (j < 0) { decide = t + 300; return; }
+    const longo = dist(x, z, px[j], pz[j]) > 28;
+    fala(`${nome(i)} ${alto ? 'encobre a marcação e acha' : longo ? 'lança' : (px[j] - x) * dir < -2 ? 'recua para' : 'toca para'} ${nome(j)}`);
+    passa(i, j, alto ? { arco: 3.2 } : {});
+  };
+  const atordoado = new Float64Array(23), ultChute = [-1e9, -1e9];
+  // ---- the moments that must happen ----
+  const K = [], frase = e => e.txt;
+  let ultGol = -1e9;
+  for (const e of tl.ev) {
+    const base = (e.min - 1) * MIN_MS;
+    if (e.t === 'gol') { const tg = Math.min(MATCH_MS + 2000, Math.max(base + 3200, ultGol + 11000)); ultGol = tg; K.push({ ini: tg - 6500, tg, e }); }
+    else if (e.t === 'chute') K.push({ ini: base + 3500, tg: base + 8500, e });
+    else if (e.t === 'falta' || e.t === 'esc' || e.t === 'briga') K.push({ ini: base + 6000, tg: base + 6000, e });
+    else if (e.t === 'ama' || e.t === 'ver' || e.t === 'sub') K.push({ ini: base + 9800, tg: base + 9800, e });
+    else if (e.t === 'apito' && e.min === 45) K.push({ ini: base + 13500, tg: base + 13500, e });
   }
-  A.push({ t0: t, t1: 1e12, tipo: 'parado', x0: 52.5, z0: 34, x1: 52.5, z1: 34, h: 0, s: 0, i: 9, txt: 'Fim de jogo!', fim: true });
-  const out = { A }; PARTIDAS.set(key, out); return out;
+  const golsK = K.filter(c => c.e.t === 'gol');
+  const fila = K.filter(c => c.e.t === 'gol' || c.e.t === 'sub' || c.e.t === 'ama' || c.e.t === 'ver' || !golsK.some(g => c.ini < g.tg + 6000 && c.ini > g.ini - 4000)).sort((a, b) => a.ini - b.ini);
+  const acha = (s, n) => idx(s).find(i => nome(i) === n);
+  const atacante = s => { const L = semGol(s).filter(i => linhaDe(i) === 'ATA' || linhaDe(i) === 'MEI'); return L[Math.floor(r() * L.length)] ?? semGol(s)[0]; };
+  const melhorBatedor = s => semGol(s).find(i => linhaDe(i) === 'MEI') ?? atacante(s);
+  const entrega = i => { chuta({ tipo: 'passe', de: i, para: i, x1: px[i], z1: pz[i], dur: presos(dist(bx, bz, px[i], pz[i]) * 45, 100, 700), semBloqueio: true }); };
+  const cartao = (e) => { const i = acha(e.s, e.who); if (i !== undefined) { pose(REF, e.t === 'ver' ? 'vermelho' : 'amarelo', 2200); pose(i, 'reclama', 1800); } fala(e.txt); };
+  function escanteio(s) {
+    const O = 1 - s, dir = sinal(s), gx = golX(s), cz = bz < 34 ? .5 : 67.5, i = melhorBatedor(s), tipo = tat[s].c;
+    bx = gx - dir * .5; bz = cz; bh = 0; dono = -1; voo = null;
+    const alvos = semGol(s).filter(j => j !== i).slice(-5), marc = semGol(O);
+    const pos = {}; alvos.forEach((j, k) => pos[j] = [gx - dir * [6, 11, 8, 14, 18][k], [30, 36, 40, 33, 34][k]]);
+    marc.forEach((j, k) => pos[j] = [gx - dir * [4, 9, 7, 12, 5, 16, 10, 22, 27, 33][k % 10], [31, 35, 41, 30, 37, 34, 26, 40, 20, 48][k % 10]]);
+    pos[i] = [bx - dir * .8, cz]; if (tipo === 'curto') pos[alvos[0]] = [gx - dir * 8, cz < 34 ? 9 : 59];
+    pose(REF, 'apito', 600); fala(`🚩 Escanteio para o ${T(s).name}${tipo === 'curto' ? ' (vão jogar curto)' : ''}`);
+    parado = { ate: t + 2600, pos, dono: i, fim: () => {
+      dono = i;
+      if (tipo === 'curto') { fala(`Jogada ensaiada: ${nome(i)} toca curto`); return passa(i, alvos[0], {}); }
+      const j = tipo === 'primeiro' ? alvos[0] : tipo === 'segundo' ? alvos[1] : alvos[4];
+      fala(`Jogada ensaiada: ${nome(i)} cobra ${tipo === 'primeiro' ? 'no primeiro pau' : tipo === 'segundo' ? 'no segundo pau' : 'na entrada da área'}`);
+      passa(i, j, { arco: tipo === 'entrada' ? .8 : 4.5, vel: 19, cabecear: tipo !== 'entrada' });
+    } };
+  }
+  function falta(c) {
+    const e = c.e, mm = /^Falta de (.+) em (.+)$/.exec(e.txt) || [], O = e.s, s = 1 - e.s;
+    const vit = acha(s, mm[2]) ?? atacante(s), agr = acha(O, mm[1]) ?? maisPerto(semGol(O), px[vit], pz[vit]);
+    if (agr === undefined || vit === undefined) return;
+    if (dono !== vit) entrega(vit);
+    roteiro = { tipo: 'falta', s, vit, agr, limite: t + 2200 };
+  }
+  function apitaFalta() {
+    const { s, vit, agr } = roteiro, O = 1 - s, dir = sinal(s), gx = golX(s); roteiro = null;
+    px[agr] = presos(px[vit] - dir * .4 + .8, 1, 104); pz[agr] = presos(pz[vit] + .5, 1, 67); pose(agr, 'carrinho', 900); pose(vit, 'cai', 1600); pose(REF, 'apito', 800);
+    fala(`✋ Falta de ${nome(agr)} em ${nome(vit)}`);
+    bx = px[vit]; bz = pz[vit]; bh = 0; dono = -1; voo = null;
+    const d = dist(bx, bz, gx, 34), i = melhorBatedor(s), tipo = tat[s].l, pos = {};
+    const ux = (gx - bx) / (d || 1), uz = (34 - bz) / (d || 1);
+    pos[i] = [presos(bx - ux * 1.1, 1, 104), presos(bz - uz * 1.1, 1, 67)];
+    if (d < 32) semGol(O).slice(0, 4).forEach((j, k) => pos[j] = [bx + ux * 9.15 - uz * (k - 1.5) * .9, bz + uz * 9.15 + ux * (k - 1.5) * .9]);
+    if (d < 40) semGol(s).filter(j => j !== i).slice(-4).forEach((j, k) => pos[j] = [gx - dir * (7 + k * 2.5), 26 + k * 5]);
+    parado = { ate: t + 3600, pos, dono: i, desde: t + 1500, fim: () => {
+      dono = i;
+      const area = semGol(s).filter(j => j !== i).slice(-4);
+      if (d < 32 && tipo === 'direto') { fala(`${nome(i)} vai direto pro gol!`); const v = r(); return bate(i, v < .5 ? 'defesa' : v < .85 ? 'fora' : 'trave', { arco: 3 }); }
+      if (d < 45 && tipo === 'area') { const j = area[Math.floor(r() * area.length)]; fala(`Jogada ensaiada: ${nome(i)} levanta na área`); return passa(i, j, { arco: 4.2, vel: 19, cabecear: true }); }
+      const j = maisPerto(semGol(s).filter(j => j !== i), bx, bz); fala(`${nome(i)} cobra curto`); passa(i, j, {});
+    } };
+  }
+  const dispara = c => {
+    const e = c.e, s = e.s;
+    if (e.t === 'gol' || e.t === 'chute') {
+      const as = /passe de (.+)$/.exec(e.txt), nm = e.who || (/^(.+?) (chuta|acerta)/.exec(e.txt) || [])[1];
+      const autor = acha(s, nm) ?? atacante(s); if (autor === undefined) return;
+      roteiro = { tipo: e.t, s, autor, garcom: as ? acha(s, as[1]) : undefined, tg: c.tg, antes: e.t === 'gol' ? 2400 : 1500, saida: e.t === 'gol' ? 'gol' : /trave/.test(e.txt) ? 'trave' : /fora/.test(e.txt) ? 'fora' : 'defesa' };
+      if (e.t === 'gol') { parado = null; voo = null; } else { if (parado && parado.ate > t + 400) parado.ate = t + 400; if (voo && voo.tipo === 'chute') return; }
+      const tem = dono >= 0 ? lado(dono) : voo ? lado(voo.para ?? voo.de) : -1;
+      if (tem !== s && !parado) { const j = roteiro.garcom ?? maisPerto(semGol(s).filter(q => q !== autor), bx, bz) ?? autor; entrega(j); fala(`${nome(j)} rouba a bola e puxa o ataque`); }
+    } else if (e.t === 'falta') falta(c);
+    else if (e.t === 'esc') escanteio(s);
+    else if (e.t === 'ama' || e.t === 'ver') cartao(e);
+    else if (e.t === 'sub') fala('🔁 ' + e.txt);
+    else if (e.t === 'briga') {
+      const pos = {}; [...semGol(0), ...semGol(1)].forEach((j, k) => pos[j] = [presos(bx + ((k % 5) - 2) * 1.5, 2, 103), presos(bz + (Math.floor(k / 5) - 2) * 1.5, 2, 66)]);
+      dono = -1; voo = null; pose(REF, 'apito', 1500); fala(e.txt); const volta = ultimo;
+      parado = { ate: t + 5000, pos, fim: () => { const j = maisPerto(semGol(volta), bx, bz); entrega(j); } };
+    } else if (e.t === 'apito') { pose(REF, 'apito', 1500); fala('Intervalo!'); dono = -1; voo = null; parado = { ate: t + 1400, fim: () => saida(1) }; }
+  };
+  // ---- arrivals ----
+  const limpa = () => { if (roteiro && roteiro.tipo !== 'gol') roteiro = null; };
+  const chegou = () => {
+    const v = voo; voo = null; const s = lado(v.de), O = 1 - s, dir = sinal(s);
+    if (v.tipo === 'chute') {
+      if (v.saida === 'gol') {
+        gols.push({ t, s, autor: v.de }); fala(`⚽ GOOOL do ${T(s).name}! ${nome(v.de)}`); pose(REF, 'apito', 900); if (roteiro && roteiro.tipo === 'gol' && roteiro.s === s) roteiro = null;
+        for (const i of idx(s)) if (i % 11) pose(i, 'festa', 4200);
+        parado = { ate: t + 4500, festa: s, autor: v.de, fim: () => saida(O) };
+      } else if (v.saida === 'defesa') { const gk = v.gk ?? goleiro(O); px[gk] = v.x1; pz[gk] = v.z1; pega(gk); decide = t + 1500; fala(`🧤 Defendeu ${nome(gk)}!`); if (roteiro && roteiro.feito) limpa(); }
+      else if (v.saida === 'trave') { fala('NA TRAVE!'); limpa(); chuta({ tipo: 'sobra', de: v.de, para: maisPerto(semGol(O), golX(s) - dir * 13, 34), x1: golX(s) - dir * (10 + r() * 8), z1: 22 + r() * 24, arco: 1.5, vel: 13, semBloqueio: true }); }
+      else {
+        fala('Pra fora! Tiro de meta'); limpa(); const gk = goleiro(O);
+        parado = { ate: t + 1900, pos: { [gk]: [golX(s) - dir * 5.5, 34] }, desde: t + 700, fim: () => { dono = gk; pensa(); } };
+      }
+      return;
+    }
+    const j = v.para; if (!campo[lado(j)][j % 11]) return pega(maisPerto(semGol(lado(j)), bx, bz));
+    if (v.cabecear && lado(j) === s && !(roteiro && roteiro.tipo === 'gol')) {   // a header, if the marker doesn't get there first
+      const q = maisPerto(semGol(O), bx, bz);
+      if (q >= 0 && dist(px[q], pz[q], bx, bz) < 1.6 && r() < .55) { pose(q, 'cabeca', 500); fala(`${nome(q)} tira de cabeça`); return chuta({ tipo: 'sobra', de: q, para: maisPerto(semGol(O), bx + dir * -15, bz), x1: presos(bx - dir * 15, 3, 102), z1: presos(bz + r() * 20 - 10, 3, 65), arco: 3, vel: 16, cabeca: true }); }
+      px[j] = bx; pz[j] = bz; bh = 2; const v2 = r(); return bate(j, v2 < .6 ? 'defesa' : 'fora', { cabeca: true });
+    }
+    px[j] = presos(px[j] + (bx - px[j]) * .7, 0, 105); pz[j] = presos(pz[j] + (bz - pz[j]) * .7, 0, 68); pega(j);
+  };
+  // ---- the clock ----
+  const alvoX = new Float64Array(23), alvoZ = new Float64Array(23), vmax = new Float64Array(23);
+  let ki = 0;
+  campo = [emCampo(m, 0, 1), emCampo(m, 1, 1)]; min = 1; saida(r() < .5 ? 0 : 1);
+  for (let n = 0; n < N; n++) {
+    t = n * PASSO;
+    const mi = Math.min(90, Math.floor(t / MIN_MS) + 1);
+    if (mi !== min) { min = mi; campo = [emCampo(m, 0, min), emCampo(m, 1, min)]; if (dono >= 0 && !campo[lado(dono)][dono % 11]) entrega(maisPerto(semGol(lado(dono)), bx, bz)); }
+    if (t >= MATCH_MS + 2500 && !roteiro) { if (!falas.length || falas[falas.length - 1].txt !== 'Fim de jogo!') { fala('Fim de jogo!'); pose(REF, 'apito', 1500); dono = -1; voo = null; parado = { ate: 1e12 }; } }
+    while (ki < fila.length && fila[ki].ini <= t) {
+      const c = fila[ki], simples = c.e.t === 'ama' || c.e.t === 'ver' || c.e.t === 'sub';
+      if (!simples && c.e.t !== 'gol' && (roteiro || (parado && parado.festa !== undefined) || (voo && voo.tipo === 'chute'))) { if (t - c.ini > 6000) { ki++; continue; } break; }
+      ki++; dispara(c);
+    }
+    if (roteiro && roteiro.tipo === 'falta' && (t >= roteiro.limite || dist(px[roteiro.agr], pz[roteiro.agr], px[roteiro.vit], pz[roteiro.vit]) < 1.4) && !voo) apitaFalta();
+    if (parado && t >= parado.ate) { const f = parado.fim; parado = null; if (f) f(); }
+    // a planned move must reach its end in time
+    if (roteiro && (roteiro.tipo === 'gol' || roteiro.tipo === 'chute') && !parado) {
+      const s = roteiro.s;
+      if (t >= roteiro.tg - roteiro.antes && voo && voo.tipo !== 'chute' && voo.para !== roteiro.autor) { chuta({ tipo: 'passe', de: voo.de, para: roteiro.autor, x1: px[roteiro.autor], z1: pz[roteiro.autor], dur: 600, semBloqueio: true }); }
+      else if (dono >= 0 && lado(dono) !== s && !(voo)) { const j = maisPerto(semGol(s), bx, bz); entrega(j); }
+      else if (dono >= 0 && t >= roteiro.tg - (dono === roteiro.autor ? roteiro.antes - 900 : roteiro.antes) && decide > t) decide = t;
+    }
+    if (roteiro && roteiro.tipo === 'gol') {
+      if (t >= roteiro.tg + 900 && !(voo && voo.saida === 'gol')) { const a = campo[lado(roteiro.autor)][roteiro.autor % 11] ? roteiro.autor : atacante(roteiro.s); parado = null; voo = null; bx = px[a]; bz = pz[a]; bh = 0; bate(a, 'gol'); }
+    } else if (roteiro && roteiro.tg && t > roteiro.tg + 4000) roteiro = null;
+    if (!parado && dono >= 0 && t >= decide) pensa();
+    // where everyone wants to be
+    const posse = dono >= 0 ? lado(dono) : voo ? lado(voo.para ?? voo.de) : ultimo;
+    for (let i = 0; i < 22; i++) {
+      const s = lado(i), j = i % 11; if (!campo[s][j]) continue;
+      const dir = sinal(s), proprio = golX(1 - s), pos = linhaDe(i); let [x, z] = lugar(i, bx, bz); vmax[i] = 5.6;
+      if (j === 0) { const perto = dist(bx, bz, proprio, 34); x = proprio + dir * (perto < 16 ? 3.5 : 1.3); z = 34 + presos((bz - 34) * .3, -3.2, 3.2); }
+      else if (s === posse) {
+        const k = n / 42 + i * .37;
+        if (pos === 'ATA') { x += (tri(k) - .5) * 14 + dir * 6; z += (tri(k * .77 + .3) - .5) * 13; vmax[i] = 6.8; }
+        else if (pos === 'MEI') { x += (tri(k) - .5) * 8 + dir * 3; z += (tri(k * .6) - .5) * 9; }
+        if (tat[s].a === 'pontas' && (pos === 'ATA' || pos === 'MEI' || pos === 'LD' || pos === 'LE') && Math.abs(z - 34) > 12) z = z < 34 ? 6 : 62;
+        if (s ? x < 9 : x > 96) x = golX(s) - dir * 9;
+      }
+      alvoX[i] = x; alvoZ[i] = z;
+    }
+    const def = 1 - posse, D = semGol(def).sort((a, b) => dist(px[a], pz[a], bx, bz) - dist(px[b], pz[b], bx, bz)), meu = golX(posse), uso = {};
+    const vd = roteiro && roteiro.tipo === 'gol' && roteiro.s === posse ? .8 : 1;
+    D.forEach((i, k) => {
+      const d = dist(bx, bz, meu, 34) || 1, ux = (meu - bx) / d, uz = (34 - bz) / d;
+      if (k === 0) { alvoX[i] = bx + ux * .7; alvoZ[i] = bz + uz * .7; vmax[i] = 6.9 * vd; }
+      else if (k === 1) { const q = Math.min(5, d * .5); alvoX[i] = bx + ux * q; alvoZ[i] = bz + uz * q; vmax[i] = 6.4 * vd; }
+      else if (linhaDe(i) === 'ZAG' || linhaDe(i) === 'LD' || linhaDe(i) === 'LE' || linhaDe(i) === 'VOL') {
+        let q = -1, best = 13; for (const a of semGol(posse)) { if (uso[a] || dist(px[a], pz[a], meu, 34) > 45) continue; const dq = dist(px[a], pz[a], alvoX[i], alvoZ[i]); if (dq < best) { best = dq; q = a; } }
+        if (q >= 0) { uso[q] = 1; const dq = dist(px[q], pz[q], meu, 34) || 1; alvoX[i] = px[q] + (meu - px[q]) / dq * 1.8; alvoZ[i] = pz[q] + (34 - pz[q]) / dq * 1.8; vmax[i] = 6.2 * vd; }
+      }
+    });
+    if (voo) {
+      const q = voo.para; if (q !== undefined && campo[lado(q)][q % 11]) { alvoX[q] = voo.x1; alvoZ[q] = voo.z1; vmax[q] = Math.max(6.5, Math.min(11, dist(px[q], pz[q], voo.x1, voo.z1) / Math.max(.2, (voo.t0 + voo.dur - t) / 1000))); }
+      if (voo.gk !== undefined && voo.tipo === 'chute') { alvoZ[voo.gk] = voo.gz; alvoX[voo.gk] = px[voo.gk]; vmax[voo.gk] = 9; }
+    }
+    if (dono >= 0) { const i = dono, s = lado(i), gz = 34 + presos(pz[i] - 34, -9, 9); if (i % 11) { alvoX[i] = golX(s) - sinal(s) * 8; alvoZ[i] = gz; vmax[i] = 5; } else { alvoX[i] = px[i]; alvoZ[i] = pz[i]; } }
+    if (roteiro && (roteiro.tipo === 'gol' || roteiro.tipo === 'chute') && dono !== roteiro.autor && (!voo || voo.para !== roteiro.autor)) { const a = roteiro.autor; alvoX[a] = golX(roteiro.s) - sinal(roteiro.s) * 12; alvoZ[a] = a % 2 ? 29 : 39; vmax[a] = 9.5; }
+    if (roteiro && roteiro.tipo === 'falta') { alvoX[roteiro.agr] = px[roteiro.vit]; alvoZ[roteiro.agr] = pz[roteiro.vit]; vmax[roteiro.agr] = 10; vmax[roteiro.vit] = 3; }
+    if (parado) {
+      if (parado.pos) for (const q in parado.pos) { alvoX[q] = parado.pos[q][0]; alvoZ[q] = parado.pos[q][1]; vmax[q] = 11; }
+      if (parado.festa !== undefined) { const s = parado.festa, cx = golX(s) - sinal(s) * 7; idx(s).forEach((i, k) => { if (!(i % 11)) return; alvoX[i] = cx + (k % 4 - 1.5) * 1.7; alvoZ[i] = 9 + (k % 3) * 1.7; vmax[i] = i === parado.autor ? 9 : 7.5; }); alvoX[parado.autor] = cx; alvoZ[parado.autor] = 6; idx(1 - s).forEach(i => { alvoX[i] = px[i]; alvoZ[i] = pz[i]; }); }
+      else if (!parado.pos) for (let i = 0; i < 22; i++) { alvoX[i] = px[i]; alvoZ[i] = pz[i]; }
+    }
+    // the referee follows the play from the side
+    { const rx = presos(bx - sinal(posse) * 7, 8, 97), rz = presos(bz < 34 ? bz + 10 : bz - 10, 5, 63); alvoX[REF] = rx; alvoZ[REF] = rz; vmax[REF] = 5.8; if (dist(px[REF], pz[REF], bx, bz) < 4) { alvoZ[REF] = bz + (pz[REF] > bz ? 8 : -8); vmax[REF] = 7; } }
+    for (let i = 0; i < 23; i++) {
+      if (i < 22 && !campo[lado(i)][i % 11]) continue;
+      let dx = (alvoX[i] - px[i]) * 2.4, dz = (alvoZ[i] - pz[i]) * 2.4; const v = Math.sqrt(dx * dx + dz * dz), lim = t < atordoado[i] ? 1.5 : vmax[i] || 5.6;
+      if (v > lim) { dx *= lim / v; dz *= lim / v; }
+      vx[i] += (dx - vx[i]) * .32; vz[i] += (dz - vz[i]) * .32; px[i] = presos(px[i] + vx[i] * PASSO / 1000, -1, 106); pz[i] = presos(pz[i] + vz[i] * PASSO / 1000, -1, 69);
+    }
+    for (let i = 0; i < 22; i++) for (let j = i + 1; j < 22; j++) {
+      const dx = px[j] - px[i], dz = pz[j] - pz[i], q = dx * dx + dz * dz;
+      if (q < 1.7 && q > 1e-4 && campo[lado(i)][i % 11] && campo[lado(j)][j % 11]) { const d = Math.sqrt(q), e = (1.3 - d) * .3 / d; px[i] -= dx * e; pz[i] -= dz * e; px[j] += dx * e; pz[j] += dz * e; }
+    }
+    // the ball
+    if (dono >= 0 && !(parado && parado.pos && t < (parado.desde || 1e12))) {
+      const s = lado(dono), v = Math.sqrt(vx[dono] * vx[dono] + vz[dono] * vz[dono]), ux = v > 1 ? vx[dono] / v : sinal(s), uz = v > 1 ? vz[dono] / v : 0, toque = .75 + tri(n / 5) * (v > 2 ? .7 : 0);
+      bx = px[dono] + ux * toque; bz = pz[dono] + uz * toque; bh = dono % 11 ? 0 : .9;
+      const roubavel = !parado && dono % 11 && t - pegouEm > 450 && !(roteiro && roteiro.s === s);
+      if (roubavel) { const q = maisPerto(semGol(1 - s), px[dono], pz[dono]); if (q >= 0 && t >= atordoado[q] && dist(px[q], pz[q], px[dono], pz[dono]) < 1.6 && r() < (dist(px[dono], pz[dono], golX(s), 34) < 30 ? .2 : .085)) { const vit = dono; if (r() < .4) pose(q, 'carrinho', 600); atordoado[vit] = t + 500; pega(q); fala(`${nome(q)} desarma ${nome(vit)}`); } }
+    } else if (voo) {
+      const k = presos((t - voo.t0) / voo.dur, 0, 1); bx = voo.x0 + (voo.x1 - voo.x0) * k; bz = voo.z0 + (voo.z1 - voo.z0) * k; bh = voo.h0 * (1 - k) + voo.h1 * k + voo.arco * 4 * k * (1 - k);
+      if (!voo.semBloqueio && bh < 2.1 && k > .12 && k < .93 && !(roteiro && roteiro.s === lado(voo.de))) {
+        for (const q of semGol(1 - lado(voo.de))) {
+          if (voo.tentou[q] || dist(px[q], pz[q], bx, bz) > 1.25) continue; voo.tentou[q] = 1;
+          if (r() < (voo.tipo === 'chute' ? .85 : .6)) { const de = voo.de, chute = voo.tipo === 'chute'; px[q] = bx; pz[q] = bz; pose(q, chute ? 'bloqueia' : 'chute', 450); pega(q); fala(chute ? `${nome(q)} bloqueia o chute de ${nome(de)}!` : `${nome(q)} intercepta o passe de ${nome(de)}`); break; }
+        }
+      }
+      if (voo && k >= 1) chegou();
+    } else if (parado && parado.festa !== undefined) bh = Math.max(0, bh - .25);
+    const o = n * LARG;
+    for (let i = 0; i < 22; i++) { const on = campo[lado(i)][i % 11]; F[o + i * 2] = on ? px[i] : -99; F[o + i * 2 + 1] = on ? pz[i] : -99; }
+    F[o + 44] = px[REF]; F[o + 45] = pz[REF]; F[o + 46] = bx; F[o + 47] = bz; F[o + 48] = bh;
+  }
+  const out = { F, N, falas, anim, gols, chutes }; PARTIDAS.set(key, out); return out;
 }
-function acaoEm(P, t) { const A = P.A; let a = 0, b = A.length - 1; while (a < b) { const c = (a + b + 1) >> 1; if (A[c].t0 <= t) a = c; else b = c - 1; } return a; }
-function bolaEm(a, t) { const k = presos((t - a.t0) / Math.max(1, a.t1 - a.t0), 0, 1), q = a.tipo === 'festa' || a.tipo === 'parado' ? Math.min(1, k * 4) : k; return [a.x0 + (a.x1 - a.x0) * q, a.z0 + (a.z1 - a.z0) * q, a.h * 4 * k * (1 - k), k]; }
-// ---------- drawing: a tilted view of the pitch with stands around it ----------
+// ---------- drawing: a big two-tier stadium seen from a TV camera ----------
 const est = document.createElement('div'); est.id = 'estadio';
-est.innerHTML = `<div class="eh"><div class="ep"></div><button data-x>✕</button></div><canvas></canvas><div class="ec"></div><div class="eb"><button data-cam></button><button data-vel></button><button data-gol>⏭ próximo gol</button><button data-vivo>🔴 ao vivo</button></div>`;
+est.innerHTML = `<div class="eh"><div class="ep"></div><button data-x>✕</button></div><canvas></canvas><div class="ec"></div><div class="eb"><button data-cam></button><button data-deit></button><button data-vel></button><button data-gol>⏭ gol</button><button data-vivo>🔴 ao vivo</button></div>`;
 document.body.appendChild(est);
 const estCss = document.createElement('style');
-estCss.textContent = `#estadio{display:none;position:fixed;inset:0;z-index:60;flex-direction:column;background:#070d18;color:#fff;font-family:system-ui,sans-serif;padding-top:env(safe-area-inset-top)}
-#estadio .eh{display:flex;align-items:center;gap:8px;padding:8px 10px}#estadio .ep{flex:1;display:flex;justify-content:center;align-items:center;gap:10px;font-weight:800;font-size:13px}#estadio .ep b{font-size:24px;background:#000a;border-radius:8px;padding:2px 10px}#estadio .ep small{color:#8fa3c4;min-width:34px}
-#estadio button{font:800 13px system-ui;color:#fff;background:#1b2740;border:0;border-radius:10px;padding:10px 12px;margin:0;box-shadow:none}
+estCss.textContent = `#estadio{display:none;position:fixed;left:0;top:0;width:100%;height:100%;z-index:60;flex-direction:column;background:#070d18;color:#fff;font-family:system-ui,sans-serif;padding-top:env(safe-area-inset-top);box-sizing:border-box}
+#estadio .eh{display:flex;align-items:center;gap:8px;padding:6px 10px}#estadio .ep{flex:1;display:flex;justify-content:center;align-items:center;gap:10px;font-weight:800;font-size:13px}#estadio .ep b{font-size:22px;background:#000a;border-radius:8px;padding:1px 10px}#estadio .ep small{color:#8fa3c4;min-width:34px}
+#estadio button{font:800 12px system-ui;color:#fff;background:#1b2740;border:0;border-radius:10px;padding:9px 10px;margin:0;box-shadow:none;min-height:0}
 #estadio canvas{flex:1;min-height:0;width:100%;display:block}
-#estadio .ec{min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:15px;padding:2px 12px}
-#estadio .eb{display:flex;gap:6px;justify-content:center;padding:6px 8px calc(env(safe-area-inset-bottom) + 10px);flex-wrap:wrap}`;
+#estadio .ec{min-height:36px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:14px;padding:2px 12px}
+#estadio .eb{display:flex;gap:6px;justify-content:center;padding:4px 8px calc(env(safe-area-inset-bottom) + 8px);flex-wrap:wrap}
+#estadio.deit{padding:0 env(safe-area-inset-bottom) 0 env(safe-area-inset-top)}#estadio.deit .eh{position:absolute;left:0;right:0;top:0;z-index:2;justify-content:flex-end}#estadio.deit .ep{position:absolute;left:50%;transform:translateX(-50%);top:6px;background:#000a;border-radius:10px;padding:3px 10px;white-space:nowrap}
+#estadio.deit .ec{position:absolute;left:50%;transform:translateX(-50%);bottom:48px;background:#000a;border-radius:10px;min-height:0;padding:4px 12px;white-space:nowrap;font-size:13px}#estadio.deit .ec:empty{display:none}#estadio.deit .eb{padding:4px 8px 8px}`;
 document.head.appendChild(estCss);
 const COR_NAC = { 0: ['#1f6fe0', '#fff'], 2: ['#f4b820', '#0d2a78'], 3: ['#22c1d6', '#fff'], 4: ['#17171f', '#e0b24a'], 5: ['#f5f5f5', '#0b2472'] };
 function cores(m) {
@@ -9350,128 +9594,183 @@ function cores(m) {
   return [a, b];
 }
 let EJ = null, eRaf = 0;
+function deitar() {
+  const d = !!(EJ && EJ.deit && innerHeight > innerWidth);
+  est.classList.toggle('deit', d);
+  est.style.cssText = d ? `display:flex;width:${innerHeight}px;height:${innerWidth}px;left:${innerWidth}px;transform-origin:0 0;transform:rotate(90deg)` : 'display:flex';
+}
 function abreEstadio(m) {
   const vivo = score(m).st === 'vivo';
-  EJ = { m, P: partida(m), kit: cores(m), vivo, t: vivo ? Date.now() - m.ts : 0, vel: 1, tv: true, camx: 52.5, ult: 0, desenho: 0, pos: null };
-  window.__pauseMain = true; est.style.display = 'flex'; botoes(); cancelAnimationFrame(eRaf); eRaf = requestAnimationFrame(quadroJogo);
+  EJ = { m, P: partida(m), kit: cores(m), vivo, t: vivo ? Date.now() - m.ts : 0, vel: 1, tv: true, deit: innerHeight > innerWidth, camx: 52.5, camz: 34, desenho: 0, fase: [], face: [] };
+  window.__pauseMain = true; deitar(); botoes(); cancelAnimationFrame(eRaf); eRaf = requestAnimationFrame(quadroJogo);
 }
 function botoes() {
-  est.querySelector('[data-cam]').textContent = EJ.tv ? '🔭 campo todo' : '🎥 perto da bola';
+  est.querySelector('[data-cam]').textContent = EJ.tv ? '🔭 campo todo' : '🎥 perto';
+  est.querySelector('[data-deit]').textContent = EJ.deit ? '📱 em pé' : '↔️ deitado';
+  est.querySelector('[data-deit]').style.display = innerHeight > innerWidth ? '' : 'none';
   est.querySelector('[data-vel]').textContent = EJ.vivo ? '1x' : EJ.vel + 'x';
   est.querySelector('[data-vel]').style.display = EJ.vivo ? 'none' : '';
   est.querySelector('[data-vivo]').style.display = !EJ.vivo && score(EJ.m).st === 'vivo' ? '' : 'none';
 }
 est.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !EJ) return;
-  if (b.dataset.x !== undefined) { est.style.display = 'none'; cancelAnimationFrame(eRaf); EJ = null; window.__pauseMain = document.getElementById('fut').style.display === 'flex'; return; }
+  if (b.dataset.x !== undefined) { est.style.cssText = ''; est.className = ''; cancelAnimationFrame(eRaf); EJ = null; window.__pauseMain = document.getElementById('fut').style.display === 'flex'; return; }
   if (b.dataset.cam !== undefined) EJ.tv = !EJ.tv;
+  if (b.dataset.deit !== undefined) { EJ.deit = !EJ.deit; deitar(); }
   if (b.dataset.vel !== undefined) EJ.vel = EJ.vel === 1 ? 3 : EJ.vel === 3 ? 8 : 1;
-  if (b.dataset.vivo !== undefined) { EJ.vivo = true; EJ.pos = null; }
+  if (b.dataset.vivo !== undefined) EJ.vivo = true;
   if (b.dataset.gol !== undefined) {                        // jump to the build-up of the next goal that has already happened
-    const agora = Date.now() - EJ.m.ts, g = EJ.P.A.find(a => a.tipo === 'festa' && a.t0 > EJ.t + 5500 && a.t0 <= agora);
-    if (g) { EJ.t = g.t0 - 5200; EJ.vivo = false; EJ.vel = 1; EJ.pos = null; } else toast('Não tem outro gol pra frente.');
+    const agora = Date.now() - EJ.m.ts, g = EJ.P.gols.find(a => a.t > EJ.t + 6000 && a.t <= agora);
+    if (g) { EJ.t = g.t - 5800; EJ.vivo = false; EJ.vel = 1; } else toast('Não tem outro gol pra frente.');
   }
   botoes();
 });
 function quadroJogo(now) {
   if (!EJ) return; eRaf = requestAnimationFrame(quadroJogo);
-  if (document.hidden || now - EJ.desenho < 33) return; const dt = Math.min(.1, (now - EJ.desenho) / 1000 || .033); EJ.desenho = now;
+  if (document.hidden || now - EJ.desenho < 31) return; const dt = Math.min(.1, (now - EJ.desenho) / 1000 || .033); EJ.desenho = now;
   const agora = Date.now() - EJ.m.ts;
-  EJ.t = EJ.vivo ? agora : Math.min(agora, MATCH_MS + 2000, EJ.t + dt * 1000 * EJ.vel);
+  EJ.t = EJ.vivo ? agora : Math.min(agora, MATCH_MS + 3500, EJ.t + dt * 1000 * EJ.vel);
   desenhaJogo(dt * (EJ.vivo ? 1 : EJ.vel));
 }
-let FUNDO_TORCIDA = null;
-function desenhaJogo(dt) {
-  const { m, P, kit } = EJ, t = EJ.t, ia = acaoEm(P, t), a = P.A[ia], [bx, bz, by] = bolaEm(a, t), min = Math.min(90, Math.floor(t / MIN_MS) + 1);
-  const cv = est.querySelector('canvas'), dpr = Math.min(1.5, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
-  if (cv.width !== Math.round(W * dpr)) cv.width = Math.round(W * dpr); if (cv.height !== Math.round(H * dpr)) cv.height = Math.round(H * dpr);
-  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-  // camera
-  const alvo = EJ.tv ? presos(bx, 16, 89) : 52.5; EJ.camx += (alvo - EJ.camx) * Math.min(1, dt * 3);
-  const alto = W < H, CH = EJ.tv ? (alto ? 58 : 34) : (alto ? 88 : 58), D = EJ.tv ? (alto ? 34 : 30) : (alto ? 70 : 55), ang = Math.atan2(CH, D + 34), ca = Math.cos(ang), sa = Math.sin(ang);
-  const zc0 = CH * sa + (D + 34) * ca, f = EJ.tv ? W * zc0 / (alto ? 50 : 80) : W * zc0 / 130, meioY = H * (EJ.tv ? .52 : .5);
-  const pt = (x, y, z) => { const dx = x - EJ.camx, dy = y - CH, dz = z + D, zc = -dy * sa + dz * ca; return [W / 2 + f * dx / zc, meioY - f * (dy * ca + dz * sa) / zc, f / zc]; };
-  const poli = (pts, cor) => { g.beginPath(); pts.forEach((p, i) => { const q = pt(...p); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.closePath(); g.fillStyle = cor; g.fill(); };
-  const linha = (pts, cor, w) => { g.beginPath(); pts.forEach((p, i) => { const q = pt(...p); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.strokeStyle = cor; g.lineWidth = w; g.stroke(); };
-  g.fillStyle = '#0a1324'; g.fillRect(0, 0, W, H);
-  // stands: far side and the two ends, with the crowd in the colours of the clubs
-  poli([[-34, 0, -10], [139, 0, -10], [139, 0, 96], [-34, 0, 96]], '#16202f');
-  const arq = [[[-10, 1, 73], [115, 1, 73], [115, 22, 100], [-10, 22, 100]], [[-9, 1, 73], [-9, 1, -5], [-30, 20, -5], [-30, 20, 94]], [[114, 1, -5], [114, 1, 73], [135, 20, 94], [135, 20, -5]]];
-  arq.forEach((q, i) => poli(q, i ? '#232f46' : '#283553'));
-  if (!FUNDO_TORCIDA) { const r = frng(5, 6, 7); FUNDO_TORCIDA = []; for (let k = 0; k < 1500; k++) { const q = k % 5 < 3 ? 0 : k % 5 === 3 ? 1 : 2, u = r(), v = r() * .94 + .03, A = arq[q], l = (p, q, k) => p.map((c, i) => c + (q[i] - c) * k); FUNDO_TORCIDA.push([...l(l(A[0], A[1], u), l(A[3], A[2], u), v), r(), r()]); } }
-  const festa = a.tipo === 'festa';
-  for (const [x, y, z, c, fase] of FUNDO_TORCIDA) {
-    const p = pt(x, y + (festa ? Math.abs(Math.sin(t / 130 + fase * 9)) * 1.2 : 0), z); if (p[0] < -4 || p[0] > W + 4 || p[1] < -4 || p[1] > H + 4) continue;
-    const time = x < 52.5 ? 0 : 1, s = Math.max(1.5, p[2] * 1.1);
-    g.fillStyle = c < .45 ? kit[time][0] : c < .65 ? kit[time][1] : c < .82 ? '#d9b08c' : '#59657d'; g.fillRect(p[0] - s / 2, p[1] - s / 2, s, s);
+// positions at any instant, between two simulated steps
+function quadroEm(P, t) {
+  const u = presos(t / PASSO, 0, P.N - 1.001), n = Math.floor(u), k = u - n, a = n * LARG, b = a + LARG, F = P.F;
+  return i => { const va = F[a + i], vb = F[b + i]; return Math.abs(vb - va) > 9 ? va : va + (vb - va) * k; };
+}
+let ARQ = null;
+function arquibancada() {
+  const r = frng(5, 6, 7), l = (p, q, k) => p.map((c, i) => c + (q[i] - c) * k), L = [];
+  const tri4 = (a, b, c, d, n, lado) => { for (let k = 0; k < n; k++) { const u = r(), v = (Math.floor(r() * 11) + .5) / 11; L.push([...l(l(a, b, u), l(d, c, u), v), r(), r(), lado === undefined ? (u < .5 ? 0 : 1) : lado]); } };
+  const polis = [], p = (q, cor) => polis.push([q, cor]);
+  // far side: lower ring, boxes, upper ring and roof
+  const A = [[-14, 1, 74], [119, 1, 74], [119, 13, 90], [-14, 13, 90]], B = [[-18, 17, 92], [123, 17, 92], [123, 36, 112], [-18, 36, 112]];
+  p(A, '#2a3756'); p([[-14, 13, 90], [119, 13, 90], [119, 17, 92], [-14, 17, 92]], '#101828'); p(B, '#232f4a'); p([[-20, 45, 94], [125, 45, 94], [125, 48, 118], [-20, 48, 118]], '#39466b');
+  tri4(A[0], A[1], A[2], A[3], 1500); tri4(B[0], B[1], B[2], B[3], 1500);
+  for (const [s, x0, d] of [[0, -9, -1], [1, 114, 1]]) {
+    const C = [[x0, 1, 74], [x0, 1, -10], [x0 + d * 17, 13, -10], [x0 + d * 17, 13, 90]], D = [[x0 + d * 19, 17, -10], [x0 + d * 19, 17, 92], [x0 + d * 37, 35, 110], [x0 + d * 37, 35, -10]];
+    p(C, '#31406a'); p(D, '#26335a'); tri4(C[1], C[0], C[3], C[2], 800, s); tri4(D[0], D[1], D[2], D[3], 700, s);
   }
+  return { polis, gente: L };
+}
+function desenhaJogo(dt) {
+  const { m, P, kit } = EJ, t = EJ.t, min = Math.min(90, Math.floor(t / MIN_MS) + 1), q = quadroEm(P, t), qa = quadroEm(P, t - 200);
+  const cv = est.querySelector('canvas'), dpr = Math.min(1.5, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+  if (cv.width !== Math.round(W * dpr)) cv.width = Math.round(W * dpr); if (cv.height !== Math.round(H * dpr)) cv.height = Math.round(H * dpr);
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const bx = q(46), bz = q(47), by = q(48);
+  // camera: follows the ball along and across the pitch
+  const alto = W < H, k = Math.min(1, dt * 2.6);
+  EJ.camx += ((EJ.tv ? presos(bx, alto ? 14 : 24, alto ? 91 : 81) : 52.5) - EJ.camx) * k; EJ.camz += ((EJ.tv ? presos(bz, 16, 48) : 34) - EJ.camz) * k;
+  const CH = EJ.tv ? (alto ? 52 : 34) : (alto ? 100 : 64), D = EJ.tv ? (alto ? 46 : 56) : (alto ? 90 : 84);
+  const oz = EJ.tv ? EJ.camz : 34, ang = Math.atan2(CH, D + oz), ca = Math.cos(ang), sa = Math.sin(ang), zc0 = CH * sa + (D + oz) * ca;
+  const f = zc0 * (EJ.tv ? W / (alto ? 46 : 78) : Math.min(W / 134, H / 66)), meioY = H * (EJ.tv ? (alto ? .53 : .6) : .66);
+  const pt = (x, y, z) => { const dx = x - EJ.camx, dy = y - CH, dz = z + D, zc = Math.max(5, -dy * sa + dz * ca); return [W / 2 + f * dx / zc, meioY - f * (dy * ca + dz * sa) / zc, f / zc]; };
+  const poli = (pts, cor) => { g.beginPath(); pts.forEach((p, i) => { const v = pt(...p); i ? g.lineTo(v[0], v[1]) : g.moveTo(v[0], v[1]); }); g.closePath(); g.fillStyle = cor; g.fill(); };
+  const linha = (pts, cor, w) => { g.beginPath(); pts.forEach((p, i) => { const v = pt(...p); i ? g.lineTo(v[0], v[1]) : g.moveTo(v[0], v[1]); }); g.strokeStyle = cor; g.lineWidth = w; g.stroke(); };
+  const ceu = g.createLinearGradient(0, 0, 0, H * .6); ceu.addColorStop(0, '#050a1a'); ceu.addColorStop(1, '#17325c'); g.fillStyle = ceu; g.fillRect(0, 0, W, H);
+  if (!ARQ) ARQ = arquibancada();
+  poli([[-60, 0, -12], [165, 0, -12], [165, 0, 90], [-60, 0, 90]], '#16202f');
+  for (const [pts, cor] of ARQ.polis) poli(pts, cor);
+  const gol = P.gols.find(a => t >= a.t && t < a.t + 4500);
+  for (const [x, y, z, c, fase, lado] of ARQ.gente) {
+    const pula = gol && lado === gol.s ? Math.abs(Math.sin(t / 130 + fase * 9)) * 1.3 : 0, p = pt(x, y + pula, z); if (p[0] < -4 || p[0] > W + 4 || p[1] < -4 || p[1] > H + 4) continue;
+    const s = Math.max(1.4, p[2] * 1.05); g.fillStyle = c < .48 ? kit[lado][0] : c < .66 ? kit[lado][1] : c < .84 ? '#d9b08c' : '#59657d'; g.fillRect(p[0] - s / 2, p[1] - s, s, s * 1.4);
+  }
+  // floodlights
+  for (const [x, z] of [[-30, 96], [135, 96]]) { linha([[x, 0, z], [x, 52, z]], '#8b97b5', 2); const p = pt(x, 55, z), s = p[2] * 7; const luz = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], s * 2.2); luz.addColorStop(0, 'rgba(255,250,220,.85)'); luz.addColorStop(1, 'rgba(255,250,220,0)'); g.fillStyle = luz; g.fillRect(p[0] - s * 2.2, p[1] - s * 2.2, s * 4.4, s * 4.4); g.fillStyle = '#fffbe4'; g.fillRect(p[0] - s / 2, p[1] - s / 3, s, s * .66); }
+  const feitos = s => P.gols.filter(a => a.s === s && a.t <= t).length;
+  { const c = pt(52.5, 32, 91), e = c[2]; g.fillStyle = '#000'; g.fillRect(c[0] - e * 16, c[1] - e * 6, e * 32, e * 12); g.strokeStyle = '#4a5a86'; g.lineWidth = 2; g.strokeRect(c[0] - e * 16, c[1] - e * 6, e * 32, e * 12); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffd54a'; g.font = `900 ${e * 6}px system-ui`; g.fillText(`${feitos(0)} - ${feitos(1)}`, c[0], c[1] - e); g.fillStyle = '#fff'; g.font = `800 ${e * 2.6}px system-ui`; g.fillText(gol ? 'GOOOL!' : `${min}'`, c[0], c[1] + e * 3.8); }
   // advertising boards and pitch
-  poli([[-7, 0, 71], [112, 0, 71], [112, 2.4, 71], [-7, 2.4, 71]], '#0f4aa8');
-  for (let k = 0; k < 6; k++) { const p = pt(2 + k * 20, 1.2, 71); if (p[0] > -50 && p[0] < W + 50) { g.font = `900 ${Math.max(6, p[2] * 1.7)}px system-ui`; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(k % 2 ? 'EURÁSIA' : 'EuroScore', p[0], p[1]); } }
-  poli([[-6, 0, -5], [111, 0, -5], [111, 0, 70], [-6, 0, 70]], '#1d6b3c');
-  for (let k = 0; k < 10; k++) poli([[k * 10.5, 0, 0], [(k + 1) * 10.5, 0, 0], [(k + 1) * 10.5, 0, 68], [k * 10.5, 0, 68]], k % 2 ? '#268a4a' : '#2a9651');
-  const cal = 'rgba(255,255,255,.85)', lw = Math.max(1, f / zc0 * .22);
+  poli([[-8, 0, 72], [113, 0, 72], [113, 2.4, 72], [-8, 2.4, 72]], '#0f4aa8');
+  for (let i = 0; i < 6; i++) { const p = pt(2 + i * 20, 1.2, 72); if (p[0] > -50 && p[0] < W + 50) { g.font = `900 ${Math.max(6, p[2] * 1.7)}px system-ui`; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(i % 2 ? 'EURÁSIA' : 'EuroScore', p[0], p[1]); } }
+  poli([[-7, 0, -6], [112, 0, -6], [112, 0, 71], [-7, 0, 71]], '#1d6b3c');
+  for (let i = 0; i < 12; i++) poli([[i * 8.75, 0, 0], [(i + 1) * 8.75, 0, 0], [(i + 1) * 8.75, 0, 68], [i * 8.75, 0, 68]], i % 2 ? '#268a4a' : '#2c9c55');
+  const cal = 'rgba(255,255,255,.88)', lw = Math.max(1, f / zc0 * .2);
   const ret = (x0, z0, x1, z1) => linha([[x0, 0, z0], [x1, 0, z0], [x1, 0, z1], [x0, 0, z1], [x0, 0, z0]], cal, lw);
   ret(0, 0, 105, 68); linha([[52.5, 0, 0], [52.5, 0, 68]], cal, lw);
-  linha(Array.from({ length: 41 }, (_, i) => [52.5 + Math.cos(i / 40 * 6.283) * 9.15, 0, 34 + Math.sin(i / 40 * 6.283) * 9.15]), cal, lw);
+  linha(Array.from({ length: 33 }, (_, i) => [52.5 + Math.cos(i / 32 * 6.283) * 9.15, 0, 34 + Math.sin(i / 32 * 6.283) * 9.15]), cal, lw);
   ret(0, 13.8, 16.5, 54.2); ret(88.5, 13.8, 105, 54.2); ret(0, 24.8, 5.5, 43.2); ret(99.5, 24.8, 105, 43.2);
-  const gol = (x, d) => { const w = Math.max(1.5, lw * 1.8), rede = 'rgba(255,255,255,.28)';
-    for (let k = 0; k <= 6; k++) { const z = 30.3 + k * 7.4 / 6; linha([[x, 2.9, z], [x + d * 2.4, 0, z]], rede, 1); }
-    for (const h of [.8, 1.7]) linha([[x + d * 2.4 * (1 - h / 2.9), h, 30.3], [x + d * 2.4 * (1 - h / 2.9), h, 37.7]], rede, 1);
-    linha([[x, 0, 30.3], [x, 2.9, 30.3], [x, 2.9, 37.7], [x, 0, 37.7]], '#fff', w); };
-  gol(0, -1); gol(105, 1);
-  // players
-  const novo = !EJ.pos; if (novo) EJ.pos = {};
-  const onde = [], campo = [emCampo(m, 0, min), emCampo(m, 1, min)];
-  for (const s of [0, 1]) for (let i = 0; i < 11; i++) {
-    const p = campo[s][i]; if (!p) continue;
-    let [x, z] = lugarDe(s, i, bx, bz); const fase = s * 11 + i;
-    x += Math.sin(t / 1100 + fase * 1.7) * 1.4; z += Math.cos(t / 900 + fase * 2.3) * 1.4;
-    let v = 8.5;
-    if (a.s === s && a.i === i) { if (a.tipo === 'dominio' || a.tipo === 'parado') { x = bx - (s ? -1 : 1) * 1.1; z = bz; v = 22; } else if (t - a.t0 < 350) { x = a.x0; z = a.z0; } }
-    if (a.tipo === 'passe' && a.s2 === s && a.i2 === i) { x = a.x1; z = a.z1; v = Math.max(9, Math.hypot(x - (EJ.pos[fase]?.[0] ?? x), z - (EJ.pos[fase]?.[1] ?? z)) / Math.max(.15, (a.t1 - t) / 1000)); }
-    else if (i && a.tipo !== 'festa' && a.tipo !== 'parado' && s !== a.s && Math.hypot(x - bx, z - bz) < 13) { x += (bx - x) * .7; z += (bz - z) * .7; }   // pressing
-    if (i === 0 && a.tipo === 'chutao' && a.s !== s) { z = presos(a.z1 + (a.meta ? (a.z1 > 34 ? -3 : 3) : 0), 29, 39); v = 9; }
-    if (festa && s === a.gol && i) { const cx = s ? 9 : 96; x = cx + Math.cos(i) * 3.5; z = 7 + Math.sin(i * 2) * 3.5 + (i === a.autor ? -2 : 1); v = i === a.autor ? 14 : 10; }
-    const q = EJ.pos[fase] || (EJ.pos[fase] = [x, z, 0]);
-    const dx = x - q[0], dz = z - q[1], d = Math.hypot(dx, dz), passo = Math.min(d, v * dt * (d > 25 ? 2.5 : 1));
-    if (d > .05) { q[0] += dx / d * passo; q[1] += dz / d * passo; q[2] += passo * 1.9; }
-    onde.push({ s, i, p, x: q[0], z: q[1], anda: d > .4, fase: q[2], dono: (a.tipo === 'passe' ? a.s2 === s && a.i2 === i : a.s === s && a.i === i) && !festa });
+  for (const [x, z] of [[0, 0], [105, 0], [0, 68], [105, 68]]) { linha([[x, 0, z], [x, 1.6, z]], '#eee', 1.5); poli([[x, 1.6, z], [x + 1, 1.4, z], [x, 1.1, z]], '#ffd54a'); }
+  const trave = (x, d) => { const w = Math.max(1.5, lw * 2), rede = 'rgba(255,255,255,.26)';
+    for (let i = 0; i <= 8; i++) { const z = 30.34 + i * 7.32 / 8; linha([[x, 2.44, z], [x + d * 1.4, 2.2, z], [x + d * 2.4, 0, z]], rede, 1); }
+    for (const h of [.6, 1.3, 2]) linha([[x + d * 2.2, h, 30.34], [x + d * 2.2, h, 37.66]], rede, 1);
+    linha([[x, 0, 30.34], [x, 2.44, 30.34], [x, 2.44, 37.66], [x, 0, 37.66]], '#fff', w); };
+  trave(0, -1); trave(105, 1);
+  // everybody, the far ones first
+  const campo = [emCampo(m, 0, min), emCampo(m, 1, min)], onde = [];
+  const posAtiva = i => { let a = null; for (const x of P.anim) { if (x.t > t) break; if (x.i === i && t < x.t + x.dur) a = x; } return a; };
+  let dono = -1, perto = 1.9;
+  for (let i = 0; i < 23; i++) {
+    const s = i < 11 ? 0 : 1, x = q(i < 22 ? i * 2 : 44), z = q(i < 22 ? i * 2 + 1 : 45); if (x < -50) continue;
+    const p = i < 22 ? campo[s][i % 11] : null; if (i < 22 && !p) continue;
+    const vxx = (x - qa(i < 22 ? i * 2 : 44)) / .2, vzz = (z - qa(i < 22 ? i * 2 + 1 : 45)) / .2, v = Math.min(11, Math.sqrt(vxx * vxx + vzz * vzz));
+    EJ.fase[i] = (EJ.fase[i] || i) + Math.min(v, 9) * dt * 2.1;
+    if (Math.abs(vxx) > .7) EJ.face[i] = vxx > 0 ? 1 : -1; else if (v < 1) EJ.face[i] = bx > x ? 1 : -1;
+    onde.push({ i, s, p, x, z, v, pose: posAtiva(i) });
+    const d = dist(x, z, bx, bz); if (i < 22 && d < perto && by < 1.6) { perto = d; dono = i; }
   }
-  onde.push({ bola: true, x: bx, z: bz });
-  onde.sort((u, v) => v.z - u.z);
-  for (const q of onde) {
-    if (q.bola) {
-      const s = pt(bx, 0, bz), b = pt(bx, .5 + by, bz), r = Math.max(2.5, b[2] * .55);
+  onde.push({ bola: true, z: bz - .1 });
+  onde.sort((a, b) => b.z - a.z);
+  for (const o of onde) {
+    if (o.bola) {
+      const s = pt(bx, 0, bz), b = pt(bx, .25 + by, bz), r = Math.max(2.5, b[2] * .42);
       g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(s[0], s[1], r, r * .45, 0, 0, 7); g.fill();
       g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.lineWidth = 1; g.beginPath(); g.arc(b[0], b[1], r, 0, 7); g.fill(); g.stroke();
-      g.fillStyle = '#222'; g.beginPath(); g.arc(b[0] + Math.cos(bx * 1.3 + bz) * r * .45, b[1] + Math.sin(bx * 1.3 + bz) * r * .45, r * .32, 0, 7); g.fill();
+      const giro = (bx + bz) * 1.6; g.fillStyle = '#222'; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(b[0] + Math.cos(giro + i * 2.1) * r * .55, b[1] + Math.sin(giro + i * 2.1) * r * .55, r * .2, 0, 7); g.fill(); }
       continue;
     }
-    const base = pt(q.x, 0, q.z), u = base[2]; if (base[0] < -30 || base[0] > W + 30) continue;
-    const [c1, c2] = q.i ? kit[q.s] : (q.s ? ['#8b3fd1', '#fff'] : ['#ff7a1a', '#111']), X = base[0], Y = base[1], pula = festa && q.s === a.gol ? Math.abs(Math.sin(t / 150 + q.i)) * u * .8 : 0, pe = q.anda ? Math.sin(q.fase) * u * .55 : 0;
-    g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(X, Y, u * .95, u * .4, 0, 0, 7); g.fill();
-    if (q.dono) { g.strokeStyle = '#ffe45c'; g.lineWidth = Math.max(1.5, u * .18); g.beginPath(); g.ellipse(X, Y, u * 1.35, u * .6, 0, 0, 7); g.stroke(); }
-    g.lineCap = 'round'; g.strokeStyle = '#e9c19c'; g.lineWidth = Math.max(1.2, u * .38);
-    g.beginPath(); g.moveTo(X - u * .25, Y - u * 1.1 - pula); g.lineTo(X - u * .35 + pe, Y - pula); g.moveTo(X + u * .25, Y - u * 1.1 - pula); g.lineTo(X + u * .35 - pe, Y - pula); g.stroke();
-    g.fillStyle = c2; g.fillRect(X - u * .55, Y - u * 1.45 - pula, u * 1.1, u * .5);
-    g.fillStyle = c1; g.fillRect(X - u * .65, Y - u * 2.7 - pula, u * 1.3, u * 1.3);
-    g.fillStyle = '#e9c19c'; g.beginPath(); g.arc(X, Y - u * 3.15 - pula, u * .48, 0, 7); g.fill();
-    g.fillStyle = ['#2a1a10', '#111', '#6b4a22', '#c9a24a'][(q.p.num + q.s) % 4]; g.beginPath(); g.arc(X, Y - u * 3.3 - pula, u * .46, Math.PI, 0); g.fill();
-    if (u > 4) { g.fillStyle = c2; g.font = `900 ${u * .8}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(q.p.num, X, Y - u * 2.05 - pula); }
-    if (q.dono) { const nm = q.p.n; g.font = '800 11px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(nm).width + 10, ty = Y - u * 4.4 - 6; g.fillStyle = 'rgba(0,0,0,.72)'; g.fillRect(X - w / 2, ty - 8, w, 16); g.fillStyle = '#fff'; g.fillText(nm, X, ty + .5); }
+    const base = pt(o.x, 0, o.z), u = base[2] * 1.12; if (base[0] < -40 || base[0] > W + 40) continue;
+    const ref = o.i === REF, [c1, c2] = ref ? ['#e6f23a', '#111'] : o.i % 11 ? kit[o.s] : (o.s ? ['#8b3fd1', '#fff'] : ['#ff7a1a', '#111']);
+    if (o.i === dono) { g.strokeStyle = '#ffe45c'; g.lineWidth = Math.max(1.5, u * .14); g.beginPath(); g.ellipse(base[0], base[1], u * 1.1, u * .45, 0, 0, 7); g.stroke(); }
+    boneco(g, base[0], base[1], u, { c1, c2, num: ref ? '' : o.p.num, cabelo: ['#2a1a10', '#111', '#6b4a22', '#c9a24a'][(ref ? 1 : o.p.num + o.s) % 4], pele: ['#f1c7a0', '#c98d63', '#8d5a3b', '#e9b48c'][(ref ? 0 : o.p.num * 3 + o.s) % 4], v: o.v, fase: EJ.fase[o.i], face: EJ.face[o.i] || 1, pose: o.pose && o.pose.a, k: o.pose ? (t - o.pose.t) / o.pose.dur : 0, t, luva: !ref && !(o.i % 11) });
+    if (o.i === dono || (ref && o.pose && /amarelo|vermelho/.test(o.pose.a))) { const nm = ref ? 'Árbitro' : o.p.n; g.font = '800 11px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(nm).width + 10, ty = base[1] - u * 4 - 8; g.fillStyle = 'rgba(0,0,0,.72)'; g.fillRect(base[0] - w / 2, ty - 8, w, 16); g.fillStyle = '#fff'; g.fillText(nm, base[0], ty + .5); }
   }
-  if (festa) { g.font = `900 ${Math.min(64, W * .15)}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = '#000'; g.fillStyle = '#ffd54a'; const y = H * .18; g.strokeText('GOOOL!', W / 2, y); g.fillText('GOOOL!', W / 2, y); }
-  // score and narration (the score follows what is on screen)
-  const feitos = s => P.A.filter(q => q.tipo === 'festa' && q.gol === s && q.t0 <= t).length;
-  const placar = `<span>${escH(m.a.name)}</span><b>${feitos(0)} - ${feitos(1)}</b><span>${escH(m.b.name)}</span><small>${a.fim ? 'fim' : min + "'"}</small>`;
+  // linesmen on the near and far touchlines
+  for (const [x, z] of [[presos(bx, 2, 52), -2.2], [presos(bx, 53, 103), 70]]) { const p = pt(x, 0, z); if (p[0] > -20 && p[0] < W + 20 && p[1] < H + 40) boneco(g, p[0], p[1], p[2] * 1.05, { c1: '#e6f23a', c2: '#111', num: '', cabelo: '#111', pele: '#c98d63', v: 0, fase: 0, face: 1, pose: null, t }); }
+  if (gol) { g.font = `900 ${Math.min(56, W * .12)}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = '#000'; g.fillStyle = '#ffd54a'; const y = H * .3; g.strokeText('GOOOL!', W / 2, y); g.fillText('GOOOL!', W / 2, y); }
+  const placar = `<span>${escH(m.a.name)}</span><b>${feitos(0)} - ${feitos(1)}</b><span>${escH(m.b.name)}</span><small>${t >= MATCH_MS + 2000 ? 'fim' : min + "'"}</small>`;
   const ep = est.querySelector('.ep'); if (ep._h !== placar) ep.innerHTML = ep._h = placar;
-  let fala = ''; for (let k = ia; k >= 0 && !fala; k--) fala = P.A[k].txt || '';
+  let fala = ''; for (const x of P.falas) { if (x.t > t) break; fala = x.txt; }
   if (!EJ.vivo && t >= Date.now() - m.ts - 100 && score(m).st === 'vivo') { EJ.vivo = true; botoes(); }
   const ec = est.querySelector('.ec'); if (ec.textContent !== fala) ec.textContent = fala;
   EJ.info = { t, fala, placar: [feitos(0), feitos(1)], n: onde.length - 1 };
 }
-window.__estadio = { abre: m => abreEstadio(m), partida, info: () => EJ && EJ.info, vai: t => { if (EJ) { EJ.vivo = false; EJ.vel = 1; EJ.t = t; EJ.pos = null; } } };
+// one person: legs with knees, arms that swing, and poses for kicks, dives, tackles and cards
+function boneco(g, X, Y, u, o) {
+  const f = o.face, amp = Math.min(1, o.v / 6), sw = Math.sin(o.fase || 0);
+  g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(X, Y, u * .85, u * .32, 0, 0, 7); g.fill();
+  let gira = f * amp * .14, sobe = Math.abs(Math.cos(o.fase || 0)) * amp * u * .18, dx = 0;
+  let pernas = [[sw * .85 * amp, Math.max(0, -Math.cos(o.fase || 0)) * 1.3 * amp], [-sw * .85 * amp, Math.max(0, Math.cos(o.fase || 0)) * 1.3 * amp]];
+  let bracos = [[-sw * .9 * amp + .15, .5 + amp * .7], [sw * .9 * amp - .15, .5 + amp * .7]];
+  const p = o.pose, k = presos(o.k || 0, 0, 1), arco = Math.sin(k * 3.14159);
+  if (p === 'chute') { pernas = [[k < .35 ? -1.1 : 1.5 * arco + .2, k < .35 ? 1.6 : .1], [-.15, .1]]; bracos = [[-1.2, .4], [1.1, .4]]; gira = -f * .1; }
+  else if (p === 'cabeca') { sobe = arco * u * 1.3; pernas = [[.3, 1], [-.2, 1.2]]; bracos = [[-1.9, .6], [1.9, .6]]; gira = f * arco * .35; }
+  else if (p === 'mergulhoE' || p === 'mergulhoD') { const l = p === 'mergulhoD' ? -1 : 1; gira = l * Math.min(1, k * 3) * (k > .8 ? 1.5 : 1.35); sobe = k < .7 ? Math.sin(k / .7 * 3.14159) * u * 1.3 : 0; dx = l * Math.min(1, k * 2.5) * u * 1.6; bracos = [[2.9, 0], [3.3, 0]]; pernas = [[.3, .2], [-.35, .6]]; }
+  else if (p === 'carrinho') { gira = -f * 1.25 * Math.min(1, arco * 2); pernas = [[1.45, 0], [.5, 1.4]]; bracos = [[-1.6, .2], [-.6, .3]]; dx = f * k * u * 1.2; }
+  else if (p === 'cai') { gira = f * 1.55 * Math.min(1, k * 4, (1 - k) * 4); pernas = [[.6, 1.2], [-.3, .9]]; bracos = [[2.4, .5], [1.6, .8]]; }
+  else if (p === 'bloqueia') { pernas = [[.7, .1], [-.7, .1]]; bracos = [[-.6, 1.4], [.6, 1.4]]; }
+  else if (p === 'festa') { sobe = Math.abs(Math.sin(o.t / 140 + X)) * u * .9; bracos = [[-2.6, .2], [2.6, .2]]; }
+  else if (p === 'reclama') { bracos = [[-1.5, 1.2], [1.5, 1.2]]; }
+  else if (p === 'amarelo' || p === 'vermelho') { bracos = [[.1, .2], [3.0 * f, 0]]; pernas = [[.12, 0], [-.12, 0]]; }
+  else if (p === 'apito') { bracos = [[.1, .3], [1.6 * f, 2.2]]; }
+  g.save(); g.translate(X + dx, Y - sobe - u * 1.4); g.rotate(gira); g.lineCap = 'round'; g.lineJoin = 'round';
+  const membro = (x0, y0, a1, l1, a2, l2) => { const x1 = x0 + Math.sin(a1) * l1, y1 = y0 + Math.cos(a1) * l1; return [x0, y0, x1, y1, x1 + Math.sin(a2) * l2, y1 + Math.cos(a2) * l2]; };
+  const traco = (m, i, j, cor, w) => { g.strokeStyle = cor; g.lineWidth = w; g.beginPath(); g.moveTo(m[i], m[i + 1]); g.lineTo(m[j], m[j + 1]); g.stroke(); };
+  const perna = n => { const [a, dobra] = pernas[n], m = membro((n ? .18 : -.18) * u, 0, a * f, u * .72, (a - dobra) * f, u * .72); traco(m, 0, 2, o.c2, Math.max(1.4, u * .42)); traco(m, 2, 4, o.pele, Math.max(1.2, u * .3)); traco([m[4], m[5], m[4] + f * u * .3, m[5]], 0, 2, '#14141a', Math.max(1.2, u * .28)); };
+  const braco = n => { const [a, dobra] = bracos[n], lado = n ? 1 : -1, m = membro(lado * u * .5, -u * 1.15, a, u * .58, a + dobra * (p === 'apito' || amp > .1 ? f : lado) * .8, u * .55); traco(m, 0, 2, o.c1, Math.max(1.2, u * .3)); traco(m, 2, 4, o.pele, Math.max(1, u * .22)); if (o.luva) { g.fillStyle = '#fff'; g.beginPath(); g.arc(m[4], m[5], u * .2, 0, 7); g.fill(); } return m; };
+  braco(0); perna(0); perna(1);
+  g.fillStyle = o.c2; g.fillRect(-u * .42, -u * .22, u * .84, u * .45);
+  g.fillStyle = o.c1; g.beginPath(); g.moveTo(-u * .58, -u * 1.3); g.lineTo(u * .58, -u * 1.3); g.lineTo(u * .4, -u * .1); g.lineTo(-u * .4, -u * .1); g.closePath(); g.fill();
+  g.strokeStyle = o.c2; g.lineWidth = Math.max(1, u * .1); g.stroke();
+  const m1 = braco(1);
+  g.fillStyle = o.pele; g.beginPath(); g.arc(f * u * .05, -u * 1.78, u * .4, 0, 7); g.fill();
+  g.fillStyle = o.cabelo; g.beginPath(); g.arc(f * u * .02, -u * 1.86, u * .4, Math.PI * .95, Math.PI * 2.05); g.fill();
+  if (u > 4.5) { g.fillStyle = '#111'; g.fillRect(f * u * .2, -u * 1.82, u * .09, u * .09); }
+  if (u > 4 && o.num) { g.fillStyle = o.c2; g.font = `900 ${u * .72}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(o.num, 0, -u * .7); }
+  if (p === 'amarelo' || p === 'vermelho') { g.fillStyle = p === 'amarelo' ? '#ffd21f' : '#e3202f'; g.fillRect(m1[4] - u * .25, m1[5] - u * .7, u * .5, u * .7); }
+  g.restore();
+}
+window.__estadio = { abre: m => abreEstadio(m), partida, info: () => EJ && EJ.info, vai: t => { if (EJ) { EJ.vivo = false; EJ.vel = 1; EJ.t = t; } } };
 // ---------- team page: coach, line-up, players and how often the team wins ----------
 let fTime = null;
 const TIMES = new Map();          // every team seen on screen, by name
@@ -9494,7 +9793,7 @@ const nomeFicticio = (seed, n) => { const r = frng(tHash(seed), n, 404); return 
 const nota = (t, p) => 62 + fh(tHash(t.name), p.num, 71) % 33;
 const ESTILOS = ['gosta de atacar com os pontas', 'joga fechado e sai no contra-ataque', 'prefere tocar a bola com calma', 'pressiona o adversário o tempo todo', 'aposta nas bolas altas', 'dá muita chance pros mais novos'];
 function timeHTML() {
-  const t = fTime, L = historico(t), sq = squad(t), gols = {}, ama = {}, verm = {};
+  const t = fTime, L = historico(t), tt = tatica(t), sq = squadM(t), gols = {}, ama = {}, verm = {};
   let v = 0, e = 0, d = 0, gp = 0, gc = 0;
   for (const { m } of L) {
     const s = ladoDe(m, t), r = saldoDe(m, t); r === 'V' ? v++ : r === 'E' ? e++ : d++;
@@ -9504,13 +9803,13 @@ function timeHTML() {
   const n = L.length, pc = q => n ? Math.round(q / n * 100) : 0;
   const tec = limpaNome(nomesDe(t).n0) || nomeFicticio(t.name, 1), art = Object.entries(gols).sort((a, b) => b[1] - a[1])[0];
   const jog = (p, i) => `<div class="jg"><i>${p.num}</i><span>${p.n} <small>${p.p}</small></span>${gols[p.n] ? `<em>⚽${gols[p.n]}</em>` : ''}${ama[p.n] ? `<em>🟨${ama[p.n]}</em>` : ''}${verm[p.n] ? `<em>🟥${verm[p.n]}</em>` : ''}<b>${nota(t, p)}</b></div>`;
-  const campo = sq.slice(0, 11).map((p, i) => { const [x, z] = FORMA[i]; return `<g transform="translate(${z / 68 * 90 + 5},${124 - x / 105 * 150})"><circle r="5" fill="${i ? '#fff' : '#ffb347'}"/><text y="2" text-anchor="middle" font-size="5.5" font-weight="800" fill="#111">${p.num}</text><text y="10" text-anchor="middle" font-size="4.6" fill="#fff">${escH(p.n.split(' ')[1] || p.n)}</text></g>`; }).join('');
+  const campo = sq.slice(0, 11).map((p, i) => { const [x, z] = FORMAS[tt.f].xy[i]; return `<g transform="translate(${z / 68 * 90 + 5},${124 - x / 105 * 150})"><circle r="5" fill="${i ? '#fff' : '#ffb347'}"/><text y="2" text-anchor="middle" font-size="5.5" font-weight="800" fill="#111">${p.num}</text><text y="10" text-anchor="middle" font-size="4.6" fill="#fff">${escH(p.n.split(' ')[1] || p.n)}</text></g>`; }).join('');
   return `<button data-time-volta="1">‹ voltar</button><div class="big">${crest(t)}<div><b>${escH(t.name)}</b><br><small>Técnico: ${tec} · ${ESTILOS[tHash(t.name) % ESTILOS.length]}</small></div></div>
-  ${podeEditar(t) ? '<button class="est" data-nomes="1">✏️ Editar nomes</button>' : ''}<h5>Aproveitamento · ${n} jogos</h5>${n ? `<div class="apr"><i style="width:${pc(v)}%;background:#1c9a55"></i><i style="width:${pc(e)}%;background:#8a93a6"></i><i style="flex:1;background:#c0394b"></i></div>
+  ${podeEditar(t) ? '<button class="est" data-tatica="1">📋 Escalação e jogadas ensaiadas</button><button class="est" data-nomes="1">✏️ Editar nomes</button>' : ''}<h5>Aproveitamento · ${n} jogos</h5>${n ? `<div class="apr"><i style="width:${pc(v)}%;background:#1c9a55"></i><i style="width:${pc(e)}%;background:#8a93a6"></i><i style="flex:1;background:#c0394b"></i></div>
   <div class="tres"><div><b>${pc(v)}%</b>vitórias (${v})</div><div><b>${pc(e)}%</b>empates (${e})</div><div><b>${pc(d)}%</b>derrotas (${d})</div></div>
   ${later(`Gols: ${gp} marcados · ${gc} sofridos${art ? ` · Artilheiro: ${escH(art[0])} (${art[1]})` : ''}`)}` : later('Ainda não jogou.')}
-  <h5>Escalação · 4-3-3</h5><svg class="campo" viewBox="0 0 100 135" style="max-width:340px;margin:0 auto"><rect width="100" height="135" fill="#22844a"/><g fill="none" stroke="#fff" stroke-width=".6" opacity=".6"><rect x="3" y="3" width="94" height="129"/><path d="M3 67h94"/><circle cx="50" cy="67" r="13"/><path d="M27 3v18h46V3M27 132v-18h46v18"/></g>${campo}</svg>
-  <h5>Titulares · nota</h5>${sq.slice(0, 11).map(jog).join('')}<h5>Reservas</h5>${sq.slice(11).map(jog).join('')}
+  <h5>Escalação · ${tt.f}</h5><svg class="campo" viewBox="0 0 100 135" style="max-width:340px;margin:0 auto"><rect width="100" height="135" fill="#22844a"/><g fill="none" stroke="#fff" stroke-width=".6" opacity=".6"><rect x="3" y="3" width="94" height="129"/><path d="M3 67h94"/><circle cx="50" cy="67" r="13"/><path d="M27 3v18h46V3M27 132v-18h46v18"/></g>${campo}</svg>
+  <p class="nota">${Object.keys(JOGADAS).map(k => `${JOGADAS[k][0]}: <b>${JOGADAS[k][1][tt[k]]}</b>`).join(' · ')}</p><h5>Titulares · nota</h5>${sq.slice(0, 11).map(jog).join('')}<h5>Reservas</h5>${sq.slice(11).map(jog).join('')}
   ${n ? `<h5>Últimos jogos</h5>` + L.slice(0, 6).map(x => card(x.m)).join('') : ''}`;
 }
 function timesHTML() {
@@ -9570,6 +9869,7 @@ function timesClick(e) {
   let x;
   if ((x = q('[data-time]'))) { fTime = TIMES.get(x.dataset.time) || null; fEl.querySelector('.bd').scrollTop = 0; futDraw(); return true; }
   if (q('[data-time-volta]')) { fTime = null; futDraw(); return true; }
+  if (q('[data-tatica]')) { abreTatica(fTime); return true; }
   if (q('[data-nomes]')) { abreNomes(fTime); return true; }
   if ((x = q('[data-estadio]'))) { abreEstadio(fJogo); return true; }
   if ((x = q('[data-amc],[data-amr],[data-amh]'))) { amAcao(x.dataset); return true; }
@@ -9611,9 +9911,54 @@ nomesEd.addEventListener('click', async e => {
     NOMES = { ...NOMES, [key]: novo }; esquece(); nomesEd.style.display = 'none'; futDraw(); toast('✅ Nomes salvos!');
   } finally { b.disabled = false; }
 });
+async function escLer() {
+  let v; try { v = SANDBOX ? JSON.parse(localStorage.getItem('eu_esc') || '{}') : await getJ('onu/esc'); } catch (e) { return false; }
+  if (v && v.error) return false;
+  if (JSON.stringify(v || {}) !== JSON.stringify(ESCS)) { ESCS = v || {}; esquece(); if (fEl.style.display === 'flex' && fTime) futDraw(); }
+  return true;
+}
+let tatAtual = null;
+function abreTatica(t) {
+  if (!podeEditar(t)) return;
+  const e = tatica(t); tatAtual = { t, f: e.f, a: e.a, c: e.c, l: e.l, j: squadM(t).slice(0, 11).map(p => p.num) };
+  tatDesenha(); tatEd.style.display = 'flex';
+}
+const tatEd = document.createElement('div'); tatEd.id = 'tatEd'; document.body.appendChild(tatEd);
+function tatDesenha() {
+  const x = tatAtual, sq = squad(x.t), sel = (attr, op, v) => `<select ${attr}>${op.map(([k, n]) => `<option value="${k}" ${String(k) === String(v) ? 'selected' : ''}>${escH(n)}</option>`).join('')}</select>`;
+  const rolagem = tatEd.querySelector('main')?.scrollTop || 0;
+  tatEd.innerHTML = `<header><b>📋 ${escH(x.t.name)}</b><button data-f>✕</button></header><main><label><i>Formação</i>${sel('data-c="f"', Object.keys(FORMAS).map(k => [k, k]), x.f)}</label>
+  ${Object.entries(JOGADAS).map(([k, [n, op]]) => `<label><i>${n}</i>${sel(`data-c="${k}"`, Object.entries(op), x[k])}</label>`).join('')}
+  <h4>Titulares</h4>${FORMAS[x.f].pos.map((pos, i) => `<label><i>${pos}</i>${sel(`data-j="${i}"`, sq.map(p => [p.num, `${p.num} · ${p.n} (${p.p}) · nota ${nota(x.t, p)}`]), x.j[i])}</label>`).join('')}
+  <small>Vale para os jogos que começarem depois de salvar. Muda quem joga e como o time joga; o placar não muda.</small></main><footer><button data-s>💾 Salvar</button></footer>`;
+  tatEd.querySelector('main').scrollTop = rolagem;
+}
+tatEd.addEventListener('change', e => {
+  const s = e.target, x = tatAtual;
+  if (s.dataset.c) x[s.dataset.c] = s.value;
+  else if (s.dataset.j !== undefined) { const i = +s.dataset.j, n = +s.value, outro = x.j.indexOf(n); if (outro >= 0) x.j[outro] = x.j[i]; x.j[i] = n; }
+  tatDesenha();
+});
+tatEd.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.f !== undefined) { tatEd.style.display = 'none'; return; }
+  const x = tatAtual, key = chaveTime(x.t); if (!podeEditar(x.t) || b.disabled) return;
+  b.disabled = true;
+  try {
+    const ts = Date.now(), v = { f: x.f, a: x.a, c: x.c, l: x.l, j: x.j };
+    if (SANDBOX) localStorage.setItem('eu_esc', JSON.stringify({ ...ESCS, [key]: { ...ESCS[key], [ts]: v } }));
+    else if ((await putJ(`onu/esc/${key}/${ts}`, v).catch(() => false)) === false) return toast('Não consegui salvar. Tente de novo.');
+    ESCS = { ...ESCS, [key]: { ...ESCS[key], [ts]: v } }; esquece(); tatEd.style.display = 'none'; futDraw(); toast('✅ Escalação salva!');
+  } finally { b.disabled = false; }
+});
+setTimeout(escLer, 3000); setInterval(escLer, 30000);
 setTimeout(nomesLer, 3000); setInterval(nomesLer, 30000);
 const timesCss = document.createElement('style');
-timesCss.textContent = `#nomesEd{display:none;position:fixed;inset:0;z-index:61;flex-direction:column;background:#0c1420;color:#fff;font-family:system-ui,sans-serif;padding-top:env(safe-area-inset-top)}
+timesCss.textContent = `#tatEd{display:none;position:fixed;inset:0;z-index:61;flex-direction:column;background:#0c1420;color:#fff;font-family:system-ui,sans-serif;padding-top:env(safe-area-inset-top)}
+#tatEd header{display:flex;justify-content:space-between;align-items:center;padding:12px}#tatEd main{flex:1;overflow-y:auto;padding:0 12px 40px}#tatEd main>small{opacity:.6;display:block;margin-top:12px}
+#tatEd label{display:flex;align-items:center;gap:10px;margin-top:8px}#tatEd i{font-style:normal;width:74px;font-size:12px;opacity:.75}#tatEd select{flex:1;min-width:0;font-size:15px;padding:10px;border-radius:10px;border:0;background:#1b2740;color:#fff}
+#tatEd footer{padding:10px 12px calc(env(safe-area-inset-bottom) + 12px)}#tatEd button{border:0;border-radius:12px;background:#1b2740;color:#fff;font-weight:800;min-height:42px;padding:0 16px}#tatEd footer button{width:100%;background:#1c9a55}
+#nomesEd{display:none;position:fixed;inset:0;z-index:61;flex-direction:column;background:#0c1420;color:#fff;font-family:system-ui,sans-serif;padding-top:env(safe-area-inset-top)}
 #nomesEd header{display:flex;justify-content:space-between;align-items:center;padding:12px}#nomesEd main{flex:1;overflow-y:auto;padding:0 12px 40px}#nomesEd main>small{opacity:.6}
 #nomesEd label{display:flex;align-items:center;gap:10px;margin-top:8px}#nomesEd i{font-style:normal;width:64px;font-size:12px;opacity:.75}#nomesEd input{flex:1;min-width:0;font-size:16px;padding:10px;border-radius:10px;border:0;background:#1b2740;color:#fff}
 #nomesEd footer{padding:10px 12px calc(env(safe-area-inset-bottom) + 12px)}#nomesEd button{border:0;border-radius:12px;background:#1b2740;color:#fff;font-weight:800;min-height:42px;padding:0 16px}#nomesEd footer button{width:100%;background:#1c9a55}
@@ -11364,7 +11709,7 @@ function postHTML(P) {
   ${P.t ? `<div class="tx">${hashtags(marcas(P.t))}</div>` : ''}
   ${quoteHTML(P.q)}
   ${P.trailer ? `<div class="gpic gtr"><video class="tvid" src="nv/${P.trailer}.mp4?v=1" poster="nv/${P.trailer}.jpg?v=1" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:${P.vert ? '9/16;max-height:600px' : '16/9'};background:#000"></video></div><div class="lk" style="font-size:15px">▶ ${P.views ? `<b>${P.views}</b> · ` : ''}toque pra assistir com som</div>` : ''}
-  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798674229" poster="nv/${escH(P.video)}.jpg?v=1798674229" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
+  ${P.manchete ? `<div class="gpic gnews${P.vid ? ' v-' + P.vid : ''}">${vidHTML(P)}${P.video ? `<video class="ph nvid" src="nv/${escH(P.video)}.mp4?v=1798678981" poster="nv/${escH(P.video)}.jpg?v=1798678981" muted loop playsinline preload="none"></video>` : `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">`}<img class="selo" src="gram/logo_news.jpg" alt=""><div class="man"><i></i>${escH(P.manchete)}</div></div>` : ''}
   ${!P.trailer && !P.manchete && (P.img || P.meme || P.ph) ? `<div class="gpic">${P.ph ? `<img class="ph" src="${P.ph}" alt="">` : ''}${P.img ? `<img class="ph" src="gram/${escH(P.img)}.jpg" loading="lazy" alt="">` : ''}${P.meme ? memeHTML(P.meme) : ''}</div>` : ''}
   <div class="act"><button data-like="1" aria-label="Curtir">${liked ? '❤️' : '🤍'}</button><button data-focus="1" aria-label="Comentar">💬</button><button data-quote="1" aria-label="Citar">🔁</button><button data-share="1" aria-label="Compartilhar">📤</button></div>
   <div class="lk">${fmt(likes)} curtidas</div>
@@ -16662,7 +17007,7 @@ function entrar(l, c) {
   const mine = myCode ? myC() : 'solarius', pais = c || mine;
   closeApp(lug);
   fez('entrar'); if (l === 'palacio' && pais !== mine) fez('visita');
-  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798674229', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
+  window.__cities.enterCity({ id: `pred_${l}_${pais}`, name: PREDIOS[l][1] + (l === 'palacio' || l === 'estacao' ? ' de ' + nomeP(pais) : ''), sub: nomeP(pais), file: 'cidades/predio.html', ver: '1798678981', hash: `#l=${l}&c=${pais}`, custom: true, exitLabel: '← Sair',
     dados: { decor: lugDe(pais).decor || [], pet: lugDe(mine).pet || null, acervo: acervoDe(pais), trem: tremPronto() } });
 }
 window.lugAcao = (id, l, c) => {
@@ -17414,7 +17759,7 @@ window.__rankCartas = () => {
   setInterval(() => { const c = myCountry(); if (SANDBOX || !c || !E.loaded) return; const dn = le(c).dn || 0; if (Date.now() >= dn && avisou !== dn + 1) { avisou = dn + 1; toast('⚠️ Decisão urgente esperando no app Presidência'); } }, 90000);
 }
 // ---------- app Atualizações: cada etapa é uma atualização grande, com as pequenas dentro ----------
-{ const ETAPAS = [["Fundação", "🌍", "#2f7de1", "19–20/12", ["Escolha de país ao vivo", "Mapa novo, fronteiras e bandeiras", "Cidades com prédios e portos", "Palácio do Governo: leis, obras e Banco Central", "OPCE, a organização de paz"]], ["Terra Viva", "🏞️", "#2e9e5b", "21/12", ["Zelkovia entra no jogo", "Estradas, pontes e rios", "Aeroportos e investigação de crimes", "Cidades turísticas em 1ª pessoa", "Editor de terreno", "Eurogram e mapas 2D"]], ["Estações e Celular", "📱", "#7a55e0", "22/12", ["O painel virou um celular", "EuroZap, Banco e Câmera", "Estações do ano, dia e noite", "Comércio, tropas e protestos", "Copa e ligas de futebol", "Lazarus e o Executor"]], ["Cultura", "🎸", "#d6457a", "23/12", ["Banda two.sinks e rádio", "Praia da Baleia e Castelo do Gelo", "Eurásia Notícias", "Festas do calendário", "Palácio, museu, tribunal e trem-bala", "Copa do Mundo"]], ["Aventura", "⚽", "#e07b25", "24/12", ["Morro dos Palhaxotas", "Operação no Morro e monstro do mar", "EuroScore com lances ao vivo", "Mensagens privadas no Eurogram", "Bombeiros e moedas", "App Governo"]], ["Natal", "🎄", "#c0392b", "25/12", ["Amigo Secreto", "MC Donão e Sportiy", "Bitcoin e ranking", "Mundo real no globo", "Guerras, alianças e unificação", "EurGov"]], ["Identidade", "🪪", "#138f8a", "26/12", ["Eleições", "Telefones com DDD", "População nova", "Jamile nos pontos turísticos", "Banda Os Gamers", "80 regimes e golpe de Estado"]], ["Poder e Povo", "🏅", "#c9971c", "27/12", ["Desfile e visita presidencial", "Prêmio Nobel", "Cidades que crescem sozinhas", "Prédios organizados", "Moradores com corpos variados", "Fim do botão Construir e das construções dos jogadores", "Este app de Atualizações"]], ["Presidência", "👔", "#2f4fa8", "28/12", ["Promessas de campanha", "Ministros com personalidade", "Orçamento anual", "Votação no Congresso", "Coletiva de imprensa", "Decisões urgentes", "Boletim do mandato", "Números em cada atualização", "Animação própria em cada etapa"]], ["Arvênia", "⭐", "#1d3478", "28/12", ["Novo país no sudeste da Eurásia", "Cinco estados, capital Norvéria", "Bandeira e presidente próprios", "Começa com tudo em 50%", "Estradas e carros", "Aeroportos, portos e navios", "Museu e trem-bala", "Cadeira na OPCE e Liga de Arvênia", "Estados comprados ganharam nome e estrada", "Estado de fábrica vira uma fábrica gigante com fumaça e vapor", "Estado de mineração cheio de minas e buracos", "Cidades dos novos estados com os mesmos prédios das outras, e dá pra expandir", "Estradas dos estados pintadas no chão igual às outras, com carros", "Barcos e aviões viajando o mundo todo", "App Mapa com os estados novos e as rotas do mundo", "Fábricas com produção automática", "Escolha a % que vai pra população", "Gabinete mostra os ministros do app Presidência", "Passeata nova em 3D: aplauso ou vaia em cada país", "Raramente alguém estranho aparece na multidão…"]], ["Mundo Redondo", "🌎", "#3a5bd9", "28/12", ["O mundo agora é uma esfera enorme de verdade, no mesmo gráfico: afaste pra ver o planeta", "Arraste pro lado e dê a volta ao mundo", "Um navio cargueiro dando a volta ao mundo", "Gelo nos polos e espaço escuro lá fora", "Sem neblina no mundo", "Planeta enorme, com a Eurásia grande e mais ao norte", "Sem neve e confete na frente da tela", "App Mapa com o mundo inteiro aberto", "Alguns dos mesmos barcos e aviões vão pra outros países"]], ["Nova Terra", "🗺️", "#c2497a", "28/12", ["Um continente novo ao sul de Eurásia", "Véu de Vidro, com os cipós de vidro", "Pradaria Alpina, Planície de Douravé e Pantanal de Aranduva", "Geleira Roseada", "49 terrenos para comprar"]], ["Celular Novo", "📱", "#8a4fd0", "28/12", ["Loja com 6 modelos de celular", "Fundo de tela, inclusive foto da galeria", "Mover apps e criar pastas", "Senha e tela de bloqueio", "Capinhas, ícones, toques e informações na tela", "Bateria, tela trincada, cobrinha e ligação misteriosa", "Eurogram: seu próprio story de 24 horas", "Eurogram: selo verificado", "Eurogram: assuntos em alta com hashtags", "Eurogram: o povo comentando a Nova Terra e os celulares", "Eurogram: publi que paga o cofre", "Jogo abre bem mais rápido", "Explore os 5 biomas da Nova Terra e fotografe os 16 bichos"]], ["Empresas", "🏢", "#c08a12", "29/12", ["App Empresas: crie a sua com logo da sua foto, slogan e objetivo", "8 ramos, cada um reage às crises", "Invista o cofre e veja o lucro por mês", "Falência: se cair muito, fecha (ou você injeta dinheiro)", "Funcionários, salários e greve", "Propaganda da empresa no Eurogram", "Bolsa: compre ações das empresas dos amigos", "Concorrência entre empresas do mesmo ramo", "Filiais em outros países e na Nova Terra, com o sim do dono", "Poste no Eurogram a foto do bicho direto do bioma", "Bicho lendário dourado: raro, e quem fotografa vira notícia", "País sede e das filiais ganha 10% do lucro das empresas", "Eurogram: botão ＋ para anunciar, com seu texto, foto e preço pros amigos divulgarem", "Eurogram: foto de banner no perfil", "Toda empresa ganha conta própria no Eurogram", "Propaganda com a # da empresa", "O povo do jogo analisa a empresa: o que gosta e o que queria ver", "Poste como a sua empresa", "Edite o perfil da empresa: foto, banner, nome e textos", "Mapa de popularidade das empresas por estado", "Mapa dos caminhões de entregas e de recursos", "Propaganda em vídeo da Mclarius no Eurogram", "As empresas também postam sozinhas", "Expedição da Nova Terra atualizada, com 28 bichos no diário", "Copa Eurasiana em formato novo: 10 rodadas com tabela, o último cai e quarta tem mata-mata", "Escudo novo de Arvênia"]], ["Celular fraco", "🔋", "#1f9d63", "30/12", ["O mapa desenha só o que aparece na tela (bem mais leve pra todo mundo)", "Oceano mais leve no celular", "Modo Celular fraco: menos árvores, carros e detalhes pra travar menos", "Liga sozinho em aparelho com pouca memória", "Botão no painel pra ligar e desligar", "Estádio no EuroScore: os 22 jogadores tocam, driblam, roubam a bola e chutam", "Tela de cada time: técnico, escalação, jogadores e taxa de vitória e derrota", "Editar os nomes dos jogadores e do técnico dos times do seu país", "Amistosos entre os países: convidar, aceitar ou recusar", "Análise de cada estado no Melhorar o país: indo bem ou mal, e por quê"]]];   // etapa nova: acrescentar no fim de ETAPAS
+{ const ETAPAS = [["Fundação", "🌍", "#2f7de1", "19–20/12", ["Escolha de país ao vivo", "Mapa novo, fronteiras e bandeiras", "Cidades com prédios e portos", "Palácio do Governo: leis, obras e Banco Central", "OPCE, a organização de paz"]], ["Terra Viva", "🏞️", "#2e9e5b", "21/12", ["Zelkovia entra no jogo", "Estradas, pontes e rios", "Aeroportos e investigação de crimes", "Cidades turísticas em 1ª pessoa", "Editor de terreno", "Eurogram e mapas 2D"]], ["Estações e Celular", "📱", "#7a55e0", "22/12", ["O painel virou um celular", "EuroZap, Banco e Câmera", "Estações do ano, dia e noite", "Comércio, tropas e protestos", "Copa e ligas de futebol", "Lazarus e o Executor"]], ["Cultura", "🎸", "#d6457a", "23/12", ["Banda two.sinks e rádio", "Praia da Baleia e Castelo do Gelo", "Eurásia Notícias", "Festas do calendário", "Palácio, museu, tribunal e trem-bala", "Copa do Mundo"]], ["Aventura", "⚽", "#e07b25", "24/12", ["Morro dos Palhaxotas", "Operação no Morro e monstro do mar", "EuroScore com lances ao vivo", "Mensagens privadas no Eurogram", "Bombeiros e moedas", "App Governo"]], ["Natal", "🎄", "#c0392b", "25/12", ["Amigo Secreto", "MC Donão e Sportiy", "Bitcoin e ranking", "Mundo real no globo", "Guerras, alianças e unificação", "EurGov"]], ["Identidade", "🪪", "#138f8a", "26/12", ["Eleições", "Telefones com DDD", "População nova", "Jamile nos pontos turísticos", "Banda Os Gamers", "80 regimes e golpe de Estado"]], ["Poder e Povo", "🏅", "#c9971c", "27/12", ["Desfile e visita presidencial", "Prêmio Nobel", "Cidades que crescem sozinhas", "Prédios organizados", "Moradores com corpos variados", "Fim do botão Construir e das construções dos jogadores", "Este app de Atualizações"]], ["Presidência", "👔", "#2f4fa8", "28/12", ["Promessas de campanha", "Ministros com personalidade", "Orçamento anual", "Votação no Congresso", "Coletiva de imprensa", "Decisões urgentes", "Boletim do mandato", "Números em cada atualização", "Animação própria em cada etapa"]], ["Arvênia", "⭐", "#1d3478", "28/12", ["Novo país no sudeste da Eurásia", "Cinco estados, capital Norvéria", "Bandeira e presidente próprios", "Começa com tudo em 50%", "Estradas e carros", "Aeroportos, portos e navios", "Museu e trem-bala", "Cadeira na OPCE e Liga de Arvênia", "Estados comprados ganharam nome e estrada", "Estado de fábrica vira uma fábrica gigante com fumaça e vapor", "Estado de mineração cheio de minas e buracos", "Cidades dos novos estados com os mesmos prédios das outras, e dá pra expandir", "Estradas dos estados pintadas no chão igual às outras, com carros", "Barcos e aviões viajando o mundo todo", "App Mapa com os estados novos e as rotas do mundo", "Fábricas com produção automática", "Escolha a % que vai pra população", "Gabinete mostra os ministros do app Presidência", "Passeata nova em 3D: aplauso ou vaia em cada país", "Raramente alguém estranho aparece na multidão…"]], ["Mundo Redondo", "🌎", "#3a5bd9", "28/12", ["O mundo agora é uma esfera enorme de verdade, no mesmo gráfico: afaste pra ver o planeta", "Arraste pro lado e dê a volta ao mundo", "Um navio cargueiro dando a volta ao mundo", "Gelo nos polos e espaço escuro lá fora", "Sem neblina no mundo", "Planeta enorme, com a Eurásia grande e mais ao norte", "Sem neve e confete na frente da tela", "App Mapa com o mundo inteiro aberto", "Alguns dos mesmos barcos e aviões vão pra outros países"]], ["Nova Terra", "🗺️", "#c2497a", "28/12", ["Um continente novo ao sul de Eurásia", "Véu de Vidro, com os cipós de vidro", "Pradaria Alpina, Planície de Douravé e Pantanal de Aranduva", "Geleira Roseada", "49 terrenos para comprar"]], ["Celular Novo", "📱", "#8a4fd0", "28/12", ["Loja com 6 modelos de celular", "Fundo de tela, inclusive foto da galeria", "Mover apps e criar pastas", "Senha e tela de bloqueio", "Capinhas, ícones, toques e informações na tela", "Bateria, tela trincada, cobrinha e ligação misteriosa", "Eurogram: seu próprio story de 24 horas", "Eurogram: selo verificado", "Eurogram: assuntos em alta com hashtags", "Eurogram: o povo comentando a Nova Terra e os celulares", "Eurogram: publi que paga o cofre", "Jogo abre bem mais rápido", "Explore os 5 biomas da Nova Terra e fotografe os 16 bichos"]], ["Empresas", "🏢", "#c08a12", "29/12", ["App Empresas: crie a sua com logo da sua foto, slogan e objetivo", "8 ramos, cada um reage às crises", "Invista o cofre e veja o lucro por mês", "Falência: se cair muito, fecha (ou você injeta dinheiro)", "Funcionários, salários e greve", "Propaganda da empresa no Eurogram", "Bolsa: compre ações das empresas dos amigos", "Concorrência entre empresas do mesmo ramo", "Filiais em outros países e na Nova Terra, com o sim do dono", "Poste no Eurogram a foto do bicho direto do bioma", "Bicho lendário dourado: raro, e quem fotografa vira notícia", "País sede e das filiais ganha 10% do lucro das empresas", "Eurogram: botão ＋ para anunciar, com seu texto, foto e preço pros amigos divulgarem", "Eurogram: foto de banner no perfil", "Toda empresa ganha conta própria no Eurogram", "Propaganda com a # da empresa", "O povo do jogo analisa a empresa: o que gosta e o que queria ver", "Poste como a sua empresa", "Edite o perfil da empresa: foto, banner, nome e textos", "Mapa de popularidade das empresas por estado", "Mapa dos caminhões de entregas e de recursos", "Propaganda em vídeo da Mclarius no Eurogram", "As empresas também postam sozinhas", "Expedição da Nova Terra atualizada, com 28 bichos no diário", "Copa Eurasiana em formato novo: 10 rodadas com tabela, o último cai e quarta tem mata-mata", "Escudo novo de Arvênia"]], ["Celular fraco", "🔋", "#1f9d63", "30/12", ["O mapa desenha só o que aparece na tela (bem mais leve pra todo mundo)", "Oceano mais leve no celular", "Modo Celular fraco: menos árvores, carros e detalhes pra travar menos", "Liga sozinho em aparelho com pouca memória", "Botão no painel pra ligar e desligar", "Estádio no EuroScore: os 22 jogadores tocam, driblam, roubam a bola e chutam", "Tela de cada time: técnico, escalação, jogadores e taxa de vitória e derrota", "Editar os nomes dos jogadores e do técnico dos times do seu país", "Jogo mais inteligente: chutam na cara do gol, bloqueiam, encobrem e driblam", "Estádio maior, com juiz, bandeirinhas e bonecos com animações novas", "Escolher escalação, formação e jogadas ensaiadas do seu país", "Amistosos entre os países: convidar, aceitar ou recusar", "Análise de cada estado no Melhorar o país: indo bem ou mal, e por quê"]]];   // etapa nova: acrescentar no fim de ETAPAS
   const st = document.createElement('style'); st.textContent = `#upd{position:fixed;inset:0;z-index:9000;background:#0a0f1a;color:#fff;font:15px system-ui,sans-serif;overflow:auto;padding:0 14px 40px}
 #upd .h{position:sticky;top:0;background:#0a0f1a;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 14px) 0 12px;font:900 21px system-ui,sans-serif}#upd .h button{border:0;border-radius:12px;padding:8px 13px;background:#1d2a44;color:#fff;font-size:16px}
 #upd h4{margin:18px 2px 4px;color:#8c97ab;font:700 12px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em}
@@ -17965,7 +18310,7 @@ function tick(now) {
 })();
 
 // ---------- auto-update: if a newer version is online, reload into it ----------
-const BUILD = '1798674229';
+const BUILD = '1798678981';
 async function checkUpdate() {
   if (location.protocol !== 'https:' || SANDBOX) return;
   try {
