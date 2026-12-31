@@ -1,0 +1,45 @@
+name: Eurásia Kombat APK
+
+on:
+  push:
+    paths:
+      - 'android-kombat/**'
+      - '.github/workflows/kombat-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build APK
+        working-directory: android-kombat
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Rename APK
+        run: cp android-kombat/app/build/outputs/apk/release/app-release.apk Eurasia-Kombat.apk
+
+      - name: Publish APK as a release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: kombat-app
+          name: Eurásia Kombat (app Android)
+          body: |
+            Jogo de luta Eurásia Kombat, com 1 vs 1 online por código de sala.
+          files: Eurasia-Kombat.apk
+          make_latest: false
